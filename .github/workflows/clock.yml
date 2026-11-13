@@ -1,0 +1,55 @@
+name: Clock
+
+# Runs the whole test suite with the clock moved to days in the coming weeks (OTS_TEST_NOW, see
+# scripts/helpers/shift-clock.js). A test or a page that depends on today's date turns this red before that day comes
+# and breaks CI on main. Weekly on main rather than on every pull request: such a dependency is about the date, not
+# about the change at hand, and a second full run on each pull request would add its own share of chance failures.
+# It is its own workflow, not a job in ci.yml, because the release waits for ci.yml: red here never stops a release.
+
+on:
+  schedule:
+    # Sundays, late evening in Taipei; Krix's Monday summary reads the result.
+    - cron: '17 14 * * 0'
+  workflow_dispatch:
+  # A change to the shifting itself has to prove that it works.
+  pull_request:
+    paths:
+      - .github/workflows/clock.yml
+      - scripts/helpers/shift-clock.js
+      - scripts/run-tests.js
+
+permissions:
+  contents: read
+
+jobs:
+  test-clock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The first minutes of next month (month and year turns), and a day in the middle of the month after.
+        day: [first, middle]
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Pick the moment
+        run: |
+          month="$(date -u +%Y-%m-01)"
+          if [ "${{ matrix.day }}" = first ]; then
+            now="$(date -u -d "$month +1 month" +%Y-%m-01T00:10:00Z)"
+          else
+            now="$(date -u -d "$month +2 months" +%Y-%m-15T12:00:00Z)"
+          fi
+          echo "OTS_TEST_NOW=$now" >> "$GITHUB_ENV"
+      # Same concurrency as test-linux in ci.yml.
+      - run: npm test
+        env:
+          OTS_TEST_CONCURRENCY: 2
+          OTS_TEST_SHARD: ${{ matrix.part }}/2

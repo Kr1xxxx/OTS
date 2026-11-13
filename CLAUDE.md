@@ -12,7 +12,7 @@ The repository is public. Business data, attachments, backups, settings files an
 
 Krix（仓库主人）是残障人士，每一次点击、每一步手动操作对他都是负担。这条压过下面所有「可以问一下」的习惯：
 
-- **你能做的就自己做完，不交给他。** 包括：合并 PR、发版、查 CI、看日志、重跑失败的 job、开接替 PR、关掉被接替的旧 PR、删合并后的分支、清理分支、更新文档和项目记忆。不要让他去点按钮、复制命令、打开网页确认结果。
+- **你能做的就自己做完，不交给他。** 包括：合并 PR、发版、查 CI、看日志、重跑失败的 job、按审查意见改原来的 PR、关掉过时的旧 PR、删合并后的分支、清理分支、更新文档和项目记忆。不要让他去点按钮、复制命令、打开网页确认结果。
 - **不问「要不要继续」「要不要合并」**，做完一步直接做下一步，最后一次说清结果。能用推荐方案往下走的就先按推荐做。
 - **只有必须他本人做的才找他**：账号、密钥、登录授权；删除数据、文件、客户、订单前的确认；改外观和业务规则的选择（见文末「Ask the owner first」）。找他时一次说完，给最少的步骤和能直接点开的链接，选择题用选项卡片，不让他打字。
 - 不确定一件事他能不能自己做、要不要他做时，按「Claude 来做」处理。
@@ -72,9 +72,18 @@ Asked for by the owner on 2026-12-22. Every task, not only code, without being a
 - The menu bar icon, its menu and the quick task box are drawn by Swift (`MenuBarItem.swift`, `QuickTaskPanel.swift`) and know nothing by themselves: the page sends the whole content after every change (`macBar` message, `syncMacBar()`), and Swift asks back through `askPage`, which always answers. With 「留在菜单栏」 on (the default) closing the window only hides it and the page keeps running, so nothing may take a closed window for a quit; ⌘Q and updates still go through `otsFlushBeforeQuit`. A hot key offered in the settings must be in `macBarHotKeys` (page) and `HotKey` (`MenuBarContent.swift`).
 - The daily brief is written by the page only (`dailyBrief(date)`): it hands macOS the coming seven mornings (`dailyBriefs` message) and, when Feishu is ticked, the server a plan it keeps in memory (`/api/daily-brief`, `mac-app/daily-brief.js` sends it once a day). A brief for a later day runs the reminder rules inside `onDay(date, …)`, so those rules read the clock through `ruleNow()`, not `new Date()`. Feishu stays off until Krix ticks it: the group sees customers, debts and wages. macOS keeps 64 pending notifications per app: 57 for tasks, 7 for briefs.
 - Many tests pull a function out of the HTML by name and run it in `vm`. Renaming or moving a function means updating those tests in the same change.
-- Tests must not depend on the current version number or on wall-clock dates.
+- Tests must not depend on the current version number or on wall-clock dates. The Clock workflow (`.github/workflows/clock.yml`, Sundays on main) runs the whole suite as if it were the first of next month and the middle of the month after: `Date` in the test processes, the servers they start and the pages they open is moved there (`scripts/helpers/shift-clock.js`; tests that cannot run shifted are listed with their reason in `notWithShiftedClock` in `scripts/run-tests.js`). Red there means main has a date dependency, in a test or in the page, that will break within weeks: fix it in a pull request of its own, do not re-run until it passes. Locally: `OTS_TEST_NOW=2027-02-15T12:00:00Z npm test`.
 - Server tests take a free port from `scripts/helpers/free-port.js`; never a fixed one.
 - `.node-version` is the Node the released app bundles and the Node CI runs. Changing it makes every user download the full update once instead of the small one; do it on purpose.
+
+## Review before the merge
+
+Chosen by Krix on 2026-12-27: of the 50 pull requests opened since 2026-12-22, 16 had been closed for a replacement after the review, and each replacement ran all of CI again.
+
+- The thread that reviews a pull request does not open another one. It sends what it found (file and line, how to trigger it, the fix it suggests) to the thread that wrote the change, all in one message.
+- The author's thread fixes it on the same branch and the same pull request, in one push. The reviewer then checks only what changed since, and that pull request is merged.
+- A replacement is the exception: the author's thread cannot be reached or has stopped, or the branch cannot be saved. Its description says which.
+- When V3.NN with a change Krix asked for is out, the thread that merged it tells him without being asked: the version, and what he will see.
 
 ## Versions and releases
 

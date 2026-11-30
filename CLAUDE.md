@@ -8,6 +8,15 @@ Local macOS trade-order app. Three parts that ship together:
 
 The repository is public. Business data, attachments, backups, settings files and API keys never go into Git, tests or fixtures; use made-up values.
 
+## 总规则：替 Krix 做完，减少他的操作量
+
+Krix（仓库主人）是残障人士，每一次点击、每一步手动操作对他都是负担。这条压过下面所有「可以问一下」的习惯：
+
+- **你能做的就自己做完，不交给他。** 包括：合并 PR、发版、查 CI、看日志、重跑失败的 job、开接替 PR、关掉被接替的旧 PR、删合并后的分支、清理分支、更新文档和项目记忆。不要让他去点按钮、复制命令、打开网页确认结果。
+- **不问「要不要继续」「要不要合并」**，做完一步直接做下一步，最后一次说清结果。能用推荐方案往下走的就先按推荐做。
+- **只有必须他本人做的才找他**：账号、密钥、登录授权；删除数据、文件、客户、订单前的确认；改外观和业务规则的选择（见文末「Ask the owner first」）。找他时一次说完，给最少的步骤和能直接点开的链接，选择题用选项卡片，不让他打字。
+- 不确定一件事他能不能自己做、要不要他做时，按「Claude 来做」处理。
+
 ## Finding code in the page
 
 `grep -n '^// #region' trade-order-system.html` lists the sections of the main script, about fifty, with their line numbers. Read the section, not the file. New code goes into the section it belongs to; a new section gets its own `// #region Name` and `// #endregion` lines (`npm run check` fails when they do not pair up).

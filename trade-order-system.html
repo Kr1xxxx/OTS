@@ -28115,7 +28115,8 @@ async function subscriptionRequest(resource, body) {
   const validRate = Number.isFinite(data.usdCnyRate) && data.usdCnyRate > 0;
   // 付款方式余额：{ 付款方式: { balance, currency, asOf } }；旧服务器没有这一项。
   const validWallets = () => data.wallets == null || (typeof data.wallets === 'object' && !Array.isArray(data.wallets)
-    && Object.values(data.wallets).every(wallet => wallet && Number.isFinite(wallet.balance) && ['CNY', 'USD'].includes(wallet.currency) && date(wallet.asOf)));
+    && Object.values(data.wallets).every(wallet => wallet && Number.isFinite(wallet.balance) && ['CNY', 'USD'].includes(wallet.currency) && date(wallet.asOf)
+      && (wallet.settled == null || (Array.isArray(wallet.settled) && wallet.settled.every(key => typeof key === 'string')))));
   const valid = resource === '/api/subscriptions' ? Array.isArray(data.items) && data.items.every(validItem) && validRate && validOptions() && validWallets()
     : resource.endsWith('/options') ? validOptions() : resource.endsWith('/rate') ? validRate
     : resource.endsWith('/wallet') ? data.wallets != null && validWallets() : validItem(data.item);
@@ -28405,25 +28406,32 @@ function subscriptionChargeMethod(charge) {
 // 付款方式余额（照 Calends 钱包的 runwayFor）：记下某天的余额，之后用这个付款方式付的扣费从里面减。
 // 校准日当天的扣费算已经包含在余额里，从第二天起减；今天和以前的只减已付的（手动续费到期没确认的不算），
 // 之后的按预计往下推一年，第一笔不够扣的就是「不够扣」那一笔。校准日写成以后的按今天算。
+// 手动续费提前续好的那一期（日期还没到、已经算已付）钱已经扣走了：和全页口径一样算已扣，不等到扣费日才减。
+// 按今天记余额时已经提前续好的那几期，钱已经在填的数里了：保存时记进 wallet.settled，之后不再减。
+// 记的是更早某天的余额时分不清续费在那天前后，照样减，弹窗里列出来（earlyPaid）。
 function subscriptionWalletRun(method, wallet, items, today, rate) {
   const asOf = wallet.asOf < today ? wallet.asOf : today;
   const from = subscriptionDateFromDay(subscriptionDayNumber(asOf) + 1);
   const horizon = subscriptionAddMonths(today, 12);
   const inWallet = charge => charge.currency === wallet.currency ? charge.amount : wallet.currency === 'CNY' ? charge.cny : charge.cny / rate;
-  const charges = subscriptionChargesBetween(items, from, horizon, rate, today).filter(charge => subscriptionChargeMethod(charge) === method);
+  const settled = new Set(wallet.settled || []);
+  const charges = subscriptionChargesBetween(items, from, horizon, rate, today)
+    .filter(charge => subscriptionChargeMethod(charge) === method && !settled.has(`${charge.item.id}|${charge.date}`));
   let balance = wallet.balance;
   let spent = 0;
   let spentCount = 0;
   let shortfall = null;
   let covered = 0;
   const forecast = [];
+  const earlyPaid = [];
   charges.forEach(charge => {
     const amount = inWallet(charge);
-    if (charge.date <= today) {
+    if (charge.date <= today || charge.paid) {
       if (!charge.paid) return;
       spent += amount;
       spentCount += 1;
       balance -= amount;
+      if (charge.date > today) earlyPaid.push({ ...charge, inWallet:amount });
       return;
     }
     if (!shortfall && balance - amount < -0.005) shortfall = { ...charge, inWallet:amount, before:balance };
@@ -28432,7 +28440,7 @@ function subscriptionWalletRun(method, wallet, items, today, rate) {
     forecast.push({ ...charge, inWallet:amount, after:balance });
   });
   const todayCharges = subscriptionChargesBetween(items, today, today, rate, today).filter(charge => subscriptionChargeMethod(charge) === method && charge.paid);
-  return { method, wallet, asOf, current:wallet.balance - spent, spent, spentCount, shortfall, covered, forecast, yearEnd:balance, topUp:Math.max(0, -balance), todayCharges };
+  return { method, wallet, asOf, current:wallet.balance - spent, spent, spentCount, shortfall, covered, forecast, yearEnd:balance, topUp:Math.max(0, -balance), todayCharges, earlyPaid };
 }
 function subscriptionWalletRuns(items, today, rate) {
   const wallets = subscriptionState.wallets || {};
@@ -30223,11 +30231,12 @@ function syncSubscriptionWallet() {
     return;
   }
   const money = value => value < -0.005 ? `−${subscriptionMoney(-value, draft.currency)}` : subscriptionMoney(Math.abs(value) < 0.005 ? 0 : value, draft.currency);
-  const run = subscriptionWalletRun(draft.method, { balance:parsed.value, currency:draft.currency, asOf }, subscriptionState.items, today, subscriptionState.usdCnyRate);
+  const run = subscriptionWalletRun(draft.method, { balance:parsed.value, currency:draft.currency, asOf, settled:subscriptionWalletSettled(draft.method, asOf) }, subscriptionState.items, today, subscriptionState.usdCnyRate);
   // 校准日以后已经扣过的从余额里减；今天校准的，今天那几笔算已经扣在这个数里了。
-  hint.textContent = run.asOf < today
+  const early = run.earlyPaid.length ? `提前续好的 ${run.earlyPaid.map(charge => `${charge.item.name}（${money(charge.inWallet)}）`).join('、')}也已从余额里减掉` : '';
+  hint.textContent = [run.asOf < today || early
     ? (run.spentCount ? `之后已扣 ${run.spentCount} 笔共 ${money(run.spent)}，现在约 ${money(run.current)}` : `之后还没有扣过，现在还是 ${money(run.current)}`)
-    : run.todayCharges.length ? `今天的 ${run.todayCharges.map(charge => charge.item.name).join('、')} 算已经扣过、包含在这个数里` : '';
+    : run.todayCharges.length ? `今天的 ${run.todayCharges.map(charge => charge.item.name).join('、')} 算已经扣过、包含在这个数里` : '', early].filter(Boolean).join('；');
   const head = run.shortfall
     ? `<p class="subs-wr-sum bad"><b>${escapeAttr(subscriptionShortDate(run.shortfall.date))} 不够扣</b>${escapeAttr(run.shortfall.item.name)} 要扣 ${money(run.shortfall.inWallet)}，那时只剩 ${money(run.shortfall.before)}。撑满一年还要充 ${money(run.topUp)}</p>`
     : run.forecast.length
@@ -30235,6 +30244,12 @@ function syncSubscriptionWallet() {
       : `<p class="subs-wr-sum"><b>一年内没有要扣的</b>还没有续费项用 ${escapeAttr(draft.method)} 付</p>`;
   const rows = run.forecast.slice(0, 5).map(charge => `<li class="${charge.after < -0.005 ? 'bad' : ''}">${subscriptionIconHtml(charge.item)}<span class="subs-wr-n"><b>${escapeAttr(charge.item.name)}</b><small>${escapeAttr(subscriptionShortDate(charge.date))} ${subscriptionWeekday(charge.date)}</small></span><span class="subs-wr-a">−${money(charge.inWallet)}</span><span class="subs-wr-b">剩 ${money(charge.after)}</span></li>`).join('');
   box.innerHTML = `${head}${rows ? `<ul class="subs-wr-list" aria-label="接下来的扣费">${rows}</ul>` : ''}${run.forecast.length > 5 ? `<p class="subs-wr-more">还有 ${run.forecast.length - 5} 笔</p>` : ''}`;
+}
+// 按今天记余额：已经提前续好、扣费日还没到的那几期算在填的数里（钱已经付了）。
+function subscriptionWalletSettled(method, asOf, today = subscriptionLocalDate()) {
+  if (asOf !== today) return [];
+  return subscriptionChargesBetween(subscriptionState.items, subscriptionDateFromDay(subscriptionDayNumber(today) + 1), subscriptionAddMonths(today, 12), subscriptionState.usdCnyRate, today)
+    .filter(charge => charge.paid && subscriptionChargeMethod(charge) === method).map(charge => `${charge.item.id}|${charge.date}`);
 }
 function subscriptionWalletDirty() {
   const draft = subscriptionWalletDraft;
@@ -30282,7 +30297,7 @@ async function saveSubscriptionWallet(clear = false) {
   try {
     const body = clear
       ? { method:draft.method, balance:null, base:draft.base }
-      : { method:draft.method, balance:parsed.value, currency:draft.currency, asOf, base:draft.base };
+      : { method:draft.method, balance:parsed.value, currency:draft.currency, asOf, settled:subscriptionWalletSettled(draft.method, asOf), base:draft.base };
     const data = await subscriptionRequest('/api/subscriptions/wallet', body);
     subscriptionState.wallets = data.wallets;
     renderSubscriptionsPage();

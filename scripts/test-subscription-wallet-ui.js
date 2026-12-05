@@ -151,10 +151,40 @@ const now = new Date('2026-03-18T10:00:00+08:00');
     assert.deepEqual(store.list().wallets, {});
     assert.equal(await card('支付宝').locator('.subs-method-w.add').count(), 1);
 
-    // Both themes and three widths: the month card fits.
+    // A manual renewal renewed early (its 03-20 period already confirmed): the money is gone now, not on the 20th,
+    // and it is not taken a second time on that day; the dialog names it.
+    store.save({ name:'early.test', amount:10, currency:'CNY', cycleUnit:'month', cycleCount:12, startDate:'2025-03-20', category:'域名', paymentMethod:'支付宝', autoRenew:false, renewedThrough:'2026-03-20', color:'#3b82f6' });
     store.setWallet({ method:'支付宝', balance:100, currency:'CNY', asOf:'2026-03-01' });
     await page.evaluate(() => loadSubscriptions());
     await card('支付宝').locator('.subs-method-w.bad').waitFor();
+    assert.equal(await card('支付宝').locator('.subs-method-w').innerText(), '余额 ¥60.00\n3月25日 不够扣', 'Netflix ¥30 and the early renewal ¥10 are both taken');
+    assert.equal(await page.evaluate(() => subscriptionWalletRun('支付宝', subscriptionState.wallets.支付宝, subscriptionState.items, '2026-03-21', subscriptionState.usdCnyRate).current), 60, 'nothing more is taken on the 20th');
+    await card('支付宝').click();
+    await page.locator('#subscriptionWalletModal.open').waitFor();
+    // Today's estimate as of today: the early renewal is already in that number, nothing is taken twice.
+    assert.equal(await modal.locator('#subscriptionWalletAmount').inputValue(), '60');
+    assert.equal(await page.locator('#subscriptionWalletHint').innerText(), '');
+    assert.equal(await modal.locator('.subs-wr-list li', { hasText:'early.test' }).count(), 0, 'the early renewal is not listed as still to come');
+    assert.match(await modal.locator('.subs-wr-sum').innerText(), /只剩 ¥60\.00/);
+    // A balance from March 1: everything paid since, the early renewal too, is taken and named.
+    await modal.locator('#subscriptionWalletAmount').fill('100');
+    await modal.locator('#subscriptionWalletAsOf').fill('2026-03-01');
+    await modal.locator('#subscriptionWalletAsOf').dispatchEvent('change');
+    assert.equal(await page.locator('#subscriptionWalletHint').innerText(), '之后已扣 2 笔共 ¥40.00，现在约 ¥60.00；提前续好的 early.test（¥10.00）也已从余额里减掉');
+    // Saved as today's ¥61: the early renewal is remembered as already paid from it.
+    await modal.locator('#subscriptionWalletAmount').fill('61');
+    await modal.locator('#subscriptionWalletAsOf').fill('2026-03-18');
+    await modal.locator('#subscriptionWalletAsOf').dispatchEvent('change');
+    await page.locator('#subscriptionWalletSave').click();
+    await page.waitForFunction(() => !document.getElementById('subscriptionWalletModal').classList.contains('open'));
+    const earlyId = store.list().items.find(item => item.name === 'early.test').id;
+    assert.deepEqual(store.list().wallets.支付宝, { balance:61, currency:'CNY', asOf:'2026-03-18', settled:[`${earlyId}|2026-03-20`] });
+    assert.equal(await page.evaluate(() => subscriptionWalletRun('支付宝', subscriptionState.wallets.支付宝, subscriptionState.items, '2026-03-21', subscriptionState.usdCnyRate).current), 61, 'not taken again on the 20th after saving');
+    store.setWallet({ method:'支付宝', balance:100, currency:'CNY', asOf:'2026-03-01' });
+    await page.evaluate(() => loadSubscriptions());
+    await card('支付宝').locator('.subs-method-w.bad').waitFor();
+
+    // Both themes and three widths: the month card fits.
     for (const theme of ['light', 'dark']) {
       await page.evaluate(value => applyTheme(value), theme);
       for (const width of [1360, 900, 390]) {

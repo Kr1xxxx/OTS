@@ -226,6 +226,9 @@ function storeTests() {
   expectInvalid(() => store.setWallet({ method:'PayPal', balance:1, currency:'EUR', asOf:'2026-03-02' }), '币种无效');
   expectInvalid(() => store.setWallet({ method:'PayPal', balance:1, currency:'USD', asOf:'2026-02-30' }), '校准日无效');
   expectInvalid(() => store.setWallet({ method:'', balance:1, currency:'USD', asOf:'2026-03-02' }), '付款方式无效');
+  expectInvalid(() => store.setWallet({ method:'PayPal', balance:1, currency:'USD', asOf:'2026-03-02', settled:['<b>|2026-03-20'] }), '余额内容无效');
+  assert.deepEqual(store.setWallet({ method:'PayPal', balance:1, currency:'USD', asOf:'2026-03-02', settled:['item-0001|2026-03-20', 'item-0001|2026-03-20'], base:store.list().wallets.PayPal }).wallets.PayPal.settled,
+    ['item-0001|2026-03-20'], 'early renewals already paid from the balance are kept once');
   assert.deepEqual(Object.keys(store.list().wallets), ['支付宝', 'PayPal']);
   store.setWallet({ method:'PayPal', balance:null });
   assert.deepEqual(store.list().wallets, { 支付宝:{ balance:50, currency:'CNY', asOf:'2026-03-02' } });

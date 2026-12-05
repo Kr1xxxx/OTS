@@ -25,8 +25,14 @@ function cleanWallet(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) fail('余额内容无效');
   const balance = Math.round(decimal(input.balance) * 100) / 100;
   if (!Number.isFinite(balance) || balance < -10000000 || balance > 100000000) fail('余额无效');
-  return { balance, currency:oneOf(input.currency ?? 'CNY', currencies, '币种'), asOf:isoDate(input.asOf, '校准日', { max:addMonths(localDate(), 1) }) };
+  // Renewals confirmed early (charge date still ahead) that the balance already paid when it was written down:
+  // `id|date` keys the page leaves out, so they are not taken a second time on their charge date.
+  const settledIn = input.settled ?? [];
+  if (!Array.isArray(settledIn) || settledIn.length > 100 || !settledIn.every(validSettled)) fail('余额内容无效');
+  const settled = [...new Set(settledIn)];
+  return { balance, currency:oneOf(input.currency ?? 'CNY', currencies, '币种'), asOf:isoDate(input.asOf, '校准日', { max:addMonths(localDate(), 1) }), ...(settled.length ? { settled } : {}) };
 }
+function validSettled(key) { return typeof key === 'string' && /^[A-Za-z0-9-]{8,64}\|\d{4}-\d{2}-\d{2}$/.test(key); }
 function storedWallets(text) {
   let saved = {};
   try { saved = JSON.parse(text || '{}'); } catch (_) {}
@@ -35,7 +41,8 @@ function storedWallets(text) {
   for (const [method, entry] of Object.entries(saved)) {
     if (typeof method !== 'string' || !method || method.length > 40 || !entry || typeof entry !== 'object') continue;
     if (!Number.isFinite(entry.balance) || !currencies.includes(entry.currency) || !storedDate(entry.asOf)) continue;
-    wallets[method] = { balance:entry.balance, currency:entry.currency, asOf:entry.asOf };
+    const settled = Array.isArray(entry.settled) ? entry.settled.filter(validSettled).slice(0, 100) : [];
+    wallets[method] = { balance:entry.balance, currency:entry.currency, asOf:entry.asOf, ...(settled.length ? { settled } : {}) };
   }
   return wallets;
 }

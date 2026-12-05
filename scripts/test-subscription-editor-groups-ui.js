@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 续费编辑器分四组：费用、时间、续费和提醒、归类。每组一个小标题，13 个字段一个不少；
+// 续费编辑器分四组：费用、时间、续费和提醒、归类。每组一个小标题，14 个字段一个不少；
 // 每一行两栏都填满（没有空着的半行）；同一行顶端对齐，提示多一行时旁边的输入框不跟着下移；
 // Tab 顺序就是看到的顺序；打开时焦点在「名称」。
 // 编辑已有项时「下次扣费日」真的藏住（以前 .subs-field 的 display:flex 盖掉了 hidden，填了日期会改掉开始日期），
@@ -19,7 +19,7 @@ const GROUPS = [
   { title:'费用', fields:['名称', '金额', '扣费周期'] },
   { title:'时间', fields:['开始日期', '下次扣费日', '预计停止'] },
   { title:'续费和提醒', fields:['续费方式', '提前提醒', '付款方式'] },
-  { title:'归类', fields:['类型', '服务商', '备注', '样式'] }
+  { title:'归类', fields:['类型', '服务商', '备注', '样式', '图标'] }
 ];
 
 // Every group, its title and the visible fields with their boxes, read in one go.
@@ -107,7 +107,7 @@ const inputTop = (page, id) => page.locator(`#${id}`).evaluate(el => {
     await h.settle(page, '#subscriptionEditModal .subs-modal');
     await page.waitForFunction(() => document.activeElement?.id === 'subscriptionName');
     let layout = await readLayout(page);
-    assert.equal(layout.fieldCount, 13, 'all 13 fields are still there');
+    assert.equal(layout.fieldCount, 14, 'all 14 fields are still there');
     assert.deepEqual(layout.groups.map(group => ({ title:group.title, fields:group.fields.map(field => field.label) })), GROUPS);
     assert.ok(layout.groups.every(group => group.labelled), 'each group is named by its own heading');
     assert.equal(await page.locator('#subscriptionGroupSort small').innerText(), '不影响金额');
@@ -172,7 +172,7 @@ const inputTop = (page, id) => page.locator(`#${id}`).evaluate(el => {
     assert.deepEqual(dialogs, [], 'no native alert / confirm / prompt');
     assert.deepEqual(errors, []);
     await context.close();
-    console.log('Subscription editor groups UI test passed: four titled groups with all 13 fields, no half-empty rows, top-aligned rows, visual = Tab order, 下次扣费日 hidden when editing with 开始日期 on the whole row, single column when narrow, real server.');
+    console.log('Subscription editor groups UI test passed: four titled groups with all 14 fields, no half-empty rows, top-aligned rows, visual = Tab order, 下次扣费日 hidden when editing with 开始日期 on the whole row, single column when narrow, real server.');
   } finally {
     await browser?.close();
     server.kill('SIGTERM');

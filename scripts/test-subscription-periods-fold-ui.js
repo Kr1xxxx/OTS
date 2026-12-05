@@ -58,8 +58,8 @@ const now = new Date('2026-11-16T10:00:00+08:00');
       : [row.querySelector('.subs-per-n b').textContent, row.querySelector('.subs-pill').textContent, row.querySelector('.subs-per-v b').textContent, row.querySelector('[data-sub-period]') ? 'edit' : ''].join('|')));
 
     // ---- 6a: nothing cancelled, no 「0 项」 ----
-    const side = await page.locator('#subsHeroSide').innerText();
-    assert.match(side, /^2 项续费中\n/);
+    const side = await page.locator('#subsHeroYear').innerText();
+    assert.match(side, /^2 项续费中 · 每月约 /);
     assert.doesNotMatch(side, /0 项|不再续费/);
 
     // ---- 6d: future periods at the same price fold into one row ----

@@ -1820,6 +1820,11 @@ const server = http.createServer(async (req, res) => {
       const result = subscriptionStore().setRate(body);
       return send(res, 200, JSON.stringify({ ...result, backup: automaticBackup() }));
     }
+    if (req.method === 'POST' && url.pathname === '/api/subscriptions/wallet') {
+      const body = await readJsonBody(req);
+      const result = subscriptionStore().setWallet(body);
+      return send(res, 200, JSON.stringify({ ...result, backup: automaticBackup() }));
+    }
     if (req.method === 'POST' && url.pathname === '/api/subscriptions/options') {
       const body = await readJsonBody(req);
       const result = subscriptionStore().setOptions(body);

@@ -253,28 +253,35 @@ async function main() {
       shortWords,
       cityWords: 'Ab Cd Ef, '.repeat(390)
     };
+    // Fastest of three runs: a garbage collection or another test's process taking the CPU only makes a run slower.
+    const fastest = run => Math.min(...[0, 1, 2].map(() => { const t = performance.now(); run(); return performance.now() - t; }));
     const out = {};
     for (const [name, text] of Object.entries(cases)) {
-      let t = performance.now();
-      analyzePasteText(text);
-      const order = performance.now() - t;
-      t = performance.now();
-      analyzeCustomerPasteText(text);
-      const customer = performance.now() - t;
-      out[name] = [Math.round(order), Math.round(customer)];
+      out[name] = [fastest(() => analyzePasteText(text)), fastest(() => analyzeCustomerPasteText(text))];
     }
     // The bounded email / address patterns on their own, without the pre-clean (other callers pass raw text).
-    let t = performance.now();
-    findEmailsInText('a.'.repeat(25000));
-    customerExcludedEmails('a.'.repeat(10000) + ' not ' + 'b.'.repeat(10000));
-    isCityStateZipLine('Ab Cd '.repeat(5000));
-    isLocalStreetLine('Haupt'.repeat(10000));
-    out.rawPatterns = [Math.round(performance.now() - t), 0];
+    out.rawPatterns = [fastest(() => {
+      findEmailsInText('a.'.repeat(25000));
+      customerExcludedEmails('a.'.repeat(10000) + ' not ' + 'b.'.repeat(10000));
+      isCityStateZipLine('Ab Cd '.repeat(5000));
+      isLocalStreetLine('Haupt'.repeat(10000));
+    }), 0];
     return out;
   });
-  const budget = Number(process.env.OTS_PASTE_BUDGET_MS || 1500);
+  // The budget is a multiple of what a normal paste of the same size (the plain paragraph, both kinds of recognition)
+  // costs in this page at this moment, not a fixed number of milliseconds: CI runners are two to three times slower
+  // than a Mac and slower again while other tests run beside this one, and a fixed 1500 ms failed three of four
+  // test-linux runs on 2026-12-05 (shortTokens, 1503–1639 ms) without anything having changed.
+  // Measured on main (Chromium, cloud): the slowest case is shortTokens' customer recognition at about 24× (it holds
+  // 45 000 characters, the most text of all), on a free machine and on one core shared with two busy processes alike
+  // (650 ms and 9.8 s); with the {1,64} / {1,40} bounds taken out of the email and address patterns, rawPatterns goes
+  // to about 275× (11 s). 80× sits between the two with room on each side.
+  const [paragraphOrder, paragraphCustomer] = timings.paragraph;
+  const reference = Math.max(paragraphOrder + paragraphCustomer, 5);
+  const maxRatio = Number(process.env.OTS_PASTE_MAX_RATIO || 80);
   for (const [name, [order, customer]] of Object.entries(timings)) {
-    assert.ok(order < budget && customer < budget, `paste recognition too slow on ${name}: order ${order} ms, customer ${customer} ms (budget ${budget} ms)`);
+    const ratio = Math.max(order, customer) / reference;
+    assert.ok(ratio < maxRatio, `paste recognition too slow on ${name}: order ${Math.round(order)} ms, customer ${Math.round(customer)} ms, ${ratio.toFixed(1)}× a normal paste of ${Math.round(reference)} ms (limit ${maxRatio}×)`);
   }
   // Recognition still works on normal text after the change.
   const recognized = await p.evaluate(() => analyzeCustomerPasteText('Name: Tasha Green\nEmail: tasha.green@example.com\n123 Main St\nAustin, TX 78701\nUnited States').extracted);
@@ -308,7 +315,7 @@ async function main() {
   } finally {
     fs.rmSync(smokeRoot, { recursive: true, force: true });
   }
-  console.log(`V3.137 server security test passed (paste timings ms ${JSON.stringify(timings)}).`);
+  console.log(`V3.137 server security test passed (paste timings ms ${JSON.stringify(Object.fromEntries(Object.entries(timings).map(([name, pair]) => [name, pair.map(Math.round)])))}).`);
 }
 
 main().catch(error => {

@@ -266,8 +266,22 @@ async function main() {
       isCityStateZipLine('Ab Cd '.repeat(5000));
       isLocalStreetLine('Haupt'.repeat(10000));
     }), 0];
+    // The same kind of text at 10 000 and 40 000 characters, in 70-character lines so the 4000-character line cap
+    // does not hide the growth: recognition that grows with the square of the input is caught here however fast
+    // or slow the machine is, which the multiple of the paragraph below cannot see (the paragraph slows down too).
+    const lines = size => paragraph.repeat(2).slice(0, size).replace(/(.{70})/g, '$1\n');
+    const cost = text => fastest(() => analyzePasteText(text)) + fastest(() => analyzeCustomerPasteText(text));
+    out.growth = [cost(lines(10000)), cost(lines(40000))];
     return out;
   });
+  // Four times the text should cost about four times as much. Measured (Chromium, cloud): 4.0–4.2× on a free
+  // machine, 4.1–4.6× on one core shared with two busy processes; with a loop over the whole input for every
+  // character added to analyzePasteText (1.3 s more at 40 000 characters) 7.9×, and a square-law slowdown that
+  // outgrows the rest tends to 16×.
+  const [growthSmall, growthLarge] = timings.growth;
+  delete timings.growth;
+  const maxGrowth = Number(process.env.OTS_PASTE_MAX_GROWTH || 6);
+  assert.ok(growthLarge / growthSmall < maxGrowth, `paste recognition grows faster than the text: 10 000 characters ${Math.round(growthSmall)} ms, 40 000 characters ${Math.round(growthLarge)} ms, ${(growthLarge / growthSmall).toFixed(1)}× (limit ${maxGrowth}×)`);
   // The budget is a multiple of what a normal paste of the same size (the plain paragraph, both kinds of recognition)
   // costs in this page at this moment, not a fixed number of milliseconds: CI runners are two to three times slower
   // than a Mac and slower again while other tests run beside this one, and a fixed 1500 ms failed three of four
@@ -276,6 +290,8 @@ async function main() {
   // 45 000 characters, the most text of all), on a free machine and on one core shared with two busy processes alike
   // (650 ms and 9.8 s); with the {1,64} / {1,40} bounds taken out of the email and address patterns, rawPatterns goes
   // to about 275× (11 s). 80× sits between the two with room on each side.
+  // A slowdown that hits the reference paragraph as hard as the rest keeps this multiple flat; the growth check
+  // above is there for that case.
   const [paragraphOrder, paragraphCustomer] = timings.paragraph;
   const reference = Math.max(paragraphOrder + paragraphCustomer, 5);
   const maxRatio = Number(process.env.OTS_PASTE_MAX_RATIO || 80);

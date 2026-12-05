@@ -28870,13 +28870,14 @@ function subscriptionCalSum(list) {
 function subscriptionCalChargeAmount(charge) {
   return charge.currency === 'USD' ? `$${subscriptionNumber(charge.amount)}` : subscriptionMoney(charge.amount);
 }
-function subscriptionCalDayCard(charge, today) {
+function subscriptionCalDayCard(charge) {
   // The period this charge pays for: from its date to the day before the next one (a daily item covers its own day).
   const { item, term } = charge;
   const nextDate = subscriptionChargeDate(term, subscriptionChargeIndex(term, charge.date) + 1);
   const until = subscriptionDateFromDay(subscriptionDayNumber(nextDate) - 1);
   const period = until > charge.date ? `${subscriptionShortDate(charge.date)} – ${subscriptionShortDate(until)}` : subscriptionShortDate(charge.date);
-  const state = charge.paid ? '已扣' : charge.date < today ? '未续费' : '预计';
+  // A manual renewal due and not confirmed is not a charge here (same as 分析), so an unpaid one is always ahead.
+  const state = charge.paid ? '已扣' : '预计';
   const converted = charge.currency === 'USD' ? ` · ≈${subscriptionMoney(charge.cny)}` : '';
   return `<button class="subs-cal-dc" type="button" data-subs-go-detail="${escapeAttr(item.id)}" style="--c:${escapeAttr(item.color)}">
     ${subscriptionIconHtml(item)}
@@ -28905,7 +28906,7 @@ function subscriptionCalMonthHtml(items, monthKey, today, rate) {
   }).join('');
   const pickList = pick ? byDay.get(pick) || [] : [];
   const pickHtml = !pick ? '<div class="subs-cal-none">点日历上的一天，看当天扣了哪几项</div>'
-    : `<div class="subs-cal-dh"><b>${escapeAttr(subscriptionShortDate(pick))} ${subscriptionWeekday(pick)}</b><span>${subscriptionDaysWord(subscriptionDayNumber(pick) - subscriptionDayNumber(today))}</span></div>${pickList.length ? pickList.map(charge => subscriptionCalDayCard(charge, today)).join('') : '<div class="subs-cal-none">这天没有扣费</div>'}`;
+    : `<div class="subs-cal-dh"><b>${escapeAttr(subscriptionShortDate(pick))} ${subscriptionWeekday(pick)}</b><span>${subscriptionDaysWord(subscriptionDayNumber(pick) - subscriptionDayNumber(today))}</span></div>${pickList.length ? pickList.map(charge => subscriptionCalDayCard(charge)).join('') : '<div class="subs-cal-none">这天没有扣费</div>'}`;
   // Month report: this month, the change against last month (same wording as 分析), last and next month, six bars.
   const monthTotal = (key, list = subscriptionChargesBetween(items, `${key}-01`, subscriptionMonthEnd(key), rate, today)) => ({ total:subscriptionCalSum(list), paid:subscriptionCalSum(list.filter(charge => charge.paid)) });
   const current = monthTotal(monthKey, monthCharges);

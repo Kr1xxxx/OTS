@@ -2765,23 +2765,11 @@ html[data-theme="dark"] :is(.date-picker .date-picker-title, .date-picker .date-
 /* The v2 page-enter rise covers the hero and toolbar; the list stays put so its rows can stagger in */
 html[data-theme] #page-subscriptions.page-enter > .subs-list { animation:none; }
 
-/* Hero: monthly spend on the dark gradient card */
-.subs-hero { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; min-height:138px; padding:22px 26px; border-radius:26px; background:radial-gradient(120% 140% at 85% 30%, #173f81 0%, #0e111b 55%, #060606 100%); color:#fff; box-shadow:var(--a-shadow-raised); }
-html[data-theme="dark"] .subs-hero { box-shadow:inset 0 0 0 1px rgba(255,255,255,.06), var(--a-shadow-raised); }
-.subs-hero-l { display:flex; flex-direction:column; min-width:0; }
-.subs-hl { color:rgba(255,255,255,.62); font-size:13px; }
-.subs-big { display:flex; align-items:baseline; gap:4px; margin:6px 0 4px; font:600 22px/1.25 var(--a-display); }
-.subs-big b { font-size:44px; font-weight:700; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
-.subs-big small { margin-left:4px; color:rgba(255,255,255,.62); font:400 13px var(--a-sans); }
-.subs-hr { display:flex; flex-direction:column; align-items:flex-end; gap:6px; text-align:right; }
-.subs-hr .subs-pill { background:rgba(255,255,255,.12); color:#fff; }
-.subs-hr .subs-pill .subs-i { width:12px; height:12px; color:#4cd676; stroke-width:2.4; }
-.subs-rate { display:inline-flex; align-items:center; height:22px; margin:0 2px; padding:0 8px; border:1px dashed rgba(255,255,255,.38); border-radius:9999px; background:transparent; color:#fff; font:600 13px var(--a-sans); font-variant-numeric:tabular-nums; vertical-align:baseline; transition:transform .58s var(--a-spring), background .16s var(--a-ease), border-color .16s; }
-.subs-rate:hover { background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.62); }
+.subs-rate { display:inline-flex; align-items:center; height:22px; margin:0 2px; padding:0 8px; border:1px dashed var(--a-border); border-radius:9999px; background:transparent; color:var(--a-ink); font:600 13px var(--a-sans); font-variant-numeric:tabular-nums; vertical-align:baseline; transition:transform .58s var(--a-spring), background .16s var(--a-ease), border-color .16s; }
+.subs-rate:hover { background:var(--a-panel); border-color:var(--a-muted); }
 .subs-rate:active { transform:scale(.94); transition-duration:.12s; }
-.subs-rate-input { width:64px; height:24px; margin:0 2px; padding:0 8px; border:1px solid rgba(255,255,255,.7); border-radius:9999px; background:rgba(255,255,255,.14); color:#fff; font:600 13px var(--a-sans); text-align:center; outline:none; animation:subsPop .32s var(--a-spring); }
+.subs-rate-input { width:64px; height:24px; margin:0 2px; padding:0 8px; border:1px solid var(--a-accent); border-radius:9999px; background:var(--a-card); color:var(--a-ink); font:600 13px var(--a-sans); text-align:center; outline:none; animation:subsPop .32s var(--a-spring); }
 .subs-rate-input.err { border-color:#ff736d; animation:subsShake .42s var(--a-ease); }
-.subs-hero .subs-sk { display:inline-block; width:150px; height:44px; border-radius:12px; background:linear-gradient(90deg, rgba(255,255,255,.06) 25%, rgba(255,255,255,.16) 50%, rgba(255,255,255,.06) 75%); background-size:200% 100%; }
 
 /* Digit wheel: every digit rolls from its old value, right-most digit first */
 .subs-wheel { display:inline-flex; white-space:nowrap; font-variant-numeric:tabular-nums; }
@@ -2994,9 +2982,6 @@ html[data-theme="dark"] .subs-colors button { box-shadow:inset 0 0 0 1px rgba(25
 .subs-ferr.in { animation:subsTitleIn .32s var(--a-ease-enter); }
 
 @media (max-width: 760px) {
-  .subs-hero { flex-direction:column; align-items:flex-start; padding:20px 22px; }
-  .subs-hr { align-items:flex-start; text-align:left; }
-  .subs-big b { font-size:40px; }
   .subs-toolbar-r { width:100%; margin-left:0; }
   .subs-search { flex:1; }
   .subs-search input, .subs-search input:focus { width:100%; }
@@ -3860,6 +3845,174 @@ html[data-theme] .subs-grp-h small { margin-left:6px; color:var(--a-muted); font
 html[data-theme] .subs-field[hidden] { display:none; }
 /* 开关和旁边的输入框一样高，放在半行里时两边对齐 */
 html[data-theme] .subs-grp .subs-renew { min-height:44px; }
+
+/* 续费列表顶部（2026-12 改版）：左「下一笔扣费」票据扇 + 日期尺，右「本月」卡 */
+html[data-theme] .subs-hero { display:grid; grid-template-columns:minmax(0, 1.25fr) minmax(0, 1fr); gap:16px; }
+html[data-theme] .subs-next { position:relative; overflow:hidden; display:flex; flex-direction:column; min-height:340px; padding:20px 24px 8px; border-radius:26px; color:#fff; background:radial-gradient(90% 80% at 50% 118%, color-mix(in oklab, var(--c) 86%, #000) 0%, color-mix(in oklab, var(--c) 62%, #000) 60%, color-mix(in oklab, var(--c) 38%, #000) 100%); box-shadow:var(--a-shadow-raised); }
+html[data-theme] .subs-next.is-empty { --c:var(--a-accent); min-height:0; padding-bottom:20px; }
+html[data-theme="dark"] .subs-next { box-shadow:inset 0 0 0 1px rgba(255,255,255,.06), var(--a-shadow-raised); }
+html[data-theme] .subs-next-top { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:8px 12px; }
+html[data-theme] .subs-next-when { display:flex; flex-direction:column; min-width:0; }
+html[data-theme] .subs-next-when b { font:700 30px/1.15 var(--a-display); letter-spacing:-.01em; }
+html[data-theme] .subs-next-when span { color:rgba(255,255,255,.78); font-size:13px; }
+html[data-theme] .subs-next-sum { flex:none; padding:5px 11px; border-radius:9999px; background:rgba(255,255,255,.16); font-size:12.5px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+html[data-theme] .subs-fan { position:relative; flex:1; min-height:232px; clip-path:inset(-300px -300px 0 -300px); }
+html[data-theme] .subs-tk { --paper:#fbf8f5; position:absolute; left:50%; bottom:-26px; width:176px; height:212px; margin:0 0 0 -88px; padding:0; border:0; border-radius:20px; background:var(--paper); box-shadow:0 10px 28px rgba(0,0,0,.22); cursor:pointer; transform:rotate(var(--r)); transform-origin:50% 190%; z-index:var(--z); transition:transform .5s var(--a-spring), filter .16s;
+  -webkit-mask:radial-gradient(circle 9px at 0 62%, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 62%, #0000 98%, #000) right / 51% 100% no-repeat; mask:radial-gradient(circle 9px at 0 62%, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 62%, #0000 98%, #000) right / 51% 100% no-repeat; }
+html[data-theme] .subs-tk:nth-child(5n + 1) { --paper:#eef3fb; }
+html[data-theme] .subs-tk:nth-child(5n + 2) { --paper:#f3f0fa; }
+html[data-theme] .subs-tk:nth-child(5n + 3) { --paper:#eef7f1; }
+html[data-theme] .subs-tk:nth-child(5n + 4) { --paper:#fbf5e9; }
+html[data-theme] .subs-tk:not(.front):hover { transform:rotate(var(--r)) translateY(-8px); }
+html[data-theme] .subs-tk:focus-visible { outline:none; filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 2px #fff); }
+html[data-theme] .subs-tk.front { --paper:#fbf8f5; bottom:6px; height:206px; display:flex; flex-direction:column; align-items:center; padding-top:16px; transform:none; z-index:9; color:#22201d; font:inherit; animation:subsPop .45s var(--a-spring); }
+html[data-theme] .subs-tk.front .subs-ic { width:54px; height:54px; border-radius:16px; font-size:19px; box-shadow:0 0 0 4px #fff, 0 4px 14px rgba(0,0,0,.18); }
+html[data-theme] .subs-tk-n { max-width:156px; margin-top:12px; overflow:hidden; font:600 15px/1.3 var(--a-display); text-overflow:ellipsis; white-space:nowrap; }
+html[data-theme] .subs-tk-d, html[data-theme] .subs-tk-u { color:#7b746c; font-size:12px; }
+html[data-theme] .subs-tk-cut { width:146px; margin:12px 0 9px; border-top:1.5px dashed #d8d0c7; }
+html[data-theme] .subs-tk-p { font:700 26px/1.1 var(--a-display); letter-spacing:-.01em; font-variant-numeric:tabular-nums; }
+html[data-theme] .subs-tk-u { margin-top:5px; font-variant-numeric:tabular-nums; }
+html[data-theme] .subs-cur { margin-right:1px; font-size:.62em; }
+html[data-theme] :is(.subs-tk-p, .subs-method, .subs-cal-tot, .subs-cal-dc-a, .subs-cal-r) small { font-size:.58em; font-weight:inherit; }
+html[data-theme] .subs-ruler { position:relative; height:44px; margin:2px -24px 0; background:repeating-linear-gradient(90deg, rgba(255,255,255,.34) 0 1px, transparent 1px calc(100% / 70)) top / 100% 18px no-repeat; -webkit-mask:linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask:linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+html[data-theme] .subs-ruler span { position:absolute; top:0; left:calc(50% + var(--k) * 100% / 14.3); width:40px; margin-left:-20px; color:rgba(255,255,255,.66); font-size:11.5px; text-align:center; font-variant-numeric:tabular-nums; }
+html[data-theme] .subs-ruler span::before { content:''; display:block; width:1.5px; height:20px; margin:0 auto 3px; background:rgba(255,255,255,.66); }
+html[data-theme] .subs-ruler span.has::after { content:''; position:absolute; top:-7px; left:50%; width:5px; height:5px; margin-left:-2.5px; border-radius:50%; background:#fff; }
+html[data-theme] .subs-ruler span.on { color:#fff; font-weight:700; }
+html[data-theme] .subs-ruler span.on::before { width:2px; height:34px; margin-top:-14px; background:#ff4d4f; }
+html[data-theme] .subs-month { display:flex; flex-direction:column; gap:14px; min-width:0; padding:20px 22px; border:1px solid var(--a-border); border-radius:26px; background:var(--a-card); box-shadow:var(--a-shadow-card); }
+html[data-theme] .subs-month > .subs-sk { height:56px; border-radius:16px; background:linear-gradient(90deg, var(--a-panel) 25%, var(--a-hairline) 50%, var(--a-panel) 75%); background-size:200% 100%; }
+html[data-theme] .subs-month-h { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; }
+html[data-theme] :is(.subs-month-lb, .subs-month-h > small) { display:block; color:var(--a-muted); font-size:13px; }
+html[data-theme] .subs-month-h small { padding-bottom:6px; }
+html[data-theme] .subs-month-big { display:flex; align-items:baseline; gap:2px; color:var(--a-ink); font:700 22px/1.25 var(--a-display); }
+html[data-theme] .subs-month-big b { font-size:34px; letter-spacing:-.02em; }
+html[data-theme] .subs-split { display:flex; min-height:64px; overflow:hidden; border-radius:16px; }
+html[data-theme] .subs-split > div { display:flex; flex-direction:column; justify-content:center; gap:2px; min-width:0; padding:0 16px; color:var(--a-muted); font-size:12.5px; }
+html[data-theme] .subs-split b { color:var(--a-ink); font:600 17px var(--a-display); font-variant-numeric:tabular-nums; white-space:nowrap; }
+html[data-theme] .subs-split .paid { flex:none; min-width:112px; border-right:2px dashed color-mix(in oklab, var(--a-accent) 35%, transparent); background:var(--a-accent-tint); }
+html[data-theme] .subs-split .due { flex:1; align-items:flex-end; background:repeating-linear-gradient(135deg, var(--a-gray-bg) 0 6px, transparent 6px 11px), var(--a-panel); }
+html[data-theme] .subs-split.none { align-items:center; justify-content:center; background:var(--a-panel); color:var(--a-muted); font-size:13px; }
+html[data-theme] .subs-methods { display:grid; grid-template-columns:repeat(var(--n), minmax(0, 1fr)); gap:10px; }
+html[data-theme] .subs-method { display:flex; flex-direction:column; gap:4px; min-width:0; padding:12px 14px; border:1px solid var(--a-hairline); border-radius:16px; background:var(--a-panel); }
+html[data-theme] .subs-method-n { display:flex; align-items:center; gap:7px; overflow:hidden; color:var(--a-ink); font-size:13px; font-weight:600; white-space:nowrap; text-overflow:ellipsis; }
+html[data-theme] .subs-method-n i { flex:none; width:8px; height:8px; border-radius:50%; background:var(--k); }
+html[data-theme] .subs-method b { color:var(--a-ink); font:700 19px var(--a-display); font-variant-numeric:tabular-nums; white-space:nowrap; }
+html[data-theme] .subs-method > small { color:var(--a-muted); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html[data-theme] .subs-month-f { margin-top:auto; color:var(--a-muted); font-size:12.5px; line-height:24px; }
+
+/* 续费列表的行：一张票据，右边撕口后的存根放价格和倒计时 */
+html[data-theme] .subs-list .subs-row { --stub:196px; position:relative; isolation:isolate; grid-template-columns:auto minmax(0,1fr) auto var(--stub); padding:0 0 0 18px; min-height:84px; border-color:transparent; background:transparent; }
+html[data-theme] .subs-list .subs-row::before { content:''; position:absolute; inset:-1px; z-index:-1; border:1px solid var(--a-border); border-radius:inherit; background:linear-gradient(90deg, var(--a-card) calc(100% - var(--stub)), color-mix(in oklab, var(--c) 9%, var(--a-card)) 0);
+  -webkit-mask:radial-gradient(circle 8px at calc(100% - var(--stub)) 0, #0000 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at calc(100% - var(--stub)) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat; mask:radial-gradient(circle 8px at calc(100% - var(--stub)) 0, #0000 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at calc(100% - var(--stub)) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat; }
+html[data-theme] .subs-list .subs-row.off::before { background:var(--a-card); }
+html[data-theme] .subs-list .subs-row-edit { grid-column:3; margin-right:6px; }
+html[data-theme] .subs-stub { grid-column:4; grid-row:1 / 3; align-self:stretch; display:flex; flex-direction:column; align-items:flex-end; justify-content:center; gap:5px; min-width:0; padding:12px 18px 12px 14px; border-left:2px dashed var(--a-border); }
+html[data-theme] .subs-stub > .subs-amt { display:flex; flex-direction:column; align-items:flex-end; gap:0; max-width:100%; line-height:1.3; }
+html[data-theme] .subs-stub > .subs-amt small { overflow:hidden; max-width:100%; text-overflow:ellipsis; }
+html[data-theme] .subs-list .subs-row > :is(.subs-name, .subs-meta) { align-self:end; }
+html[data-theme] .subs-list .subs-row > .subs-meta { align-self:start; }
+html[data-theme] .subs-list .subs-row { grid-template-rows:1fr 1fr; }
+
+/* 续费日历子页（照 Calends 的日历页） */
+#page-subs-calendar { gap:16px; }
+#page-subs-calendar.active { animation:none; }
+html[data-theme] .subs-cal-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
+html[data-theme] .subs-cal-head h2 { margin:0; color:var(--a-ink); font:700 20px/1.3 var(--a-display); }
+html[data-theme] .subs-cal-ctl { display:flex; align-items:center; gap:8px; }
+html[data-theme] .subs-flip { transform:rotate(180deg); }
+html[data-theme] .subs-cal { display:grid; grid-template-columns:minmax(0, 1fr) minmax(280px, 340px); gap:16px; align-items:start; }
+html[data-theme] .subs-cal-l, html[data-theme] .subs-cal-side { display:flex; flex-direction:column; gap:12px; min-width:0; }
+html[data-theme] .subs-cal-card { padding:10px 12px 12px; }
+html[data-theme] .subs-cal-grid { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); }
+html[data-theme] .subs-cal-dow { padding:4px 0 8px; color:var(--a-muted); font-size:12px; text-align:center; }
+html[data-theme] .subs-cal-cell { position:relative; display:flex; flex-direction:column; justify-content:space-between; gap:6px; min-width:0; height:88px; padding:8px 9px; border:0; border-top:1px solid var(--a-hairline); border-left:1px solid var(--a-hairline); border-radius:0; background:transparent; color:var(--a-ink); font:inherit; text-align:left; cursor:pointer; transition:background .16s; }
+html[data-theme] .subs-cal-cell:nth-child(7n + 8) { border-left-color:transparent; }
+html[data-theme] .subs-cal-cell:hover { background:var(--a-panel); }
+html[data-theme] .subs-cal-cell.sel { border-radius:12px; background:var(--a-accent-tint); }
+html[data-theme] .subs-cal-cell.out > * { opacity:.38; }
+html[data-theme] .subs-cal-d { display:flex; align-items:baseline; justify-content:space-between; gap:4px; min-width:0; }
+html[data-theme] .subs-cal-d b { display:inline-grid; place-items:center; min-width:22px; height:22px; margin:-3px 0 0 -4px; border-radius:11px; font:600 13px var(--a-display); font-variant-numeric:tabular-nums; }
+html[data-theme] .subs-cal-cell.gone:not(.today) .subs-cal-d b { color:var(--a-muted); font-weight:500; }
+html[data-theme] .subs-cal-cell.today .subs-cal-d b { background:var(--a-red); color:#fff; }
+html[data-theme] .subs-cal-d small { overflow:hidden; color:var(--a-ink-2); font-size:11.5px; font-variant-numeric:tabular-nums; white-space:nowrap; text-overflow:ellipsis; }
+html[data-theme] .subs-cal-ics { display:flex; align-items:center; min-width:0; }
+html[data-theme] .subs-cal-ics > span + span { margin-left:-10px; }
+html[data-theme] .subs-cal-ics .subs-ic { width:26px; height:26px; border-radius:8px; font-size:10px; box-shadow:0 0 0 2px var(--a-card); transition:transform .3s var(--a-spring); }
+html[data-theme] .subs-cal-cell.sel .subs-cal-ics .subs-ic { box-shadow:0 0 0 2px color-mix(in oklab, var(--a-accent-tint) 100%, var(--a-card)); }
+html[data-theme] .subs-cal-cell:hover .subs-cal-ics .subs-ic { transform:translateY(-2px); }
+html[data-theme] .subs-cal-cell.gone .subs-cal-ics .subs-ic { opacity:.7; filter:saturate(.5); }
+html[data-theme] .subs-cal-more { display:inline-grid; place-items:center; height:22px; margin-left:4px; padding:0 6px; border-radius:11px; background:var(--a-panel); color:var(--a-muted); font-size:11px; }
+html[data-theme] .subs-cal-dh { display:flex; align-items:baseline; gap:10px; padding:4px 4px 0; }
+html[data-theme] .subs-cal-dh b { color:var(--a-ink); font:600 15px var(--a-display); }
+html[data-theme] .subs-cal-dh span, html[data-theme] .subs-cal-none { color:var(--a-muted); font-size:13px; }
+html[data-theme] .subs-cal-none { padding:10px 4px; }
+html[data-theme] .subs-cal-pick { display:flex; flex-direction:column; gap:10px; }
+html[data-theme] .subs-cal-dc { display:grid; grid-template-columns:auto minmax(0, 1fr) auto auto; align-items:center; gap:14px; width:100%; padding:14px 18px; border:1px solid var(--a-border); border-radius:18px; background:var(--a-card); box-shadow:var(--a-shadow-card); color:var(--a-ink); font:inherit; text-align:left; cursor:pointer; transition:transform .45s var(--a-spring), box-shadow .2s; }
+html[data-theme] .subs-cal-dc:hover { transform:translateY(-2px); box-shadow:var(--a-shadow-raised); }
+html[data-theme] .subs-cal-dc-m { display:flex; flex-direction:column; gap:3px; min-width:0; }
+html[data-theme] .subs-cal-dc-m b { overflow:hidden; font:600 15px var(--a-display); text-overflow:ellipsis; white-space:nowrap; }
+html[data-theme] :is(.subs-cal-dc-m, .subs-cal-dc-a) > small, html[data-theme] .subs-cal-dc-p { color:var(--a-muted); font-size:12.5px; white-space:nowrap; }
+html[data-theme] .subs-cal-dc-a { display:flex; flex-direction:column; align-items:flex-end; gap:2px; }
+html[data-theme] .subs-cal-dc-a b { font:700 19px var(--a-display); font-variant-numeric:tabular-nums; white-space:nowrap; }
+html[data-theme] .subs-cal-rep { gap:4px; }
+html[data-theme] .subs-cal-lb, html[data-theme] .subs-cal-sub { color:var(--a-muted); font-size:12.5px; }
+html[data-theme] .subs-cal-sub { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+html[data-theme] .subs-cal-tot { color:var(--a-ink); font:700 30px/1.2 var(--a-display); letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+html[data-theme] .subs-cal-pn { display:grid; grid-template-columns:1fr 1fr; margin:10px 0 4px; }
+html[data-theme] .subs-cal-pn > div { display:flex; flex-direction:column; gap:1px; min-width:0; padding:0 12px; }
+html[data-theme] .subs-cal-pn > div:first-child { padding-left:0; border-right:1px solid var(--a-hairline); }
+html[data-theme] .subs-cal-pn span, html[data-theme] .subs-cal-pn small { color:var(--a-muted); font-size:12px; }
+html[data-theme] .subs-cal-pn b { color:var(--a-ink); font:700 18px var(--a-display); font-variant-numeric:tabular-nums; white-space:nowrap; }
+html[data-theme] .subs-cal-bars { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:8px; height:124px; margin-top:6px; }
+html[data-theme] .subs-cal-bar { display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:6px; min-width:0; padding:0; border:0; background:transparent; font:inherit; cursor:pointer; }
+html[data-theme] .subs-cal-bv { position:relative; display:block; width:22px; max-height:calc(100% - 22px); overflow:hidden; border-radius:7px; background:repeating-linear-gradient(135deg, var(--a-border) 0 3px, transparent 3px 6px); box-shadow:inset 0 0 0 1px var(--a-border); }
+html[data-theme] .subs-cal-bv i { position:absolute; left:0; right:0; bottom:0; background:var(--a-ink-2); }
+html[data-theme] .subs-cal-bar.on .subs-cal-bv i { background:var(--a-accent); }
+html[data-theme] .subs-cal-bar:hover .subs-cal-bv { filter:brightness(1.08); }
+html[data-theme] .subs-cal-bar em { color:var(--a-muted); font-size:11.5px; font-style:normal; }
+html[data-theme] .subs-cal-bar.on em { color:var(--a-accent); font-weight:600; }
+html[data-theme] .subs-cal-all { gap:0; padding-bottom:10px; }
+html[data-theme] .subs-cal-all h3 { margin-bottom:6px; }
+html[data-theme] .subs-cal-g h4 { display:flex; align-items:center; gap:8px; margin:8px 0 2px; }
+html[data-theme] .subs-cal-g h4 span { display:inline-grid; place-items:center; width:22px; height:22px; border-radius:11px; background:var(--a-panel); color:var(--a-ink-2); font:600 11.5px var(--a-sans); font-variant-numeric:tabular-nums; }
+html[data-theme] .subs-cal-g h4.today span { background:var(--a-red); color:#fff; }
+html[data-theme] .subs-cal-g h4 i { flex:1; border-top:1.5px dashed var(--a-hairline); }
+html[data-theme] .subs-cal-r { display:flex; align-items:center; gap:10px; width:100%; padding:6px 4px; border:0; border-radius:10px; background:transparent; color:var(--a-ink); font:inherit; font-size:13.5px; text-align:left; cursor:pointer; }
+html[data-theme] .subs-cal-r:hover { background:var(--a-panel); }
+html[data-theme] .subs-cal-r .subs-ic { width:24px; height:24px; border-radius:7px; font-size:9.5px; }
+html[data-theme] .subs-cal-r-n { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+html[data-theme] .subs-cal-paid { padding:1px 7px; border-radius:9999px; background:var(--a-panel); color:var(--a-muted); font-size:11px; }
+html[data-theme] .subs-cal-r b { font:600 14px var(--a-display); font-variant-numeric:tabular-nums; white-space:nowrap; }
+html[data-theme] .subs-cal-year { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:12px; }
+html[data-theme] .subs-cal-ym { display:flex; flex-direction:column; gap:8px; min-width:0; padding:14px 14px 12px; border:1px solid var(--a-border); border-radius:18px; background:var(--a-card); box-shadow:var(--a-shadow-card); color:var(--a-ink); font:inherit; text-align:left; cursor:pointer; transition:transform .45s var(--a-spring), box-shadow .2s; }
+html[data-theme] .subs-cal-ym:hover { transform:translateY(-2px); box-shadow:var(--a-shadow-raised); }
+html[data-theme] .subs-cal-ym.cur { border-color:var(--a-accent); }
+html[data-theme] .subs-cal-ym-h { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+html[data-theme] .subs-cal-ym-h b { font:600 15px var(--a-display); }
+html[data-theme] .subs-cal-ym-h small { color:var(--a-muted); font-size:12px; font-variant-numeric:tabular-nums; }
+html[data-theme] .subs-cal-ym-g { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:2px; }
+html[data-theme] .subs-cal-ym-g em, html[data-theme] .subs-cal-ym-g i { display:grid; place-items:center; position:relative; height:24px; color:var(--a-muted); font-size:10.5px; font-style:normal; font-variant-numeric:tabular-nums; }
+html[data-theme] .subs-cal-ym-g i.gone { opacity:.6; }
+html[data-theme] .subs-cal-ym-g i.today { border-radius:7px; box-shadow:inset 0 0 0 1.5px var(--a-red); color:var(--a-ink); }
+html[data-theme] .subs-cal-ym-g .subs-ic { width:20px; height:20px; border-radius:6px; font-size:8px; }
+html[data-theme] .subs-cal-ym-g i b { position:absolute; top:-3px; right:0; min-width:13px; height:13px; padding:0 3px; border-radius:7px; background:var(--a-ink); color:var(--a-card); font:600 9px/13px var(--a-sans); }
+@media (max-width: 1100px) {
+  html[data-theme] .subs-hero, html[data-theme] .subs-cal { grid-template-columns:minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  html[data-theme] .subs-list .subs-row { --stub:150px; padding-left:14px; }
+  /* 窄屏上编辑按钮会落在行中间，一点就进了编辑：收起来，编辑走详情里的按钮 */
+  html[data-theme] .subs-list .subs-row-edit { display:none; }
+  html[data-theme] .subs-stub { padding:14px 12px 14px 10px; }
+  html[data-theme] .subs-methods { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  html[data-theme] .subs-cal-cell { height:64px; padding:5px; }
+  html[data-theme] .subs-cal-d small { display:none; }
+  html[data-theme] .subs-cal-ics .subs-ic { width:20px; height:20px; font-size:8px; }
+  html[data-theme] .subs-cal-ics > span + span { margin-left:-12px; }
+  html[data-theme] .subs-cal-dc { grid-template-columns:auto minmax(0, 1fr) auto; }
+  html[data-theme] .subs-cal-dc-p { display:none; }
+}
 /* 客户管理：顶部五张数字卡，分组和列表分成两张卡，行按原型（头像、国旗国家、等级胶囊、待收琥珀） */
 html[data-theme] #page-customers.active { display:flex; flex-direction:column; gap:20px; }
 html[data-theme] .customer-workspace-summary { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:16px; border:0; background:transparent; }
@@ -5713,6 +5866,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
       <div class="nav-sub" id="navSubs" role="group" aria-label="续费">
         <div class="nav-sub-inner">
           <button class="nav-sub-item" type="button" data-page="subscriptions">续费列表</button>
+          <button class="nav-sub-item" type="button" data-page="subs-calendar">日历</button>
           <button class="nav-sub-item" type="button" data-page="subs-analysis">分析</button>
           <button class="nav-sub-item" type="button" data-page="subs-history">历史</button>
         </div>
@@ -6230,7 +6384,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
     </section>
 
     <section class="page subs-scope" id="page-subscriptions">
-      <nav class="subs-subnav" aria-label="续费子页"><button type="button" data-page="subscriptions" aria-current="page">列表</button><button type="button" data-page="subs-analysis">分析</button><button type="button" data-page="subs-history">历史</button></nav>
+      <nav class="subs-subnav" aria-label="续费子页"><button type="button" data-page="subscriptions" aria-current="page">列表</button><button type="button" data-page="subs-calendar">日历</button><button type="button" data-page="subs-analysis">分析</button><button type="button" data-page="subs-history">历史</button></nav>
       <div data-sub-refresh-error role="status" hidden><span></span> <button class="subs-btn sm" type="button">重试</button></div>
       <section class="subs-hero" id="subsHero"></section>
       <div class="subs-toolbar">
@@ -6244,14 +6398,29 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
       <div class="subs-list" id="subsList"></div>
     </section>
 
+    <section class="page subs-scope" id="page-subs-calendar">
+      <nav class="subs-subnav" aria-label="续费子页"><button type="button" data-page="subscriptions">列表</button><button type="button" data-page="subs-calendar" aria-current="page">日历</button><button type="button" data-page="subs-analysis">分析</button><button type="button" data-page="subs-history">历史</button></nav>
+      <div data-sub-refresh-error role="status" hidden><span></span> <button class="subs-btn sm" type="button">重试</button></div>
+      <div class="subs-cal-head">
+        <h2 id="subsCalTitle"></h2>
+        <div class="subs-cal-ctl">
+          <div class="subs-seg" id="subsCalMode" role="group" aria-label="按月或按年看"><span class="subs-glide" aria-hidden="true"></span><button type="button" data-subs-cal-mode="month">月</button><button type="button" data-subs-cal-mode="year">年</button></div>
+          <button class="subs-btn icon" type="button" data-subs-cal-shift="-1" aria-label="上一页" title="上一页"><svg class="subs-i subs-flip" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <button class="subs-btn sm" type="button" data-subs-cal-shift="0">今天</button>
+          <button class="subs-btn icon" type="button" data-subs-cal-shift="1" aria-label="下一页" title="下一页"><svg class="subs-i" aria-hidden="true"><use href="#i-chev"/></svg></button>
+        </div>
+      </div>
+      <div id="subsCalendar"></div>
+    </section>
+
     <section class="page subs-scope" id="page-subs-analysis">
-      <nav class="subs-subnav" aria-label="续费子页"><button type="button" data-page="subscriptions">列表</button><button type="button" data-page="subs-analysis" aria-current="page">分析</button><button type="button" data-page="subs-history">历史</button></nav>
+      <nav class="subs-subnav" aria-label="续费子页"><button type="button" data-page="subscriptions">列表</button><button type="button" data-page="subs-calendar">日历</button><button type="button" data-page="subs-analysis" aria-current="page">分析</button><button type="button" data-page="subs-history">历史</button></nav>
       <div data-sub-refresh-error role="status" hidden><span></span> <button class="subs-btn sm" type="button">重试</button></div>
       <div class="subs-an" id="subsAnalysis"></div>
     </section>
 
     <section class="page subs-scope" id="page-subs-history">
-      <nav class="subs-subnav" aria-label="续费子页"><button type="button" data-page="subscriptions">列表</button><button type="button" data-page="subs-analysis">分析</button><button type="button" data-page="subs-history" aria-current="page">历史</button></nav>
+      <nav class="subs-subnav" aria-label="续费子页"><button type="button" data-page="subscriptions">列表</button><button type="button" data-page="subs-calendar">日历</button><button type="button" data-page="subs-analysis">分析</button><button type="button" data-page="subs-history" aria-current="page">历史</button></nav>
       <div data-sub-refresh-error role="status" hidden><span></span> <button class="subs-btn sm" type="button">重试</button></div>
       <div class="subs-toolbar">
         <div class="subs-seg" id="subsHistoryFilter" role="group" aria-label="按分类筛选扣费记录"><span class="subs-glide" aria-hidden="true"></span></div>
@@ -17172,6 +17341,7 @@ const globalSearchPageDefs = [
   { page:'analysis', title:'经营分析', icon:'⌁', keywords:'jyfx jingying fenxi analysis 经营分析 环比 上月 产品贡献 客户贡献 新客户 老客户 待收' },
   { page:'targets', title:'业绩目标', icon:'◎', keywords:'yjmb yeji mubiao targets goals 目标 完成率 销售' },
   { page:'subscriptions', title:'续费', icon:'↻', keywords:'xf xufei subscriptions renewals 订阅 VPS 扣费 会员 软件 服务器 域名' },
+  { page:'subs-calendar', title:'续费日历', icon:'↻', keywords:'xfrl xufei rili subscription calendar 续费日历 扣费日历' },
   { page:'subs-analysis', title:'续费分析', icon:'↻', keywords:'xffx xufei fenxi subscription analysis 续费统计' },
   { page:'subs-history', title:'续费历史', icon:'↻', keywords:'xfls xufei lishi subscription history 续费记录 扣费记录' },
   { page:'deleted', title:'已删除订单', icon:'⌫', keywords:'ysc yishanchu deleted trash 已删除 删除 回收 恢复' },
@@ -17610,6 +17780,7 @@ function renderPageContent(page, { entering = false } = {}) {
     customers: renderCustomers,
     deleted: renderDeletedOrders,
     subscriptions: () => renderSubscriptionsPage({ entering }),
+    'subs-calendar': () => renderSubscriptionCalendarPage({ entering }),
     'subs-analysis': () => renderSubscriptionAnalysisPage({ entering }),
     'subs-history': () => renderSubscriptionHistoryPage({ entering }),
     settings: () => { renderSettings(); renderExchangeSettings(); }
@@ -27190,6 +27361,8 @@ let subscriptionDraftClean = '';
 let subscriptionReturnFocus = null;
 let subscriptionRateEditing = false;
 let subscriptionHeroValue = 0;
+// 顶部票据扇：点了后面哪一张，它换到最前面（`id|日期`）；空 = 最近的一笔在前。
+let subscriptionFanPick = '';
 let subscriptionHold = null;
 let subscriptionBusy = false;
 let subscriptionReadGeneration = 0;
@@ -27772,14 +27945,16 @@ function subscriptionRowHtml({ item, schedule }, enterIndex) {
   const converted = item.currency === 'USD' ? `<span class="subs-amt-cny"> · ≈${subscriptionMoney(schedule.cycleCny)}</span>` : '';
   const classes = ['subs-row', schedule.state === 'active' ? '' : 'off', schedule.state === 'expired' ? 'is-ended' : '', enterIndex >= 0 ? 'subs-enter' : ''].filter(Boolean).join(' ');
   const date = subscriptionWhenDate(schedule);
-  // Two aligned lines: name and price on top, type/provider/payment and the countdown below.
+  // A ticket: name over type/provider/payment on the left; past the perforation, the stub holds price over countdown.
   return `<div class="${classes}" role="button" tabindex="0" data-sub-id="${escapeAttr(item.id)}" style="--c:${escapeAttr(item.color)};--i:${Math.max(enterIndex, 0)}">
     ${subscriptionIconHtml(item)}
     <b class="subs-name">${escapeAttr(item.name)}</b>
     <span class="subs-meta">${subscriptionTypeHtml(item.category)}${subscriptionMetaText(item, schedule)}</span>
-    <span class="subs-amt"><b>${subscriptionMoney(schedule.cycleAmount, item.currency)}</b><small><span class="subs-amt-cyc">${subscriptionCycleLabel(item)}</span>${converted}</small></span>
-    <span class="subs-pill ${when.cls}" title="${escapeAttr(schedule.nextCharge || schedule.paidThrough)}">${date ? `<span class="subs-pill-d">${escapeAttr(date)}</span> ` : ''}${escapeAttr(when.text)}</span>
     <button class="subs-btn icon ghost subs-row-edit" type="button" data-sub-edit="${escapeAttr(item.id)}" aria-label="编辑 ${escapeAttr(item.name)}" title="编辑">${subscriptionIcon('edit')}</button>
+    <span class="subs-stub">
+      <span class="subs-amt"><b>${subscriptionMoney(schedule.cycleAmount, item.currency)}</b><small><span class="subs-amt-cyc">${subscriptionCycleLabel(item)}</span>${converted}</small></span>
+      <span class="subs-pill ${when.cls}" title="${escapeAttr(schedule.nextCharge || schedule.paidThrough)}">${date ? `<span class="subs-pill-d">${escapeAttr(date)}</span> ` : ''}${escapeAttr(when.text)}</span>
+    </span>
   </div>`;
 }
 function renderSubscriptionList(rows, entering) {
@@ -27799,29 +27974,112 @@ function renderSubscriptionList(rows, entering) {
     el.animate?.([{ transform:`translate(${dx}px, ${dy}px)` }, { transform:'none' }], { duration:580, easing:subscriptionSpring });
   });
 }
-function renderSubscriptionHero(summary, rate, roll) {
-  const hero = document.getElementById('subsHero');
-  if (!subscriptionState.loaded) {
-    hero.innerHTML = `<div class="subs-hero-l"><span class="subs-hl">支出概览</span><div class="subs-big">¥<span class="subs-sk"></span><small>每月</small></div><span class="subs-hl">${subscriptionState.error ? '续费数据没有读出来' : '正在读取续费数据…'}</span></div>`;
-    return;
+// 金额的小数缩小写：¥1,834.13 → ¥1,834<small>.13</small>（大字金额用；照 Calends 的写法）。
+function subscriptionMoneyHtml(value, currency = 'CNY') {
+  const [whole, cents] = subscriptionNumber(value).split('.');
+  return `<span class="subs-cur">${currency === 'USD' ? '$' : '¥'}</span>${whole}<small>.${cents}</small>`;
+}
+function subscriptionWeekday(dateText) {
+  return `周${subscriptionWeekdays[new Date(`${dateText}T00:00:00`).getDay()]}`;
+}
+function subscriptionDaysWord(days) {
+  return days === 0 ? '今天' : days === 1 ? '明天' : days === -1 ? '昨天' : days > 0 ? `${days} 天后` : `${-days} 天前`;
+}
+// 一段日期里的每一笔扣费和付没付，按日期排、同一天大的在前。口径和分析页「本月扣费」一样：
+// 手动续费到期没确认的那一期还不算一笔，提前续好的那一期算已付（subscriptionChargePaid）。
+function subscriptionChargesBetween(items, from, to, rate, today = subscriptionLocalDate()) {
+  return items.flatMap(item => subscriptionCharges(item, from, to, rate, { today }))
+    .map(charge => ({ ...charge, paid:subscriptionChargePaid(charge, today) }))
+    .sort((a, b) => a.date.localeCompare(b.date) || b.cny - a.cny);
+}
+// 每个进行中续费项的下一笔（今天起），近的在前，同一天贵的在前；顶部票据扇用。
+function subscriptionNextCharges(items, today, rate) {
+  return items.map(item => ({ item, schedule:subscriptionSchedule(item, today, rate) }))
+    .filter(({ schedule }) => schedule.state === 'active' && schedule.nextCharge && schedule.daysLeft >= 0)
+    .map(({ item, schedule }) => ({ item, schedule, date:schedule.nextCharge, key:`${item.id}|${schedule.nextCharge}` }))
+    .sort((a, b) => a.date.localeCompare(b.date) || b.schedule.cycleCny - a.schedule.cycleCny);
+}
+// 左卡「下一笔扣费」：最前面一张票据写名称、日期和金额，后面几张是接下来的几笔，底下的日期尺红针指着那一天。
+function subscriptionNextHtml(next, upcomingDates, summary, today) {
+  if (!next.length) {
+    return `<section class="subs-next is-empty"><div class="subs-next-top"><div class="subs-next-when"><b>没有要扣的</b><span>续费中的项目都停了，或者还没有记</span></div></div></section>`;
   }
+  const frontIndex = Math.max(0, next.findIndex(entry => entry.key === subscriptionFanPick));
+  const front = next[frontIndex];
+  const behind = next.filter(entry => entry !== front).slice(0, 5);
+  const angles = [-9, 9, -18, 18, -27];
+  const { item, schedule, date } = front;
+  const verb = item.autoRenew === false ? '到期' : '扣费';
+  const days = subscriptionDayNumber(date) - subscriptionDayNumber(today);
+  const original = item.currency === 'USD' ? `$${subscriptionNumber(schedule.cycleAmount)}` : subscriptionCycleLabel(item);
+  const tickets = behind.map((entry, index) => `<button class="subs-tk" type="button" data-sub-fan="${escapeAttr(entry.key)}" style="--r:${angles[index]}deg;--z:${5 - index}" aria-label="看 ${escapeAttr(entry.item.name)}，${escapeAttr(subscriptionShortDate(entry.date))}" title="${escapeAttr(entry.item.name)} · ${escapeAttr(subscriptionShortDate(entry.date))}"></button>`).reverse().join('');
+  const ruler = [];
+  const center = subscriptionDayNumber(date);
+  for (let offset = -7; offset <= 7; offset += 1) {
+    const day = subscriptionDateFromDay(center + offset);
+    ruler.push(`<span class="${offset === 0 ? 'on' : upcomingDates.has(day) ? 'has' : ''}" style="--k:${offset}">${Number(day.slice(8))}</span>`);
+  }
+  return `<section class="subs-next" style="--c:${escapeAttr(item.color)}">
+    <div class="subs-next-top">
+      <div class="subs-next-when"><b>${subscriptionDaysWord(days)}</b><span>${subscriptionWeekday(date)} · ${escapeAttr(subscriptionShortDate(date))} · ${frontIndex ? `第 ${frontIndex + 1} 笔` : `下一笔${verb}`}</span></div>
+      <span class="subs-next-sum">未来 30 天 ${summary.upcoming.length} 笔 · ${subscriptionMoney(summary.upcomingCny)}</span>
+    </div>
+    <div class="subs-fan">${tickets}<button class="subs-tk front" type="button" data-subs-go-detail="${escapeAttr(item.id)}" aria-label="打开 ${escapeAttr(item.name)}">
+      ${subscriptionIconHtml(item, true)}<b class="subs-tk-n">${escapeAttr(item.name)}</b><span class="subs-tk-d">${escapeAttr(subscriptionShortDate(date))} ${subscriptionWeekday(date)}</span>
+      <i class="subs-tk-cut" aria-hidden="true"></i><span class="subs-tk-p">${subscriptionMoneyHtml(schedule.cycleCny)}</span><span class="subs-tk-u">${escapeAttr(original)}</span></button></div>
+    <div class="subs-ruler" aria-hidden="true">${ruler.join('')}</div>
+  </section>`;
+}
+// 右卡「本月」：本月合计、已扣 / 待扣、按付款方式各扣多少；每月约、一年约和汇率在最底下一行。
+function subscriptionMonthCardHtml(charges, summary, rate) {
+  const monthKey = subscriptionLocalDate().slice(0, 7);
+  const total = charges.reduce((sum, charge) => sum + charge.cny, 0);
+  const paid = charges.filter(charge => charge.paid).reduce((sum, charge) => sum + charge.cny, 0);
+  const byMethod = new Map();
+  charges.forEach(charge => {
+    const name = charge.term.paymentMethod || charge.item.paymentMethod || '未填写';
+    const row = byMethod.get(name) || { name, total:0, due:0, count:0 };
+    row.total += charge.cny;
+    row.count += 1;
+    if (!charge.paid) row.due += charge.cny;
+    byMethod.set(name, row);
+  });
+  let methods = [...byMethod.values()].sort((a, b) => b.total - a.total);
+  if (methods.length > 4) {
+    const rest = methods.slice(3);
+    methods = [...methods.slice(0, 3), { name:`其他 ${rest.length} 种`, total:rest.reduce((t, m) => t + m.total, 0), due:rest.reduce((t, m) => t + m.due, 0), count:rest.reduce((t, m) => t + m.count, 0) }];
+  }
+  const paidShare = total ? Math.min(78, Math.max(22, paid / total * 100)) : 0;
   const rateHtml = subscriptionRateEditing
     ? `<input class="subs-rate-input" id="subsRateInput" inputmode="decimal" value="${escapeAttr(rate)}" aria-label="1 美元折合多少人民币">`
     : `<button class="subs-rate" id="subsRateBtn" type="button" title="修改续费页的美元汇率">${escapeAttr(rate)}</button>`;
-  hero.innerHTML = `
-    <div class="subs-hero-l">
-      <span class="subs-hl">支出概览</span>
-      <div class="subs-big">¥<b class="subs-wheel" id="subsHeroMonthly" role="img"></b><small>每月</small></div>
-      <span class="subs-hl" id="subsHeroYear">一年约 ¥${Math.round(summary.yearlyCny).toLocaleString('zh-CN')} · 美元按 ${rateHtml} 折算</span>
-    </div>
-    <div class="subs-hr" id="subsHeroSide">
-      <span class="subs-pill">${subscriptionIcon('check')}${summary.active} 项续费中</span>
-      ${summary.cancelled ? `<span class="subs-hl">${summary.cancelled} 项不再续费</span>` : ''}
-      <span class="subs-hl">未来 30 天要付 ${subscriptionMoney(summary.upcomingCny)} · ${summary.upcoming.length} 笔</span>
-      ${summary.dueSoon ? `<span class="subs-hl">${summary.dueSoon} 项快到续费日</span>` : ''}
-    </div>`;
-  rollSubscriptionWheel(document.getElementById('subsHeroMonthly'), summary.monthlyCny, roll ? 0 : subscriptionHeroValue);
-  subscriptionHeroValue = summary.monthlyCny;
+  const split = total
+    ? `<div class="subs-split"><div class="paid" style="width:${paidShare}%"><span>已扣</span><b>${subscriptionMoney(paid)}</b></div><div class="due"><span>待扣</span><b>${subscriptionMoney(total - paid)}</b></div></div>`
+    : '<div class="subs-split none">这个月没有扣费</div>';
+  const methodHtml = methods.length ? `<div class="subs-methods" style="--n:${methods.length === 4 ? 2 : methods.length}">${methods.map((method, index) => `<div class="subs-method" style="--k:var(--subs-c${index + 1})"><span class="subs-method-n"><i></i>${escapeAttr(method.name)}</span><b>${subscriptionMoneyHtml(method.total)}</b><small>${method.count} 笔 · ${method.due ? `待扣 ${subscriptionMoney(method.due)}` : '已扣完'}</small></div>`).join('')}</div>` : '';
+  return `<section class="subs-month">
+    <div class="subs-month-h"><div><span class="subs-month-lb">${Number(monthKey.slice(5))}月</span><span class="subs-month-big">¥<b class="subs-wheel" id="subsMonthTotal" role="img"></b></span></div><small>${charges.length} 笔</small></div>
+    ${split}${methodHtml}
+    <span class="subs-month-f" id="subsHeroYear">${summary.active} 项续费中${summary.cancelled ? ` · ${summary.cancelled} 项不再续费` : ''} · 每月约 ${subscriptionMoney(summary.monthlyCny)} · 一年约 ¥${Math.round(summary.yearlyCny).toLocaleString('zh-CN')} · 美元按 ${rateHtml} 折算</span>
+  </section>`;
+}
+function renderSubscriptionHero(summary, rate, roll) {
+  const hero = document.getElementById('subsHero');
+  if (!subscriptionState.loaded) {
+    hero.innerHTML = `<section class="subs-next is-empty"><div class="subs-next-top"><div class="subs-next-when"><b>${subscriptionState.error ? '续费数据没有读出来' : '正在读取…'}</b></div></div></section><section class="subs-month"><span class="subs-sk"></span><span class="subs-sk"></span></section>`;
+    return;
+  }
+  const { items } = subscriptionState;
+  const today = subscriptionLocalDate();
+  const monthKey = today.slice(0, 7);
+  const charges = subscriptionChargesBetween(items, `${monthKey}-01`, subscriptionMonthEnd(monthKey), rate, today);
+  const next = subscriptionNextCharges(items, today, rate);
+  if (subscriptionFanPick && !next.some(entry => entry.key === subscriptionFanPick)) subscriptionFanPick = '';
+  const upcomingDates = new Set([...summary.upcoming.map(entry => entry.date), ...next.map(entry => entry.date)]);
+  hero.innerHTML = subscriptionNextHtml(next, upcomingDates, summary, today) + subscriptionMonthCardHtml(charges, summary, rate);
+  const total = charges.reduce((sum, charge) => sum + charge.cny, 0);
+  rollSubscriptionWheel(document.getElementById('subsMonthTotal'), total, roll ? 0 : subscriptionHeroValue);
+  subscriptionHeroValue = total;
 }
 function renderSubscriptionFilter(items) {
   // Only types that have records get a filter button; the set is rebuilt when it changes.
@@ -27889,7 +28147,7 @@ function renderSubscriptionsPage({ entering = false } = {}) {
   renderSubscriptionList(rows, entering);
 }
 // 续费「分析」「历史」两个子页：只读 subscriptionState，扣费按开始日期和周期推算。
-const subscriptionPages = ['subscriptions', 'subs-analysis', 'subs-history'];
+const subscriptionPages = ['subscriptions', 'subs-calendar', 'subs-analysis', 'subs-history'];
 const subscriptionWeekdays = ['日', '一', '二', '三', '四', '五', '六'];
 let subscriptionHistoryFilter = 'all';
 let subscriptionHistoryQuery = '';
@@ -27897,6 +28155,7 @@ let subscriptionHistoryMonths = 12;
 function renderSubscriptionArea({ entering = false } = {}) {
   const page = document.querySelector('.page.active')?.id?.replace('page-', '');
   if (page === 'subs-analysis') renderSubscriptionAnalysisPage({ entering });
+  else if (page === 'subs-calendar') renderSubscriptionCalendarPage({ entering });
   else if (page === 'subs-history') renderSubscriptionHistoryPage({ entering });
   else renderSubscriptionsPage({ entering });
   if (typeof uiRenderNotifs === 'function') uiRenderNotifs();
@@ -28592,6 +28851,184 @@ function exportSubscriptionHistoryCsv() {
       event.cny.toFixed(2), event.currency === 'USD' ? rate : 1, event.index + 1, subscriptionCycleLabel(event.term)]));
   download(`续费扣费记录-${subscriptionLocalDate()}.csv`, `\uFEFF${rows.map(row => row.map(cell).join(',')).join('\n')}\n`);
 }
+// 续费「日历」子页：月历每天写合计和叠放的图标，点一天看当天每一笔；右边本月合计、较上月、近 6 个月和本月全部扣费；
+// 「年」是 12 张小月历。布局和说法照 Calends（github.com/imetn/calends，MIT 许可，Copyright (c) 2026 Calends contributors）
+// 的日历页（app/src/views/Calendar.tsx）移植，用原生 JS 重写；金额口径和分析页一样（subscriptionChargesBetween）。
+let subscriptionCalMonth = '';
+let subscriptionCalMode = 'month';
+let subscriptionCalPick = '';
+function subscriptionCalGrid(monthKey) {
+  // Monday first, whole weeks: the grid brings in the last days of the month before and the first of the next.
+  const lead = (new Date(`${monthKey}-01T00:00:00`).getDay() + 6) % 7;
+  const first = subscriptionDayNumber(`${monthKey}-01`) - lead;
+  const weeks = Math.ceil((lead + Number(subscriptionMonthEnd(monthKey).slice(8))) / 7);
+  return Array.from({ length:weeks * 7 }, (_, index) => subscriptionDateFromDay(first + index));
+}
+function subscriptionCalSum(list) {
+  return list.reduce((sum, charge) => sum + charge.cny, 0);
+}
+function subscriptionCalChargeAmount(charge) {
+  return charge.currency === 'USD' ? `$${subscriptionNumber(charge.amount)}` : subscriptionMoney(charge.amount);
+}
+function subscriptionCalDayCard(charge, today) {
+  // The period this charge pays for: from its date to the day before the next one (a daily item covers its own day).
+  const { item, term } = charge;
+  const nextDate = subscriptionChargeDate(term, subscriptionChargeIndex(term, charge.date) + 1);
+  const until = subscriptionDateFromDay(subscriptionDayNumber(nextDate) - 1);
+  const period = until > charge.date ? `${subscriptionShortDate(charge.date)} – ${subscriptionShortDate(until)}` : subscriptionShortDate(charge.date);
+  const state = charge.paid ? '已扣' : charge.date < today ? '未续费' : '预计';
+  const converted = charge.currency === 'USD' ? ` · ≈${subscriptionMoney(charge.cny)}` : '';
+  return `<button class="subs-cal-dc" type="button" data-subs-go-detail="${escapeAttr(item.id)}" style="--c:${escapeAttr(item.color)}">
+    ${subscriptionIconHtml(item)}
+    <span class="subs-cal-dc-m"><b>${escapeAttr(item.name)}</b><small>${escapeAttr([term.paymentMethod || item.paymentMethod, subscriptionCycleLabel(term)].filter(Boolean).join(' · '))}</small></span>
+    <small class="subs-cal-dc-p">${escapeAttr(period)}</small>
+    <span class="subs-cal-dc-a"><b>${subscriptionMoneyHtml(charge.amount, charge.currency)}</b><small>${state}${converted}</small></span>
+  </button>`;
+}
+function subscriptionCalMonthHtml(items, monthKey, today, rate) {
+  const grid = subscriptionCalGrid(monthKey);
+  const charges = subscriptionChargesBetween(items, grid[0], grid[grid.length - 1], rate, today);
+  const byDay = new Map();
+  charges.forEach(charge => byDay.set(charge.date, [...(byDay.get(charge.date) || []), charge]));
+  const monthCharges = charges.filter(charge => charge.date.startsWith(monthKey));
+  const pick = subscriptionCalPick && subscriptionCalPick.startsWith(monthKey) ? subscriptionCalPick : '';
+  const cells = grid.map(date => {
+    const list = byDay.get(date) || [];
+    const sum = subscriptionCalSum(list);
+    const shown = list.slice(0, 3);
+    const cls = ['subs-cal-cell', date.startsWith(monthKey) ? '' : 'out', date === today ? 'today' : '', date === pick ? 'sel' : '', date < today ? 'gone' : ''].filter(Boolean).join(' ');
+    const label = `${subscriptionShortDate(date)} ${subscriptionWeekday(date)}${list.length ? `，${list.length} 笔 ${subscriptionMoney(sum)}` : ''}`;
+    return `<button class="${cls}" type="button" data-subs-cal-day="${date}" aria-pressed="${date === pick}" aria-label="${escapeAttr(label)}"${list.length ? ` title="${escapeAttr(list.map(charge => `${charge.item.name}  ${subscriptionCalChargeAmount(charge)}`).join('\n'))}"` : ''}>
+      <span class="subs-cal-d"><b>${Number(date.slice(8))}</b>${list.length ? `<small>¥${Math.round(sum).toLocaleString('zh-CN')}</small>` : ''}</span>
+      <span class="subs-cal-ics">${shown.map((charge, index) => `<span style="--i:${index}">${subscriptionIconHtml(charge.item)}</span>`).join('')}${list.length > shown.length ? `<span class="subs-cal-more">+${list.length - shown.length}</span>` : ''}</span>
+    </button>`;
+  }).join('');
+  const pickList = pick ? byDay.get(pick) || [] : [];
+  const pickHtml = !pick ? '<div class="subs-cal-none">点日历上的一天，看当天扣了哪几项</div>'
+    : `<div class="subs-cal-dh"><b>${escapeAttr(subscriptionShortDate(pick))} ${subscriptionWeekday(pick)}</b><span>${subscriptionDaysWord(subscriptionDayNumber(pick) - subscriptionDayNumber(today))}</span></div>${pickList.length ? pickList.map(charge => subscriptionCalDayCard(charge, today)).join('') : '<div class="subs-cal-none">这天没有扣费</div>'}`;
+  // Month report: this month, the change against last month (same wording as 分析), last and next month, six bars.
+  const monthTotal = (key, list = subscriptionChargesBetween(items, `${key}-01`, subscriptionMonthEnd(key), rate, today)) => ({ total:subscriptionCalSum(list), paid:subscriptionCalSum(list.filter(charge => charge.paid)) });
+  const current = monthTotal(monthKey, monthCharges);
+  const prevKey = subscriptionMonthShift(monthKey, -1);
+  const nextKey = subscriptionMonthShift(monthKey, 1);
+  const prev = monthTotal(prevKey);
+  const after = monthTotal(nextKey);
+  const change = prev.total ? (current.total - prev.total) / prev.total : null;
+  const changePill = change === null ? '' : `<small class="arc-change" data-trend="${change > 0 ? 'up' : change < 0 ? 'down' : ''}">${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(Math.round(change * 100))}% 较上月</small>`;
+  const bars = Array.from({ length:6 }, (_, index) => subscriptionMonthShift(monthKey, index - 5)).map(key => ({ key, ...(key === monthKey ? current : key === prevKey ? prev : monthTotal(key)) }));
+  const top = Math.max(...bars.map(bar => bar.total)) || 1;
+  const barLabel = bar => `${subscriptionMonthLabel(bar.key, true)} ${subscriptionMoney(bar.total)}${bar.total > bar.paid ? ` · 待扣 ${subscriptionMoney(bar.total - bar.paid)}` : ''}`;
+  const barHtml = bars.map(bar => `<button class="subs-cal-bar${bar.key === monthKey ? ' on' : ''}" type="button" data-subs-cal-month="${bar.key}" aria-label="${escapeAttr(barLabel(bar))}" title="${escapeAttr(barLabel(bar))}">
+    <span class="subs-cal-bv" style="height:${Math.max(bar.total ? 4 : 2, Math.round(bar.total / top * 100))}%"><i style="height:${bar.total ? Math.round(bar.paid / bar.total * 100) : 0}%"></i></span><em>${Number(bar.key.slice(5))}月</em></button>`).join('');
+  const thisMonth = today.slice(0, 7);
+  const tag = key => key > thisMonth ? '<small>预计</small>' : '';
+  const listHtml = monthCharges.length ? [...new Set(monthCharges.map(charge => charge.date))].map(date => `<section class="subs-cal-g">
+      <h4 class="${date === today ? 'today' : ''}" aria-label="${escapeAttr(`${subscriptionShortDate(date)} ${subscriptionWeekday(date)}`)}"><span>${Number(date.slice(8))}</span><i aria-hidden="true"></i></h4>
+      ${byDay.get(date).map(charge => `<button class="subs-cal-r" type="button" data-subs-go-detail="${escapeAttr(charge.item.id)}" title="${escapeAttr(charge.currency === 'USD' ? `≈${subscriptionMoney(charge.cny)}` : '')}">${subscriptionIconHtml(charge.item)}<span class="subs-cal-r-n">${escapeAttr(charge.item.name)}</span>${charge.paid ? '<span class="subs-cal-paid">已扣</span>' : ''}<b>${subscriptionMoneyHtml(charge.amount, charge.currency)}</b></button>`).join('')}
+    </section>`).join('') : '<div class="subs-cal-none">这个月没有扣费</div>';
+  return `<div class="subs-cal">
+    <div class="subs-cal-l">
+      <section class="subs-panel subs-cal-card"><div class="subs-cal-grid">${['一', '二', '三', '四', '五', '六', '日'].map(day => `<span class="subs-cal-dow">${day}</span>`).join('')}${cells}</div></section>
+      <div class="subs-cal-pick">${pickHtml}</div>
+    </div>
+    <div class="subs-cal-side">
+      <section class="subs-panel subs-cal-rep">
+        <span class="subs-cal-lb">${monthKey === thisMonth ? '本月' : subscriptionMonthLabel(monthKey, true)}续费支出</span>
+        <b class="subs-cal-tot">${subscriptionMoneyHtml(current.total)}</b>
+        <span class="subs-cal-sub">${current.total > current.paid ? `待扣 ${subscriptionMoney(current.total - current.paid)} · ` : ''}${monthCharges.length} 笔 ${changePill}</span>
+        <div class="subs-cal-pn"><div><span>${Number(prevKey.slice(5))}月</span><b>${subscriptionMoney(prev.total)}</b>${tag(prevKey)}</div><div><span>${Number(nextKey.slice(5))}月</span><b>${subscriptionMoney(after.total)}</b>${tag(nextKey)}</div></div>
+        <div class="subs-cal-bars">${barHtml}</div>
+      </section>
+      <section class="subs-panel subs-cal-all"><h3>${Number(monthKey.slice(5))}月全部扣费</h3>${listHtml}</section>
+    </div>
+  </div>`;
+}
+function subscriptionCalYearHtml(items, year, today, rate) {
+  const charges = subscriptionChargesBetween(items, `${year}-01-01`, `${year}-12-31`, rate, today);
+  const byDay = new Map();
+  charges.forEach(charge => byDay.set(charge.date, [...(byDay.get(charge.date) || []), charge]));
+  return `<div class="subs-cal-year">${Array.from({ length:12 }, (_, index) => {
+    const key = `${year}-${String(index + 1).padStart(2, '0')}`;
+    const list = charges.filter(charge => charge.date.startsWith(key));
+    // Six rows for every month, so the twelve cards line up.
+    const first = subscriptionDayNumber(subscriptionCalGrid(key)[0]);
+    const days = Array.from({ length:42 }, (_, k) => subscriptionDateFromDay(first + k)).map(date => {
+      if (!date.startsWith(key)) return '<i class="out"></i>';
+      const dayList = byDay.get(date) || [];
+      const cls = [date === today ? 'today' : '', dayList.length ? 'has' : '', date < today ? 'gone' : ''].filter(Boolean).join(' ');
+      if (!dayList.length) return `<i class="${cls}">${Number(date.slice(8))}</i>`;
+      return `<i class="${cls}" title="${escapeAttr(`${subscriptionShortDate(date)}\n${dayList.map(charge => `${charge.item.name}  ${subscriptionCalChargeAmount(charge)}`).join('\n')}`)}"><span class="subs-ic" style="--c:${escapeAttr(dayList[0].item.color)}">${escapeAttr(subscriptionInitial(dayList[0].item.name))}</span>${dayList.length > 1 ? `<b>${dayList.length}</b>` : ''}</i>`;
+    }).join('');
+    return `<button class="subs-cal-ym${key === today.slice(0, 7) ? ' cur' : ''}" type="button" data-subs-cal-month="${key}">
+      <span class="subs-cal-ym-h"><b>${index + 1}月</b><small>${list.length ? `${list.length} 笔 · ${subscriptionMoney(subscriptionCalSum(list))}` : ''}</small></span>
+      <span class="subs-cal-ym-g">${['一', '二', '三', '四', '五', '六', '日'].map(day => `<em>${day}</em>`).join('')}${days}</span>
+    </button>`;
+  }).join('')}</div>`;
+}
+function renderSubscriptionCalendarPage({ entering = false } = {}) {
+  const box = document.getElementById('subsCalendar');
+  if (!box) return;
+  const today = subscriptionLocalDate();
+  if (entering) {
+    // Coming back to the page starts on this month with today picked.
+    subscriptionCalMonth = today.slice(0, 7);
+    subscriptionCalPick = today;
+  }
+  const monthKey = subscriptionCalMonth || today.slice(0, 7);
+  document.getElementById('subsCalTitle').textContent = subscriptionCalMode === 'year' ? `${monthKey.slice(0, 4)}年` : subscriptionMonthLabel(monthKey, true);
+  document.querySelectorAll('#subsCalMode [data-subs-cal-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.subsCalMode === subscriptionCalMode)));
+  placeSubscriptionGlide(document.getElementById('subsCalMode'), 'cal-mode', { jump:entering });
+  if (!subscriptionState.loaded) {
+    if (!subscriptionState.loading && !subscriptionState.error) { loadSubscriptions(); return; }
+    box.innerHTML = subscriptionState.error
+      ? subscriptionEmptyHtml('续费数据没有读出来', subscriptionState.error, 'retry', '重试')
+      : '<div class="subs-sk subs-an-sk tall"></div>';
+    return;
+  }
+  const { items, usdCnyRate:rate } = subscriptionState;
+  if (!items.length) {
+    box.innerHTML = subscriptionEmptyHtml('还没有续费项', '先在续费列表里记下几项，这里会按天排出每一笔扣费。', 'go-list', '去续费列表');
+    return;
+  }
+  box.innerHTML = subscriptionCalMode === 'year' ? subscriptionCalYearHtml(items, monthKey.slice(0, 4), today, rate) : subscriptionCalMonthHtml(items, monthKey, today, rate);
+}
+document.getElementById('page-subs-calendar')?.addEventListener('click', event => {
+  const day = event.target.closest('[data-subs-cal-day]');
+  const month = event.target.closest('[data-subs-cal-month]');
+  const mode = event.target.closest('[data-subs-cal-mode]');
+  const shift = event.target.closest('[data-subs-cal-shift]');
+  const detail = event.target.closest('[data-subs-go-detail]');
+  const empty = event.target.closest('[data-subs-empty-action]');
+  const monthKey = subscriptionCalMonth || subscriptionLocalDate().slice(0, 7);
+  if (day) {
+    const date = day.dataset.subsCalDay;
+    // A day of the month before or after turns the page to that month; clicking the picked day again clears it.
+    subscriptionCalPick = subscriptionCalPick === date && date.startsWith(monthKey) ? '' : date;
+    subscriptionCalMonth = date.slice(0, 7);
+  } else if (month) {
+    subscriptionCalMonth = month.dataset.subsCalMonth;
+    subscriptionCalMode = 'month';
+    subscriptionCalPick = '';
+  } else if (mode) {
+    subscriptionCalMode = mode.dataset.subsCalMode;
+  } else if (shift) {
+    const step = Number(shift.dataset.subsCalShift);
+    if (step) subscriptionCalMonth = subscriptionMonthShift(monthKey, subscriptionCalMode === 'year' ? step * 12 : step);
+    else { subscriptionCalMonth = subscriptionLocalDate().slice(0, 7); subscriptionCalPick = subscriptionLocalDate(); }
+  } else if (detail) {
+    subscriptionGoToDetail(detail.dataset.subsGoDetail);
+    return;
+  } else if (empty) {
+    if (empty.dataset.subsEmptyAction === 'retry') loadSubscriptions();
+    else setPage('subscriptions');
+    return;
+  } else return;
+  renderSubscriptionCalendarPage();
+  // Keep the keyboard where it was: the same day, month or button is drawn again.
+  const again = day ? `[data-subs-cal-day="${day.dataset.subsCalDay}"]` : month ? '.subs-cal-card' : mode ? `[data-subs-cal-mode="${mode.dataset.subsCalMode}"]` : shift ? `[data-subs-cal-shift="${shift.dataset.subsCalShift}"]` : '';
+  const target = again && document.querySelector(`#page-subs-calendar ${again}`);
+  if (target && target.tabIndex >= 0) target.focus({ preventScroll:true });
+});
 function subscriptionGoToDetail(id) {
   // The drawer floats over any page: open it where the user is, so 历史 keeps its months and scroll position.
   if (findSubscription(id)) openSubscriptionDetail(id);
@@ -29982,7 +30419,15 @@ document.getElementById('subsFilter').addEventListener('click', event => {
   renderSubscriptionsPage();
 });
 document.getElementById('subsHero').addEventListener('click', event => {
+  const fan = event.target.closest('[data-sub-fan]');
+  const detail = event.target.closest('[data-subs-go-detail]');
   if (event.target.closest('#subsRateBtn')) startSubscriptionRateEdit();
+  else if (fan) {
+    // A ticket behind the front one comes to the front; the front one opens its detail.
+    subscriptionFanPick = fan.dataset.subFan;
+    renderSubscriptionsPage();
+    document.querySelector('#subsHero .subs-tk.front')?.focus({ preventScroll:true });
+  } else if (detail) subscriptionGoToDetail(detail.dataset.subsGoDetail);
 });
 document.getElementById('subsHero').addEventListener('keydown', event => {
   if (event.target.id !== 'subsRateInput' || isImeKeyEvent(event)) return;
@@ -30690,7 +31135,7 @@ function setPage(page) {
   const changed = current !== target;
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === `page-${target}`));
   document.querySelectorAll('[data-page]').forEach(btn => btn.classList.toggle('active', btn.dataset.page === target));
-  const names = { dashboard:'工作台', 'order-list':'订单', 'search-results':'搜索结果', logistics:'物流', amount:'数据与目标', targets:'数据与目标', calendar:'日历', analysis:'数据与目标', customers:'客户', deleted:'已删除订单', subscriptions:'续费', 'subs-analysis':'续费分析', 'subs-history':'续费历史', settings:'设置' };
+  const names = { dashboard:'工作台', 'order-list':'订单', 'search-results':'搜索结果', logistics:'物流', amount:'数据与目标', targets:'数据与目标', calendar:'日历', analysis:'数据与目标', customers:'客户', deleted:'已删除订单', subscriptions:'续费', 'subs-calendar':'续费日历', 'subs-analysis':'续费分析', 'subs-history':'续费历史', settings:'设置' };
   document.querySelector('.page-title').textContent = names[target] || '工作台';
   const activeNav = document.querySelector(`.nav-item[data-page="${target}"]`);
   if (activeNav && window.matchMedia('(max-width: 820px)').matches) {

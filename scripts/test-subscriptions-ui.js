@@ -93,11 +93,27 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     assert.deepEqual(await rows.locator('.subs-pill').evaluateAll(pills => pills.map(pill => pill.className)),
       ['subs-pill red solid', 'subs-pill amber', 'subs-pill line']);
     assert.deepEqual(await rows.locator('.subs-ic').allInnerTexts(), ['Ch', '阿', '1P']);
-    await page.waitForFunction(() => document.getElementById('subsHeroMonthly')?.getAttribute('aria-label') === '168.98');
-    assert.equal(await page.locator('#subsHeroMonthly .subs-wh').count(), 5, 'every digit of 168.98 is a rolling strip');
-    assert.equal(await page.locator('#subsHeroYear').innerText(), '一年约 ¥2,028 · 美元按 7.1 折算');
-    assert.match(await page.locator('#subsHeroSide').innerText(), /^3 项续费中\s+未来 30 天要付 ¥211\.00 · 2 笔\s+2 项快到续费日$/);
-    assert.doesNotMatch(await page.locator('#subsHeroSide').innerText(), /0 项|不再续费/, 'nothing cancelled: no 「0 项不再续费」 line');
+    // The month card: March holds ChatGPT today ($20 at 7.1, paid) and the domain on the 25th (¥69, still to pay).
+    await page.waitForFunction(() => document.getElementById('subsMonthTotal')?.getAttribute('aria-label') === '211.00');
+    assert.equal(await page.locator('#subsMonthTotal .subs-wh').count(), 5, 'every digit of 211.00 is a rolling strip');
+    assert.match(await page.locator('#subsHero .subs-month-h').innerText(), /^3月\s+¥\s*[\d,.\s]+2 笔$/);
+    assert.equal(await page.locator('#subsHero .subs-split').innerText(), '已扣\n¥142.00\n待扣\n¥69.00');
+    assert.deepEqual(await page.locator('#subsHero .subs-method').allInnerTexts(), ['未填写\n¥211.00\n2 笔 · 待扣 ¥69.00']);
+    assert.equal(await page.locator('#subsHeroYear').innerText(), '3 项续费中 · 每月约 ¥168.98 · 一年约 ¥2,028 · 美元按 7.1 折算');
+    // The next charge leads the fan: ChatGPT today; the domain and 1Password wait behind it.
+    assert.match(await page.locator('#subsHero .subs-next-when').innerText(), /^今天\s+周三 · 3月18日 · 下一笔扣费$/);
+    assert.match(await page.locator('#subsHero .subs-tk.front').innerText(), /^Ch\s+ChatGPT Plus\s+3月18日 周三\s+¥142\.00\s+\$20\.00$/);
+    assert.equal(await page.locator('#subsHero .subs-tk:not(.front)').count(), 2);
+    assert.equal(await page.locator('#subsHero .subs-ruler .on').innerText(), '18');
+    // A ticket behind comes to the front (clicked on the part that shows beside the front one); the front one opens the detail.
+    await page.locator('#subsHero [data-sub-fan^="' + store.list().items.find(item => item.name === '阿里云域名').id + '|"]').click({ position:{ x:16, y:40 } });
+    assert.match(await page.locator('#subsHero .subs-next-when').innerText(), /^7 天后\s+周三 · 3月25日 · 第 2 笔$/);
+    assert.match(await page.locator('#subsHero .subs-tk.front').innerText(), /阿里云域名[\s\S]*¥69\.00\s+年付$/);
+    await page.locator('#subsHero .subs-tk.front').click();
+    await page.locator('#subscriptionDrawer.open').waitFor();
+    assert.match(await page.locator('#subscriptionDrawer').innerText(), /阿里云域名/);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.getElementById('subscriptionDrawer').classList.contains('open'));
 
     // A list read already in flight cannot undo a subsequent write.
     let releaseRead;
@@ -204,7 +220,7 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     await drawer.locator('[data-sub-action="provider-cancelled"]').waitFor();
     assert.match(await drawer.locator('.subs-card').first().innerText(), /有效期至\s*2026-05-18\s*61天后到期，不再扣费/);
     assert.equal(store.list().items.find(item => item.name === '1Password').endsOn, '2026-05-18');
-    assert.match(await page.locator('#subsHeroSide').innerText(), /^2 项续费中\s+1 项不再续费\s/);
+    assert.match(await page.locator('#subsHeroYear').innerText(), /^2 项续费中 · 1 项不再续费 · /);
     // The pill names the date as well as the countdown.
     assert.match(await rows.filter({ hasText:'1Password' }).locator('.subs-pill').innerText(), /^05-18\s+61天后到期$/);
     assert.match(await rows.filter({ hasText:'1Password' }).locator('.subs-meta').innerText(), /有效期至 5月18日/, 'the row keeps the end date');
@@ -328,7 +344,8 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     await page.keyboard.press('Escape');
     assert.equal(await drawer.getAttribute('aria-hidden'), 'true');
 
-    // Rate edits stay on this page: inline in the hero, Enter saves, Escape cancels.
+    // Rate edits stay on this page: inline in the month card, Enter saves, Escape cancels; the month total follows.
+    const monthBefore = await page.locator('#subsMonthTotal').getAttribute('aria-label');
     await page.locator('#subsRateBtn').click();
     const rateInput = page.locator('#subsRateInput');
     assert.equal(await rateInput.inputValue(), '7.1');
@@ -340,7 +357,7 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     await page.locator('#subsRateBtn', { hasText:'6.9' }).waitFor();
     assert.equal(store.list().usdCnyRate, 6.9);
     assert.match(await rows.filter({ hasText:'ChatGPT Plus' }).innerText(), /≈¥138\.00/);
-    await page.waitForFunction(() => document.getElementById('subsHeroMonthly')?.getAttribute('aria-label') === '279.38');
+    await page.waitForFunction(before => document.getElementById('subsMonthTotal')?.getAttribute('aria-label') !== before, monthBefore);
     await page.locator('#subsRateBtn').click();
     await page.locator('#subsRateInput').fill('9');
     await page.locator('#subsRateInput').press('Escape');

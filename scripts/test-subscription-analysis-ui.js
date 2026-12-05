@@ -52,7 +52,7 @@ function seededStore() {
     await page.locator('.nav-item[data-page="subscriptions"]').click();
     await page.locator('#subsList .subs-row').first().waitFor();
     assert.equal(await sub.evaluate(el => el.classList.contains('open')), true);
-    assert.deepEqual(await sub.locator('.nav-sub-item').allInnerTexts(), ['续费列表', '分析', '历史']);
+    assert.deepEqual(await sub.locator('.nav-sub-item').allInnerTexts(), ['续费列表', '日历', '分析', '历史']);
     assert.equal(await sub.locator('.nav-sub-item.active').innerText(), '续费列表');
 
     // Analysis: KPIs, 18 monthly bars, category and payment-method shares, top list.

@@ -13,6 +13,32 @@ const cycleUnits = { day:3650, month:120 };
 const defaultPaymentMethods = ['支付宝', '微信支付', '银行卡', '信用卡', 'PayPal', 'Apple Pay'];
 const maxCustomOptions = 30;
 const statuses = ['active', 'cancelled'];
+// A picture the user chose for a record, already shrunk by the page: small PNG / JPEG / WebP data URLs only,
+// checked again when read so a restored backup cannot put anything else into an <img src>.
+const iconImagePattern = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+const maxIconImage = 60000;
+function storedIconImage(value) { return typeof value === 'string' && value.length <= maxIconImage && iconImagePattern.test(value) ? value : ''; }
+// Balances the user keeps on a payment method (支付宝 余额, a prepaid card): the amount on one day; the page
+// takes off the charges paid with that method since then.
+const maxWallets = 60;
+function cleanWallet(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) fail('余额内容无效');
+  const balance = Math.round(decimal(input.balance) * 100) / 100;
+  if (!Number.isFinite(balance) || balance < -10000000 || balance > 100000000) fail('余额无效');
+  return { balance, currency:oneOf(input.currency ?? 'CNY', currencies, '币种'), asOf:isoDate(input.asOf, '校准日', { max:addMonths(localDate(), 1) }) };
+}
+function storedWallets(text) {
+  let saved = {};
+  try { saved = JSON.parse(text || '{}'); } catch (_) {}
+  const wallets = {};
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return wallets;
+  for (const [method, entry] of Object.entries(saved)) {
+    if (typeof method !== 'string' || !method || method.length > 40 || !entry || typeof entry !== 'object') continue;
+    if (!Number.isFinite(entry.balance) || !currencies.includes(entry.currency) || !storedDate(entry.asOf)) continue;
+    wallets[method] = { balance:entry.balance, currency:entry.currency, asOf:entry.asOf };
+  }
+  return wallets;
+}
 const defaultUsdCnyRate = 7.1;
 
 function fail(message, status = 400) { const error = new Error(message); error.status = status; throw error; }
@@ -138,6 +164,8 @@ function cleanItem(input) {
   if (!Number.isFinite(amount) || amount <= 0 || amount > 10000000) fail('金额无效');
   const status = oneOf(input.status ?? 'active', statuses, '状态');
   const extra = input.extra ?? {};
+  const iconImage = input.iconImage === undefined || input.iconImage === null || input.iconImage === '' ? '' : String(input.iconImage);
+  if (iconImage && !storedIconImage(iconImage)) fail(iconImage.length > maxIconImage ? '图标图片太大' : '图标图片无效');
   if (!extra || typeof extra !== 'object' || Array.isArray(extra) || JSON.stringify(extra).length > 4000) fail('附加信息无效');
   const id = input.id === undefined || input.id === '' ? crypto.randomUUID() : bounded(input.id, '续费项标识', 64);
   if (!/^[A-Za-z0-9-]{8,64}$/.test(id)) fail('续费项标识无效');
@@ -186,6 +214,7 @@ function cleanItem(input) {
     terms,
     // Manual renewals: charges on or before this date were renewed by the user; a later one that is
     // already due is overdue, not silently paid. Left out, the record keeps what it had.
+    iconImage,
     renewedThrough:input.renewedThrough === undefined ? undefined : input.renewedThrough ? isoDate(input.renewedThrough, '已续费日期') : '',
     extra
   };
@@ -212,6 +241,7 @@ function fromRow(row) {
     status:row.status, endsOn:storedDate(row.ends_on), priceChanges:storedPriceChanges(row.price_changes_json), stopOn:storedDate(row.stop_on),
     terms, renewedThrough:storedDate(row.renewed_through),
     ...(row.cycle_anchor_day >= 1 && row.cycle_anchor_day <= 31 ? { cycleAnchorDay:row.cycle_anchor_day } : {}),
+    ...(storedIconImage(row.icon_image) ? { iconImage:row.icon_image } : {}),
     createdAt:row.created_at, updatedAt:row.updated_at, extra
   };
 }
@@ -261,6 +291,7 @@ function createSubscriptionStore(db) {
     // renewal that falls due after the upgrade waits for the user's 「已续费」.
     db.prepare('UPDATE subscriptions SET renewed_through = ? WHERE auto_renew = 0').run(localDate());
   }
+  if (!columns.includes('icon_image')) db.exec("ALTER TABLE subscriptions ADD COLUMN icon_image TEXT NOT NULL DEFAULT ''");
   for (const [from, to] of Object.entries(legacyCategories)) db.prepare('UPDATE subscriptions SET category = ? WHERE category = ?').run(to, from);
   const setting = key => db.prepare('SELECT value FROM subscription_settings WHERE key = ?').get(key)?.value;
   const writeSetting = (key, value) => db.prepare(`INSERT INTO subscription_settings(key, value) VALUES(?, ?)
@@ -298,7 +329,7 @@ function createSubscriptionStore(db) {
   return {
     list() {
       const items = db.prepare('SELECT * FROM subscriptions ORDER BY created_at, id').all().map(fromRow);
-      return { ok:true, items, usdCnyRate:usdCnyRate(), categories, defaultPaymentMethods, ...options() };
+      return { ok:true, items, usdCnyRate:usdCnyRate(), categories, defaultPaymentMethods, ...options(), wallets:storedWallets(setting('wallets')) };
     },
     save:write(input => {
       const item = cleanItem(input);
@@ -320,17 +351,17 @@ function createSubscriptionStore(db) {
       // A new manual renewal counts what is already due as paid (the user is recording what they have).
       const renewedThrough = item.renewedThrough ?? (previous ? previous.renewed_through : (item.autoRenew ? '' : localDate()));
       db.prepare(`
-        INSERT INTO subscriptions(id, name, note, amount, currency, cycle_months, cycle_unit, payment_method, start_date, category, provider, auto_renew, color, status, ends_on, price_changes_json, stop_on, terms_json, renewed_through, created_at, updated_at, extra_json, cycle_anchor_day)
-        VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO subscriptions(id, name, note, amount, currency, cycle_months, cycle_unit, payment_method, start_date, category, provider, auto_renew, color, status, ends_on, price_changes_json, stop_on, terms_json, renewed_through, created_at, updated_at, extra_json, cycle_anchor_day, icon_image)
+        VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           name = excluded.name, note = excluded.note, amount = excluded.amount, currency = excluded.currency,
           cycle_months = excluded.cycle_months, cycle_unit = excluded.cycle_unit, payment_method = excluded.payment_method, start_date = excluded.start_date, category = excluded.category,
           provider = excluded.provider, auto_renew = excluded.auto_renew, color = excluded.color, status = excluded.status, ends_on = excluded.ends_on,
           price_changes_json = excluded.price_changes_json, stop_on = excluded.stop_on, terms_json = excluded.terms_json, renewed_through = excluded.renewed_through,
-          updated_at = excluded.updated_at, extra_json = excluded.extra_json, cycle_anchor_day = excluded.cycle_anchor_day
+          updated_at = excluded.updated_at, extra_json = excluded.extra_json, cycle_anchor_day = excluded.cycle_anchor_day, icon_image = excluded.icon_image
       `).run(item.id, item.name, item.note, item.amount, item.currency, item.cycleCount, item.cycleUnit, item.paymentMethod, item.startDate,
         item.category, item.provider, item.autoRenew ? 1 : 0, item.color, item.status, item.endsOn, JSON.stringify(item.priceChanges), item.stopOn,
-        JSON.stringify(item.terms), renewedThrough, createdAt, now, JSON.stringify(item.extra), item.cycleAnchorDay);
+        JSON.stringify(item.terms), renewedThrough, createdAt, now, JSON.stringify(item.extra), item.cycleAnchorDay, item.iconImage);
       return { ok:true, item:fromRow(db.prepare('SELECT * FROM subscriptions WHERE id = ?').get(item.id)) };
     }),
     remove:write((input = {}) => {
@@ -354,6 +385,26 @@ function createSubscriptionStore(db) {
       writeSetting('usd_cny_rate', String(value));
       return { ok:true, usdCnyRate:value };
     },
+    setWallet:write((input = {}) => {
+      // One payment method's balance; balance null clears it. base is the entry the page last saw, so a
+      // second window that changed the same balance meanwhile is not overwritten.
+      const method = bounded(input.method, '付款方式', 40);
+      const wallets = storedWallets(setting('wallets'));
+      const current = Object.hasOwn(wallets, method) ? wallets[method] : null;
+      if (input.base !== undefined && JSON.stringify(input.base ?? null) !== JSON.stringify(current)) {
+        const error = new Error('这个余额已在别处改过，请看最新的数再保存');
+        error.status = 409;
+        error.publicDetails = { wallets };
+        throw error;
+      }
+      if (input.balance === null) delete wallets[method];
+      else {
+        if (!current && Object.keys(wallets).length >= maxWallets) fail(`最多记 ${maxWallets} 个余额`);
+        wallets[method] = cleanWallet(input);
+      }
+      writeSetting('wallets', JSON.stringify(wallets));
+      return { ok:true, wallets };
+    }),
     setOptions:write((input = {}) => {
       // The user's own billing cycles, payment methods and types, offered next to the built-in ones.
       // A call that leaves a list out keeps what was saved for it.

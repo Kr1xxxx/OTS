@@ -20,7 +20,8 @@ assert.deepEqual(modalIds, [
   'attachmentPreviewModal',
   'subscriptionDrawer',
   'subscriptionEditModal',
-  'subscriptionPriceModal'
+  'subscriptionPriceModal',
+  'subscriptionWalletModal'
 ]);
 
 const helperSource = extractFunction('setModalOpenState', { optional:true });
@@ -55,7 +56,8 @@ assert.equal(fakeModal.attributes['aria-hidden'], 'true', '关闭弹窗时辅助
   'openCombinedCustomerOrderModal', 'closeCombinedCustomerOrderModal',
   'openOrder', 'closeOrder',
   'openSubscriptionDetail', 'closeSubscriptionDetail',
-  'openSubscriptionEditor', 'closeSubscriptionEditor'
+  'openSubscriptionEditor', 'closeSubscriptionEditor',
+  'openSubscriptionWallet', 'closeSubscriptionWallet'
 ].forEach(name => {
   assert.match(extractFunction(name), /setModalOpenState\(/, `${name} 必须同步视觉状态和 aria-hidden`);
 });

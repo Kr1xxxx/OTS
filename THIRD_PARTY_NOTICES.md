@@ -10,9 +10,16 @@ The interface styles in trade-order-system.html (`ots-ui-v2`) port design tokens
 - Evil Buttons (https://github.com/radiumcoders/evil-buttons), Apache-2.0: hold-to-confirm and morph-status button behavior.
 - Calends (https://github.com/imetn/calends), MIT License, Copyright (c) 2026 Calends contributors: the layout of the renewals calendar page (month grid with day totals and stacked icons, picked-day cards, month report with the change against last month and six monthly bars, the month's charge list grouped by day, the year view of twelve small months) and the smaller cents in large amounts.
 
+The brand marks on the renewals page (the `#b-…` symbols in trade-order-system.html) are SVG paths taken unchanged from:
+
+- Simple Icons 16.39.0 (https://simpleicons.org, https://github.com/simple-icons/simple-icons), CC0 1.0 Universal; brand colours from its data file.
+- Lobe Icons, package @lobehub/icons-static-svg 1.107.0 (https://github.com/lobehub/lobe-icons), MIT License, Copyright (c) LobeHub: the marks of OpenAI, Claude, Gemini, DeepSeek, Kimi, Qwen, Doubao, Zhipu, Midjourney, Grok, Perplexity, Cursor, Windsurf, Trae, GitHub Copilot, Poe, OpenRouter, Suno, Kling, Manus, ElevenLabs, Runway, Alibaba Cloud, Tencent Cloud, Volcengine, AWS and Azure.
+
+The marks themselves are trademarks of their owners and are shown only to name the service the user pays for; they imply no endorsement. Icons the user uploads stay in the local database and are never part of the repository.
+
 No source files from any of these projects are bundled. The Geist and Inter font names appear in the font stack but the fonts are not bundled; macOS system fonts are used when they are not installed.
 
-Calends is used under the MIT License:
+Calends and Lobe Icons are used under the MIT License:
 
 > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 >

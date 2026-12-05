@@ -60,14 +60,14 @@ const now = new Date('2026-03-18T10:00:00+08:00');
     // Two charges on the 25th: the day's total and both icons, the bigger one first.
     const day25 = box.locator('[data-subs-cal-day="2026-03-25"]');
     assert.equal(await day25.locator('.subs-cal-d').innerText(), '25\n¥90');
-    assert.deepEqual(await day25.locator('.subs-cal-ics .subs-ic').allInnerTexts(), ['阿', 'iC']);
+    assert.deepEqual(await day25.locator('.subs-cal-ics .subs-ic use').evaluateAll(uses => uses.map(use => use.getAttribute('href'))), ['#b-alibabacloud', '#b-icloud']);
     assert.equal(await day25.getAttribute('aria-label'), '3月25日 周三，2 笔 ¥90.00');
     assert.equal(await box.locator('[data-subs-cal-day="2026-03-18"] .subs-cal-d').innerText(), '18\n¥142');
 
     // Today is picked on arrival: its charge with the period it pays for, paid, and the yuan amount.
     assert.equal(await box.locator('.subs-cal-cell.sel').getAttribute('data-subs-cal-day'), '2026-03-18');
     assert.equal(await box.locator('.subs-cal-dh').innerText(), '3月18日 周三\n今天');
-    assert.deepEqual(await box.locator('.subs-cal-dc').allInnerTexts(), ['Ch\nChatGPT Plus\n信用卡 · 月付\n3月18日 – 4月17日\n$20.00\n已扣 · ≈¥142.00']);
+    assert.deepEqual(await box.locator('.subs-cal-dc').allInnerTexts(), ['ChatGPT Plus\n信用卡 · 月付\n3月18日 – 4月17日\n$20.00\n已扣 · ≈¥142.00']);
     // Another day: both charges still to come; clicking the picked day again clears the pick.
     await day25.click();
     assert.equal(await box.locator('.subs-cal-dh').innerText(), '3月25日 周三\n7 天后');
@@ -89,7 +89,7 @@ const now = new Date('2026-03-18T10:00:00+08:00');
     // The month list: every charge by day, paid ones marked.
     const all = box.locator('.subs-cal-all');
     assert.deepEqual(await all.locator('.subs-cal-g h4').allInnerTexts(), ['3', '18', '25']);
-    assert.deepEqual(await all.locator('.subs-cal-r').allInnerTexts(), ['Ne\nNetflix\n已扣\n¥30.00', 'Ch\nChatGPT Plus\n已扣\n$20.00', '阿\n阿里云域名\n¥69.00', 'iC\niCloud\n¥21.00']);
+    assert.deepEqual(await all.locator('.subs-cal-r').allInnerTexts(), ['Netflix\n已扣\n¥30.00', 'ChatGPT Plus\n已扣\n$20.00', '阿里云域名\n¥69.00', 'iCloud\n¥21.00']);
     assert.equal(await all.locator('.subs-cal-g h4.today').innerText(), '18');
     // A row opens the detail drawer over the calendar.
     await all.locator('.subs-cal-r', { hasText:'iCloud' }).click();

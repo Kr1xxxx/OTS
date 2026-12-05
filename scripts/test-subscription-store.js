@@ -213,6 +213,37 @@ function storeTests() {
   assert.deepEqual(store.list().customPaymentMethods, ['新卡']);
   assert.throws(() => store.setOptions({ customCategories:[], customPaymentMethods:['旧窗口的卡'] }), error => error.status === 428);
   assert.deepEqual(store.list().customCategories, ['独立分类']);
+
+  // Payment method balances: one entry per method, cleared with null, guarded by the entry the page last saw.
+  assert.deepEqual(store.list().wallets, {});
+  const alipay = store.setWallet({ method:'支付宝', balance:'120.456', currency:'CNY', asOf:'2026-03-01' });
+  assert.deepEqual(alipay.wallets, { 支付宝:{ balance:120.46, currency:'CNY', asOf:'2026-03-01' } });
+  assert.throws(() => store.setWallet({ method:'支付宝', balance:50, currency:'CNY', asOf:'2026-03-02', base:null }),
+    error => error.status === 409 && error.publicDetails.wallets.支付宝.balance === 120.46, 'a second window that saw no balance cannot overwrite one');
+  store.setWallet({ method:'支付宝', balance:50, currency:'CNY', asOf:'2026-03-02', base:alipay.wallets.支付宝 });
+  store.setWallet({ method:'PayPal', balance:10, currency:'USD', asOf:'2026-03-02' });
+  expectInvalid(() => store.setWallet({ method:'PayPal', balance:'abc', currency:'USD', asOf:'2026-03-02' }), '余额无效');
+  expectInvalid(() => store.setWallet({ method:'PayPal', balance:1, currency:'EUR', asOf:'2026-03-02' }), '币种无效');
+  expectInvalid(() => store.setWallet({ method:'PayPal', balance:1, currency:'USD', asOf:'2026-02-30' }), '校准日无效');
+  expectInvalid(() => store.setWallet({ method:'', balance:1, currency:'USD', asOf:'2026-03-02' }), '付款方式无效');
+  assert.deepEqual(Object.keys(store.list().wallets), ['支付宝', 'PayPal']);
+  store.setWallet({ method:'PayPal', balance:null });
+  assert.deepEqual(store.list().wallets, { 支付宝:{ balance:50, currency:'CNY', asOf:'2026-03-02' } });
+  // A broken settings value (a restored backup) reads as no balances, and bad entries are skipped.
+  db.prepare("UPDATE subscription_settings SET value = ? WHERE key = 'wallets'").run('{"支付宝":{"balance":"x","currency":"CNY","asOf":"2026-03-02"},"卡":{"balance":5,"currency":"CNY","asOf":"<b>"}}');
+  assert.deepEqual(store.list().wallets, {});
+
+  // A picture chosen for a record: small image data URLs only, read back only when they still look like one.
+  const png = 'data:image/png;base64,iVBORw0KGgo=';
+  const pictured = store.save({ ...sample, name:'飞书', iconImage:png, extra:{ icon:'image' } }).item;
+  assert.equal(pictured.iconImage, png);
+  assert.equal(pictured.extra.icon, 'image');
+  expectInvalid(() => store.save({ ...sample, iconImage:'data:image/svg+xml;base64,PHN2Zz4=' }), '图标图片无效');
+  expectInvalid(() => store.save({ ...sample, iconImage:'javascript:alert(1)' }), '图标图片无效');
+  expectInvalid(() => store.save({ ...sample, iconImage:`data:image/png;base64,${'A'.repeat(60000)}` }), '图标图片太大');
+  assert.equal(store.save({ ...pictured, iconImage:'' }).item.iconImage, undefined, 'saving without a picture drops it');
+  db.prepare('UPDATE subscriptions SET icon_image = ? WHERE id = ?').run('data:text/html;base64,PGI+', pictured.id);
+  assert.equal(store.list().items.find(item => item.id === pictured.id).iconImage, undefined, 'a stored value that is not an image is not handed to the page');
   db.close();
 
   // A database created before custom cycles gets the new columns, and old rows stay monthly or yearly.
@@ -296,6 +327,11 @@ async function serverTests() {
   const latest = await request('/api/subscriptions/save', { method:'POST', body:{ item:{ ...saved.item, note:'latest' }, baseUpdatedAt:saved.item.updatedAt } });
   assert.equal(latest.item.note, 'latest');
   assert.equal((await request('/api/subscriptions/rate', { method:'POST', body:{ usdCnyRate:6.9 } })).usdCnyRate, 6.9);
+  const wallet = await request('/api/subscriptions/wallet', { method:'POST', body:{ method:'支付宝', balance:88, currency:'CNY', asOf:'2026-03-01' } });
+  assert.deepEqual([wallet.wallets.支付宝.balance, wallet.backup.ok], [88, true], 'saving a balance runs the automatic backup');
+  assert.equal((await request('/api/subscriptions')).wallets.支付宝.asOf, '2026-03-01');
+  const staleWallet = await request('/api/subscriptions/wallet', { method:'POST', body:{ method:'支付宝', balance:1, currency:'CNY', asOf:'2026-03-01', base:null }, allowError:true });
+  assert.equal(staleWallet.status, 409);
   const options = await request('/api/subscriptions/options', { method:'POST', body:{ customCycles:[{ unit:'day', count:14 }], customPaymentMethods:['Wise'], baseOptions:{ customCycles:[], customPaymentMethods:[] } } });
   assert.deepEqual([options.customCycles, options.customPaymentMethods, options.backup.ok], [[{ unit:'day', count:14 }], ['Wise'], true]);
 

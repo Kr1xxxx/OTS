@@ -92,7 +92,9 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     assert.match(await rows.nth(1).innerText(), /阿里云域名[\s\S]*其他[\s\S]*¥69\.00[\s\S]*年付[\s\S]*7天后扣费/);
     assert.deepEqual(await rows.locator('.subs-pill').evaluateAll(pills => pills.map(pill => pill.className)),
       ['subs-pill red solid', 'subs-pill amber', 'subs-pill line']);
-    assert.deepEqual(await rows.locator('.subs-ic').allInnerTexts(), ['Ch', '阿', '1P']);
+    // Brands are known by name or provider (ChatGPT → OpenAI, 阿里云, 1Password); the rest keep their initial.
+    assert.deepEqual(await rows.locator('.subs-ic').evaluateAll(icons => icons.map(icon => icon.querySelector('use')?.getAttribute('href') || icon.textContent)),
+      ['#b-openai', '#b-alibabacloud', '#b-1password']);
     // The month card: March holds ChatGPT today ($20 at 7.1, paid) and the domain on the 25th (¥69, still to pay).
     await page.waitForFunction(() => document.getElementById('subsMonthTotal')?.getAttribute('aria-label') === '211.00');
     assert.equal(await page.locator('#subsMonthTotal .subs-wh').count(), 5, 'every digit of 211.00 is a rolling strip');
@@ -102,7 +104,7 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     assert.equal(await page.locator('#subsHeroYear').innerText(), '3 项续费中 · 每月约 ¥168.98 · 一年约 ¥2,028 · 美元按 7.1 折算');
     // The next charge leads the fan: ChatGPT today; the domain and 1Password wait behind it.
     assert.match(await page.locator('#subsHero .subs-next-when').innerText(), /^今天\s+周三 · 3月18日 · 下一笔扣费$/);
-    assert.match(await page.locator('#subsHero .subs-tk.front').innerText(), /^Ch\s+ChatGPT Plus\s+3月18日 周三\s+¥142\.00\s+\$20\.00$/);
+    assert.match(await page.locator('#subsHero .subs-tk.front').innerText(), /^ChatGPT Plus\s+3月18日 周三\s+¥142\.00\s+\$20\.00$/);
     assert.equal(await page.locator('#subsHero .subs-tk:not(.front)').count(), 2);
     assert.equal(await page.locator('#subsHero .subs-ruler .on').innerText(), '18');
     // A ticket behind comes to the front (clicked on the part that shows beside the front one); the front one opens the detail.
@@ -321,7 +323,17 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     await modal.locator('.subs-renew').click();
     await modal.locator('[data-sub-color="#e0336f"]').click();
     assert.equal(await page.locator('#subscriptionCurrencySymbol').innerText(), '$');
-    assert.equal(await page.locator('#subscriptionPreviewLogo').innerText(), 'Cl');
+    // 图标: 自动 knows Claude from the name; 首字 shows the initial; back to 自动 saves nothing extra.
+    const logoHref = () => page.locator('#subscriptionPreviewLogo').evaluate(logo => logo.querySelector('use')?.getAttribute('href') || logo.textContent);
+    assert.equal(await logoHref(), '#b-claude');
+    assert.equal(await page.locator('#subscriptionIconHint').innerText(), '按名称认出 Claude');
+    await modal.locator('[data-sub-icon="letter"]').click();
+    assert.equal(await logoHref(), 'Cl');
+    await modal.locator('select[name="subIconBrand"]').selectOption('perplexity');
+    assert.equal(await logoHref(), '#b-perplexity');
+    assert.equal(await page.locator('#subscriptionIconHint').innerText(), '用 Perplexity 的图标');
+    await modal.locator('[data-sub-icon=""]').click();
+    assert.equal(await logoHref(), '#b-claude');
     assert.equal(await page.locator('#subscriptionPreviewPrice').innerText(), '$200.00');
     assert.equal(await page.locator('#subscriptionPreviewCycle').innerText(), '年付 · ≈¥1,420.00');
     assert.match(await page.locator('#subscriptionPreviewWhen').innerText(), /^03-18\s+今天扣费$/);
@@ -333,6 +345,8 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     const added = store.list().items.find(item => item.name === 'Claude Pro');
     assert.deepEqual({ amount:added.amount, currency:added.currency, cycleUnit:added.cycleUnit, cycleCount:added.cycleCount, paymentMethod:added.paymentMethod, category:added.category, color:added.color },
       { amount:200, currency:'USD', cycleUnit:'month', cycleCount:12, paymentMethod:'招行信用卡', category:'AI', color:'#e0336f' });
+    assert.equal(added.extra.icon, undefined, '自动 stores no icon choice');
+    assert.equal(added.iconImage, undefined);
     assert.equal(await rows.count(), 4);
     assert.equal(await drawer.getAttribute('aria-hidden'), 'false', 'saving opens the detail');
     assert.equal(await page.locator('#subscriptionDrawerTitle').innerText(), 'Claude Pro');

@@ -3942,7 +3942,7 @@ html[data-theme] .subs-icon-brand.on { border-color:var(--a-accent); color:var(-
 /* 余额弹窗下半：够不够扣一句话 + 接下来几笔扣完各剩多少 */
 /* 弹窗底栏里按条件隐藏的按钮（「恢复原价」「不再记余额」）：.subs-btn 的 display 盖过了 hidden */
 html[data-theme] .subs-df .subs-btn[hidden] { display:none; }
-html[data-theme] .subs-wallet-run:empty { display:none; }
+html[data-theme] .subs-wallet-run:empty, html[data-theme] #subscriptionWalletForm .subs-hint:empty { display:none; }
 html[data-theme] .subs-wallet-run { display:flex; flex-direction:column; gap:10px; padding:14px; border-radius:16px; background:var(--a-panel); }
 html[data-theme] .subs-wr-sum { display:flex; flex-direction:column; gap:2px; margin:0; color:var(--a-muted); font-size:12.5px; line-height:18px; }
 html[data-theme] .subs-wr-sum b { color:var(--a-ink); font-size:14px; }
@@ -4065,6 +4065,11 @@ html[data-theme] .subs-cal-ym-g i b { position:absolute; top:-3px; right:0; min-
   /* 窄屏上编辑按钮会落在行中间，一点就进了编辑：收起来，编辑走详情里的按钮 */
   html[data-theme] .subs-list .subs-row-edit { display:none; }
   html[data-theme] .subs-stub { padding:14px 12px 14px 10px; }
+  /* 存根只有 150px：倒计时留着，日期收进悬停提示（pill 的 title），「2027-01-01 27天后扣费」不再顶出存根 */
+  html[data-theme] .subs-stub .subs-pill-d { display:none; }
+  html[data-theme] .subs-stub > .subs-amt small { font-size:11px; }
+  /* 旧的窄屏规则藏了「月付」，存根里放得下，留着，免得只剩「· ≈¥142.00」 */
+  html[data-theme] .subs-stub .subs-amt-cyc { display:inline; }
   html[data-theme] .subs-methods { grid-template-columns:repeat(2, minmax(0, 1fr)); }
   html[data-theme] .subs-cal-cell { height:64px; padding:5px; }
   html[data-theme] .subs-cal-d small { display:none; }
@@ -28235,7 +28240,18 @@ function subscriptionReminders(today = subscriptionLocalDate()) {
       });
     }
     return reminders;
-  });
+  }).concat([...subscriptionWalletRuns(subscriptionState.items, today, rate).values()].flatMap(run => {
+    // 记了余额的付款方式 7 天内有一笔不够扣：提前说一声去充值。点开是那一笔的续费项。
+    const charge = run.shortfall;
+    const days = charge ? subscriptionDayNumber(charge.date) - subscriptionDayNumber(today) : -1;
+    if (!charge || days < 0 || days > 7) return [];
+    const money = value => subscriptionMoney(Math.max(0, value), run.wallet.currency);
+    return [{
+      id:`renew-wallet-${run.method}-${charge.item.id}-${charge.date}`, kind:'info', tone:'warn',
+      title:`${run.method} 余额不够`, countdown:subscriptionDaysWord(days), pill:'续费', subId:charge.item.id, time:today, days,
+      timeLabel:`${short(charge.date)} 扣费`, sub:`${charge.item.name} 要扣 ${money(charge.inWallet)}，那时只剩 ${money(charge.before)}`
+    }];
+  }));
 }
 async function loadSubscriptions() {
   if (subscriptionState.loading) return;
@@ -29754,7 +29770,13 @@ function renderSubscriptionDetail({ entering = false } = {}) {
     ['扣费周期', subscriptionCycleEvery(item)],
     // Not filled in: the row is left out, not written as 未设置.
     ['预计停止', item.stopOn ? `${item.stopOn}，之后的周期不再计费` : ''],
-    ['付款方式', item.paymentMethod],
+    // 记了余额的付款方式：跟着写现在约多少、哪天不够扣（和本月卡同一句）。
+    ['付款方式', (() => {
+      const wallet = item.paymentMethod && subscriptionState.wallets?.[item.paymentMethod];
+      if (!wallet) return item.paymentMethod;
+      const run = subscriptionWalletRun(item.paymentMethod, wallet, subscriptionState.items, subscriptionLocalDate(), rate);
+      return `${item.paymentMethod} · 余额 ${subscriptionMoney(run.current, wallet.currency)}，${subscriptionWalletStatus(run, subscriptionLocalDate()).text}`;
+    })()],
     ['币种', item.currency === 'USD' ? `美元 · 1 USD = ${rate} CNY` : '人民币']
   ];
   const toggle = {

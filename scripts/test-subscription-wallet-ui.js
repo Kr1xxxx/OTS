@@ -62,6 +62,16 @@ const now = new Date('2026-03-18T10:00:00+08:00');
     assert.equal(await card('信用卡').locator('.subs-method-w.add').innerText(), '记余额');
     assert.equal(await card('信用卡').locator('.subs-mic.brand').count(), 0, 'a plain card has no brand mark');
 
+    // The bell says it a week ahead; the detail of a record paid that way shows the balance next to the method.
+    assert.deepEqual(await page.evaluate(() => subscriptionReminders().filter(reminder => reminder.id.startsWith('renew-wallet-')).map(({ title, countdown, timeLabel, sub }) => ({ title, countdown, timeLabel, sub }))),
+      [{ title:'支付宝 余额不够', countdown:'7 天后', timeLabel:'03-25 扣费', sub:'iCloud 要扣 ¥21.00，那时只剩 ¥1.00' }]);
+    assert.deepEqual(await page.evaluate(() => subscriptionReminders('2026-03-10').filter(reminder => reminder.id.startsWith('renew-wallet-')).length), 0, 'not earlier than a week');
+    await page.evaluate(() => subscriptionGoToDetail(subscriptionState.items.find(item => item.name === 'Netflix').id));
+    await page.locator('#subscriptionDrawer.open').waitFor();
+    assert.match(await page.locator('#subscriptionDrawer').innerText(), /付款方式\s+支付宝 · 余额 ¥70\.00，3月25日 不够扣/);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.getElementById('subscriptionDrawer').classList.contains('open'));
+
     // The ticket of the charge that cannot be paid says so.
     await page.evaluate(() => [...document.querySelectorAll('#subsHero [data-sub-fan]')].find(ticket => ticket.title.startsWith('iCloud')).click());
     assert.equal(await page.locator('#subsHero .subs-tk.front .subs-tk-u.warn').innerText(), '支付宝余额不够');

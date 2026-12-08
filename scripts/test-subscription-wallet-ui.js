@@ -56,10 +56,14 @@ const now = new Date('2026-03-18T10:00:00+08:00');
     // The month card: 支付宝 shows the balance left after Netflix and the day it runs short; it comes first.
     assert.equal(await page.locator('#subsHero .subs-method').first().getAttribute('data-subs-wallet'), '支付宝', 'a balance that runs short soon comes first');
     assert.match(await card('支付宝').getAttribute('class'), /\bhas-w bad\b/);
-    assert.equal(await card('支付宝').locator('.subs-method-w').innerText(), '余额 ¥70.00\n3月25日 不够扣');
+    assert.equal(await card('支付宝').locator('.subs-method-w').innerText(), '余额 ¥70.00 · 3月25日 不够扣');
     assert.equal(await card('支付宝').getAttribute('aria-label'), '支付宝，余额 ¥70.00，3月25日 不够扣，点开改余额');
     assert.equal(await card('支付宝').locator('.subs-mic.brand use').getAttribute('href'), '#b-alipay', '支付宝 shows its own mark');
-    assert.equal(await card('信用卡').locator('.subs-method-w.add').innerText(), '记余额');
+    // A method without a balance: no hidden 记余额 line any more, the row is a button with an arrow and a tooltip.
+    assert.equal(await card('信用卡').evaluate(row => row.tagName), 'BUTTON');
+    assert.equal(await card('信用卡').locator('.subs-method-w').count(), 0);
+    assert.equal(await card('信用卡').locator('.subs-method-go use').getAttribute('href'), '#i-chev');
+    assert.equal(await card('信用卡').getAttribute('title'), '记余额');
     assert.equal(await card('信用卡').locator('.subs-mic.brand').count(), 0, 'a plain card has no brand mark');
 
     // The bell says it a week ahead; the detail of a record paid that way shows the balance next to the method.
@@ -109,7 +113,7 @@ const now = new Date('2026-03-18T10:00:00+08:00');
     await page.waitForFunction(() => !document.getElementById('subscriptionWalletModal').classList.contains('open'));
     assert.deepEqual(store.list().wallets, { 支付宝:{ balance:800, currency:'CNY', asOf:'2026-03-18' } });
     await page.locator('#toast .toast-item', { hasText:'已记下 支付宝 余额 ¥800.00' }).waitFor();
-    assert.equal(await card('支付宝').locator('.subs-method-w').innerText(), '余额 ¥800.00\n一年内够扣');
+    assert.equal(await card('支付宝').locator('.subs-method-w').innerText(), '余额 ¥800.00 · 一年内够扣');
     assert.match(await card('支付宝').getAttribute('class'), /\bhas-w ok\b/);
     assert.equal(await page.evaluate(() => document.activeElement?.dataset.subsWallet), '支付宝', 'focus returns to the card');
 
@@ -129,7 +133,7 @@ const now = new Date('2026-03-18T10:00:00+08:00');
     await page.locator('#subscriptionWalletError.in').waitFor();
     assert.equal(await page.locator('#subscriptionWalletError').innerText(), '这个余额已在别处改过，请看最新的数再保存');
     assert.equal(store.list().wallets.支付宝.balance, 300);
-    assert.match(await card('支付宝').locator('.subs-method-w').innerText(), /^余额 ¥300\.00\n/);
+    assert.match(await card('支付宝').locator('.subs-method-w').innerText(), /^余额 ¥300\.00 · /);
     await page.locator('#subscriptionWalletSave').click();
     await page.waitForFunction(() => !document.getElementById('subscriptionWalletModal').classList.contains('open'));
     assert.equal(store.list().wallets.支付宝.balance, 650, 'saving again after seeing the latest number goes through');
@@ -149,7 +153,8 @@ const now = new Date('2026-03-18T10:00:00+08:00');
     await page.locator('#subscriptionWalletClear').click();
     await page.waitForFunction(() => !document.getElementById('subscriptionWalletModal').classList.contains('open'));
     assert.deepEqual(store.list().wallets, {});
-    assert.equal(await card('支付宝').locator('.subs-method-w.add').count(), 1);
+    assert.equal(await card('支付宝').locator('.subs-method-w').count(), 0);
+    assert.equal(await card('支付宝').getAttribute('title'), '记余额');
 
     // A manual renewal renewed early (its 03-20 period already confirmed): the money is gone now, not on the 20th,
     // and it is not taken a second time on that day; the dialog names it.
@@ -157,7 +162,7 @@ const now = new Date('2026-03-18T10:00:00+08:00');
     store.setWallet({ method:'支付宝', balance:100, currency:'CNY', asOf:'2026-03-01' });
     await page.evaluate(() => loadSubscriptions());
     await card('支付宝').locator('.subs-method-w.bad').waitFor();
-    assert.equal(await card('支付宝').locator('.subs-method-w').innerText(), '余额 ¥60.00\n3月25日 不够扣', 'Netflix ¥30 and the early renewal ¥10 are both taken');
+    assert.equal(await card('支付宝').locator('.subs-method-w').innerText(), '余额 ¥60.00 · 3月25日 不够扣', 'Netflix ¥30 and the early renewal ¥10 are both taken');
     assert.equal(await page.evaluate(() => subscriptionWalletRun('支付宝', subscriptionState.wallets.支付宝, subscriptionState.items, '2026-03-21', subscriptionState.usdCnyRate).current), 60, 'nothing more is taken on the 20th');
     await card('支付宝').click();
     await page.locator('#subscriptionWalletModal.open').waitFor();
@@ -183,6 +188,19 @@ const now = new Date('2026-03-18T10:00:00+08:00');
     store.setWallet({ method:'支付宝', balance:100, currency:'CNY', asOf:'2026-03-01' });
     await page.evaluate(() => loadSubscriptions());
     await card('支付宝').locator('.subs-method-w.bad').waitFor();
+
+    // Payment marks: Stripe has its own; Apple Pay and Google Pay use the Apple and Google marks (their 「Pay」 wordmarks
+    // cannot be read at 12px); the mark is drawn in the color the rule gives it, not black (black on black in dark).
+    assert.deepEqual(await page.evaluate(() => ['Stripe', 'Apple Pay', 'Google Pay'].map(method => subscriptionMethodIconHtml(method).match(/href="([^"]+)"/)[1])),
+      ['#b-stripe', '#b-apple', '#b-google']);
+    await page.evaluate(() => applyTheme('dark'));
+    assert.equal(await card('支付宝').locator('.subs-mic.brand svg').evaluate(svg => getComputedStyle(svg).fill), 'rgb(255, 255, 255)');
+
+    // The smallest window: the rows go to two lines so the names are never cut.
+    await page.setViewportSize({ width:1222, height:800 });
+    await h.frames(page);
+    assert.deepEqual(await page.locator('#subsHero .subs-method-t').evaluateAll(names => names.filter(name => name.scrollWidth > name.clientWidth).map(name => name.textContent)), [],
+      'no payment method name is cut at 1222px');
 
     // Both themes and three widths: the month card fits.
     for (const theme of ['light', 'dark']) {

@@ -71,16 +71,21 @@ assert.equal(today.nextCharge, '2026-03-18', 'a charge due today is the next cha
 assert.equal(today.daysLeft, 0);
 assert.equal(today.paidThrough, '2026-04-18', 'paying today covers the subscription until the following charge');
 assert.equal(today.charges, 3, 'today’s charge counts as spent');
-assert.deepEqual({ ...call('subscriptionWhen', today) }, { cls:'red solid', text:'今天扣费' });
+// Automatic charges need nothing from the user: amber when close (today in bold), never red.
+assert.deepEqual({ ...call('subscriptionWhen', today) }, { cls:'amber today', text:'今天扣费' });
 
 assert.deepEqual({ ...call('subscriptionWhen', call('subscriptionSchedule', item({ startDate:'2026-01-25' }), '2026-03-18', 7.1)) }, { cls:'amber', text:'7天后扣费' });
 assert.deepEqual({ ...call('subscriptionWhen', call('subscriptionSchedule', item({ startDate:'2026-01-26' }), '2026-03-18', 7.1)) }, { cls:'line', text:'8天后扣费' });
-assert.deepEqual({ ...call('subscriptionWhen', call('subscriptionSchedule', item({ startDate:'2026-01-21' }), '2026-03-18', 7.1)) }, { cls:'red', text:'3天后扣费' });
+assert.deepEqual({ ...call('subscriptionWhen', call('subscriptionSchedule', item({ startDate:'2026-01-21' }), '2026-03-18', 7.1)) }, { cls:'amber', text:'3天后扣费' });
+// A one-day reminder window still shows the last three days in amber.
+const shortWindow = item({ startDate:'2026-01-20', extra:{ remindDays:1 } });
+assert.deepEqual({ ...call('subscriptionWhen', call('subscriptionSchedule', shortWindow, '2026-03-18', 7.1), shortWindow) }, { cls:'amber', text:'2天后扣费' });
 // Manual renewals (most domains) count down to expiry and turn amber 30 days ahead.
 const manual = item({ startDate:'2025-04-10', cycleMonths:12, autoRenew:false });
 assert.deepEqual({ ...call('subscriptionWhen', call('subscriptionSchedule', manual, '2026-03-18', 7.1), manual) }, { cls:'amber', text:'23天后到期' });
 assert.deepEqual({ ...call('subscriptionWhen', call('subscriptionSchedule', manual, '2026-03-09', 7.1), manual) }, { cls:'line', text:'32天后到期' });
 assert.deepEqual({ ...call('subscriptionWhen', call('subscriptionSchedule', manual, '2026-04-09', 7.1), manual) }, { cls:'red', text:'明天到期' });
+assert.deepEqual({ ...call('subscriptionWhen', call('subscriptionSchedule', manual, '2026-04-10', 7.1), manual) }, { cls:'red solid', text:'今天到期' }, 'a manual renewal stays red: it needs the user');
 
 const future = call('subscriptionSchedule', item({ startDate:'2026-04-02' }), '2026-03-18', 7.1);
 assert.equal(future.nextCharge, '2026-04-02', 'a future start is the first charge');

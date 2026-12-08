@@ -85,7 +85,9 @@ const now = new Date('2026-11-16T10:00:00+08:00');
     const kv = await drawer.locator('.subs-kv').innerText();
     assert.doesNotMatch(kv, /未设置|未填写/);
     assert.doesNotMatch(kv, /预计停止|付款方式|服务商/);
-    assert.match(kv, /扣费周期[\s\S]*币种/);
+    assert.match(kv, /状态[\s\S]*币种/);
+    // 类型 and 扣费周期 are in the header (type tag, 「每月」 after the price), not repeated here.
+    assert.doesNotMatch(kv, /(^|\n)(类型|扣费周期)\n/);
     // Expanded, then reopened: folded again.
     await click(drawer.locator('[data-sub-action="periods-future"]'));
     await page.keyboard.press('Escape');

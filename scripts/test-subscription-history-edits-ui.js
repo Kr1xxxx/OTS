@@ -214,7 +214,7 @@ const addMonths = (text, months) => {
     await page.locator('#subscriptionDrawer.open .subs-per').first().waitFor();
     assert.equal(await page.locator('.page-title').innerText(), '续费历史');
     assert.match(await page.locator('#subscriptionDrawer .subs-pers').innerText(), /月付·旧设置/);
-    assert.match(await page.locator('#subscriptionDrawer .subs-card').nth(2).innerText(), /¥50\.00[\s\S]*已扣费 5 次/);
+    assert.match(await page.locator('#subscriptionDrawer .subs-card').nth(2).innerText(), /¥50\.00[\s\S]*已扣 5 次/);
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.activeElement?.closest?.('.subs-h-row')?.textContent.includes('Linode'));
     // Undo the edit: back to one monthly ¥10 setting, nothing lost.

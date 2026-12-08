@@ -213,8 +213,17 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     const cards = await drawer.locator('.subs-card').allInnerTexts();
     assert.match(cards[0], /下次扣费\s*2026-05-18\s*61天后扣费/);
     assert.match(cards[1], /月均花费\s*¥21\.23\s*年度约 ¥254\.75/);
-    assert.match(cards[2], /累计已花费\s*\$143\.52\s*已扣费 4 次，每期按当期价格计，约 ¥1,018\.99/);
+    assert.match(cards[2], /累计已花费\s*\$143\.52\s*已扣 4 次 · 约 ¥1,018\.99/);
+    assert.equal(await drawer.locator('.subs-card').nth(2).getAttribute('title'), '已扣费 4 次，每期按当期价格计，约 ¥1,018.99');
     assert.match(await drawer.locator('.subs-kv').innerText(), /币种\s*美元 · 1 USD = 7\.1 CNY/);
+    // The three cards share one row, and in the default window (1600 × 1022) the whole drawer fits without scrolling.
+    const cardTops = await drawer.locator('.subs-card').evaluateAll(list => list.map(card => Math.round(card.getBoundingClientRect().top)));
+    assert.equal(new Set(cardTops).size, 1, `the three number cards share one row: ${cardTops}`);
+    await page.setViewportSize({ width:1600, height:1022 });
+    await h.frames(page);
+    const fit = await page.evaluate(() => { const body = document.getElementById('subscriptionDrawerBody'); return { scroll:body.scrollHeight, client:body.clientHeight }; });
+    assert.ok(fit.scroll <= fit.client, `the detail fits the default window: ${JSON.stringify(fit)}`);
+    await page.setViewportSize({ width:1360, height:900 });
     await capture(page, 'detail');
 
     // Cancel keeps it until the paid-through date; the toast can undo it; resume restores auto-renewal.

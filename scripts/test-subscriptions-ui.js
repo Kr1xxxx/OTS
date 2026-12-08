@@ -6,6 +6,11 @@ const { createSubscriptionStore } = require('../mac-app/subscription-store');
 const { h } = require('./helpers/board-page');
 const { html } = require('./helpers/page-source');
 
+// The front ticket's lines are placed absolutely; WebKit's innerText does not break lines between absolutely placed boxes,
+// so the lines are read one by one.
+async function frontTicketLines(page) {
+  return (await page.locator('#subsHero .subs-tk.front > *').allInnerTexts()).map(text => text.trim()).filter(Boolean).join('\n');
+}
 async function capture(page, name, options = {}) {
   if (!process.env.UI_SCREENSHOT) return;
   // Pictures for a person to look at, taken only with UI_SCREENSHOT set (never in a test run): the amounts count up in
@@ -120,7 +125,7 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     // The next charge leads the fan: ChatGPT today; the domain and 1Password wait behind it.
     assert.match(await page.locator('#subsHero .subs-next-when').innerText(), /^今天\s+周三 · 3月18日 · 下一笔扣费$/);
     // The date is in the heading already: the ticket says cycle and method instead, and the price reads like the list row ($ big, ≈¥ small).
-    assert.match(await page.locator('#subsHero .subs-tk.front').innerText(), /^ChatGPT Plus\s+月付\s+\$20\.00\s+≈¥142\.00$/);
+    assert.match(await frontTicketLines(page), /^ChatGPT Plus\s+月付\s+\$20\.00\s+≈¥142\.00$/);
     assert.equal(await page.locator('#subsHero .subs-tk:not(.front)').count(), 2);
     // Tickets behind are blank (as in the owner's reference picture) and say name and date in their title only;
     // they run by date from left to right with the front one between them: the domain on the left, 1Password on the right.
@@ -147,7 +152,7 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     const behindPoint = await fanTicketPoint(page, '#subsHero [data-sub-fan^="' + store.list().items.find(item => item.name === '阿里云域名').id + '|"]');
     await page.mouse.click(behindPoint.x, behindPoint.y);
     assert.match(await page.locator('#subsHero .subs-next-when').innerText(), /^7 天后\s+周三 · 3月25日 · 第 2 笔$/);
-    assert.match(await page.locator('#subsHero .subs-tk.front').innerText(), /^阿里云域名\s+年付\s+¥69\.00$/, 'a CNY charge has no third line');
+    assert.match(await frontTicketLines(page), /^阿里云域名\s+年付\s+¥69\.00$/, 'a CNY charge has no third line');
     await page.locator('#subsHero .subs-tk.front').click();
     await page.locator('#subscriptionDrawer.open').waitFor();
     assert.match(await page.locator('#subscriptionDrawer').innerText(), /阿里云域名/);

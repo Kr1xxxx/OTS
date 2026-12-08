@@ -23,6 +23,11 @@ function storeWith(count) {
   return store;
 }
 
+// The front ticket's lines are placed absolutely; WebKit's innerText does not break lines between absolutely placed boxes,
+// so the lines are read one by one.
+async function frontTicketLines(page) {
+  return (await page.locator('#subsHero .subs-tk.front > *').allInnerTexts()).map(text => text.trim()).filter(Boolean).join('\n');
+}
 async function openApp(browser, store, viewport, errors) {
   const context = await browser.newContext({ viewport, timezoneId:'Asia/Shanghai', locale:'zh-CN' });
   const page = await context.newPage();
@@ -128,7 +133,7 @@ function checkOrder(fan, message) {
     {
       const { context, page } = await openApp(browser, storeWith(1), DEFAULT_VIEW, errors);
       assert.equal(await page.locator('#subsHero .subs-tk:not(.front)').count(), 0);
-      assert.match(await page.locator('#subsHero .subs-tk.front').innerText(), /^服\s+服务 1\s+月付\s+¥10\.00$/);
+      assert.match(await frontTicketLines(page), /^服\s+服务 1\s+月付\s+¥10\.00$/);
       await context.close();
     }
     assert.deepEqual(errors, []);

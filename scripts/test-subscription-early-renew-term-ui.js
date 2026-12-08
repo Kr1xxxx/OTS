@@ -131,7 +131,7 @@ const autoName = 'auto-monthly.test';
     assert.equal(await period.count(), 1, 'the early-renewed period is still in 周期费用');
     assert.match(await period.getAttribute('class'), /\bpast\b/);
     assert.equal(await period.locator('.subs-pill').innerText(), '已发生');
-    assert.match(await page.locator('#subscriptionDrawer .subs-card').nth(2).innerText(), /¥120\.00[\s\S]*已扣费 4 次/);
+    assert.match(await page.locator('#subscriptionDrawer .subs-card').nth(2).innerText(), /¥120\.00[\s\S]*已扣 4 次/);
     await closeDrawer();
     // The calendar still writes the payment method it was paid with, not 「需要手动续费」.
     const calendar = await page.evaluate(() => calendarEventsInRange('2026-11-20', '2026-11-20').filter(event => event.type === 'subscription').map(event => event.sub));

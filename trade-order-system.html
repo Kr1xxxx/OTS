@@ -2879,9 +2879,8 @@ html[data-theme="dark"] .subs-ic { box-shadow:inset 0 0 0 1px rgba(255,255,255,.
 .subs-stagger > :nth-child(3) { animation-delay:.1s; }
 .subs-stagger > :nth-child(4) { animation-delay:.15s; }
 .subs-stagger > :nth-child(n+5) { animation-delay:.2s; }
-.subs-cards { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
+.subs-cards { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; }
 .subs-card { display:flex; flex-direction:column; gap:3px; min-width:0; padding:14px 16px; border-radius:14px; background:var(--a-panel); }
-.subs-card.wide { grid-column:1 / -1; }
 .subs-card.is-amber { background:var(--a-amber-bg); }
 .subs-card.is-red { background:var(--a-red-bg); }
 .subs-card span, .subs-card small { color:var(--a-muted); font-size:12px; }
@@ -4057,17 +4056,26 @@ html[data-theme] .subs-cal-bar em { color:var(--a-muted); font-size:11.5px; font
 html[data-theme] .subs-cal-bar.on em { color:var(--a-accent); font-weight:600; }
 html[data-theme] .subs-cal-all { gap:0; padding-bottom:10px; }
 html[data-theme] .subs-cal-all h3 { margin-bottom:6px; }
-html[data-theme] .subs-cal-g h4 { display:flex; align-items:center; gap:8px; margin:8px 0 2px; }
+/* One charge per line: the day's dot sits left of its first charge, the day's other charges line up under that one. */
+html[data-theme] .subs-cal-g { display:grid; grid-template-columns:22px minmax(0, 1fr); column-gap:6px; align-items:start; }
+html[data-theme] .subs-cal-g + .subs-cal-g { margin-top:2px; }
+html[data-theme] .subs-cal-g > .subs-cal-r { grid-column:2; }
+html[data-theme] .subs-cal-g h4 { display:flex; grid-column:1; margin:7px 0 0; }
 html[data-theme] .subs-cal-g h4 span { display:inline-grid; place-items:center; width:22px; height:22px; border-radius:11px; background:var(--a-panel); color:var(--a-ink-2); font:600 11.5px var(--a-sans); font-variant-numeric:tabular-nums; }
 html[data-theme] .subs-cal-g h4.today span { background:var(--a-red); color:#fff; }
-html[data-theme] .subs-cal-g h4 i { flex:1; border-top:1.5px dashed var(--a-hairline); }
 html[data-theme] .subs-cal-r { display:flex; align-items:center; gap:10px; width:100%; padding:6px 4px; border:0; border-radius:10px; background:transparent; color:var(--a-ink); font:inherit; font-size:13.5px; text-align:left; cursor:pointer; }
 html[data-theme] .subs-cal-r:hover { background:var(--a-panel); }
 html[data-theme] .subs-cal-r .subs-ic { width:24px; height:24px; border-radius:7px; font-size:9.5px; }
 html[data-theme] .subs-cal-r-n { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 html[data-theme] .subs-cal-paid { padding:1px 7px; border-radius:9999px; background:var(--a-panel); color:var(--a-muted); font-size:11px; }
 html[data-theme] .subs-cal-r b { font:600 14px var(--a-display); font-variant-numeric:tabular-nums; white-space:nowrap; }
-html[data-theme] .subs-cal-year { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:12px; }
+/* Year view: 6, 4, 3, 2 or 1 months a row, all of which divide 12, so the last row is never short. */
+html[data-theme] #subsCalendar { container:subs-cal / inline-size; }
+html[data-theme] .subs-cal-year { display:grid; grid-template-columns:minmax(0, 1fr); gap:12px; }
+@container subs-cal (min-width: 480px) { html[data-theme] .subs-cal-year { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+@container subs-cal (min-width: 720px) { html[data-theme] .subs-cal-year { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+@container subs-cal (min-width: 1000px) { html[data-theme] .subs-cal-year { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+@container subs-cal (min-width: 1500px) { html[data-theme] .subs-cal-year { grid-template-columns:repeat(6, minmax(0, 1fr)); } }
 html[data-theme] .subs-cal-ym { display:flex; flex-direction:column; gap:8px; min-width:0; padding:14px 14px 12px; border:1px solid var(--a-border); border-radius:18px; background:var(--a-card); box-shadow:var(--a-shadow-card); color:var(--a-ink); font:inherit; text-align:left; cursor:pointer; transition:transform .45s var(--a-spring), box-shadow .2s; }
 html[data-theme] .subs-cal-ym:hover { transform:translateY(-2px); box-shadow:var(--a-shadow-raised); }
 html[data-theme] .subs-cal-ym.cur { border-color:var(--a-accent); }
@@ -4082,6 +4090,12 @@ html[data-theme] .subs-cal-ym-g .subs-ic { width:20px; height:20px; border-radiu
 html[data-theme] .subs-cal-ym-g i b { position:absolute; top:-3px; right:0; min-width:13px; height:13px; padding:0 3px; border-radius:7px; background:var(--a-ink); color:var(--a-card); font:600 9px/13px var(--a-sans); }
 @media (max-width: 1100px) {
   html[data-theme] .subs-hero, html[data-theme] .subs-cal { grid-template-columns:minmax(0, 1fr); }
+}
+/* Renewal drawer: the three number cards share one row; a phone-wide drawer puts 累计 under the other two. */
+html[data-theme] #subscriptionDrawerBody { container:subs-detail / inline-size; }
+@container subs-detail (max-width: 480px) {
+  html[data-theme] .subs-cards { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  html[data-theme] .subs-cards > .subs-card:nth-child(3) { grid-column:1 / -1; }
 }
 @media (max-width: 760px) {
   html[data-theme] .subs-list .subs-row { --stub:150px; padding-left:14px; }
@@ -29461,7 +29475,7 @@ function subscriptionCalMonthHtml(items, monthKey, today, rate) {
   const thisMonth = today.slice(0, 7);
   const tag = key => key > thisMonth ? '<small>预计</small>' : '';
   const listHtml = monthCharges.length ? [...new Set(monthCharges.map(charge => charge.date))].map(date => `<section class="subs-cal-g">
-      <h4 class="${date === today ? 'today' : ''}" aria-label="${escapeAttr(`${subscriptionShortDate(date)} ${subscriptionWeekday(date)}`)}"><span>${Number(date.slice(8))}</span><i aria-hidden="true"></i></h4>
+      <h4 class="${date === today ? 'today' : ''}" aria-label="${escapeAttr(`${subscriptionShortDate(date)} ${subscriptionWeekday(date)}`)}"><span>${Number(date.slice(8))}</span></h4>
       ${byDay.get(date).map(charge => `<button class="subs-cal-r" type="button" data-subs-go-detail="${escapeAttr(charge.item.id)}" title="${escapeAttr(charge.currency === 'USD' ? `≈${subscriptionMoney(charge.cny)}` : '')}">${subscriptionIconHtml(charge.item)}<span class="subs-cal-r-n">${escapeAttr(charge.item.name)}</span>${charge.paid ? '<span class="subs-cal-paid">已扣</span>' : ''}<b>${subscriptionMoneyHtml(charge.amount, charge.currency)}</b></button>`).join('')}
     </section>`).join('') : '<div class="subs-cal-none">这个月没有扣费</div>';
   return `<div class="subs-cal">
@@ -29815,11 +29829,10 @@ function renderSubscriptionDetail({ entering = false } = {}) {
   }[schedule.state];
   const kv = [
     ['开始日期', subscriptionFirstStart(item) === item.startDate ? item.startDate : `${subscriptionFirstStart(item)}（现在的设置从 ${item.startDate} 起）`],
-    ['类型', item.category],
+    // 类型 and 扣费周期 are not listed: the header already shows the type tag and「每月」after the price.
     ['服务商', item.provider],
     // The same reminder rule the bell and the editor use (the drawer used to say 30 / 7 days whatever the cycle).
     ['状态', { active:subscriptionRemindText(item), ending:planned ? '预计停止，之后不再扣费' : '已取消，等待到期', expired:planned ? '已停止，不再扣费' : '已到期，不再扣费' }[schedule.state]],
-    ['扣费周期', subscriptionCycleEvery(item)],
     // Not filled in: the row is left out, not written as 未设置.
     ['预计停止', item.stopOn ? `${item.stopOn}，之后的周期不再计费` : ''],
     // 记了余额的付款方式：跟着写现在约多少、哪天不够扣（和本月卡同一句）。
@@ -29844,6 +29857,7 @@ function renderSubscriptionDetail({ entering = false } = {}) {
   const providerAction = !manual && !active && schedule.providerCharge && !item.extra?.providerCancelledOn
     ? `<button class="subs-act" type="button" data-sub-action="provider-cancelled"><span><b>已在服务商取消</b><small>${schedule.providerCharge} 服务商还会扣费，关掉自动续费后点这里，提醒就不再出现</small></span><span class="subs-pill amber">提醒中</span></button>` : '';
   const spentText = schedule.mixedCurrency ? subscriptionMoney(schedule.spentCny) : subscriptionMoney(schedule.spent, item.currency);
+  const spentAbout = item.currency === 'USD' && !schedule.mixedCurrency ? subscriptionMoney(schedule.spentCny) : '';
   const name = escapeAttr(item.name);
   // Deleting also removes the record's past charges from 历史 and every total: say how many.
   const deleteNote = schedule.charges
@@ -29858,7 +29872,7 @@ function renderSubscriptionDetail({ entering = false } = {}) {
       <div class="subs-cards">
         <div class="subs-card${active && when.cls !== 'line' ? ` is-${when.cls.split(' ')[0]}` : ''}"><span>${first[0]}</span><b>${escapeAttr(first[1])}</b><small>${escapeAttr(first[2])}</small></div>
         <div class="subs-card"><span>月均花费</span><b>${subscriptionMoney(schedule.monthlyCny)}</b><small>年度约 ${subscriptionMoney(schedule.yearlyCny)}</small></div>
-        <div class="subs-card wide"><span>累计已花费</span><b>${spentText}</b><small>已扣费 ${schedule.charges} 次，每期按当期价格计${item.currency === 'USD' && !schedule.mixedCurrency ? `，约 ${subscriptionMoney(schedule.spentCny)}` : ''}</small></div>
+        <div class="subs-card" title="${escapeAttr(`已扣费 ${schedule.charges} 次，每期按当期价格计${spentAbout ? `，约 ${spentAbout}` : ''}`)}"><span>累计已花费</span><b>${spentText}</b><small>已扣 ${schedule.charges} 次${spentAbout ? ` · 约 ${spentAbout}` : ''}</small></div>
       </div>
       ${renewAction}${providerAction}
       ${subscriptionPeriodsHtml(item, schedule)}

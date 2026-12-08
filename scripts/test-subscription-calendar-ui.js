@@ -91,6 +91,16 @@ const now = new Date('2026-03-18T10:00:00+08:00');
     assert.deepEqual(await all.locator('.subs-cal-g h4').allInnerTexts(), ['3', '18', '25']);
     assert.deepEqual(await all.locator('.subs-cal-r').allInnerTexts(), ['Netflix\n已扣\n¥30.00', 'ChatGPT Plus\n已扣\n$20.00', '阿里云域名\n¥69.00', 'iCloud\n¥21.00']);
     assert.equal(await all.locator('.subs-cal-g h4.today').innerText(), '18');
+    // One charge per line: the day's dot sits on the line of its first charge, the next charge of that day goes under it.
+    const lines = await all.locator('.subs-cal-g').evaluateAll(groups => groups.map(group => {
+      const dot = group.querySelector('h4 span').getBoundingClientRect();
+      return { dot:dot.top + dot.height / 2, rows:[...group.querySelectorAll('.subs-cal-r')].map(row => { const box = row.getBoundingClientRect(); return { top:box.top, bottom:box.bottom, left:box.left }; }) };
+    }));
+    lines.forEach(({ dot, rows }) => {
+      assert.ok(dot > rows[0].top && dot < rows[0].bottom, 'the day dot is on the line of its first charge');
+      rows.slice(1).forEach((row, index) => { assert.ok(row.top >= rows[index].bottom - 1); assert.equal(row.left, rows[0].left); });
+    });
+    assert.equal(new Set(lines.flatMap(line => line.rows.map(row => row.left))).size, 1, 'every charge starts at the same left edge');
     // A row opens the detail drawer over the calendar.
     await all.locator('.subs-cal-r', { hasText:'iCloud' }).click();
     await page.locator('#subscriptionDrawer.open').waitFor();
@@ -122,6 +132,17 @@ const now = new Date('2026-03-18T10:00:00+08:00');
     assert.equal(await months.nth(2).getAttribute('class'), 'subs-cal-ym cur');
     assert.equal(await months.nth(2).locator('i.has').count(), 3);
     assert.equal(await months.nth(2).locator('i.has b').innerText(), '2', 'two charges on the 25th');
+    // 6, 4, 3, 2 or 1 months a row, so the last row is always full: 4 in the default window, 3 in the smallest one.
+    const perRow = () => months.evaluateAll(list => list.filter(card => Math.round(card.getBoundingClientRect().top) === Math.round(list[0].getBoundingClientRect().top)).length);
+    for (const [width, height, expected] of [[1600, 1022, 4], [1222, 800, 3], [1440, 920, null], [2200, 1100, null], [900, 900, null], [390, 900, null]]) {
+      await page.setViewportSize({ width, height });
+      await h.frames(page);
+      const count = await perRow();
+      if (expected) assert.equal(count, expected, `${expected} months a row at ${width}px`);
+      assert.equal(12 % count, 0, `${count} months a row at ${width}px leaves the last row short`);
+    }
+    await page.setViewportSize({ width:1440, height:920 });
+    await h.frames(page);
     await months.nth(4).click();
     assert.equal(await page.locator('#subsCalTitle').innerText(), '2026年5月');
     assert.equal(await page.locator('#subsCalMode [aria-pressed="true"]').innerText(), '月');

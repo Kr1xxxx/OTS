@@ -88,10 +88,10 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     assert.equal(await page.locator('.page-title').innerText(), '续费');
     assert.equal(await page.locator('.nav-item[data-page="subscriptions"]').getAttribute('class'), 'nav-item active');
     assert.deepEqual(await rows.locator('.subs-name').allInnerTexts(), ['ChatGPT Plus', '阿里云域名', '1Password']);
-    assert.match(await rows.nth(0).innerText(), /ChatGPT Plus[\s\S]*AI[\s\S]*个人账号[\s\S]*\$20\.00[\s\S]*月付 · ≈¥142\.00[\s\S]*今天扣费/);
-    assert.match(await rows.nth(1).innerText(), /阿里云域名[\s\S]*其他[\s\S]*¥69\.00[\s\S]*年付[\s\S]*7天后扣费/);
+    assert.match(await rows.nth(0).innerText(), /^ChatGPT Plus\nAI · 个人账号\n今天扣费\n\$20\.00\n月付 · ≈¥142\.00$/);
+    assert.match(await rows.nth(1).innerText(), /阿里云域名[\s\S]*其他[\s\S]*7天后扣费[\s\S]*¥69\.00[\s\S]*年付/);
     assert.deepEqual(await rows.locator('.subs-pill').evaluateAll(pills => pills.map(pill => pill.className)),
-      ['subs-pill red solid', 'subs-pill amber', 'subs-pill line']);
+      ['subs-pill amber today', 'subs-pill amber', 'subs-pill line'], 'automatic charges are never red: amber when close, today in bold');
     // Brands are known by name or provider (ChatGPT → OpenAI, 阿里云, 1Password); the rest keep their initial.
     assert.deepEqual(await rows.locator('.subs-ic').evaluateAll(icons => icons.map(icon => icon.querySelector('use')?.getAttribute('href') || icon.textContent)),
       ['#b-openai', '#b-alibabacloud', '#b-1password']);
@@ -100,17 +100,35 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     assert.equal(await page.locator('#subsMonthTotal .subs-wh').count(), 5, 'every digit of 211.00 is a rolling strip');
     assert.match(await page.locator('#subsHero .subs-month-h').innerText(), /^3月\s+¥\s*[\d,.\s]+2 笔$/);
     assert.equal(await page.locator('#subsHero .subs-split').innerText(), '已扣\n¥142.00\n待扣\n¥69.00');
-    assert.deepEqual(await page.locator('#subsHero .subs-method').allInnerTexts(), ['未填写\n¥211.00\n2 笔 · 待扣 ¥69.00']);
+    assert.deepEqual(await page.locator('#subsHero .subs-method').evaluateAll(rows => rows.map(row => row.innerText.replace(/\s+/g, ' '))), ['没填付款方式 2 笔 待扣 ¥69.00 ¥211.00']);
+    assert.equal(await page.locator('#subsHero .subs-method .subs-method-go').count(), 0, 'a row without a method opens nothing, so it has no arrow');
     assert.equal(await page.locator('#subsHeroYear').innerText(), '3 项续费中 · 每月约 ¥168.98 · 一年约 ¥2,028 · 美元按 7.1 折算');
     // The next charge leads the fan: ChatGPT today; the domain and 1Password wait behind it.
     assert.match(await page.locator('#subsHero .subs-next-when').innerText(), /^今天\s+周三 · 3月18日 · 下一笔扣费$/);
-    assert.match(await page.locator('#subsHero .subs-tk.front').innerText(), /^ChatGPT Plus\s+3月18日 周三\s+¥142\.00\s+\$20\.00$/);
+    // The date is in the heading already: the ticket says cycle and method instead, and the price reads like the list row ($ big, ≈¥ small).
+    assert.match(await page.locator('#subsHero .subs-tk.front').innerText(), /^ChatGPT Plus\s+月付\s+\$20\.00\s+≈¥142\.00$/);
     assert.equal(await page.locator('#subsHero .subs-tk:not(.front)').count(), 2);
+    // Tickets behind say their day under the icon: this month 25日, another month 5/18.
+    assert.deepEqual(await page.locator('#subsHero .subs-tk:not(.front) .subs-tk-day').allInnerTexts(), ['5/18', '25日']);
     assert.equal(await page.locator('#subsHero .subs-ruler .on').innerText(), '18');
+    // The ruler marks the other charge days with a white dot inside its own box (its mask used to cut a dot drawn above it);
+    // the days before today are dimmed. No other charge falls within six days here, so one day is marked by hand to measure it.
+    const dot = await page.locator('#subsHero .subs-ruler span', { hasText:/^20$/ }).evaluate(day => {
+      day.classList.add('has');
+      const ruler = day.parentElement.getBoundingClientRect();
+      const style = getComputedStyle(day, '::after');
+      const box = day.getBoundingClientRect();
+      const top = box.bottom - parseFloat(style.bottom) - parseFloat(style.height);
+      const result = { inside:top >= ruler.top && top + parseFloat(style.height) <= ruler.bottom, color:style.backgroundColor, text:getComputedStyle(day).color };
+      day.classList.remove('has');
+      return result;
+    });
+    assert.deepEqual(dot, { inside:true, color:'rgb(255, 255, 255)', text:'rgb(255, 255, 255)' });
+    assert.deepEqual(await page.locator('#subsHero .subs-ruler .past').allInnerTexts(), ['12', '13', '14', '15', '16', '17']);
     // A ticket behind comes to the front (clicked on the part that shows beside the front one); the front one opens the detail.
     await page.locator('#subsHero [data-sub-fan^="' + store.list().items.find(item => item.name === '阿里云域名').id + '|"]').click({ position:{ x:16, y:40 } });
     assert.match(await page.locator('#subsHero .subs-next-when').innerText(), /^7 天后\s+周三 · 3月25日 · 第 2 笔$/);
-    assert.match(await page.locator('#subsHero .subs-tk.front').innerText(), /阿里云域名[\s\S]*¥69\.00\s+年付$/);
+    assert.match(await page.locator('#subsHero .subs-tk.front').innerText(), /^阿里云域名\s+年付\s+¥69\.00$/, 'a CNY charge has no third line');
     await page.locator('#subsHero .subs-tk.front').click();
     await page.locator('#subscriptionDrawer.open').waitFor();
     assert.match(await page.locator('#subscriptionDrawer').innerText(), /阿里云域名/);
@@ -223,8 +241,9 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     assert.match(await drawer.locator('.subs-card').first().innerText(), /有效期至\s*2026-05-18\s*61天后到期，不再扣费/);
     assert.equal(store.list().items.find(item => item.name === '1Password').endsOn, '2026-05-18');
     assert.match(await page.locator('#subsHeroYear').innerText(), /^2 项续费中 · 1 项不再续费 · /);
-    // The pill names the date as well as the countdown.
-    assert.match(await rows.filter({ hasText:'1Password' }).locator('.subs-pill').innerText(), /^05-18\s+61天后到期$/);
+    // The pill names the date as well as the countdown (at this width the date only shows in its tooltip).
+    assert.match(await rows.filter({ hasText:'1Password' }).locator('.subs-pill').textContent(), /^05-18\s+61天后到期$/);
+    assert.equal(await rows.filter({ hasText:'1Password' }).locator('.subs-pill').getAttribute('title'), '2026-05-18');
     assert.match(await rows.filter({ hasText:'1Password' }).locator('.subs-meta').innerText(), /有效期至 5月18日/, 'the row keeps the end date');
     const cancelToast = toasts.filter({ hasText:'1Password 已停止续费' });
     assert.match(await cancelToast.innerText(), /2026-05-18 到期后不再扣费/);
@@ -463,7 +482,7 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     // 固定成这个顺序，每次都检查弹窗打开后提示条会让到按钮条上方。
     await expiredApp.page.locator('#toast .toast-item:not(.leaving)').first().waitFor();
     assert.match(await expiredRow.first().getAttribute('class'), /\bis-ended\b/);
-    assert.match(await expiredRow.first().locator('.subs-pill').innerText(), /^02-05\s+已到期$/);
+    assert.match(await expiredRow.first().locator('.subs-pill').textContent(), /^02-05\s+已到期$/, 'the date is in the pill (shown from 1381px, in the tooltip below)');
     await expiredRow.first().click();
     await expiredApp.page.locator('[data-sub-action="resubscribe"]').click();
     await expiredApp.page.locator('#subscriptionName').waitFor({ state:'visible' });

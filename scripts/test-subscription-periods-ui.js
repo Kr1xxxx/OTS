@@ -55,16 +55,21 @@ async function capture(page, name, options = {}) {
       // The rows rise in one after another (subs-enter): measure them once they have landed.
       await h.quiet(page);
 
-      // Alignment: names and meta lines start at the same x in every row; prices and pills end at the same x.
+      // Alignment: two lines per row. Names and meta lines start at the same x in every row; the countdowns (second line,
+      // left of the pencil) end at the same x in every row, and so do the prices in the stub; every row is as tall.
       const geometry = await page.evaluate(() => [...document.querySelectorAll('#subsList .subs-row')].map(row => {
         const box = selector => row.querySelector(selector).getBoundingClientRect();
         const rowBox = row.getBoundingClientRect();
-        return { name:box('.subs-name').left - rowBox.left, meta:box('.subs-meta').left - rowBox.left, amt:rowBox.right - box('.subs-amt').right, pill:rowBox.right - box('.subs-pill').right, height:rowBox.height };
+        const name = row.querySelector('.subs-name');
+        return { name:box('.subs-name').left - rowBox.left, meta:box('.subs-meta').left - rowBox.left, amt:rowBox.right - box('.subs-amt').right, pill:rowBox.right - box('.subs-pill').right,
+          pillLine:Math.abs(box('.subs-pill').top + box('.subs-pill').height / 2 - (box('.subs-meta').top + box('.subs-meta').height / 2)), height:rowBox.height, nameCut:name.scrollWidth > name.clientWidth };
       }));
       geometry.forEach(row => {
         assert.ok(Math.abs(row.name - row.meta) < 1, `name and meta share a left edge: ${JSON.stringify(row)}`);
-        assert.ok(Math.abs(row.amt - row.pill) < 1, `price and pill share a right edge: ${JSON.stringify(row)}`);
-        assert.ok(Math.abs(row.name - geometry[0].name) < 1 && Math.abs(row.amt - geometry[0].amt) < 1 && Math.abs(row.height - geometry[0].height) < 1, 'every row lines up the same');
+        assert.ok(row.pillLine < 1, `the countdown sits on the meta line: ${JSON.stringify(row)}`);
+        assert.ok(Math.abs(row.name - geometry[0].name) < 1 && Math.abs(row.amt - geometry[0].amt) < 1 && Math.abs(row.pill - geometry[0].pill) < 1 && Math.abs(row.height - geometry[0].height) < 1, 'every row lines up the same');
+        assert.ok(row.height <= 74, `a row is two lines, about 72px high: ${row.height}`);
+        assert.equal(row.nameCut, false, 'the name has the whole first line');
       });
       if (theme === 'light') await capture(page, 'list', { clip:{ x:220, y:0, width:1220, height:620 } });
 

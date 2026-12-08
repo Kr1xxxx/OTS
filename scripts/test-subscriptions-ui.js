@@ -31,19 +31,31 @@ async function clickFooterButton(page, selector) {
   assert.equal(hit, '', `${selector} must be the topmost element at its center, found ${hit}`);
   await page.mouse.click(point.x, point.y);
 }
-// 后排票据大半被前排盖着：在它的包围盒里找一个最上层就是它的点（露出来的那一条），用真鼠标点那里。
+// 后排票据大半被前排盖着：在它的包围盒里找出最上层就是它的那些点（露出来的那一条），取最靠中间的一个。
+// 鼠标移上去票据会往上抬一点：先移过去等抬完，再在抬起来的票据上重新找点、用真鼠标点（贴边的点在 WebKit 里抬起后就落空了）。
 async function fanTicketPoint(page, selector) {
   const point = await page.locator(selector).evaluate(ticket => {
     const box = ticket.getBoundingClientRect();
-    for (let y = box.top + box.height * .5; y < box.bottom; y += 4) {
-      for (let x = box.left + 2; x < box.right; x += 4) {
-        if (ticket.contains(document.elementFromPoint(x, y))) return { x, y };
+    const hits = [];
+    for (let y = box.top + 2; y < box.bottom; y += 3) {
+      for (let x = box.left + 2; x < box.right; x += 3) {
+        if (ticket.contains(document.elementFromPoint(x, y))) hits.push({ x, y });
       }
     }
-    return null;
+    if (!hits.length) return null;
+    const cx = hits.reduce((sum, hit) => sum + hit.x, 0) / hits.length;
+    const cy = hits.reduce((sum, hit) => sum + hit.y, 0) / hits.length;
+    return hits.reduce((best, hit) => Math.hypot(hit.x - cx, hit.y - cy) < Math.hypot(best.x - cx, best.y - cy) ? hit : best);
   });
   assert.ok(point, `${selector} shows somewhere beside the front ticket`);
   return point;
+}
+async function clickFanTicket(page, selector) {
+  const first = await fanTicketPoint(page, selector);
+  await page.mouse.move(first.x, first.y);
+  await page.waitForTimeout(700);
+  const point = await fanTicketPoint(page, selector);
+  await page.mouse.click(point.x, point.y);
 }
 // 07:00 in UTC+8 is still the previous day in UTC; the page must use the local date.
 const now = new Date('2026-03-18T07:00:00+08:00');
@@ -149,8 +161,7 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     assert.deepEqual(dot, { inside:true, color:'rgb(255, 255, 255)', text:'rgb(255, 255, 255)' });
     assert.deepEqual(await page.locator('#subsHero .subs-ruler .past').allInnerTexts(), ['12', '13', '14', '15', '16', '17']);
     // A ticket behind comes to the front (clicked on the part that shows beside the front one); the front one opens the detail.
-    const behindPoint = await fanTicketPoint(page, '#subsHero [data-sub-fan^="' + store.list().items.find(item => item.name === '阿里云域名').id + '|"]');
-    await page.mouse.click(behindPoint.x, behindPoint.y);
+    await clickFanTicket(page, '#subsHero [data-sub-fan^="' + store.list().items.find(item => item.name === '阿里云域名').id + '|"]');
     assert.match(await page.locator('#subsHero .subs-next-when').innerText(), /^7 天后\s+周三 · 3月25日 · 第 2 笔$/);
     assert.match(await frontTicketLines(page), /^阿里云域名\s+年付\s+¥69\.00$/, 'a CNY charge has no third line');
     await page.locator('#subsHero .subs-tk.front').click();

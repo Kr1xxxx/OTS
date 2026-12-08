@@ -6,6 +6,11 @@ const { createSubscriptionStore } = require('../mac-app/subscription-store');
 const { h } = require('./helpers/board-page');
 const { html } = require('./helpers/page-source');
 
+// The front ticket's lines are placed absolutely; WebKit's innerText does not break lines between absolutely placed boxes,
+// so the lines are read one by one.
+async function frontTicketLines(page) {
+  return (await page.locator('#subsHero .subs-tk.front > *').allInnerTexts()).map(text => text.trim()).filter(Boolean).join('\n');
+}
 async function capture(page, name, options = {}) {
   if (!process.env.UI_SCREENSHOT) return;
   // Pictures for a person to look at, taken only with UI_SCREENSHOT set (never in a test run): the amounts count up in
@@ -24,6 +29,32 @@ async function clickFooterButton(page, selector) {
     return target && top && target.contains(top) ? '' : (top?.outerHTML || 'nothing').slice(0, 160);
   }, { selector, x:point.x, y:point.y });
   assert.equal(hit, '', `${selector} must be the topmost element at its center, found ${hit}`);
+  await page.mouse.click(point.x, point.y);
+}
+// 后排票据大半被前排盖着：在它的包围盒里找出最上层就是它的那些点（露出来的那一条），取最靠中间的一个。
+// 鼠标移上去票据会往上抬一点：先移过去等抬完，再在抬起来的票据上重新找点、用真鼠标点（贴边的点在 WebKit 里抬起后就落空了）。
+async function fanTicketPoint(page, selector) {
+  const point = await page.locator(selector).evaluate(ticket => {
+    const box = ticket.getBoundingClientRect();
+    const hits = [];
+    for (let y = box.top + 2; y < box.bottom; y += 3) {
+      for (let x = box.left + 2; x < box.right; x += 3) {
+        if (ticket.contains(document.elementFromPoint(x, y))) hits.push({ x, y });
+      }
+    }
+    if (!hits.length) return null;
+    const cx = hits.reduce((sum, hit) => sum + hit.x, 0) / hits.length;
+    const cy = hits.reduce((sum, hit) => sum + hit.y, 0) / hits.length;
+    return hits.reduce((best, hit) => Math.hypot(hit.x - cx, hit.y - cy) < Math.hypot(best.x - cx, best.y - cy) ? hit : best);
+  });
+  assert.ok(point, `${selector} shows somewhere beside the front ticket`);
+  return point;
+}
+async function clickFanTicket(page, selector) {
+  const first = await fanTicketPoint(page, selector);
+  await page.mouse.move(first.x, first.y);
+  await page.waitForTimeout(700);
+  const point = await fanTicketPoint(page, selector);
   await page.mouse.click(point.x, point.y);
 }
 // 07:00 in UTC+8 is still the previous day in UTC; the page must use the local date.
@@ -106,10 +137,14 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     // The next charge leads the fan: ChatGPT today; the domain and 1Password wait behind it.
     assert.match(await page.locator('#subsHero .subs-next-when').innerText(), /^今天\s+周三 · 3月18日 · 下一笔扣费$/);
     // The date is in the heading already: the ticket says cycle and method instead, and the price reads like the list row ($ big, ≈¥ small).
-    assert.match(await page.locator('#subsHero .subs-tk.front').innerText(), /^ChatGPT Plus\s+月付\s+\$20\.00\s+≈¥142\.00$/);
+    assert.match(await frontTicketLines(page), /^ChatGPT Plus\s+月付\s+\$20\.00\s+≈¥142\.00$/);
     assert.equal(await page.locator('#subsHero .subs-tk:not(.front)').count(), 2);
-    // Tickets behind say their day under the icon: this month 25日, another month 5/18.
-    assert.deepEqual(await page.locator('#subsHero .subs-tk:not(.front) .subs-tk-day').allInnerTexts(), ['5/18', '25日']);
+    // Tickets behind are blank (as in the owner's reference picture) and say name and date in their title only;
+    // they run by date from left to right with the front one between them: the domain on the left, 1Password on the right.
+    assert.deepEqual(await page.locator('#subsHero .subs-tk:not(.front)').evaluateAll(tickets => tickets
+      .map(ticket => ({ title:ticket.title, x:ticket.getBoundingClientRect().x, empty:!ticket.children.length && !ticket.textContent }))
+      .sort((a, b) => a.x - b.x).map(({ title, empty }) => ({ title, empty }))),
+    [{ title:'阿里云域名 · 3月25日', empty:true }, { title:'1Password · 5月18日', empty:true }]);
     assert.equal(await page.locator('#subsHero .subs-ruler .on').innerText(), '18');
     // The ruler marks the other charge days with a white dot inside its own box (its mask used to cut a dot drawn above it);
     // the days before today are dimmed. No other charge falls within six days here, so one day is marked by hand to measure it.
@@ -126,9 +161,9 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     assert.deepEqual(dot, { inside:true, color:'rgb(255, 255, 255)', text:'rgb(255, 255, 255)' });
     assert.deepEqual(await page.locator('#subsHero .subs-ruler .past').allInnerTexts(), ['12', '13', '14', '15', '16', '17']);
     // A ticket behind comes to the front (clicked on the part that shows beside the front one); the front one opens the detail.
-    await page.locator('#subsHero [data-sub-fan^="' + store.list().items.find(item => item.name === '阿里云域名').id + '|"]').click({ position:{ x:16, y:40 } });
+    await clickFanTicket(page, '#subsHero [data-sub-fan^="' + store.list().items.find(item => item.name === '阿里云域名').id + '|"]');
     assert.match(await page.locator('#subsHero .subs-next-when').innerText(), /^7 天后\s+周三 · 3月25日 · 第 2 笔$/);
-    assert.match(await page.locator('#subsHero .subs-tk.front').innerText(), /^阿里云域名\s+年付\s+¥69\.00$/, 'a CNY charge has no third line');
+    assert.match(await frontTicketLines(page), /^阿里云域名\s+年付\s+¥69\.00$/, 'a CNY charge has no third line');
     await page.locator('#subsHero .subs-tk.front').click();
     await page.locator('#subscriptionDrawer.open').waitFor();
     assert.match(await page.locator('#subscriptionDrawer').innerText(), /阿里云域名/);

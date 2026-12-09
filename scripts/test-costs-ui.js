@@ -70,7 +70,11 @@ async function capture(page, name) {
       costSpread({ amount:0.3, startsOn:'2026-01-01', endsOn:'2030-12-31' }),
       [costEndAfter('2026-03-15', 12), costEndAfter('2026-01-01', 12), costEndAfter('2026-03-15', 6), costEndAfter('2024-02-29', 12), costEndAfter('2026-11-20', 3)],
       costSpread({ amount:5000.5, per:'month', startsOn:'2026-11-01', endsOn:'2027-01-31' }),
-      costSpread({ amount:5000, per:'month', startsOn:'2026-11-15', endsOn:'2027-02-14' })
+      costSpread({ amount:5000, per:'month', startsOn:'2026-11-15', endsOn:'2027-02-14' }),
+      costSpread({ amount:8000, per:'month', startsOn:'2026-03-15', endsOn:'2026-12-31' }),
+      costSpread({ amount:1000, startsOn:'2026-03-15', endsOn:'2027-03-15' }),
+      costSpread({ amount:1200, startsOn:'2026-01-01', endsOn:'2027-01-01' }),
+      costSpread({ amount:100, startsOn:'2026-01-31', endsOn:'2026-02-28' })
     ]);
     assert.deepEqual(Object.keys(spread[0]), ['2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02']);
     assert.deepEqual(Object.values(spread[0]), [...Array(11).fill(248333), 248337]);
@@ -83,6 +87,11 @@ async function capture(page, name) {
     assert.deepEqual(spread[6], ['2027-03-14', '2026-12-31', '2026-09-14', '2025-02-28', '2027-02-19']);
     assert.deepEqual(spread[7], { '2026-11':500050, '2026-12':500050, '2027-01':500050 }, 'fixed monthly: the same amount every month');
     assert.deepEqual(Object.keys(spread[8]), ['2026-11', '2026-12', '2027-01'], 'fixed monthly counts months the same way');
+    // 结束那个月过了开始那天才再算一份：月中开始、做到年底的，12 月不能漏；正好一年（同一天结束）还是 12 份。
+    assert.deepEqual(Object.keys(spread[9]), ['2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'], 'mid-month start to the year end keeps December');
+    assert.equal(Object.keys(spread[10]).length, 12, 'the 15th to the 15th a year later is twelve months');
+    assert.deepEqual([Object.keys(spread[11]).length, Object.keys(spread[11]).pop()], [12, '2026-12'], 'the 1st to the 1st a year later is twelve months');
+    assert.deepEqual(spread[12], { '2026-01':10000 }, 'one month from the 31st ends on the last day of February');
 
     // 入口：侧栏「数据与目标」点开后有二级菜单，五项；平台费用在第四项，侧栏和二级菜单都亮着。
     assert.equal(await page.locator('#navInsights').evaluate(el => el.classList.contains('open')), false, 'closed outside 数据与目标');
@@ -150,6 +159,22 @@ async function capture(page, name) {
     await root.locator('[data-cost-month-input="ad|2026-10"]').press('Escape');
     await root.locator('[data-cost-month="ad|2026-10"]', { hasText:'¥9,500' }).waitFor();
     assert.equal(store.list().months.platform.ad['2026-10'], 9500);
+    // 填着一格直接点下一格：前一格存好，点的那一格打开（存的时候表重画，那一下点击本来落空）。
+    await root.locator('[data-cost-month="ad|2026-09"]').click();
+    await root.locator('[data-cost-month-input="ad|2026-09"]').fill('700');
+    await root.locator('[data-cost-month="ad|2026-08"]').click();
+    await root.locator('[data-cost-month-input="ad|2026-08"]').waitFor();
+    assert.equal(store.list().months.platform.ad['2026-09'], 700);
+    assert.ok(await root.locator('[data-cost-month-input="ad|2026-08"]').evaluate(el => document.activeElement === el));
+    // 没改数也一样接着开下一格。
+    await root.locator('[data-cost-month="ad|2026-07"]').click();
+    await root.locator('[data-cost-month-input="ad|2026-07"]').waitFor();
+    await root.locator('[data-cost-month-input="ad|2026-07"]').press('Escape');
+    await root.locator('[data-cost-month="ad|2026-09"]').click();
+    await root.locator('[data-cost-month-input="ad|2026-09"]').fill('');
+    await root.locator('[data-cost-month-input="ad|2026-09"]').press('Enter');
+    await root.locator('[data-cost-month="ad|2026-09"].empty').waitFor();
+    assert.equal(await root.locator('[data-cost-month-input]').count(), 0, 'Enter closes the cell and opens no other');
     await root.locator('[data-cost-month="ad|2026-10"]').click();
     await root.locator('[data-cost-month-input="ad|2026-10"]').fill('');
     await root.locator('[data-cost-month-input="ad|2026-10"]').press('Enter');

@@ -86,7 +86,7 @@ async function capture(page, name) {
     await page.waitForFunction(() => /66,500/.test(document.getElementById('alibabaStats').textContent));
     const shown = (await stats()).map(text => text.replace(/\s+/g, ' ').trim());
     assert.deepEqual(shown, [
-      '今年合计 ¥66,500 1–11 月 · 11 月算到今天',
+      '今年合计 ¥66,500 1–12 月 · 含 12 月已摊的年费',
       '本月 11 月 ¥5,483 年费 ¥5,483 · 广告 ¥0',
       '每月平均 ¥5,553 1–10 月，整月才算',
       '年费还没摊完 ¥25,450 摊到以后月份 · 最后到 2027 年 5 月'

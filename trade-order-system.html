@@ -32062,7 +32062,7 @@ function renderAlibabaCostPage({ entering = false } = {}) {
   const fullMonths = current ? thisMonth - 1 : 12;
   const busiest = data.total.indexOf(Math.max(...data.total));
   const stats = [
-    ['🧾', current ? '今年合计' : `${year} 年合计`, alibabaMoney(sum(data.total)), current ? `1–${thisMonth} 月 · ${thisMonth} 月算到今天` : year < thisYear ? '1–12 月' : '已经记下、摊到这一年的年费'],
+    ['🧾', current ? '今年合计' : `${year} 年合计`, alibabaMoney(sum(data.total)), current ? (thisMonth === 12 ? '1–12 月 · 12 月算到今天' : `1–12 月 · 含 ${thisMonth === 11 ? '' : `${thisMonth + 1}–`}12 月已摊的年费`) : year < thisYear ? '1–12 月' : '已经记下、摊到这一年的年费'],
     current
       ? ['📅', `本月 ${thisMonth} 月`, alibabaMoney(data.total[nowIndex]), `年费 ${alibabaMoney(data.base[nowIndex] + data.top[nowIndex])} · 广告 ${alibabaMoney(data.ad[nowIndex])}`]
       : ['📅', '最高的月份', data.total[busiest] ? alibabaMoney(data.total[busiest]) : '—', data.total[busiest] ? `${busiest + 1} 月` : '这一年还没有费用'],

@@ -139,7 +139,7 @@ function requireJsonContentType(req, pathname) {
     '/api/open-url', '/api/ai-settings', '/api/ai-chat', '/api/api-status',
     '/api/tracking-settings', '/api/order-notification', '/api/backup-settings',
     '/api/subscriptions/save', '/api/subscriptions/delete', '/api/subscriptions/rate',
-    '/api/subscriptions/options', '/api/subscriptions/wallet', '/api/alibaba-costs/save', '/api/alibaba-costs/delete', '/api/alibaba-costs/ad', '/api/export-file', '/api/backup-preview', '/api/restore-backup', '/api/check-attachments',
+    '/api/subscriptions/options', '/api/subscriptions/wallet', '/api/costs/save', '/api/costs/delete', '/api/costs/month', '/api/export-file', '/api/backup-preview', '/api/restore-backup', '/api/check-attachments',
     '/api/ui-prefs'
   ]);
   if (req.method !== 'POST' || !jsonRoutes.has(pathname)) return;

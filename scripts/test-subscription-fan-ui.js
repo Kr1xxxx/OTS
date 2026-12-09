@@ -2,6 +2,8 @@
 // 续费页顶部「今天」票据卡：票据外形和扇子摆法是照用户给的手机参考图量出来的（2026-12-08）。
 // 这里量页面上真实画出来的东西：票据高宽比、后排张数和左右分布、从左到右按日期排、最里一对的角度和缩放、
 // 扇子不压到日期尺、不出卡片、默认窗口下伸到标题和合计之间但不盖住它们；只有一项时没有后排。
+// 悬停或键盘焦点落在后排票据上，左上角写出那一笔（几天后、日期、名称和金额），扇子不动，移开变回去；
+// 翻到后面的票以后左上角多一个「回到下一笔」，看别的票时先藏起来，点了回到第一笔（2026-12-09）。
 const assert = require('node:assert/strict');
 const { DatabaseSync } = require('node:sqlite');
 const { chromium } = require('playwright');
@@ -70,6 +72,19 @@ function readFan(page) {
     };
   });
 }
+// 后排票据露在外面、鼠标指得到的一点（票据转过、互相压着，包围盒中心不一定是它自己）。
+function visiblePoint(page, selector) {
+  return page.locator(selector).evaluate(ticket => {
+    const box = ticket.getBoundingClientRect();
+    for (let y = box.top + 4; y < box.bottom; y += 4) {
+      for (let x = box.left + 4; x < box.right; x += 4) {
+        if (document.elementFromPoint(x, y) === ticket) return { x, y };
+      }
+    }
+    return null;
+  });
+}
+const whenText = page => page.locator('#subsHero .subs-next-when').innerText();
 const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 const near = (actual, expected, tolerance, message) => assert.ok(Math.abs(actual - expected) <= tolerance, `${message}: ${actual} is not ${expected} ± ${tolerance}`);
 
@@ -110,6 +125,32 @@ function checkOrder(fan, message) {
         assert.ok(!overlaps(fan.front, fan.title), `${where} the front ticket covers the heading's second line`);
         assert.ok(!overlaps(fan.front, fan.sum), `${where} the front ticket covers the 30-day total`);
         assert.ok(fan.front.top < fan.title.bottom, `${where} the front ticket rises beside the heading`);
+        // Pointing at a ticket behind says which charge it is in the heading; nothing in the fan moves but that ticket's lift.
+        const leftmost = [...fan.behind].sort((a, b) => a.x - b.x)[0];
+        const leftSel = `#subsHero [data-sub-fan$="|${leftmost.date}"]`;
+        const leftName = (await page.locator(leftSel).getAttribute('aria-label')).match(/^看 (.+)，/)[1];
+        const leftAmount = 10 + Number(leftName.replace('服务 ', '')) - 1;
+        const point = await visiblePoint(page, leftSel);
+        assert.ok(point, 'the leftmost ticket shows somewhere');
+        await page.mouse.move(point.x, point.y);
+        await page.waitForFunction(() => document.querySelector('#subsHero .subs-next-peek'));
+        const days = Math.round((Date.parse(`${leftmost.date}T00:00:00+08:00`) - Date.parse('2026-03-18T00:00:00+08:00')) / 864e5);
+        assert.match(await whenText(page), new RegExp(`^${days} 天后\\s+周. · 3月${Number(leftmost.date.slice(8))}日\\s+${leftName} · ¥${leftAmount}\\.00$`), 'the heading names the ticket under the pointer');
+        assert.equal(await page.locator(leftSel).getAttribute('title'), null, 'no system tooltip repeats it');
+        const peeked = await readFan(page);
+        assert.deepEqual(peeked.front, fan.front, 'the front ticket stays put while peeking');
+        const place = ({ left, top, height }) => ({ left, top, height });
+        assert.deepEqual(place(peeked.title), place(fan.title), 'the heading keeps its place and height');
+        peeked.behind.filter(t => t.date !== leftmost.date).forEach(t => assert.deepEqual(t.box, fan.behind.find(o => o.date === t.date).box, `${where} ticket ${t.date} stays put while peeking`));
+        await page.mouse.move(2, 2);
+        await page.waitForFunction(() => !document.querySelector('#subsHero .subs-next-peek'));
+        assert.match(await whenText(page), /下一笔扣费$/, 'moving away brings the next charge back to the heading');
+        // Keyboard focus on a ticket behind says the same.
+        await page.locator(leftSel).focus();
+        assert.match(await whenText(page), new RegExp(`${leftName} · ¥`), 'focus names the ticket too');
+        await page.locator(leftSel).evaluate(ticket => ticket.blur());
+        await page.waitForFunction(() => !document.querySelector('#subsHero .subs-next-peek'));
+        assert.equal(await page.locator('#subsHero .subs-next-back').count(), 0, 'no way back while the next charge is in front');
         // A ticket brought to the front keeps the rest in date order.
         await page.evaluate(() => [...document.querySelectorAll('#subsHero .subs-tk:not(.front)')].sort((a, b) => b.getBoundingClientRect().x - a.getBoundingClientRect().x)[0].click());
         await page.waitForFunction(() => document.querySelector('#subsHero .subs-tk.front').getAnimations().every(animation => animation.playState === 'finished'));
@@ -117,6 +158,35 @@ function checkOrder(fan, message) {
         assert.equal(picked.behind.length, 8);
         checkOrder(picked, `${where} after a pick`);
         assert.match(await page.locator('#subsHero .subs-next-when').innerText(), /第 9 笔$/, 'the rightmost ticket was the ninth charge');
+        // 「回到下一笔」 sits under the heading, clear of the tickets; it steps aside while another ticket is named, and brings the first charge back.
+        const back = page.locator('#subsHero .subs-next-back');
+        assert.equal(await back.innerText(), '回到下一笔');
+        const backBox = await back.boundingBox();
+        assert.ok(backBox.y >= picked.title.bottom, 'the button is below the heading');
+        assert.equal(await page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest('.subs-next-back')), { x:backBox.x + backBox.width / 2, y:backBox.y + backBox.height / 2 }), true, 'nothing in the fan covers the button');
+        assert.deepEqual(picked.front, fan.front, 'the button takes no room: the front ticket is where it was');
+        const other = await visiblePoint(page, '#subsHero .subs-fan > .subs-tk:first-child');
+        await page.mouse.move(other.x, other.y);
+        await page.waitForFunction(() => document.querySelector('#subsHero .subs-next-peek'));
+        assert.equal(await back.evaluate(button => getComputedStyle(button).visibility), 'hidden', 'the button steps aside while another ticket is named');
+        await page.mouse.move(2, 2);
+        await page.waitForFunction(() => !document.querySelector('#subsHero .subs-next-peek'));
+        assert.equal(await back.evaluate(button => getComputedStyle(button).visibility), 'visible');
+        await back.click();
+        await page.waitForFunction(() => /下一笔扣费$/.test(document.querySelector('#subsHero .subs-next-when').innerText));
+        assert.equal(await back.count(), 0);
+        assert.equal(await page.evaluate(() => document.activeElement?.matches('#subsHero .subs-tk.front')), true, 'focus goes to the front ticket');
+        // A real click on a ticket behind: another ticket slides under the pointer, but the heading keeps the charge just picked
+        // (and its way back) until the pointer moves; the click blurs the picked ticket, which used to let the one underneath in.
+        const pickPoint = await visiblePoint(page, leftSel);
+        await page.mouse.click(pickPoint.x, pickPoint.y);
+        await page.waitForFunction(() => document.querySelector('#subsHero .subs-tk.front').getAnimations().every(animation => animation.playState === 'finished'));
+        await page.waitForTimeout(200);
+        assert.equal(await page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest('[data-sub-fan]')), pickPoint), true, 'another ticket is under the pointer now');
+        assert.match(await whenText(page), /第 \d+ 笔$/, 'the heading stays on the ticket just picked while the pointer rests');
+        assert.equal(await back.evaluate(button => getComputedStyle(button).visibility), 'visible', 'and the way back shows');
+        await page.mouse.move(pickPoint.x + 6, pickPoint.y + 6, { steps:3 });
+        await page.waitForFunction(() => document.querySelector('#subsHero .subs-next-peek'));
       }
       await context.close();
     }

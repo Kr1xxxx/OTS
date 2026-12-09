@@ -139,12 +139,13 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     // The date is in the heading already: the ticket says cycle and method instead, and the price reads like the list row ($ big, ≈¥ small).
     assert.match(await frontTicketLines(page), /^ChatGPT Plus\s+月付\s+\$20\.00\s+≈¥142\.00$/);
     assert.equal(await page.locator('#subsHero .subs-tk:not(.front)').count(), 2);
-    // Tickets behind are blank (as in the owner's reference picture) and say name and date in their title only;
+    // Tickets behind are blank (as in the owner's reference picture) and say name and date in their label only
+    // (pointing at one writes it in the heading, see test-subscription-fan-ui.js);
     // they run by date from left to right with the front one between them: the domain on the left, 1Password on the right.
     assert.deepEqual(await page.locator('#subsHero .subs-tk:not(.front)').evaluateAll(tickets => tickets
-      .map(ticket => ({ title:ticket.title, x:ticket.getBoundingClientRect().x, empty:!ticket.children.length && !ticket.textContent }))
-      .sort((a, b) => a.x - b.x).map(({ title, empty }) => ({ title, empty }))),
-    [{ title:'阿里云域名 · 3月25日', empty:true }, { title:'1Password · 5月18日', empty:true }]);
+      .map(ticket => ({ label:ticket.getAttribute('aria-label'), x:ticket.getBoundingClientRect().x, empty:!ticket.children.length && !ticket.textContent }))
+      .sort((a, b) => a.x - b.x).map(({ label, empty }) => ({ label, empty }))),
+    [{ label:'看 阿里云域名，3月25日', empty:true }, { label:'看 1Password，5月18日', empty:true }]);
     assert.equal(await page.locator('#subsHero .subs-ruler .on').innerText(), '18');
     // The ruler marks the other charge days with a white dot inside its own box (its mask used to cut a dot drawn above it);
     // the days before today are dimmed. No other charge falls within six days here, so one day is marked by hand to measure it.
@@ -282,6 +283,8 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     await drawer.locator('.subs-dh .subs-pill.amber').waitFor();
     // Not cancelled at the provider yet: the drawer offers 已在服务商取消.
     await drawer.locator('[data-sub-action="provider-cancelled"]').waitFor();
+    // Its pill is a short verb in the same outline as the one beside 停止续费, not an amber 提醒中.
+    assert.deepEqual(await drawer.locator('[data-sub-action="provider-cancelled"] .subs-pill').evaluate(pill => [pill.className, pill.textContent]), ['subs-pill line', '确认']);
     assert.match(await drawer.locator('.subs-card').first().innerText(), /有效期至\s*2026-05-18\s*61天后到期，不再扣费/);
     assert.equal(store.list().items.find(item => item.name === '1Password').endsOn, '2026-05-18');
     assert.match(await page.locator('#subsHeroYear').innerText(), /^2 项续费中 · 1 项不再续费 · /);

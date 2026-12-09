@@ -4,6 +4,8 @@
 // Tab 顺序就是看到的顺序；打开时焦点在「名称」。
 // 编辑已有项时「下次扣费日」真的藏住（以前 .subs-field 的 display:flex 盖掉了 hidden，填了日期会改掉开始日期），
 // 「开始日期」占满整行。窄窗口单栏。
+// 窗口宽 1000 以上排两栏（2026-12-09）：左栏预览、费用、时间，右栏续费和提醒、归类，一屏填完不用滚；
+// 窄了退回一栏。四组在页面里的顺序不变，看的顺序是先左栏从上到下、再右栏从上到下，Tab 也是这个顺序。
 // 真实 mac-app/server.js（临时数据目录）+ 真实鼠标键盘。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -36,7 +38,8 @@ const readLayout = page => page.evaluate(() => {
       box:box(field)
     }))
   }));
-  return { groups, fieldCount:form.querySelectorAll('.subs-field').length };
+  const columns = [...form.querySelectorAll('.subs-col')].map(column => [...column.querySelectorAll(':scope > .subs-grp')].map(group => group.querySelector('.subs-grp-h').firstChild.textContent.trim()));
+  return { groups, columns, fieldCount:form.querySelectorAll('.subs-field').length, scrolls:form.scrollHeight > form.clientHeight + 1, previewInLeft:document.getElementById('subscriptionPreview').closest('.subs-col') === form.querySelector('.subs-col') };
 });
 
 // A row is the fields that share a top edge; together they reach from the group's left edge to its right edge.
@@ -116,10 +119,19 @@ const inputTop = (page, id) => page.locator(`#${id}`).evaluate(el => {
     // 下次扣费日 has a two-line hint and 开始日期 none: the two inputs still start on the same line.
     assert.ok(Math.abs(await inputTop(page, 'subscriptionStart') - await inputTop(page, 'subscriptionNext')) < 1, '开始日期 and 下次扣费日 are top-aligned');
     assert.ok(Math.abs(await inputTop(page, 'subscriptionRemind') - await page.locator('#subscriptionEditForm .subs-renew').evaluate(el => el.getBoundingClientRect().top)) < 1, 'the 续费方式 switch row and 提前提醒 start on the same line');
-    // What you see top to bottom, left to right, is the order of the page (and so of Tab).
+    // Two columns side by side: preview, 费用 and 时间 on the left, 续费和提醒 and 归类 on the right; the whole form fits without scrolling.
+    assert.deepEqual(layout.columns, [['费用', '时间'], ['续费和提醒', '归类']]);
+    assert.equal(layout.previewInLeft, true, 'the preview heads the left column');
+    assert.ok(layout.groups[2].box.left > layout.groups[0].box.right, 'the right column sits beside the left one');
+    assert.ok(layout.groups[2].box.top < layout.groups[1].box.top, 'the right column starts at the top, not under the left one');
+    assert.equal(layout.scrolls, false, 'the whole form fits in the dialog');
+    // What you see, the left column top to bottom and then the right one (each row left to right), is the order of the page (and so of Tab).
     const visual = await page.evaluate(() => {
-      const fields = [...document.querySelectorAll('#subscriptionEditForm .subs-field')].filter(field => field.getClientRects().length);
-      const sorted = [...fields].sort((a, b) => { const ra = a.getBoundingClientRect(); const rb = b.getBoundingClientRect(); return Math.abs(ra.top - rb.top) < 2 ? ra.left - rb.left : ra.top - rb.top; });
+      const form = document.getElementById('subscriptionEditForm');
+      const middle = form.getBoundingClientRect().left + form.getBoundingClientRect().width / 2;
+      const fields = [...form.querySelectorAll('.subs-field')].filter(field => field.getClientRects().length);
+      const column = el => (el.getBoundingClientRect().left < middle ? 0 : 1);
+      const sorted = [...fields].sort((a, b) => { const ra = a.getBoundingClientRect(); const rb = b.getBoundingClientRect(); return column(a) - column(b) || (Math.abs(ra.top - rb.top) < 2 ? ra.left - rb.left : ra.top - rb.top); });
       return sorted.every((field, i) => field === fields[i]);
     });
     assert.equal(visual, true, 'the visual order matches the order in the page');
@@ -155,7 +167,24 @@ const inputTop = (page, id) => page.locator(`#${id}`).evaluate(el => {
     await click('#subscriptionEditCancelBtn', '取消');
     await page.waitForFunction(() => !document.getElementById('subscriptionEditModal').classList.contains('open'));
 
-    // ---- 3. Narrow window: one column, every field the width of its group ----
+    // ---- 3. Narrower than 1000: back to one column, the groups one under another ----
+    await page.setViewportSize({ width:900, height:900 });
+    await click('#subsAddBtn', '新增续费项');
+    await page.locator('#subscriptionEditModal.open').waitFor();
+    await h.settle(page, '#subscriptionEditModal .subs-modal');
+    layout = await readLayout(page);
+    layout.groups.slice(1).forEach((group, i) => {
+      assert.ok(group.box.top >= layout.groups[i].box.top + 10, `900 wide: ${group.title} is under ${layout.groups[i].title}`);
+      assert.ok(Math.abs(group.box.left - layout.groups[0].box.left) < 1 && Math.abs(group.box.width - layout.groups[0].box.width) < 1, `900 wide: ${group.title} is as wide as 费用`);
+    });
+    assert.equal(await page.locator('#subscriptionEditModal .subs-modal').evaluate(el => Math.round(el.getBoundingClientRect().width)), 760, '900 wide: the dialog is 760 again');
+    // The right column's first group gets the line above it back.
+    assert.equal(await page.locator('#subscriptionEditForm [aria-labelledby="subscriptionGroupRenew"]').evaluate(el => getComputedStyle(el).borderTopStyle), 'solid');
+    assertRowsFilled(layout, '900 wide');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.getElementById('subscriptionEditModal').classList.contains('open'));
+
+    // ---- 4. Narrow window: one column, every field the width of its group ----
     await page.setViewportSize({ width:600, height:900 });
     await click('#subsAddBtn', '新增续费项');
     await page.locator('#subscriptionEditModal.open').waitFor();
@@ -172,7 +201,7 @@ const inputTop = (page, id) => page.locator(`#${id}`).evaluate(el => {
     assert.deepEqual(dialogs, [], 'no native alert / confirm / prompt');
     assert.deepEqual(errors, []);
     await context.close();
-    console.log('Subscription editor groups UI test passed: four titled groups with all 14 fields, no half-empty rows, top-aligned rows, visual = Tab order, 下次扣费日 hidden when editing with 开始日期 on the whole row, single column when narrow, real server.');
+    console.log('Subscription editor groups UI test passed: four titled groups with all 14 fields, no half-empty rows, top-aligned rows, visual = Tab order, 下次扣费日 hidden when editing with 开始日期 on the whole row, two columns side by side without scrolling, one column under 1000 wide, single column when narrow, real server.');
   } finally {
     await browser?.close();
     server.kill('SIGTERM');

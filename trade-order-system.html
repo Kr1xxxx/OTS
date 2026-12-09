@@ -5805,8 +5805,9 @@ html[data-theme][data-skin="day"] .panel { --shadow:var(--day-glass-shadow); --s
 /* 订单进度：去掉外面的白板，四列直接浮在底色上；浅色下卡片左边不画产品色条（产品写在卡片第三行），深色留着（照选定的稿）。 */
 html[data-theme][data-skin="day"] .board-panel { background:none; border:0; box-shadow:none; padding-left:0; padding-right:0; }
 html[data-theme][data-skin="day"] .board-panel > .section-head { padding:0 4px; }
-html[data-theme][data-skin="day"] .board-column { border-radius:24px; background:oklch(100% 0 0 / .38); border:1px solid oklch(100% 0 0 / .7); box-shadow:none; }
-html[data-theme="dark"][data-skin="day"] .board-column { background:oklch(100% 0 0 / .035); border-color:oklch(100% 0 0 / .06); }
+/* 列的白边画成内阴影，不占宽度：加 1px 边框会让卡片窄 2px，WebKit 里日期就挤到第二行。 */
+html[data-theme][data-skin="day"] .board-column { border-radius:24px; background:oklch(100% 0 0 / .38); box-shadow:inset 0 0 0 1px oklch(100% 0 0 / .7); }
+html[data-theme="dark"][data-skin="day"] .board-column { background:oklch(100% 0 0 / .035); box-shadow:inset 0 0 0 1px oklch(100% 0 0 / .06); }
 html[data-theme][data-skin="day"] .board-column-title { font-weight:700; }
 html[data-theme][data-skin="day"] .board-card { --shadow:inset 0 1px 0 #fff, 0 1px 2px oklch(40% .03 70 / .06), 0 8px 20px -14px oklch(40% .04 70 / .25); --shadow-hover:inset 0 1px 0 #fff, 0 2px 4px oklch(40% .03 70 / .06), 0 14px 28px -14px oklch(40% .04 70 / .32);
   background:oklch(100% 0 0 / .86); border-color:oklch(100% 0 0 / .9); border-radius:18px; }

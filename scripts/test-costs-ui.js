@@ -98,6 +98,7 @@ async function capture(page, name) {
     assert.ok(await page.locator('#navInsights [data-page="platform"]').evaluate(el => el.classList.contains('active')));
     assert.ok(await page.locator('#navInsights').evaluate(el => el.classList.contains('open')));
     assert.ok(await page.locator('#page-platform .insights-tabs [data-page="platform"]').evaluate(el => el.classList.contains('active')));
+    assert.equal(await page.locator('#page-platform .insights-tabs').isVisible(), false, 'wide windows go through the sub-menu, no tabs on top');
 
     const stats = scope => scope.locator('.cost-stat').allInnerTexts().then(list => list.map(squash));
     await page.waitForFunction(() => /66,500/.test(document.querySelector('[data-cost-book="platform"] .cost-stats').textContent));
@@ -255,6 +256,16 @@ async function capture(page, name) {
     assert.match(await rowText(firm, 2), /^房租物业 · 办公室 2026 年 7 月 – 2027 年 6 月 · 12 个月 每月 ¥2,000 · 总额 ¥24,000 /);
     assert.deepEqual(await firm.locator('.cost-table tbody tr .cost-name b').allInnerTexts().then(list => list.slice(2)), ['水电网络', '办公杂费', '交通差旅', '其他零星']);
     assert.equal(await firm.locator('[data-cost-month="utility|2026-11"]').innerText(), '¥820');
+    // 另一个看法：按类别汇总。没花过的类别不列；下面是公司成本合计、平台费用（这页之前的操作后是 ¥64,300）、全部开支。
+    const overview = await firm.locator('.cost-sum-table tbody tr').allInnerTexts().then(list => list.map(squash));
+    assert.deepEqual(overview, [
+      '工资社保 ¥192,000 71.3% ¥16,000 ¥16,000',
+      '房租物业 ¥12,000 4.5% ¥800 ¥2,000',
+      '水电网络 ¥820 0.3% ¥0 ¥820',
+      '公司成本合计 ¥204,820 76.1% ¥16,800 ¥18,820',
+      '平台费用› ¥64,300 23.9% ¥4,803 ¥9,783',
+      '全部开支 ¥269,120 100.0% ¥21,603 ¥28,603'
+    ]);
     await capture(page, 'company');
 
     // 记一笔每月固定的：默认从这个月 1 号到明年这个月底；换类别、预览写出每月多少和合计。
@@ -298,9 +309,13 @@ async function capture(page, name) {
     assert.equal(await firm.locator('[data-cost-month="office|2026-11"]').innerText(), '¥450');
     // 平台费用那边不受影响。
     assert.equal(store.list().months.platform.ad['2026-11'], 3300);
+    // 汇总里的「平台费用」点一下就到平台费用那页。
+    await firm.locator('[data-cost-goto="platform"]').click();
+    await page.waitForFunction(() => location.hash === '#platform');
+    assert.ok(await page.locator('#navInsights [data-page="platform"]').evaluate(el => el.classList.contains('active')));
 
     assert.deepEqual(errors, []);
-    console.log('Costs UI test passed: monthly split and fixed monthly, sidebar sub-menu, cards, totals row, month spans, month cells, add/edit/delete/undo, years, export, company costs.');
+    console.log('Costs UI test passed: monthly split and fixed monthly, sidebar sub-menu, cards, totals row, month spans, month cells, add/edit/delete/undo, years, export, company costs and their overview.');
   } finally {
     await browser.close();
   }

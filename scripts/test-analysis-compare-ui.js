@@ -52,7 +52,7 @@ async function cards(page, ym) {
     await page.evaluate(() => setPage('amount'));
     assert.equal(await page.locator('#amountMonth').count(), 0);
     for (const target of ['analysis', 'targets', 'amount', 'analysis']) {
-      await page.locator('.page.active .insights-tabs [data-page="' + target + '"]').click();
+      await page.locator('#navInsights [data-page="' + target + '"]').click();
       assert.equal(await page.evaluate(() => document.querySelector('.page.active').id), `page-${target}`);
       assert.equal(await page.locator('.nav-item[data-nav-group="insights"]').evaluate(el => el.classList.contains('active')), true);
     }

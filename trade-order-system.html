@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN" data-theme="light" data-skin="day">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -3505,8 +3505,8 @@ html.mac-native-window[data-theme] .sidebar { padding-top:calc(44px / var(--ui-z
 html.mac-native-window.mac-fullscreen[data-theme] .sidebar { padding-top:18px; }
 /* 界面大小只在 Mac App 里能调（靠原生 pageZoom）；按下的那档直接铺白底，不用滑块。 */
 html:not(.mac-native-window) .ui-zoom-card { display:none; }
-html[data-theme] :is(.ui-zoom-seg, .theme-mode-seg) button[aria-pressed="true"] { background:var(--surface-bg); box-shadow:0 1px 2px oklch(0% 0 0 / .1); }
-html[data-theme="dark"] :is(.ui-zoom-seg, .theme-mode-seg) button[aria-pressed="true"] { background:var(--surface-raised); }
+html[data-theme] :is(.ui-zoom-seg, .theme-mode-seg, .skin-seg) button[aria-pressed="true"] { background:var(--surface-bg); box-shadow:0 1px 2px oklch(0% 0 0 / .1); }
+html[data-theme="dark"] :is(.ui-zoom-seg, .theme-mode-seg, .skin-seg) button[aria-pressed="true"] { background:var(--surface-raised); }
 html[data-theme] .nav { padding:0; gap:14px; flex:1; position:relative; isolation:isolate; }
 html[data-theme] .nav-group { display:flex; flex-direction:column; gap:2px; }
 html[data-theme] .nav-item { min-height:38px; padding:9px 12px; border-radius:14px; gap:10px; color:var(--gray-600); font-weight:500; background:transparent; box-shadow:none; transform:none;
@@ -5756,6 +5756,91 @@ html[data-theme] .tracking-rules-pop[hidden] { display:none; }
   html[data-theme] .pick-well { grid-template-columns:repeat(2, minmax(0, 1fr)); }
 }
 html[data-theme] .ai-usage-pagination[hidden] { display:none; }
+/* ===== 样式「Day to Day」（设置 › 外观 › 样式，<html data-skin="day">，默认就是它）=====
+   米白暖底、大圆角半透明玻璃卡、页面和数字卡底部的蓝绿光晕、粗大数字配浅灰小字、带白边的贴纸 emoji。
+   只换样子：布局、数字、按钮位置都不动。选「原来的样子」时 <html> 上没有 data-skin，下面的规则一条都不生效。
+   模糊（backdrop-filter）只给顶栏和五张数字卡，大面板、看板列、看板卡片、待办行用半透明白（滚动卡顿的教训）。 */
+html[data-theme] .task-sticker { display:none; }
+html[data-theme]:not([data-theme="dark"])[data-skin="day"] {
+  --page-bg:oklch(96.6% .014 82); --surface-soft:oklch(94.6% .012 80); --gray-100:oklch(94.6% .012 80);
+  --hairline:oklch(91% .012 80); --surface-border:oklch(90% .012 80); --gray-200:oklch(90% .012 80);
+  --gray-500:oklch(56% .012 70); --gray-600:oklch(44% .012 70); --gray-900:oklch(17% .01 60);
+  --day-glass:linear-gradient(oklch(100% 0 0 / .74), oklch(100% 0 0 / .5));
+  --day-glass-border:oklch(100% 0 0 / .85);
+  --day-glass-shadow:inset 0 1px 0 oklch(100% 0 0 / .9), 0 1px 2px oklch(40% .03 70 / .05), 0 14px 36px -16px oklch(40% .04 70 / .22);
+  --day-widget-glow:radial-gradient(75% 95% at 8% 120%, oklch(84% .08 228 / .7), transparent 70%), radial-gradient(65% 95% at 58% 128%, oklch(89% .08 178 / .7), transparent 70%), radial-gradient(55% 85% at 102% 115%, oklch(91% .06 140 / .52), transparent 70%), linear-gradient(oklch(100% 0 0 / .86), oklch(100% 0 0 / .7));
+  --day-widget-border:oklch(100% 0 0 / .9);
+  --day-widget-shadow:inset 0 1px 0 #fff, 0 16px 40px -18px oklch(45% .07 220 / .4);
+  --day-widget-shadow-hover:inset 0 1px 0 #fff, 0 22px 46px -18px oklch(45% .07 220 / .5);
+  --day-page-glow:radial-gradient(60% 75% at 4% 108%, oklch(82% .09 228 / .85), transparent 70%), radial-gradient(45% 60% at 38% 118%, oklch(88% .09 178 / .7), transparent 70%);
+  --day-sticker-edge:#fff;
+}
+html[data-theme="dark"][data-skin="day"] {
+  --page-bg:oklch(17.5% .008 70); --surface-soft:oklch(14.5% .008 70); --gray-100:oklch(14.5% .008 70); --gray-50:oklch(17.5% .008 70);
+  --surface-bg:oklch(23% .008 70); --hairline:oklch(100% 0 0 / .06); --surface-border:oklch(100% 0 0 / .08); --gray-200:oklch(100% 0 0 / .08);
+  --day-glass:linear-gradient(oklch(100% 0 0 / .075), oklch(100% 0 0 / .045));
+  --day-glass-border:oklch(100% 0 0 / .09);
+  --day-glass-shadow:inset 0 1px 0 oklch(100% 0 0 / .08), 0 16px 40px -18px oklch(0% 0 0 / .7);
+  --day-widget-glow:radial-gradient(75% 95% at 8% 120%, oklch(48% .1 228 / .65), transparent 70%), radial-gradient(65% 95% at 58% 128%, oklch(50% .09 178 / .65), transparent 70%), radial-gradient(55% 85% at 102% 115%, oklch(52% .07 140 / .45), transparent 70%), linear-gradient(oklch(100% 0 0 / .08), oklch(100% 0 0 / .05));
+  --day-widget-border:oklch(100% 0 0 / .09);
+  --day-widget-shadow:inset 0 1px 0 oklch(100% 0 0 / .08), 0 16px 40px -18px oklch(0% 0 0 / .7);
+  --day-widget-shadow-hover:inset 0 1px 0 oklch(100% 0 0 / .1), 0 22px 46px -18px oklch(0% 0 0 / .8);
+  --day-page-glow:radial-gradient(60% 75% at 4% 108%, oklch(42% .1 228 / .55), transparent 70%), radial-gradient(45% 60% at 38% 118%, oklch(44% .09 178 / .45), transparent 70%);
+}
+html[data-theme][data-skin="day"] { --radius-panel:28px; --topbar-bg:color-mix(in oklab, var(--page-bg) 70%, transparent); }
+/* 页面：去掉顶部紫色光晕和颗粒，左下角一团蓝、偏中一团薄荷，固定在视口底部，不挡点击。 */
+html[data-theme][data-skin="day"] .main { background:var(--page-bg); }
+html[data-theme][data-skin="day"] .main::before { display:none; }
+html[data-theme][data-skin="day"] .main::after { content:''; position:fixed; left:0; right:0; bottom:0; height:62vh; z-index:-1; pointer-events:none; background:var(--day-page-glow); }
+/* 侧栏：和页面同一个底色；选中项是一块白玻璃，不要紫色竖条和图标的紫色投影。 */
+html[data-theme][data-skin="day"] .sidebar { background:var(--page-bg); border-right:1px solid var(--hairline); }
+html[data-theme][data-skin="day"] .nav-glide::before { display:none; }
+html[data-theme][data-skin="day"] .nav-item.active .nav-icon { filter:none; }
+html[data-theme]:not([data-theme="dark"])[data-skin="day"] :is(.nav-glide, .nav:not(.has-glide) .nav-item.active) { background:oklch(100% 0 0 / .8); box-shadow:inset 0 1px 0 #fff, 0 6px 16px -10px oklch(40% .04 70 / .35); border-radius:14px; }
+html[data-theme][data-skin="day"] .topbar { border-bottom-color:transparent; }
+html[data-theme][data-skin="day"] .page-title { font-weight:700; }
+html[data-theme][data-skin="day"] .section-title { font-size:18px; font-weight:700; letter-spacing:-.01em; }
+/* 面板：大圆角半透明白，不模糊。 */
+html[data-theme][data-skin="day"] .panel { --shadow:var(--day-glass-shadow); --shadow-hover:var(--day-glass-shadow); background:var(--day-glass); border-color:var(--day-glass-border); }
+/* 订单进度：去掉外面的白板，四列直接浮在底色上；浅色下卡片左边不画产品色条（产品写在卡片第三行），深色留着（照选定的稿）。 */
+html[data-theme][data-skin="day"] .board-panel { background:none; border:0; box-shadow:none; padding-left:0; padding-right:0; }
+html[data-theme][data-skin="day"] .board-panel > .section-head { padding:0 4px; }
+html[data-theme][data-skin="day"] .board-column { border-radius:24px; background:oklch(100% 0 0 / .38); border:1px solid oklch(100% 0 0 / .7); box-shadow:none; }
+html[data-theme="dark"][data-skin="day"] .board-column { background:oklch(100% 0 0 / .035); border-color:oklch(100% 0 0 / .06); }
+html[data-theme][data-skin="day"] .board-column-title { font-weight:700; }
+html[data-theme][data-skin="day"] .board-card { --shadow:inset 0 1px 0 #fff, 0 1px 2px oklch(40% .03 70 / .06), 0 8px 20px -14px oklch(40% .04 70 / .25); --shadow-hover:inset 0 1px 0 #fff, 0 2px 4px oklch(40% .03 70 / .06), 0 14px 28px -14px oklch(40% .04 70 / .32);
+  background:oklch(100% 0 0 / .86); border-color:oklch(100% 0 0 / .9); border-radius:18px; }
+html[data-theme]:not([data-theme="dark"])[data-skin="day"] .board-card { --product-color:transparent; }
+html[data-theme="dark"][data-skin="day"] .board-card { --shadow:0 1px 2px oklch(0% 0 0 / .3); --shadow-hover:0 10px 24px -10px oklch(0% 0 0 / .6); background:oklch(100% 0 0 / .06); border-color:oklch(100% 0 0 / .08); }
+/* 五张数字卡：小组件玻璃卡（白玻璃 + 底部蓝绿光），第一张也一样，不再是强调色渐变；数字更大更粗，标题和副标题浅灰。 */
+html[data-theme][data-skin="day"] .stats { gap:18px; }
+html[data-theme][data-skin="day"] .stats > .stat { --shadow:var(--day-widget-shadow); --shadow-hover:var(--day-widget-shadow-hover); border-radius:30px; padding:16px clamp(20px, 11%, 28px); color:var(--gray-900);
+  background:var(--day-widget-glow); border:1px solid var(--day-widget-border); box-shadow:var(--shadow); }
+html[data-theme]:not([data-theme="dark"])[data-skin="day"] .stats > .stat { -webkit-backdrop-filter:blur(24px) saturate(1.6); backdrop-filter:blur(24px) saturate(1.6); }
+html[data-theme][data-skin="day"] .stats > .stat:is(.clickable, .amount-stat):hover { box-shadow:var(--shadow-hover); }
+html[data-theme][data-skin="day"] .stats > .stat:first-child::after { display:none; }
+html[data-theme][data-skin="day"] .stats > .stat:nth-child(n) :is(.stat-label, .stat-sub) { color:var(--gray-500); }
+html[data-theme][data-skin="day"] .stats > .stat:first-child .stat-sub * { color:inherit; }
+html[data-theme][data-skin="day"] .stats.is-failed > .stat:nth-child(n) .stat-sub { color:var(--s-red); }
+html[data-theme][data-skin="day"] .stats > .stat:nth-child(n) .stat-value, html[data-theme][data-skin="day"] .stats > .stat:first-child #statPayment.has-due { color:var(--gray-900); }
+html[data-theme][data-skin="day"] .stats > .stat > .stat-label, html[data-theme][data-skin="day"] .stats .stat-head .stat-label { font-weight:600; }
+html[data-theme][data-skin="day"] .stats .stat-value, html[data-theme][data-skin="day"] .stats .amount-stat .stat-value, html[data-theme][data-skin="day"] .stats #statPayment { font-size:min(36px, 17cqw); font-weight:700; letter-spacing:-.025em; }
+html[data-theme][data-skin="day"] .stats .stat-sub { font-weight:500; }
+/* 数字卡标题前的贴纸：标题文字由脚本改写，贴纸放在 ::before 里，不进文字，读屏不读（替代文字为空）。 */
+html[data-theme][data-skin="day"] .stats :is(#activeOrdersStat > .stat-label, #statAmountLabel, #paymentStat > .stat-label, #todayTasksStat > .stat-label, #statTargetLabel)::before {
+  display:inline-block; margin-right:6px; font-size:16px; line-height:1; transform:rotate(-6deg);
+  filter:drop-shadow(1.3px 0 0 #fff) drop-shadow(-1.3px 0 0 #fff) drop-shadow(0 1.3px 0 #fff) drop-shadow(0 -1.3px 0 #fff) drop-shadow(0 1.5px 2px oklch(0% 0 0 / .25)); }
+html[data-theme][data-skin="day"] #activeOrdersStat > .stat-label::before { content:'📦' / ''; }
+html[data-theme][data-skin="day"] #statAmountLabel::before { content:'💰' / ''; }
+html[data-theme][data-skin="day"] #paymentStat > .stat-label::before { content:'💵' / ''; }
+html[data-theme][data-skin="day"] #todayTasksStat > .stat-label::before { content:'🗓️' / ''; }
+html[data-theme][data-skin="day"] #statTargetLabel::before { content:'🎯' / ''; }
+/* 待办行：类型图标换成贴纸 emoji（taskTypeDefs 的 sticker），不要底色块。 */
+html[data-theme][data-skin="day"] .task-icon { background:none; }
+html[data-theme][data-skin="day"] .task-icon .ui-icon { display:none; }
+html[data-theme][data-skin="day"] .task-icon .task-sticker { display:block; font-size:24px; line-height:1; transform:rotate(-6deg);
+  filter:drop-shadow(1.3px 0 0 #fff) drop-shadow(-1.3px 0 0 #fff) drop-shadow(0 1.3px 0 #fff) drop-shadow(0 -1.3px 0 #fff) drop-shadow(0 1.5px 2px oklch(0% 0 0 / .25)); }
+html[data-theme][data-skin="day"] .task { border-radius:18px; }
 </style>
 <style id="ots-form-v3">
 /* 表单字段统一（V3.109）：标签 12px/600、标签到控件 6px、控件高 40px、列距 12px、行距 14px。
@@ -5961,6 +6046,20 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
 }
 </style>
 <script>if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.appUpdate) document.documentElement.classList.add('mac-native-window');</script>
+<script>
+// 样式（设置 › 外观）：<html> 静态写着 data-skin="day"（默认），选了「原来的样子」的在第一帧画出来之前就去掉，不闪。
+// 和主脚本 adoptServerPrefs 一样的先后：上次没送到本机服务的以本机为准，其次本机服务写进页面的那份，最后本机存储。
+(function earlySkin() {
+  let skin = null;
+  try {
+    const fromServer = JSON.parse(document.querySelector('meta[name="ots-prefs"]')?.content || 'null');
+    const unsent = JSON.parse(window.localStorage.getItem('ots-prefs-unsent') || '[]');
+    const serverHas = fromServer && typeof fromServer === 'object' && Object.hasOwn(fromServer, 'ots-skin-v1');
+    skin = serverHas && !(Array.isArray(unsent) && unsent.includes('ots-skin-v1')) ? fromServer['ots-skin-v1'] : window.localStorage.getItem('ots-skin-v1');
+  } catch (_) { /* 本机存储不可用：用默认 */ }
+  if (skin === 'classic') document.documentElement.removeAttribute('data-skin');
+})();
+</script>
 </head>
 <body>
 <svg class="ui-icon-sprite" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -6977,9 +7076,13 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
             </div>
           </div>
           <div class="settings-panel" data-settings-panel="appearance">
-            <div class="section-head"><div><div class="section-title">外观</div><div class="section-meta">强调色、深浅色和界面大小，只记在这台电脑上</div></div></div>
+            <div class="section-head"><div><div class="section-title">外观</div><div class="section-meta">样式、强调色、深浅色和界面大小，只记在这台电脑上</div></div></div>
+            <div class="settings-card skin-card">
+              <div><strong>样式</strong><div class="muted">Day to Day：米白底、玻璃小组件数字卡、贴纸图标。选「原来的样子」换回以前的界面。</div></div>
+              <div class="modal-style-picker" role="group" aria-label="样式"><span>样式</span><div class="modal-style-seg skin-seg"><button type="button" data-skin-choice="day">Day to Day</button><button type="button" data-skin-choice="classic">原来的样子</button></div></div>
+            </div>
             <div class="settings-card">
-              <div><strong>强调色</strong><div class="muted">按钮、选中态和第一张数字卡的颜色。</div></div>
+              <div><strong>强调色</strong><div class="muted">按钮和选中态的颜色；原来的样子里第一张数字卡也用它。</div></div>
               <div class="accent-swatches" role="group" aria-label="强调色"><span>配色</span><button class="accent-swatch" type="button" data-accent-choice="violet" title="紫色" aria-label="强调色：紫色"></button><button class="accent-swatch" type="button" data-accent-choice="blue" title="蓝色" aria-label="强调色：蓝色"></button><button class="accent-swatch" type="button" data-accent-choice="teal" title="青色" aria-label="强调色：青色"></button><button class="accent-swatch" type="button" data-accent-choice="orange" title="橙色" aria-label="强调色：橙色"></button><button class="accent-swatch" type="button" data-accent-choice="rose" title="玫红" aria-label="强调色：玫红"></button><button class="accent-swatch" type="button" data-accent-choice="ink" title="墨色" aria-label="强调色：墨色"></button></div>
             </div>
             <div class="settings-card theme-mode-card">
@@ -7980,7 +8083,7 @@ const safeStorage = {
 // （主题回到默认，几百条通知全部变回未读）。所以本机服务在数据目录里也存一份，并写进它发出的页面
 // （ots-prefs 这个 meta）：页面一开始就用它盖住 localStorage，之后每次改动两边都写。
 // 服务那边的 null 表示「特意清掉了」（比如主题改回跟随系统），页面这边还留着旧值的话也清掉。
-const serverPrefKeys = new Set(['trade-order-system-theme', 'ots-accent-v1', 'ots-feishu-send-v1', 'ots-greet-v1', 'ots-notif-read-v1', 'ots-notif-events-v1', 'ots-dashboard-layout-v1', 'ots-order-list-density-v1']);
+const serverPrefKeys = new Set(['trade-order-system-theme', 'ots-accent-v1', 'ots-skin-v1', 'ots-feishu-send-v1', 'ots-greet-v1', 'ots-notif-read-v1', 'ots-notif-events-v1', 'ots-dashboard-layout-v1', 'ots-order-list-density-v1']);
 const pendingServerPrefs = new Map();
 let serverPrefsAdopted = false;
 let serverPrefTimer = 0;
@@ -11427,19 +11530,19 @@ function todayTaskItems(items = buildTaskItems({ perOrder:true })) {
 // 都从这里读。加一种待办只加一行（scripts/test-task-types-ui.js 查每一种都齐全）。键的顺序就是小结里的顺序。
 // - label / count：小结、副标题、「另有 …」、客户时间线；kind：订单记录里「待办已处理：…」。
 // - inbox：工作台待办的页签；roadmap：客户时间线的筛选；detailTab：点开订单抽屉的页签。
-// - look：[图标, 颜色]；calendar：日历色块（ship 的另按是否逾期算，见 calendarEventsInRange）；risk：今天的待办里排最前。
+// - look：[图标, 颜色]；sticker：样式 Day to Day 下代替图标的贴纸 emoji；calendar：日历色块（ship 的另按是否逾期算，见 calendarEventsInRange）；risk：今天的待办里排最前。
 // - done：完成按钮的字；again：完成后没有再提醒日时怎么说；prefix：「已处理」键 <prefix>-<订单 id>…（复购按客户记，没有）。
 // 承运商报异常的包裹叫「物流异常」（logisticsIssue）；几天没有新进度的叫「物流没更新」（logistics）。
 const taskTypeDefs = {
-  payment:{ label:'收款', count:'笔收款', kind:'收款提醒', inbox:'payment', roadmap:'payment', detailTab:'payment', look:['cash', 'amber'], calendar:'payment', done:'已催款', again:'日期改了会重新提醒', prefix:'payment' },
-  follow:{ label:'跟进', count:'个跟进', kind:'跟进提醒', inbox:'follow', roadmap:'follow', detailTab:'info', look:['chat', 'blue'], calendar:'follow', done:'已跟进', again:'日期改了会重新提醒', prefix:'follow' },
-  urgent:{ label:'加急', count:'个加急单', kind:'加急提醒', inbox:'urgent', roadmap:'follow', detailTab:'info', look:['bolt', 'red'], calendar:'urgent', done:'完成', again:'日期改了会重新提醒', prefix:'urgent' },
-  ship:{ label:'发货期限', count:'个临近发货期限', kind:'发货期限提醒', inbox:'logistics', roadmap:'logistics', detailTab:'logistics', look:['truck', 'orange'], calendar:'repurchase', done:'完成', again:'日期改了会重新提醒', prefix:'ship' },
-  ready:{ label:'可以发货', count:'个可以发货', kind:'可以发货提醒', inbox:'logistics', roadmap:'logistics', detailTab:'logistics', look:['truck', 'teal'], calendar:'logistics', done:'完成', again:'日期改了会重新提醒', prefix:'ready' },
-  tracking:{ label:'补运单号', count:'个待补运单', kind:'补运单号提醒', inbox:'logistics', roadmap:'logistics', detailTab:'logistics', look:['truck', 'amber'], calendar:'logistics', done:'完成', again:'这张单不再提醒补运单号', prefix:'tracking' },
-  logisticsIssue:{ label:'物流异常', count:'个物流异常', kind:'物流异常提醒', inbox:'logistics', roadmap:'logistics', detailTab:'logistics', look:['alert', 'red'], calendar:'urgent', risk:true, done:'完成', again:'承运商再报异常会再提醒', prefix:'logistics-issue' },
-  logistics:{ label:'物流没更新', count:'个物流没更新', kind:'物流没更新提醒', inbox:'logistics', roadmap:'logistics', detailTab:'logistics', look:['alert', 'red'], calendar:'urgent', risk:true, done:'完成', again:'物流有新动态后还没到会再提醒', prefix:'logistics-risk' },
-  repurchase:{ label:'复购', count:'个复购', kind:'复购提醒', inbox:'repurchase', roadmap:'follow', detailTab:'customer', look:['repeat', 'teal'], calendar:'repurchase', done:'完成', again:'日期改了会重新提醒', prefix:'' }
+  payment:{ label:'收款', count:'笔收款', kind:'收款提醒', inbox:'payment', roadmap:'payment', detailTab:'payment', look:['cash', 'amber'], sticker:'💵', calendar:'payment', done:'已催款', again:'日期改了会重新提醒', prefix:'payment' },
+  follow:{ label:'跟进', count:'个跟进', kind:'跟进提醒', inbox:'follow', roadmap:'follow', detailTab:'info', look:['chat', 'blue'], sticker:'💬', calendar:'follow', done:'已跟进', again:'日期改了会重新提醒', prefix:'follow' },
+  urgent:{ label:'加急', count:'个加急单', kind:'加急提醒', inbox:'urgent', roadmap:'follow', detailTab:'info', look:['bolt', 'red'], sticker:'⚡', calendar:'urgent', done:'完成', again:'日期改了会重新提醒', prefix:'urgent' },
+  ship:{ label:'发货期限', count:'个临近发货期限', kind:'发货期限提醒', inbox:'logistics', roadmap:'logistics', detailTab:'logistics', look:['truck', 'orange'], sticker:'🚚', calendar:'repurchase', done:'完成', again:'日期改了会重新提醒', prefix:'ship' },
+  ready:{ label:'可以发货', count:'个可以发货', kind:'可以发货提醒', inbox:'logistics', roadmap:'logistics', detailTab:'logistics', look:['truck', 'teal'], sticker:'📦', calendar:'logistics', done:'完成', again:'日期改了会重新提醒', prefix:'ready' },
+  tracking:{ label:'补运单号', count:'个待补运单', kind:'补运单号提醒', inbox:'logistics', roadmap:'logistics', detailTab:'logistics', look:['truck', 'amber'], sticker:'🏷️', calendar:'logistics', done:'完成', again:'这张单不再提醒补运单号', prefix:'tracking' },
+  logisticsIssue:{ label:'物流异常', count:'个物流异常', kind:'物流异常提醒', inbox:'logistics', roadmap:'logistics', detailTab:'logistics', look:['alert', 'red'], sticker:'⚠️', calendar:'urgent', risk:true, done:'完成', again:'承运商再报异常会再提醒', prefix:'logistics-issue' },
+  logistics:{ label:'物流没更新', count:'个物流没更新', kind:'物流没更新提醒', inbox:'logistics', roadmap:'logistics', detailTab:'logistics', look:['alert', 'red'], sticker:'⏳', calendar:'urgent', risk:true, done:'完成', again:'物流有新动态后还没到会再提醒', prefix:'logistics-risk' },
+  repurchase:{ label:'复购', count:'个复购', kind:'复购提醒', inbox:'repurchase', roadmap:'follow', detailTab:'customer', look:['repeat', 'teal'], sticker:'🔁', calendar:'repurchase', done:'完成', again:'日期改了会重新提醒', prefix:'' }
 };
 function taskTypeDef(item = {}) {
   return taskTypeDefs[item.type] || null;
@@ -22871,9 +22974,11 @@ function taskTextHtml(item, details = [], extra = '') {
 // 一条待办：左边类型图标，中间两层字（taskTextHtml），右边按钮。工作台和日历当天抽屉共用，两处长成一个样子。
 function taskRowHtml(item, { sub = [], actions = '', index = 0 } = {}) {
   const [icon, tone] = taskTypeDef(item)?.look || ['info', 'gray'];
+  // 两样都画：原来的样子显示线条图标，Day to Day 显示贴纸（CSS 按 <html data-skin> 选一个）。
+  const sticker = taskTypeDef(item)?.sticker || '📌';
   return `
       <div class="task ${item.type}${taskIsRisk(item) ? ' task-risk' : ''}" data-task-id="${escapeAttr(item.id)}" data-order-id="${escapeAttr(item.orderId || '')}" data-task-client="${escapeAttr(item.client || item.title || '')}" style="--i:${index}">
-        <div class="task-icon tone-${tone}">${uiIcon(icon)}</div>
+        <div class="task-icon tone-${tone}">${uiIcon(icon)}<span class="task-sticker" aria-hidden="true">${sticker}</span></div>
         ${taskTextHtml(item, sub)}
         <div class="task-actions">
           ${actions}
@@ -34580,6 +34685,23 @@ document.querySelector('.accent-swatches')?.addEventListener('click', e => {
   safeStorage.setItem('ots-accent-v1', accent);
 });
 uiApplyAccent(safeStorage.getItem('ots-accent-v1'));
+// 样式：默认 Day to Day（<html data-skin="day">，静态写在标记里），「原来的样子」= 没有 data-skin。
+// 页面开头的 earlySkin 已经按偏好摆好了第一帧；这里再按 adoptServerPrefs 之后的本机存储对一次，并点亮设置里的按钮。
+function uiApplySkin(choice) {
+  const skin = choice === 'classic' ? 'classic' : 'day';
+  if (skin === 'day') document.documentElement.dataset.skin = 'day';
+  else delete document.documentElement.dataset.skin;
+  document.querySelectorAll('[data-skin-choice]').forEach(btn => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.skinChoice === skin));
+  });
+  return skin;
+}
+document.querySelector('.skin-seg')?.addEventListener('click', e => {
+  const btn = e.target.closest('[data-skin-choice]');
+  if (!btn) return;
+  safeStorage.setItem('ots-skin-v1', uiApplySkin(btn.dataset.skinChoice));
+});
+uiApplySkin(safeStorage.getItem('ots-skin-v1'));
 // 新版 UI：公共组件（Toast 堆叠、状态变形按钮、按住确认）。
 function uiIcon(name) { return `<svg class="ui-icon" aria-hidden="true"><use href="#i-${name}"/></svg>`; }
 // group：同一组（例如同一张订单）只留最新的一条提示，旧的连同它的「撤销」一起收起。

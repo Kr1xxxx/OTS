@@ -57,7 +57,7 @@ const orders = [
 
     // ---- 1. 表：每一种都齐全 ----
     const table = await page.evaluate(() => {
-      const columns = ['label', 'count', 'kind', 'inbox', 'roadmap', 'detailTab', 'look', 'calendar', 'done', 'again'];
+      const columns = ['label', 'count', 'kind', 'inbox', 'roadmap', 'detailTab', 'look', 'sticker', 'calendar', 'done', 'again'];
       const items = buildTaskItems({ includeDone:true, includeSnoozed:true });
       return {
         missingRows:[...new Set(items.map(item => item.type))].filter(type => !taskTypeDefs[type]),
@@ -164,6 +164,8 @@ const orders = [
         type:item.type,
         icon:el.querySelector('.task-icon').className,
         tone:taskTypeDefs[item.type].look[1],
+        sticker:el.querySelector('.task-icon .task-sticker')?.textContent,
+        wantSticker:taskTypeDefs[item.type].sticker,
         reason:el.querySelector('.task-reason').textContent,
         itemReason:item.reason,
         tags:el.querySelectorAll('.calendar-drawer-tag, .task-meta').length,
@@ -173,6 +175,7 @@ const orders = [
     assert.ok(['logisticsIssue', 'logistics', 'urgent'].every(type => drawer.some(row => row.type === type)), JSON.stringify(drawer));
     drawer.forEach(row => {
       assert.equal(row.icon, `task-icon tone-${row.tone}`, `drawer icon for ${row.type}`);
+      assert.equal(row.sticker, row.wantSticker, `drawer sticker for ${row.type}`);
       assert.equal(row.reason, row.itemReason, `drawer reason for ${row.type}`);
       assert.equal(row.tags, 0, `no third line for ${row.type}`);
       assert.equal(row.bar, 'none', `no side bar for ${row.type}`);

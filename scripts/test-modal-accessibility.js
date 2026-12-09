@@ -21,6 +21,7 @@ assert.deepEqual(modalIds, [
   'subscriptionDrawer',
   'subscriptionEditModal',
   'subscriptionPriceModal',
+  'alibabaCostModal',
   'subscriptionWalletModal'
 ]);
 

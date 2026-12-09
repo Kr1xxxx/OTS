@@ -14,11 +14,11 @@ function pageMarkup(id) {
 assert.doesNotMatch(html, /data-page="freight"/, 'navigation still exposes the retired freight page');
 assert.doesNotMatch(html, /id="page-freight"/, 'retired freight page is still rendered');
 assert.match(html, /data-page="calendar"[^>]*>[\s\S]*?<span class="nav-text">日历<\/span>/, 'calendar navigation entry is missing');
-// 数据与目标拆成三个页签（金额统计 / 经营分析 / 业绩目标）：经营分析是自己的一页，侧栏仍只有「数据与目标」一项。
+// 数据与目标四个页签（金额统计 / 经营分析 / 业绩目标 / 阿里费用）：经营分析是自己的一页，侧栏仍只有「数据与目标」一项。
 assert.doesNotMatch(html, /class="nav-item"[^>]*data-page="analysis"/, 'analysis must not get its own sidebar entry');
 assert.match(html, /id="page-analysis"/, '经营分析 has its own page');
 for (const page of ['amount', 'analysis', 'targets']) {
-  assert.deepEqual([...pageMarkup(page).matchAll(/role="tab" data-page="(\w+)"/g)].map(m => m[1]), ['amount', 'analysis', 'targets'], `${page} page shows the three insight tabs`);
+  assert.deepEqual([...pageMarkup(page).matchAll(/role="tab" data-page="(\w+)"/g)].map(m => m[1]), ['amount', 'analysis', 'targets', 'alibaba'], `${page} page shows the four insight tabs`);
 }
 assert.doesNotMatch(html, /id="amountMonth"/, '金额统计 keeps one time control (the 数字卡 month is gone)');
 

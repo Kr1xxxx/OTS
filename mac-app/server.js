@@ -8,6 +8,7 @@ const { DatabaseSync } = require('node:sqlite');
 const { createWhatsAppStore, renameWhatsAppCustomer, renameWhatsAppCustomers, moveWhatsAppChats } = require('./whatsapp-store');
 const { createAiUsageStore } = require('./ai-usage-store');
 const { createSubscriptionStore } = require('./subscription-store');
+const { createAlibabaCostStore } = require('./alibaba-cost-store');
 const { readFeishuSettings, writeFeishuSettings } = require('./feishu-settings');
 const { createAttachmentCopier } = require('./backup-attachments');
 const { measureStorage } = require('./storage-usage');
@@ -1310,6 +1311,14 @@ function subscriptionStore() {
   if (subscriptionStoreCache?.db !== database) subscriptionStoreCache = { db:database, store:createSubscriptionStore(database) };
   return subscriptionStoreCache.store;
 }
+let alibabaCostStoreCache = null;
+function alibabaCostStore() {
+  if (!database || storageMode !== 'sqlite') throw httpError(503, '阿里费用数据库暂不可用');
+  if (alibabaCostStoreCache?.db !== database) alibabaCostStoreCache = { db:database, store:createAlibabaCostStore(database) };
+  return alibabaCostStoreCache.store;
+}
+// 年费笔数 + 记了广告费的月数：恢复备份前比数量用。
+function alibabaCostCount(db) { return tableCount(db, 'alibaba_costs') + tableCount(db, 'alibaba_ad_months'); }
 
 function automaticBackup() {
   try { return createBackup(false); } catch (error) {
@@ -1443,8 +1452,8 @@ function backupPreview(name) {
     try { missingAttachments = Number(readJson(file + '.missing.json').count) || 0; } catch (_) {}
     return {
       ok:true, name, at:info.at, reason:info.reason,
-      counts:{ ...payloadCounts(payload.data), subscriptions:tableCount(db, 'subscriptions'), whatsappMessages:tableCount(db, 'whatsapp_messages') },
-      current:current ? { ...payloadCounts(current), subscriptions:tableCount(database, 'subscriptions'), whatsappMessages:tableCount(database, 'whatsapp_messages') } : null,
+      counts:{ ...payloadCounts(payload.data), subscriptions:tableCount(db, 'subscriptions'), alibabaCosts:alibabaCostCount(db), whatsappMessages:tableCount(db, 'whatsapp_messages') },
+      current:current ? { ...payloadCounts(current), subscriptions:tableCount(database, 'subscriptions'), alibabaCosts:alibabaCostCount(database), whatsappMessages:tableCount(database, 'whatsapp_messages') } : null,
       diff:current ? diffStateData(current, payload.data) : null,
       hasAttachments:fs.existsSync(file + '.attachments'),
       missingAttachments,
@@ -1582,6 +1591,7 @@ function restoreFromBackup(name) {
       database = null;
     }
     subscriptionStoreCache = null;
+    alibabaCostStoreCache = null;
     integrityCache = null;
     storageMode = 'restoring';
     let revision = 0;
@@ -1828,6 +1838,24 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/subscriptions/options') {
       const body = await readJsonBody(req);
       const result = subscriptionStore().setOptions(body);
+      return send(res, 200, JSON.stringify({ ...result, backup: automaticBackup() }));
+    }
+    if (req.method === 'GET' && url.pathname === '/api/alibaba-costs') {
+      return send(res, 200, JSON.stringify(alibabaCostStore().list()));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/alibaba-costs/save') {
+      const body = await readJsonBody(req);
+      const result = alibabaCostStore().save(body);
+      return send(res, 200, JSON.stringify({ ...result, backup: automaticBackup() }));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/alibaba-costs/delete') {
+      const body = await readJsonBody(req);
+      const result = alibabaCostStore().remove(body);
+      return send(res, 200, JSON.stringify({ ...result, backup: automaticBackup() }));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/alibaba-costs/ad') {
+      const body = await readJsonBody(req);
+      const result = alibabaCostStore().setAd(body);
       return send(res, 200, JSON.stringify({ ...result, backup: automaticBackup() }));
     }
     if (req.method === 'POST' && url.pathname === '/api/order-notification') {

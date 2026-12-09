@@ -28686,7 +28686,8 @@ function subscriptionFanPeekLater() {
   subscriptionFanPeekTimer = setTimeout(() => {
     const hero = document.getElementById('subsHero');
     const focused = hero.contains(document.activeElement) && document.activeElement.closest('[data-sub-fan]');
-    subscriptionFanPeek(hero.querySelector('[data-sub-fan]:hover') || focused || null);
+    // 刚点过票、指针还没挪开时，指针底下那张不算（和 mouseover 同一条规矩）：点票会让被点的那张失焦，走到这里。
+    subscriptionFanPeek((!subscriptionFanPeekHeld && hero.querySelector('[data-sub-fan]:hover')) || focused || null);
   }, 80);
 }
 // 右卡「本月」：本月合计、已扣 / 待扣、按付款方式各扣多少；每月约、一年约和汇率在最底下一行。

@@ -176,6 +176,17 @@ function checkOrder(fan, message) {
         await page.waitForFunction(() => /下一笔扣费$/.test(document.querySelector('#subsHero .subs-next-when').innerText));
         assert.equal(await back.count(), 0);
         assert.equal(await page.evaluate(() => document.activeElement?.matches('#subsHero .subs-tk.front')), true, 'focus goes to the front ticket');
+        // A real click on a ticket behind: another ticket slides under the pointer, but the heading keeps the charge just picked
+        // (and its way back) until the pointer moves; the click blurs the picked ticket, which used to let the one underneath in.
+        const pickPoint = await visiblePoint(page, leftSel);
+        await page.mouse.click(pickPoint.x, pickPoint.y);
+        await page.waitForFunction(() => document.querySelector('#subsHero .subs-tk.front').getAnimations().every(animation => animation.playState === 'finished'));
+        await page.waitForTimeout(200);
+        assert.equal(await page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest('[data-sub-fan]')), pickPoint), true, 'another ticket is under the pointer now');
+        assert.match(await whenText(page), /第 \d+ 笔$/, 'the heading stays on the ticket just picked while the pointer rests');
+        assert.equal(await back.evaluate(button => getComputedStyle(button).visibility), 'visible', 'and the way back shows');
+        await page.mouse.move(pickPoint.x + 6, pickPoint.y + 6, { steps:3 });
+        await page.waitForFunction(() => document.querySelector('#subsHero .subs-next-peek'));
       }
       await context.close();
     }

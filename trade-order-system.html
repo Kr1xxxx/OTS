@@ -18470,11 +18470,14 @@ function scrollWorkspaceToTop(behavior = 'auto', repeat = false) {
   if (repeat) {
     // The page is put at the top again on the next frame and after 80 and 240 ms, while it is still
     // laying out. A late pass must not undo what the user did in the meantime: see the listeners below.
-    const frame = requestAnimationFrame(reset);
-    const timers = [setTimeout(reset, 80), setTimeout(reset, 240)];
+    // The series leaves pendingScrollResets after its last pass has run, not at a fixed time: a slow first
+    // frame (WebKit drawing a heavy page) can run the frame pass after 240 ms, and input by then must still stop it.
+    let left = 3;
+    const pass = () => { reset(); if (--left === 0) pendingScrollResets.delete(cancel); };
+    const frame = requestAnimationFrame(pass);
+    const timers = [setTimeout(pass, 80), setTimeout(pass, 240)];
     const cancel = () => { cancelAnimationFrame(frame); timers.forEach(clearTimeout); };
     pendingScrollResets.add(cancel);
-    setTimeout(() => pendingScrollResets.delete(cancel), 260);
   }
 }
 // Someone who switches page and scrolls, clicks or types at once keeps where they are. Until V3.146 a

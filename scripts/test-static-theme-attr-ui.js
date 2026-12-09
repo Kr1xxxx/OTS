@@ -22,7 +22,7 @@ const read = page => page.evaluate(({ elements, props }) => Object.fromEntries(O
 })), { elements, props });
 
 (async () => {
-  assert.match(html, /<html lang="zh-CN" data-theme="light">/, 'the <html> tag carries data-theme');
+  assert.match(html, /<html lang="zh-CN" data-theme="light" data-skin="day">/, 'the <html> tag carries data-theme (and the default skin)');
   const browser = await launchBrowser();
   try {
     const context = await browser.newContext({ viewport:{ width:1440, height:920 }, javaScriptEnabled:false });

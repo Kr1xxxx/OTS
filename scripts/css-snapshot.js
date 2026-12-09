@@ -15,6 +15,7 @@
 //   node scripts/css-snapshot.js --compare a.json b.json   compare two written snapshots
 //
 // Options: --only <regex> (states whose name matches), --quick (light and dark at 1440 only), --jobs <n>,
+// --skin <day|classic> (the 样式 preference, ots-skin-v1, in every state; left out = the page's default, day),
 // --list (print the states and exit), --limit <n> (differences printed per state, default 40),
 // --shots <dir> (a screenshot of every state of the working tree, to see that each state shows what its name says).
 //
@@ -55,6 +56,7 @@ function parseArgs(argv) {
     else if (a === '--jobs') args.jobs = Math.max(1, Number(next()) || 1);
     else if (a === '--limit') args.limit = Math.max(1, Number(next()) || 40);
     else if (a === '--quick') args.quick = true;
+    else if (a === '--skin') args.skin = next();
     else if (a === '--shots') args.shots = next();
     else if (a === '--list') args.list = true;
     else if (a === '-h' || a === '--help') args.help = true;
@@ -570,17 +572,18 @@ async function runJob(browser, job, ctx) {
     locale:'zh-CN',
     reducedMotion:'no-preference'
   });
-  await context.addInitScript(({ theme, accent, mac, today }) => {
+  await context.addInitScript(({ theme, accent, skin, mac, today }) => {
     try {
       localStorage.setItem('trade-order-system-theme', theme);
       localStorage.setItem('ots-greet-v1', today);
       if (accent) localStorage.setItem('ots-accent-v1', accent);
+      if (skin) localStorage.setItem('ots-skin-v1', skin);
     } catch (_) {}
     if (mac) {
       const handler = { postMessage() {} };
       window.webkit = { messageHandlers:new Proxy({}, { get:() => handler }) };
     }
-  }, { theme:config.theme, accent:config.accent || '', mac:Boolean(config.mac), today:TODAY });
+  }, { theme:config.theme, accent:config.accent || '', skin:ctx.skin || '', mac:Boolean(config.mac), today:TODAY });
   try {
     const data = config.data === 'empty' ? emptyData : ctx.data;
     const { page, errors } = await loadPage(context, ctx.html, data, ctx.subs, config);
@@ -683,7 +686,7 @@ async function snapshotAll(browser, versions, args, jobs) {
   await pool(tasks, args.jobs, async ({ job, vi, html }) => {
     let result;
     for (let attempt = 1; ; attempt++) {
-      try { result = await runJob(browser, job, { html, data, subs, names, forceSelectors, shots:vi === versions.length - 1 ? args.shots : '' }); break; }
+      try { result = await runJob(browser, job, { html, data, subs, names, forceSelectors, skin:args.skin, shots:vi === versions.length - 1 ? args.shots : '' }); break; }
       catch (error) {
         if (attempt >= 2) throw new Error(`${versions[vi].label} ${job.name}: ${error.message}`);
       }

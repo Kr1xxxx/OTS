@@ -2993,8 +2993,8 @@ html[data-theme="dark"] .subs-colors button { box-shadow:inset 0 0 0 1px rgba(25
   .subs-df { padding:12px 14px 12px 18px; }
 }
 /* Sidebar: 续费 opens a second-level menu (列表 / 分析 / 历史) while one of its pages is open */
-html[data-theme] .nav-item[data-nav-group="subs"] .nav-sub-chev { width:14px; height:14px; margin-left:auto; color:var(--gray-500); transition:transform .3s var(--ease-spring); }
-html[data-theme] .nav-item[data-nav-group="subs"].active .nav-sub-chev { transform:rotate(90deg); }
+html[data-theme] .nav-item[data-nav-group] .nav-sub-chev { width:14px; height:14px; margin-left:auto; color:var(--gray-500); transition:transform .3s var(--ease-spring); }
+html[data-theme] .nav-item[data-nav-group].active .nav-sub-chev { transform:rotate(90deg); }
 html[data-theme] .nav-sub { display:grid; grid-template-rows:0fr; transition:grid-template-rows .28s var(--ease-out); }
 html[data-theme] .nav-sub.open { grid-template-rows:1fr; }
 html[data-theme] .nav-sub-inner { display:flex; flex-direction:column; gap:1px; min-height:0; overflow:hidden; margin-left:21px; padding-left:12px; border-left:1px solid var(--hairline); }
@@ -3002,6 +3002,8 @@ html[data-theme] .nav-sub-item { position:relative; display:flex; align-items:ce
 html[data-theme] .nav-sub.open .nav-sub-item { opacity:1; transform:none; }
 html[data-theme] .nav-sub.open .nav-sub-item:nth-child(2) { transition-delay:0s, 0s, .03s, .03s; }
 html[data-theme] .nav-sub.open .nav-sub-item:nth-child(3) { transition-delay:0s, 0s, .06s, .06s; }
+html[data-theme] .nav-sub.open .nav-sub-item:nth-child(4) { transition-delay:0s, 0s, .09s, .09s; }
+html[data-theme] .nav-sub.open .nav-sub-item:nth-child(5) { transition-delay:0s, 0s, .12s, .12s; }
 html[data-theme] .nav-sub-item:first-child { margin-top:2px; }
 html[data-theme] .nav-sub-item:last-child { margin-bottom:4px; }
 html[data-theme] .nav-sub-item:hover { background:color-mix(in srgb, var(--surface-bg) 55%, transparent); color:var(--gray-800); }
@@ -5842,93 +5844,106 @@ html[data-theme][data-skin="day"] .task-icon .ui-icon { display:none; }
 html[data-theme][data-skin="day"] .task-icon .task-sticker { display:block; font-size:24px; line-height:1; transform:rotate(-6deg);
   filter:drop-shadow(1.3px 0 0 #fff) drop-shadow(-1.3px 0 0 #fff) drop-shadow(0 1.3px 0 #fff) drop-shadow(0 -1.3px 0 #fff) drop-shadow(0 1.5px 2px oklch(0% 0 0 / .25)); }
 html[data-theme][data-skin="day"] .task { border-radius:18px; }
-/* 数据与目标 › 阿里费用：年份切换、四张数字卡、每月叠色柱、摊到每个月的表；「记一笔」弹窗借续费弹窗的样子（subs-scope）。
-   三种费用的颜色：基础会员蓝、顶级展位青、广告费橙，深浅色各一套。 */
-html[data-theme] { --ali-base:oklch(58% .14 255); --ali-top:oklch(64% .11 180); --ali-ad:oklch(70% .14 60); }
-html[data-theme="dark"] { --ali-base:oklch(68% .13 255); --ali-top:oklch(72% .1 180); --ali-ad:oklch(76% .13 62); }
-html[data-theme] .ali-page { display:grid; gap:18px; }
-html[data-theme] .ali-bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
-html[data-theme] .ali-grow { flex:1; }
-html[data-theme] .ali-year { display:flex; align-items:center; gap:8px; color:var(--gray-900); font:700 20px/1 var(--sans); font-variant-numeric:tabular-nums; }
-html[data-theme] .ali-year-btn { display:grid; place-items:center; width:32px; height:32px; padding:0; border:1px solid var(--surface-border); border-radius:999px; background:var(--surface-bg); color:var(--gray-600); font:500 16px/1 var(--sans); cursor:pointer; }
-html[data-theme] .ali-year-btn:hover:not(:disabled) { color:var(--gray-900); border-color:var(--surface-border-strong); }
-html[data-theme] .ali-year-btn:disabled { opacity:.4; cursor:default; }
-html[data-theme] .ali-rule { color:var(--gray-500); font:500 12.5px/1.4 var(--sans); }
-html[data-theme] .ali-error { padding:10px 14px; border-radius:12px; background:color-mix(in oklab, var(--s-red) 10%, transparent); color:var(--s-red); font-size:13px; }
-html[data-theme] .ali-stats { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:14px; }
-@media (max-width: 1100px) { html[data-theme] .ali-stats { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
-html[data-theme] .ali-stat { min-width:0; padding:16px 22px 18px; border:1px solid var(--surface-border); border-radius:var(--radius-panel, 20px); background:var(--surface-bg); box-shadow:var(--shadow); }
-html[data-theme] .ali-stat > span { display:block; color:var(--gray-600); font:600 13px/1.3 var(--sans); }
-html[data-theme] .ali-stat > b { display:block; margin:8px 0 6px; color:var(--gray-900); font:700 min(32px, 7.5vw)/1.05 var(--sans); letter-spacing:-.02em; font-variant-numeric:tabular-nums; white-space:nowrap; }
-html[data-theme] .ali-stat > small { display:block; color:var(--gray-500); font:500 12px/1.4 var(--sans); }
-html[data-theme] .ali-panel { padding:20px 22px; }
-html[data-theme] .ali-head { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 10px; margin-bottom:14px; }
-html[data-theme] .ali-legend { display:flex; gap:14px; color:var(--gray-600); font:500 12.5px/1 var(--sans); }
-html[data-theme] .ali-legend i, html[data-theme] .ali-dot { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:3px; vertical-align:-1px; }
-html[data-theme] .ali-k-base { background:var(--ali-base); }
-html[data-theme] .ali-k-top { background:var(--ali-top); }
-html[data-theme] .ali-k-ad { background:var(--ali-ad); }
+/* 数据与目标 › 平台费用 / 公司成本：年份切换、四张数字卡、每月叠色柱、每个月多少的表；「记一笔」弹窗借续费弹窗的样子（subs-scope）。
+   每一类费用一个颜色，深浅色各一套。平台：基础会员蓝、顶级展位青、广告费橙。
+   公司：固定的（工资、房租、软件、其他固定）用冷色，按月填的零星（水电、办公、差旅、其他零星）用暖色。 */
+html[data-theme] { --cost-base:oklch(58% .14 255); --cost-top:oklch(64% .11 180); --cost-ad:oklch(70% .14 60);
+  --cost-salary:oklch(56% .14 265); --cost-rent:oklch(63% .11 190); --cost-service:oklch(62% .13 300); --cost-other:oklch(66% .06 230);
+  --cost-utility:oklch(72% .13 85); --cost-office:oklch(68% .14 50); --cost-travel:oklch(64% .15 25); --cost-misc:oklch(70% .07 60); }
+html[data-theme="dark"] { --cost-base:oklch(68% .13 255); --cost-top:oklch(72% .1 180); --cost-ad:oklch(76% .13 62);
+  --cost-salary:oklch(68% .13 265); --cost-rent:oklch(72% .1 190); --cost-service:oklch(72% .12 300); --cost-other:oklch(74% .05 230);
+  --cost-utility:oklch(80% .12 85); --cost-office:oklch(76% .13 50); --cost-travel:oklch(72% .14 25); --cost-misc:oklch(78% .06 60); }
+html[data-theme] .cost-page { display:grid; grid-template-columns:minmax(0, 1fr); gap:18px; }
+html[data-theme] .cost-bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+html[data-theme] .cost-grow { flex:1; }
+html[data-theme] .cost-year { display:flex; align-items:center; gap:8px; color:var(--gray-900); font:700 20px/1 var(--sans); font-variant-numeric:tabular-nums; }
+html[data-theme] .cost-year-btn { display:grid; place-items:center; width:32px; height:32px; padding:0; border:1px solid var(--surface-border); border-radius:999px; background:var(--surface-bg); color:var(--gray-600); font:500 16px/1 var(--sans); cursor:pointer; }
+html[data-theme] .cost-year-btn:hover:not(:disabled) { color:var(--gray-900); border-color:var(--surface-border-strong); }
+html[data-theme] .cost-year-btn:disabled { opacity:.4; cursor:default; }
+html[data-theme] .cost-rule { color:var(--gray-500); font:500 12.5px/1.4 var(--sans); }
+html[data-theme] .cost-error { padding:10px 14px; border-radius:12px; background:color-mix(in oklab, var(--s-red) 10%, transparent); color:var(--s-red); font-size:13px; }
+html[data-theme] .cost-stats { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:14px; }
+@media (max-width: 1100px) { html[data-theme] .cost-stats { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+html[data-theme] .cost-stat { min-width:0; padding:16px 22px 18px; border:1px solid var(--surface-border); border-radius:var(--radius-panel, 20px); background:var(--surface-bg); box-shadow:var(--shadow); }
+html[data-theme] .cost-stat > span { display:block; color:var(--gray-600); font:600 13px/1.3 var(--sans); }
+html[data-theme] .cost-stat > b { display:block; margin:8px 0 6px; color:var(--gray-900); font:700 min(32px, 7.5vw)/1.05 var(--sans); letter-spacing:-.02em; font-variant-numeric:tabular-nums; white-space:nowrap; }
+html[data-theme] .cost-stat > small { display:block; color:var(--gray-500); font:500 12px/1.4 var(--sans); }
+html[data-theme] .cost-panel { padding:20px 22px; }
+html[data-theme] .cost-head { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 10px; margin-bottom:14px; }
+html[data-theme] .cost-legend { display:flex; gap:14px; color:var(--gray-600); font:500 12.5px/1 var(--sans); }
+html[data-theme] .cost-legend i, html[data-theme] .cost-dot { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:3px; vertical-align:-1px; }
+html[data-theme] .cost-k-base { --cost-k:var(--cost-base); } html[data-theme] .cost-k-top { --cost-k:var(--cost-top); } html[data-theme] .cost-k-ad { --cost-k:var(--cost-ad); }
+html[data-theme] .cost-k-salary { --cost-k:var(--cost-salary); } html[data-theme] .cost-k-rent { --cost-k:var(--cost-rent); } html[data-theme] .cost-k-service { --cost-k:var(--cost-service); }
+html[data-theme] .cost-k-other { --cost-k:var(--cost-other); } html[data-theme] .cost-k-utility { --cost-k:var(--cost-utility); } html[data-theme] .cost-k-office { --cost-k:var(--cost-office); }
+html[data-theme] .cost-k-travel { --cost-k:var(--cost-travel); } html[data-theme] .cost-k-misc { --cost-k:var(--cost-misc); }
+html[data-theme] :is(.cost-legend i, .cost-dot, .cost-col i) { background:var(--cost-k); }
 /* 柱状图：HTML 画，左边三条刻度线，每月一根三色叠起来的柱，柱顶写合计。 */
-html[data-theme] .ali-plot { position:relative; display:grid; grid-template-columns:repeat(12, minmax(0, 1fr)); gap:0 clamp(6px, 1.2vw, 16px); height:210px; margin-left:48px; }
-html[data-theme] .ali-axis { position:absolute; left:0; right:0; border-top:1px dashed var(--hairline); }
-html[data-theme] .ali-axis span { position:absolute; left:-48px; top:-7px; width:40px; color:var(--gray-500); font:500 11px/1 var(--sans); text-align:right; font-variant-numeric:tabular-nums; }
-html[data-theme] .ali-col { position:relative; z-index:1; display:flex; flex-direction:column-reverse; height:100%; }
-html[data-theme] .ali-col i { display:block; width:100%; max-width:34px; margin:0 auto; }
-html[data-theme] .ali-col i:first-child { border-radius:0 0 4px 4px; }
-html[data-theme] .ali-col i:last-of-type { border-radius:6px 6px 0 0; }
-html[data-theme] .ali-col i:only-of-type { border-radius:6px 6px 4px 4px; }
-html[data-theme] .ali-col em { position:absolute; left:50%; transform:translateX(-50%); color:var(--gray-600); font:600 11px/1 var(--sans); font-style:normal; white-space:nowrap; font-variant-numeric:tabular-nums; }
-html[data-theme] .ali-xl { display:grid; grid-template-columns:repeat(12, minmax(0, 1fr)); gap:0 clamp(6px, 1.2vw, 16px); margin:8px 0 0 48px; color:var(--gray-500); font:500 12px/1 var(--sans); text-align:center; }
-html[data-theme] .ali-xl .now { color:var(--gray-900); font-weight:700; }
-html[data-theme] .ali-none { display:grid; place-items:center; height:120px; color:var(--gray-500); font-size:13px; }
+html[data-theme] .cost-plot { position:relative; display:grid; grid-template-columns:repeat(12, minmax(0, 1fr)); gap:0 clamp(6px, 1.2vw, 16px); height:210px; margin-left:48px; }
+html[data-theme] .cost-axis { position:absolute; left:0; right:0; border-top:1px dashed var(--hairline); }
+html[data-theme] .cost-axis span { position:absolute; left:-48px; top:-7px; width:40px; color:var(--gray-500); font:500 11px/1 var(--sans); text-align:right; font-variant-numeric:tabular-nums; }
+html[data-theme] .cost-col { position:relative; z-index:1; display:flex; flex-direction:column-reverse; height:100%; }
+html[data-theme] .cost-col i { display:block; width:100%; max-width:34px; margin:0 auto; }
+html[data-theme] .cost-col i:first-child { border-radius:0 0 4px 4px; }
+html[data-theme] .cost-col i:last-of-type { border-radius:6px 6px 0 0; }
+html[data-theme] .cost-col i:only-of-type { border-radius:6px 6px 4px 4px; }
+html[data-theme] .cost-col em { position:absolute; left:50%; transform:translateX(-50%); color:var(--gray-600); font:600 11px/1 var(--sans); font-style:normal; white-space:nowrap; font-variant-numeric:tabular-nums; }
+html[data-theme] .cost-xl { display:grid; grid-template-columns:repeat(12, minmax(0, 1fr)); gap:0 clamp(6px, 1.2vw, 16px); margin:8px 0 0 48px; color:var(--gray-500); font:500 12px/1 var(--sans); text-align:center; }
+html[data-theme] .cost-xl .now { color:var(--gray-900); font-weight:700; }
+html[data-theme] .cost-none { display:grid; place-items:center; height:120px; color:var(--gray-500); font-size:13px; }
 /* 摊到每个月的表：名称列固定宽，窗口窄了整张表横着滚。 */
-html[data-theme] .ali-scroll { overflow-x:auto; }
-html[data-theme] .ali-table { width:100%; min-width:1040px; border-collapse:separate; border-spacing:0; table-layout:fixed; color:var(--gray-800); font:500 12.5px/1.2 var(--sans); font-variant-numeric:tabular-nums; }
-html[data-theme] .ali-table col.ali-c-name { width:236px; }
-html[data-theme] .ali-table col.ali-c-sum { width:92px; }
-html[data-theme] .ali-table th { padding:0 8px 10px; color:var(--gray-500); font:600 12px/1 var(--sans); text-align:right; }
-html[data-theme] .ali-table th.now { color:var(--accent); }
-html[data-theme] .ali-table :is(th, td):first-child { padding-left:4px; text-align:left; }
-html[data-theme] .ali-table td { position:relative; padding:10px 8px; border-top:1px solid var(--hairline); text-align:right; white-space:nowrap; }
-html[data-theme] .ali-table tbody tr { position:relative; z-index:0; }
-html[data-theme] .ali-table td.now { background:color-mix(in oklab, var(--accent) 6%, transparent); }
+html[data-theme] .cost-scroll { overflow-x:auto; }
+html[data-theme] .cost-table { width:100%; min-width:1120px; border-collapse:separate; border-spacing:0; table-layout:fixed; color:var(--gray-800); font:500 12.5px/1.2 var(--sans); font-variant-numeric:tabular-nums; }
+html[data-theme] .cost-table col.cost-c-name { width:252px; }
+html[data-theme] .cost-table col.cost-c-sum { width:92px; }
+html[data-theme] .cost-table th { padding:0 8px 10px; color:var(--gray-500); font:600 12px/1 var(--sans); text-align:right; }
+html[data-theme] .cost-table th.now { color:var(--accent); }
+html[data-theme] .cost-table :is(th, td):first-child { padding-left:4px; text-align:left; }
+html[data-theme] .cost-table td { position:relative; padding:10px 8px; border-top:1px solid var(--hairline); text-align:right; white-space:nowrap; }
+html[data-theme] .cost-table tbody tr { position:relative; z-index:0; }
+html[data-theme] .cost-table td.now { background:color-mix(in oklab, var(--accent) 6%, transparent); }
 /* 一笔年费摊到的月份连成一条底色，头尾圆角。 */
-html[data-theme] .ali-table td.on::before { content:''; position:absolute; inset:7px 0; z-index:-1; background:color-mix(in oklab, var(--ali-k) 16%, transparent); }
-html[data-theme] .ali-table td.on.s::before { left:6px; border-radius:8px 0 0 8px; }
-html[data-theme] .ali-table td.on.e::before { right:6px; border-radius:0 8px 8px 0; }
-html[data-theme] .ali-table td.on.s.e::before { border-radius:8px; }
-html[data-theme] .ali-name { display:block; width:100%; padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
-html[data-theme] .ali-name b { display:block; overflow:hidden; color:var(--gray-900); font:600 13px/1.3 var(--sans); text-overflow:ellipsis; }
-html[data-theme] .ali-name small { display:block; margin-top:3px; overflow:hidden; color:var(--gray-500); font:500 11.5px/1.2 var(--sans); text-overflow:ellipsis; }
-html[data-theme] button.ali-name:hover b { color:var(--accent); }
-html[data-theme] .ali-table .sum { color:var(--gray-900); font-weight:700; }
-html[data-theme] .ali-table tfoot td { border-top:1.5px solid var(--surface-border); color:var(--gray-900); font-weight:700; }
-html[data-theme] .ali-table .ali-empty-row td { padding:18px 4px; color:var(--gray-500); font-size:13px; text-align:left; white-space:normal; }
-html[data-theme] .ali-ad-cell { width:100%; min-height:24px; padding:0; border:0; border-radius:8px; background:none; color:inherit; font:inherit; text-align:right; cursor:pointer; }
-html[data-theme] .ali-ad-cell:hover { color:var(--accent); }
-html[data-theme] .ali-ad-cell.empty { color:var(--gray-400, var(--gray-500)); }
-html[data-theme] .ali-table td.editing { padding:4px; }
-html[data-theme] .ali-ad-input { width:100%; height:30px; padding:0 7px; border:1.5px solid var(--accent); border-radius:9px; background:var(--surface-bg); color:var(--gray-900); font:600 12.5px/1 var(--sans); text-align:right; font-variant-numeric:tabular-nums; box-shadow:0 0 0 4px color-mix(in oklab, var(--accent) 16%, transparent); outline:0; }
-html[data-theme] .ali-tip { position:absolute; right:0; bottom:calc(100% + 6px); z-index:5; width:220px; padding:9px 11px; border-radius:12px; background:var(--gray-900); color:var(--surface-bg); font:500 11.5px/1.45 var(--sans); text-align:left; white-space:normal; box-shadow:0 10px 30px -10px oklch(0% 0 0 / .4); pointer-events:none; }
-html[data-theme] .ali-table tr.editing-row { z-index:3; }
+html[data-theme] .cost-table td.on::before { content:''; position:absolute; inset:7px 0; z-index:-1; background:color-mix(in oklab, var(--cost-k) 16%, transparent); }
+html[data-theme] .cost-table td.on.s::before { left:6px; border-radius:8px 0 0 8px; }
+html[data-theme] .cost-table td.on.e::before { right:6px; border-radius:0 8px 8px 0; }
+html[data-theme] .cost-table td.on.s.e::before { border-radius:8px; }
+html[data-theme] .cost-name { display:block; width:100%; padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+html[data-theme] .cost-name b { display:block; overflow:hidden; color:var(--gray-900); font:600 13px/1.3 var(--sans); text-overflow:ellipsis; }
+html[data-theme] .cost-name small { display:block; margin-top:3px; overflow:hidden; color:var(--gray-500); font:500 11.5px/1.2 var(--sans); text-overflow:ellipsis; }
+html[data-theme] button.cost-name:hover b { color:var(--accent); }
+html[data-theme] .cost-table .sum { color:var(--gray-900); font-weight:700; }
+/* 每月合计放在表头下面第一行：字大一号、整行浅底，一眼看到每个月一共多少。 */
+html[data-theme] .cost-table tr.cost-total td { border-top:0; background:var(--surface-soft); color:var(--gray-900); font:700 14px/1.2 var(--sans); }
+html[data-theme] .cost-table tr.cost-total td:first-child { border-radius:12px 0 0 12px; }
+html[data-theme] .cost-table tr.cost-total td:last-child { border-radius:0 12px 12px 0; }
+html[data-theme] .cost-table tr.cost-total td.now { background:color-mix(in oklab, var(--accent) 12%, var(--surface-soft)); }
+html[data-theme] .cost-table tr.cost-total + tr td { border-top:0; }
+html[data-theme] .cost-name small + small { margin-top:2px; }
+html[data-theme] .cost-table .cost-empty-row td { padding:18px 4px; color:var(--gray-500); font-size:13px; text-align:left; white-space:normal; }
+html[data-theme] .cost-month-cell { width:100%; min-height:24px; padding:0; border:0; border-radius:8px; background:none; color:inherit; font:inherit; text-align:right; cursor:pointer; }
+html[data-theme] .cost-month-cell:hover { color:var(--accent); }
+html[data-theme] .cost-month-cell.empty { color:var(--gray-400, var(--gray-500)); }
+html[data-theme] .cost-table td.editing { padding:4px; }
+html[data-theme] .cost-month-input { width:100%; height:30px; padding:0 7px; border:1.5px solid var(--accent); border-radius:9px; background:var(--surface-bg); color:var(--gray-900); font:600 12.5px/1 var(--sans); text-align:right; font-variant-numeric:tabular-nums; box-shadow:0 0 0 4px color-mix(in oklab, var(--accent) 16%, transparent); outline:0; }
+html[data-theme] .cost-tip { position:absolute; right:0; bottom:calc(100% + 6px); z-index:5; width:220px; padding:9px 11px; border-radius:12px; background:var(--gray-900); color:var(--surface-bg); font:500 11.5px/1.45 var(--sans); text-align:left; white-space:normal; box-shadow:0 10px 30px -10px oklch(0% 0 0 / .4); pointer-events:none; }
+html[data-theme] .cost-table tr.editing-row { z-index:3; }
 /* 记一笔弹窗：比续费的小弹窗宽一点，下面是摊到哪几个月的小条。 */
-html[data-theme] .ali-modal { width:min(580px, calc(100% - 48px)); }
-html[data-theme] .ali-modal .subs-fields[hidden] { display:none; }
-html[data-theme] .ali-kind { align-self:flex-start; }
-html[data-theme] .subs-field .subs-opts[data-ali-length] { margin-top:4px; }
-html[data-theme] .ali-preview { padding:12px 14px; border-radius:16px; background:var(--surface-soft); }
-html[data-theme] .ali-preview p { margin:0; color:var(--gray-700, var(--gray-800)); font-size:12.5px; line-height:1.45; }
-html[data-theme] .ali-preview p b { color:var(--gray-900); }
-html[data-theme] .ali-strip { display:grid; grid-auto-columns:minmax(0, 1fr); grid-auto-flow:column; gap:3px; margin-top:9px; }
-html[data-theme] .ali-strip div { color:var(--gray-600); font:500 10.5px/1.25 var(--sans); text-align:center; font-variant-numeric:tabular-nums; }
-html[data-theme] .ali-strip div i { display:block; height:20px; margin-bottom:4px; border-radius:5px; background:color-mix(in oklab, var(--ali-k) 70%, transparent); }
-html[data-theme] .ali-delete { color:var(--s-red); }
+html[data-theme] .cost-modal { width:min(580px, calc(100% - 48px)); }
+html[data-theme] .cost-modal :is(.subs-fields, .subs-field, .subs-seg)[hidden] { display:none; }
+html[data-theme] .cost-kind { align-self:flex-start; }
+html[data-theme] .subs-field .subs-opts[data-cost-length] { margin-top:4px; }
+html[data-theme] .cost-preview { padding:12px 14px; border-radius:16px; background:var(--surface-soft); }
+html[data-theme] .cost-preview p { margin:0; color:var(--gray-700, var(--gray-800)); font-size:12.5px; line-height:1.45; }
+html[data-theme] .cost-preview p b { color:var(--gray-900); }
+html[data-theme] .cost-strip { display:grid; grid-auto-columns:minmax(0, 1fr); grid-auto-flow:column; gap:3px; margin-top:9px; }
+html[data-theme] .cost-strip div { color:var(--gray-600); font:500 10.5px/1.25 var(--sans); text-align:center; font-variant-numeric:tabular-nums; }
+html[data-theme] .cost-strip div i { display:block; height:20px; margin-bottom:4px; border-radius:5px; background:color-mix(in oklab, var(--cost-k) 70%, transparent); }
+html[data-theme] .cost-delete { color:var(--s-red); }
 /* Day to Day 外观：四张数字卡和工作台数字卡同一套小组件玻璃卡，标题前贴纸。 */
-html[data-theme][data-skin="day"] .ali-stat { border-radius:30px; border-color:var(--day-widget-border); background:var(--day-widget-glow); box-shadow:var(--day-widget-shadow); }
-html[data-theme]:not([data-theme="dark"])[data-skin="day"] .ali-stat { -webkit-backdrop-filter:blur(24px) saturate(1.6); backdrop-filter:blur(24px) saturate(1.6); }
-html[data-theme][data-skin="day"] .ali-stat > span::before { content:attr(data-sticker); content:attr(data-sticker) / ''; display:inline-block; margin-right:6px; font-size:16px; line-height:1; transform:rotate(-6deg);
+html[data-theme][data-skin="day"] .cost-stat { border-radius:30px; border-color:var(--day-widget-border); background:var(--day-widget-glow); box-shadow:var(--day-widget-shadow); }
+html[data-theme]:not([data-theme="dark"])[data-skin="day"] .cost-stat { -webkit-backdrop-filter:blur(24px) saturate(1.6); backdrop-filter:blur(24px) saturate(1.6); }
+html[data-theme][data-skin="day"] .cost-stat > span::before { content:attr(data-sticker); content:attr(data-sticker) / ''; display:inline-block; margin-right:6px; font-size:16px; line-height:1; transform:rotate(-6deg);
   filter:drop-shadow(1.3px 0 0 #fff) drop-shadow(-1.3px 0 0 #fff) drop-shadow(0 1.3px 0 #fff) drop-shadow(0 -1.3px 0 #fff) drop-shadow(0 1.5px 2px oklch(0% 0 0 / .25)); }
-html[data-theme][data-skin="day"] .ali-stat > b { font-size:min(34px, 7.5vw); }
+html[data-theme][data-skin="day"] .cost-stat > b { font-size:min(34px, 7.5vw); }
 </style>
 <style id="ots-form-v3">
 /* 表单字段统一（V3.109）：标签 12px/600、标签到控件 6px、控件高 40px、列距 12px、行距 14px。
@@ -6325,7 +6340,16 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
     <div class="nav-group">
       <div class="nav-label">管理</div>
       <button class="nav-item" data-page="calendar" data-mobile-label="日历"><svg class="nav-icon ui-icon" aria-hidden="true"><use href="#i-cal"/></svg><span class="nav-text">日历</span></button>
-      <button class="nav-item" data-page="amount" data-nav-group="insights" data-mobile-label="数据"><svg class="nav-icon ui-icon" aria-hidden="true"><use href="#i-chart"/></svg><span class="nav-text">数据与目标</span></button>
+      <button class="nav-item" data-page="amount" data-nav-group="insights" data-mobile-label="数据" aria-controls="navInsights"><svg class="nav-icon ui-icon" aria-hidden="true"><use href="#i-chart"/></svg><span class="nav-text">数据与目标</span><svg class="nav-sub-chev ui-icon" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <div class="nav-sub" id="navInsights" role="group" aria-label="数据与目标">
+        <div class="nav-sub-inner">
+          <button class="nav-sub-item" type="button" data-page="amount">金额统计</button>
+          <button class="nav-sub-item" type="button" data-page="analysis">经营分析</button>
+          <button class="nav-sub-item" type="button" data-page="targets">业绩目标</button>
+          <button class="nav-sub-item" type="button" data-page="platform">平台费用</button>
+          <button class="nav-sub-item" type="button" data-page="company">公司成本</button>
+        </div>
+      </div>
       <button class="nav-item" data-page="subscriptions" data-nav-group="subs" data-mobile-label="续费" aria-controls="navSubs"><svg class="nav-icon ui-icon" aria-hidden="true"><use href="#i-repeat"/></svg><span class="nav-text">续费</span><svg class="nav-sub-chev ui-icon" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <div class="nav-sub" id="navSubs" role="group" aria-label="续费">
         <div class="nav-sub-inner">
@@ -6640,7 +6664,8 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
         <button class="segment-option" type="button" role="tab" data-page="amount"><span class="nav-text">金额统计</span></button>
         <button class="segment-option" type="button" role="tab" data-page="analysis"><span class="nav-text">经营分析</span></button>
         <button class="segment-option" type="button" role="tab" data-page="targets"><span class="nav-text">业绩目标</span></button>
-        <button class="segment-option" type="button" role="tab" data-page="alibaba"><span class="nav-text">阿里费用</span></button>
+        <button class="segment-option" type="button" role="tab" data-page="platform"><span class="nav-text">平台费用</span></button>
+        <button class="segment-option" type="button" role="tab" data-page="company"><span class="nav-text">公司成本</span></button>
       </div>
       <section class="amount-report" id="amount-report">
         <div class="amount-filter-row">
@@ -6696,7 +6721,8 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
         <button class="segment-option" type="button" role="tab" data-page="amount"><span class="nav-text">金额统计</span></button>
         <button class="segment-option" type="button" role="tab" data-page="analysis"><span class="nav-text">经营分析</span></button>
         <button class="segment-option" type="button" role="tab" data-page="targets"><span class="nav-text">业绩目标</span></button>
-        <button class="segment-option" type="button" role="tab" data-page="alibaba"><span class="nav-text">阿里费用</span></button>
+        <button class="segment-option" type="button" role="tab" data-page="platform"><span class="nav-text">平台费用</span></button>
+        <button class="segment-option" type="button" role="tab" data-page="company"><span class="nav-text">公司成本</span></button>
       </div>
       <section class="analysis-page" id="analysisSection">
         <div class="business-toolbar">
@@ -6743,7 +6769,8 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
         <button class="segment-option" type="button" role="tab" data-page="amount"><span class="nav-text">金额统计</span></button>
         <button class="segment-option" type="button" role="tab" data-page="analysis"><span class="nav-text">经营分析</span></button>
         <button class="segment-option" type="button" role="tab" data-page="targets"><span class="nav-text">业绩目标</span></button>
-        <button class="segment-option" type="button" role="tab" data-page="alibaba"><span class="nav-text">阿里费用</span></button>
+        <button class="segment-option" type="button" role="tab" data-page="platform"><span class="nav-text">平台费用</span></button>
+        <button class="segment-option" type="button" role="tab" data-page="company"><span class="nav-text">公司成本</span></button>
       </div>
       <section class="target-page">
         <div class="target-layout">
@@ -6780,37 +6807,26 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
       </section>
     </section>
 
-    <section class="page" id="page-alibaba">
+    <section class="page" id="page-platform">
       <div class="segment-control insights-tabs" role="tablist" aria-label="数据与目标">
         <button class="segment-option" type="button" role="tab" data-page="amount"><span class="nav-text">金额统计</span></button>
         <button class="segment-option" type="button" role="tab" data-page="analysis"><span class="nav-text">经营分析</span></button>
         <button class="segment-option" type="button" role="tab" data-page="targets"><span class="nav-text">业绩目标</span></button>
-        <button class="segment-option" type="button" role="tab" data-page="alibaba"><span class="nav-text">阿里费用</span></button>
+        <button class="segment-option" type="button" role="tab" data-page="platform"><span class="nav-text">平台费用</span></button>
+        <button class="segment-option" type="button" role="tab" data-page="company"><span class="nav-text">公司成本</span></button>
       </div>
-      <section class="ali-page" id="alibabaSection">
-        <div class="ali-bar">
-          <div class="ali-year" role="group" aria-label="切换年份">
-            <button class="ali-year-btn" type="button" id="alibabaPrevYear" aria-label="上一年">‹</button>
-            <span id="alibabaYearTitle" aria-live="polite">-</span>
-            <button class="ali-year-btn" type="button" id="alibabaNextYear" aria-label="下一年">›</button>
-          </div>
-          <span class="ali-rule">年费按月平分 · 广告费记当月消耗 · 人民币</span>
-          <span class="ali-grow"></span>
-          <button class="btn" type="button" id="alibabaExportBtn">导出</button>
-          <button class="btn btn-primary" type="button" id="alibabaAddBtn">＋ 记一笔</button>
-        </div>
-        <div class="ali-error" id="alibabaError" role="alert" hidden></div>
-        <div class="ali-stats" id="alibabaStats"></div>
-        <section class="panel ali-panel">
-          <div class="ali-head"><div class="section-title">每月费用</div><div class="section-meta" id="alibabaChartMeta">年费按月平分到每个月，广告费记当月消耗</div><span class="ali-grow"></span>
-            <div class="ali-legend" aria-hidden="true"><span><i class="ali-k-base"></i>基础会员</span><span><i class="ali-k-top"></i>顶级展位</span><span><i class="ali-k-ad"></i>广告费</span></div></div>
-          <div class="ali-chart" id="alibabaChart"></div>
-        </section>
-        <section class="panel ali-panel">
-          <div class="ali-head"><div class="section-title">摊到每个月</div><div class="section-meta">每笔年费一行，有底色的格子就是它摊到的月份；广告费点格子直接填</div></div>
-          <div class="ali-scroll" id="alibabaTable"></div>
-        </section>
-      </section>
+      <section class="cost-page" data-cost-book="platform"></section>
+    </section>
+
+    <section class="page" id="page-company">
+      <div class="segment-control insights-tabs" role="tablist" aria-label="数据与目标">
+        <button class="segment-option" type="button" role="tab" data-page="amount"><span class="nav-text">金额统计</span></button>
+        <button class="segment-option" type="button" role="tab" data-page="analysis"><span class="nav-text">经营分析</span></button>
+        <button class="segment-option" type="button" role="tab" data-page="targets"><span class="nav-text">业绩目标</span></button>
+        <button class="segment-option" type="button" role="tab" data-page="platform"><span class="nav-text">平台费用</span></button>
+        <button class="segment-option" type="button" role="tab" data-page="company"><span class="nav-text">公司成本</span></button>
+      </div>
+      <section class="cost-page" data-cost-book="company"></section>
     </section>
 
     <section class="page" id="page-calendar">
@@ -8135,36 +8151,37 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
   </div>
 </div>
 
-<div class="modal-backdrop subs-backdrop subs-scope" id="alibabaCostModal" aria-hidden="true">
-  <div class="subs-modal ali-modal" role="dialog" aria-modal="true" aria-labelledby="alibabaCostTitle">
+<div class="modal-backdrop subs-backdrop subs-scope" id="costModal" aria-hidden="true">
+  <div class="subs-modal cost-modal" role="dialog" aria-modal="true" aria-labelledby="costModalTitle">
     <header class="subs-mh">
       <div class="subs-mh-badge"><svg class="subs-i" aria-hidden="true"><use href="#i-cash"/></svg></div>
-      <div class="subs-mh-t"><h3 id="alibabaCostTitle">记一笔阿里费用</h3><p id="alibabaCostSub">年费按月平分到计费的每个月</p></div>
-      <button class="subs-btn icon ghost" type="button" data-ali-action="close" aria-label="关闭"><svg class="subs-i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      <div class="subs-mh-t"><h3 id="costModalTitle">记一笔</h3><p id="costModalSub"></p></div>
+      <button class="subs-btn icon ghost" type="button" data-cost-action="close" aria-label="关闭"><svg class="subs-i" aria-hidden="true"><use href="#i-x"/></svg></button>
     </header>
-    <form class="subs-form" id="alibabaCostForm" novalidate>
-      <div class="subs-seg ali-kind" role="group" aria-label="费用类型" data-ali-kind><span class="subs-glide" aria-hidden="true"></span><button type="button" data-value="base" aria-pressed="true">基础会员</button><button type="button" data-value="top" aria-pressed="false">顶级展位</button><button type="button" data-value="ad" aria-pressed="false">广告费</button></div>
-      <div class="subs-fields" data-ali-year-fields>
-        <div class="subs-field full"><label for="alibabaCostName">名称<em class="subs-req">*</em></label><input class="subs-input" id="alibabaCostName" name="aliName" maxlength="60" autocomplete="off" spellcheck="false" placeholder="出口通 / 金品诚企"><div class="subs-hint" id="alibabaCostNameHint">基础会员写出口通 / 金品诚企，顶级展位写关键词</div></div>
-        <div class="subs-field"><label for="alibabaCostAmount">金额<em class="subs-req">*</em></label><div class="subs-cur"><span class="subs-cur-sym">¥</span><input class="subs-input" id="alibabaCostAmount" name="aliAmount" inputmode="decimal" placeholder="0.00" autocomplete="off"></div></div>
-        <div class="subs-field"><label for="alibabaCostPaid">付款日<small class="subs-opt-note">可选</small></label><input class="subs-input" id="alibabaCostPaid" name="aliPaid" type="text" data-date-input autocomplete="off" spellcheck="false" placeholder="选择日期" min="2000-01-01"><div class="subs-hint">只用来记录，不影响分摊</div></div>
-        <div class="subs-field"><label for="alibabaCostStart">计费开始<em class="subs-req">*</em></label><input class="subs-input" id="alibabaCostStart" name="aliStart" type="text" data-date-input data-date-required autocomplete="off" spellcheck="false" placeholder="选择日期" min="2000-01-01"></div>
-        <div class="subs-field"><label for="alibabaCostEnd">计费结束<em class="subs-req">*</em></label><input class="subs-input" id="alibabaCostEnd" name="aliEnd" type="text" data-date-input data-date-required autocomplete="off" spellcheck="false" placeholder="选择日期" min="2000-01-01">
-          <div class="subs-opts" role="group" aria-label="计费多久" data-ali-length><span class="subs-opt"><button type="button" data-months="12">一年</button></span><span class="subs-opt"><button type="button" data-months="6">半年</button></span><span class="subs-opt"><button type="button" data-months="3">一季</button></span></div></div>
-        <div class="ali-preview subs-field full" id="alibabaCostPreview" aria-live="polite"></div>
+    <form class="subs-form" id="costForm" novalidate>
+      <div class="subs-seg cost-kind" role="group" aria-label="怎么记" data-cost-mode></div>
+      <div class="subs-seg cost-kind" role="group" aria-label="类别" data-cost-kind></div>
+      <div class="subs-fields" data-cost-item-fields>
+        <div class="subs-field full"><label for="costName">名称<em class="subs-req">*</em></label><input class="subs-input" id="costName" name="costName" maxlength="60" autocomplete="off" spellcheck="false"><div class="subs-hint" id="costNameHint"></div></div>
+        <div class="subs-field" data-cost-amount><label for="costAmount" id="costAmountLabel">金额</label><div class="subs-cur"><span class="subs-cur-sym">¥</span><input class="subs-input" id="costAmount" name="costAmount" inputmode="decimal" placeholder="0.00" autocomplete="off"></div></div>
+        <div class="subs-field" data-cost-paid><label for="costPaid">付款日<small class="subs-opt-note">可选</small></label><input class="subs-input" id="costPaid" name="costPaid" type="text" data-date-input autocomplete="off" spellcheck="false" placeholder="选择日期" min="2000-01-01"><div class="subs-hint">只用来记录，不影响分摊</div></div>
+        <div class="subs-field"><label for="costStart" id="costStartLabel">计费开始<em class="subs-req">*</em></label><input class="subs-input" id="costStart" name="costStart" type="text" data-date-input data-date-required autocomplete="off" spellcheck="false" placeholder="选择日期" min="2000-01-01"></div>
+        <div class="subs-field"><label for="costEnd" id="costEndLabel">计费结束<em class="subs-req">*</em></label><input class="subs-input" id="costEnd" name="costEnd" type="text" data-date-input data-date-required autocomplete="off" spellcheck="false" placeholder="选择日期" min="2000-01-01">
+          <div class="subs-opts" role="group" aria-label="多久" data-cost-length><span class="subs-opt"><button type="button" data-months="12">一年</button></span><span class="subs-opt"><button type="button" data-months="6">半年</button></span><span class="subs-opt"><button type="button" data-months="3">一季</button></span></div></div>
+        <div class="cost-preview subs-field full" id="costPreview" aria-live="polite"></div>
       </div>
-      <div class="subs-fields" data-ali-ad-fields hidden>
-        <div class="subs-field"><label for="alibabaAdMonth">月份</label><select class="subs-input subs-select" id="alibabaAdMonth" name="aliAdMonth"></select></div>
-        <div class="subs-field"><label for="alibabaAdAmount">当月消耗<em class="subs-req">*</em></label><div class="subs-cur"><span class="subs-cur-sym">¥</span><input class="subs-input" id="alibabaAdAmount" name="aliAdAmount" inputmode="decimal" placeholder="0.00" autocomplete="off"></div></div>
-        <div class="subs-hint subs-field full">在直通车后台的报表里看这个月的消耗。月没过完可以先填到今天的，月底再改成整月的数；填 0 就是删掉这个月。</div>
+      <div class="subs-fields" data-cost-month-fields hidden>
+        <div class="subs-field"><label for="costMonth">月份</label><select class="subs-input subs-select" id="costMonth" name="costMonth"></select></div>
+        <div class="subs-field"><label for="costMonthAmount" id="costMonthAmountLabel">金额<em class="subs-req">*</em></label><div class="subs-cur"><span class="subs-cur-sym">¥</span><input class="subs-input" id="costMonthAmount" name="costMonthAmount" inputmode="decimal" placeholder="0.00" autocomplete="off"></div></div>
+        <div class="subs-hint subs-field full" id="costMonthHint"></div>
       </div>
     </form>
     <footer class="subs-df">
-      <button class="subs-btn ghost ali-delete" type="button" data-ali-action="delete" id="alibabaCostDelete" hidden>删除</button>
-      <span class="subs-ferr" id="alibabaCostError" role="alert"></span>
+      <button class="subs-btn ghost cost-delete" type="button" data-cost-action="delete" id="costDelete" hidden>删除</button>
+      <span class="subs-ferr" id="costError" role="alert"></span>
       <span class="subs-df-sp"></span>
-      <button class="subs-btn" type="button" data-ali-action="close">取消</button>
-      <button class="subs-btn primary" id="alibabaCostSave" type="submit" form="alibabaCostForm"><span class="lbl">保存</span></button>
+      <button class="subs-btn" type="button" data-cost-action="close">取消</button>
+      <button class="subs-btn primary" id="costSave" type="submit" form="costForm"><span class="lbl">保存</span></button>
     </footer>
   </div>
 </div>
@@ -10326,7 +10343,7 @@ function otsUnsavedForms() {
   if (open('subscriptionEditModal') && subscriptionDraft && JSON.stringify(subscriptionDraft) !== subscriptionDraftClean) list.push(`续费 ${String(subscriptionDraft.name || '').trim() || '（新增）'}`);
   if (open('subscriptionPriceModal') && subscriptionPriceDirty()) list.push('续费价格');
   if (open('subscriptionWalletModal') && subscriptionWalletDirty()) list.push('付款方式余额');
-  if (alibabaCostDirty()) list.push('阿里费用');
+  if (costDirty()) list.push(costBooks[costDraft.book].title);
   if (open('boardCardSettingsModal') && uiFormDirty(document.getElementById('boardCardSettingsForm'))) list.push('卡片设置');
   return list;
 }
@@ -17924,7 +17941,8 @@ const globalSearchPageDefs = [
   { page:'amount', title:'数据与目标', icon:'⌁', keywords:'sj shuju data stats 金额统计 收款 销售 统计 美元 人民币 汇率 报表 趋势' },
   { page:'analysis', title:'经营分析', icon:'⌁', keywords:'jyfx jingying fenxi analysis 经营分析 环比 上月 产品贡献 客户贡献 新客户 老客户 待收' },
   { page:'targets', title:'业绩目标', icon:'◎', keywords:'yjmb yeji mubiao targets goals 目标 完成率 销售' },
-  { page:'alibaba', title:'阿里费用', icon:'⌁', keywords:'alfy ali feiyong alibaba 阿里巴巴 国际站 基础会员 出口通 金品诚企 顶级展位 顶展 广告费 直通车 p4p 年费 分摊' },
+  { page:'platform', title:'平台费用', icon:'⌁', keywords:'ptfy pingtai feiyong alfy ali alibaba 阿里巴巴 阿里费用 国际站 基础会员 出口通 金品诚企 顶级展位 顶展 广告费 直通车 p4p 年费 分摊' },
+  { page:'company', title:'公司成本', icon:'⌁', keywords:'gscb gongsi chengben yunying feiyong 公司运营费用 运营成本 开支 工资 社保 房租 物业 水电 网络 办公 差旅 软件 分摊' },
   { page:'subscriptions', title:'续费', icon:'↻', keywords:'xf xufei subscriptions renewals 订阅 VPS 扣费 会员 软件 服务器 域名' },
   { page:'subs-calendar', title:'续费日历', icon:'↻', keywords:'xfrl xufei rili subscription calendar 续费日历 扣费日历' },
   { page:'subs-analysis', title:'续费分析', icon:'↻', keywords:'xffx xufei fenxi subscription analysis 续费统计' },
@@ -18361,7 +18379,8 @@ function renderPageContent(page, { entering = false } = {}) {
     amount: () => { renderMonthSelects(); renderAmountReport(); },
     analysis: renderAnalysisPage,
     targets: renderPerformanceTargets,
-    alibaba: () => renderAlibabaCostPage({ entering }),
+    platform: () => renderCostPage('platform', { entering }),
+    company: () => renderCostPage('company', { entering }),
     calendar: renderCalendarPage,
     customers: renderCustomers,
     deleted: renderDeletedOrders,
@@ -27606,7 +27625,7 @@ async function macToggleRestoreList(btn) {
 function listWithMore(list = [], total = list.length) {
   return list.length ? `${list.join('、')}${total > list.length ? ' 等' : ''}` : '';
 }
-const restoreCountRows = [['orders', '订单'], ['trashOrders', '垃圾箱'], ['deletedOrders', '已删除订单'], ['customers', '客户'], ['subscriptions', '续费'], ['alibabaCosts', '阿里费用'], ['whatsappMessages', 'WhatsApp 消息']];
+const restoreCountRows = [['orders', '订单'], ['trashOrders', '垃圾箱'], ['deletedOrders', '已删除订单'], ['customers', '客户'], ['subscriptions', '续费'], ['costs', '平台费用和公司成本'], ['whatsappMessages', 'WhatsApp 消息']];
 function restorePreviewBlocks(preview) {
   const backup = preview.counts || {};
   const now = preview.current && preview.diff ? preview.current : null;
@@ -27631,12 +27650,12 @@ function restorePreviewBlocks(preview) {
     // 续费和 WhatsApp 消息没有逐条对比，只比数量。
     const subscriptionsGone = number(now.subscriptions) - number(backup.subscriptions);
     const messagesGone = number(now.whatsappMessages) - number(backup.whatsappMessages);
-    const alibabaGone = number(now.alibabaCosts) - number(backup.alibabaCosts);
+    const costsGone = number(now.costs) - number(backup.costs);
     if (subscriptionsGone > 0) items.push({ text:`少 ${subscriptionsGone} 条续费`, tone:'bad' });
-    if (alibabaGone > 0) items.push({ text:`少 ${alibabaGone} 条阿里费用`, tone:'bad' });
+    if (costsGone > 0) items.push({ text:`少 ${costsGone} 条平台费用和公司成本`, tone:'bad' });
     if (messagesGone > 0) items.push({ text:`少 ${messagesGone} 条 WhatsApp 消息`, tone:'bad' });
     const counted = (orderCount, customerCount, ...extra) => [orderCount ? `${orderCount} 张订单` : '', customerCount ? `${customerCount} 位客户` : '', ...extra].filter(Boolean).join('、');
-    const added = counted(orders.added, customers.added, subscriptionsGone < 0 ? `${-subscriptionsGone} 条续费` : '', alibabaGone < 0 ? `${-alibabaGone} 条阿里费用` : '', messagesGone < 0 ? `${-messagesGone} 条 WhatsApp 消息` : '');
+    const added = counted(orders.added, customers.added, subscriptionsGone < 0 ? `${-subscriptionsGone} 条续费` : '', costsGone < 0 ? `${-costsGone} 条平台费用和公司成本` : '', messagesGone < 0 ? `${-messagesGone} 条 WhatsApp 消息` : '');
     if (added) items.push({ text:`多出 ${added}` });
     const changed = counted(orders.changed, customers.changed);
     if (changed) items.push({ text:`${changed}改回备份时的内容` });
@@ -27646,7 +27665,7 @@ function restorePreviewBlocks(preview) {
     blocks.push({ type:'text', text:'现在的数据库没有读出来（只读保护），没法逐项对比；恢复后以这份备份为准。' });
   }
   if (preview.missingAttachments) blocks.push({ type:'text', text:`这份备份做的时候有 ${preview.missingAttachments} 个附件文件已经找不到，恢复后这些图片仍然打不开。` });
-  blocks.push({ type:'text', fine:true, text:'恢复会换掉整个数据库（订单、客户、设置、续费、阿里费用、WhatsApp 聊天），页面会重新加载。' });
+  blocks.push({ type:'text', fine:true, text:'恢复会换掉整个数据库（订单、客户、设置、续费、平台费用和公司成本、WhatsApp 聊天），页面会重新加载。' });
   return blocks;
 }
 async function macRestoreBackup(name) {
@@ -30032,10 +30051,10 @@ document.getElementById('subsHistorySearch')?.addEventListener('input', debounce
   subscriptionHistoryMonths = 12;
   renderSubscriptionHistoryPage();
 }, 150));
-document.getElementById('navSubs')?.addEventListener('transitionend', event => {
+document.querySelectorAll('.nav-sub').forEach(sub => sub.addEventListener('transitionend', event => {
   // The sub-menu opening or closing moves the items below it, so the nav highlight follows once it settles.
   if (event.target === event.currentTarget) uiNavGlide();
-});
+}));
 function flashSubscriptionRow(id) {
   const row = document.querySelector(`#subsList [data-sub-id="${CSS.escape(id)}"]`);
   if (!row) return;
@@ -31934,39 +31953,92 @@ window.addEventListener('resize', debounce(() => {
   document.querySelectorAll('#subscriptionEditForm [data-sub-segment]').forEach(group => placeSubscriptionGlide(group, `editor-${group.dataset.subSegment}`, { jump:true }));
 }, 80));
 // #endregion
-// #region Alibaba costs: data, spreading by month, page, editor
-// 数据与目标 › 阿里费用：阿里巴巴国际站的基础会员、顶级展位（年付）按计费起止日按月平分到每个月，广告费（直通车）每月记当月消耗。
-// 数据在本地服务自己的两张表里（mac-app/alibaba-cost-store.js），不进 state：工作台、报表、搜索、导出导入都看不到。金额都是人民币，按分算。
-const alibabaKinds = { base:'基础会员', top:'顶级展位', ad:'广告费' };
-const alibabaState = { loaded:false, loading:false, error:'', items:[], ads:{}, year:0 };
-let alibabaReadGeneration = 0;
-let alibabaBusy = false;
-let alibabaDraft = null;
-let alibabaAdEditing = '';
-// 表重画时正在填的广告费格子会被换掉：浏览器对被拿走的输入框发 focusout，这时不能当成填完了去保存。
-let alibabaTableRedrawing = false;
-function alibabaMonthKey(year, month) { return `${year}-${String(month).padStart(2, '0')}`; }
-// 按月平分（用户 2026-12-09 定的口径）：从开始那个月起每月一份，开始那月算整月；开始日不是 1 号时结束那个月不再算
-// （2026-03-15 到 2027-03-14 = 3 月到次年 2 月共 12 份）。按分算，除不尽的零头放进最后一个月，加起来正好是原价。
-function alibabaSpread(item) {
+// #region Costs: platform fees and company costs, spread by month, pages, editor
+// 数据与目标 › 平台费用（阿里巴巴国际站：基础会员、顶级展位年付，广告费每月）和 › 公司成本（工资、房租这类每月固定的，预付的，水电办公这类零星的）。
+// 两本账（book）用同一套：一笔一行带计费起止日，per = 'total' 总额按月平分到每个月，per = 'month' 每月固定这么多；
+// 另有几类按月直接填实际数（平台的广告费记当月消耗，公司的零星开支）。
+// 数据在本地服务自己的两张表里（mac-app/cost-store.js），不进 state：工作台、报表、搜索、导出导入都看不到。金额都是人民币，按分算。
+const costBooks = {
+  platform:{
+    title:'平台费用', rule:'年费按月平分 · 广告费记当月消耗 · 人民币',
+    items:{ base:'基础会员', top:'顶级展位' }, months:{ ad:'广告费' },
+    modes:[
+      { key:'base', label:'基础会员', per:'total', kinds:['base'] },
+      { key:'top', label:'顶级展位', per:'total', kinds:['top'] },
+      { key:'ad', label:'广告费', month:true, kinds:['ad'] }
+    ],
+    monthRows:{ ad:{ name:'广告费 · 直通车', sub:'每月消耗，点格子填', tip:'的直通车消耗。月没过完可以先填到今天的，月底再改成整月的数；清空就是删掉。回车保存，Esc 取消。' } },
+    itemsShort:'年费', monthsShort:'广告', ahead:'已摊的年费',
+    left:{ label:'年费还没摊完', sub:'摊到以后月份', none:'记下的年费都摊完了' },
+    chartMeta:'年费按月平分到每个月，广告费记当月消耗',
+    tableMeta:'每月合计在最上面；每笔年费一行，有底色的格子是它摊到的月份；广告费点格子直接填',
+    empty:'还没有摊到这一年的年费。点右上角「记一笔」记基础会员或顶级展位的年费，广告费在下面这一行直接填。',
+    namePlaceholder:kind => kind === 'top' ? '关键词，例如 human hair wigs' : '出口通 / 金品诚企',
+    nameHint:'基础会员写出口通 / 金品诚企，顶级展位写关键词',
+    monthHint:'在直通车后台的报表里看这个月的消耗。月没过完可以先填到今天的，月底再改成整月的数；填 0 就是删掉这个月。',
+    monthAmountLabel:'当月消耗'
+  },
+  company:{
+    title:'公司成本', rule:'每月固定的按月记 · 预付的按月平分 · 零星的按月填 · 人民币',
+    items:{ salary:'工资社保', rent:'房租物业', service:'软件服务', other:'其他固定' },
+    months:{ utility:'水电网络', office:'办公杂费', travel:'交通差旅', misc:'其他零星' },
+    modes:[
+      { key:'fixed', label:'每月固定', per:'month', kinds:['salary', 'rent', 'service', 'other'] },
+      { key:'prepaid', label:'预付分摊', per:'total', kinds:['salary', 'rent', 'service', 'other'] },
+      { key:'once', label:'某月一笔', month:true, kinds:['utility', 'office', 'travel', 'misc'] }
+    ],
+    monthRows:{
+      utility:{ name:'水电网络', sub:'按月填，点格子填', tip:'的水电、网络、电话费。' },
+      office:{ name:'办公杂费', sub:'按月填，点格子填', tip:'的办公用品、快递、杂项。' },
+      travel:{ name:'交通差旅', sub:'按月填，点格子填', tip:'的交通、出差、招待。' },
+      misc:{ name:'其他零星', sub:'按月填，点格子填', tip:'别的零星开支，例如奖金、维修。' }
+    },
+    itemsShort:'固定和预付', monthsShort:'零星', ahead:'已排定的固定开支和预付',
+    left:{ label:'以后已排定', sub:'固定和预付', none:'以后还没有排定的' },
+    chartMeta:'每月固定的记在每个月，预付的按月平分，零星的记当月',
+    tableMeta:'每月合计在最上面；每笔固定开支或预付一行，有底色的格子是它算到的月份；零星开支点格子直接填',
+    empty:'还没有算到这一年的固定开支。点右上角「记一笔」记工资、房租这类每月固定的，或预付的房租、软件年费；零星开支在下面几行直接填。',
+    namePlaceholder:kind => ({ salary:'例如 业务 2 人 + 跟单 1 人', rent:'例如 办公室 / 仓库', service:'例如 企业邮箱 / ERP', other:'例如 代账公司' })[kind] || '',
+    nameHint:'写清是哪一项，表里按这个名字一行',
+    monthHint:'记这个月实际花掉的。填 0 就是删掉这个月。',
+    monthAmountLabel:'金额'
+  }
+};
+const costBookIds = Object.keys(costBooks);
+const costState = { loaded:false, loading:false, error:'', items:[], months:{}, year:{} };
+let costReadGeneration = 0;
+let costBusy = false;
+let costDraft = null;
+// 正在填的月份格子：'book|kind|2026-11'。
+let costMonthEditing = '';
+// 表重画时正在填的格子会被换掉：浏览器对被拿走的输入框发 focusout，这时不能当成填完了去保存。
+let costTableRedrawing = false;
+function costMonthKey(year, month) { return `${year}-${String(month).padStart(2, '0')}`; }
+function costKindLabel(book, kind) { return costBooks[book].items[kind] || costBooks[book].months[kind] || kind; }
+function costMonthText(key) { return `${key.slice(0, 4)} 年 ${Number(key.slice(5))} 月`; }
+// 算到哪几个月（用户 2026-12-09 定的口径：按月平分）：从开始那个月起每月一份，开始那月算整月；开始日不是 1 号时结束那个月不再算
+// （2026-03-15 到 2027-03-14 = 3 月到次年 2 月共 12 份）。per = 'total' 按分平分，除不尽的零头放进最后一个月，加起来正好是原价；
+// per = 'month' 每个月都是这个数。
+function costSpread(item) {
   const start = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(item?.startsOn || ''));
   const end = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(item?.endsOn || ''));
-  const total = Math.round(Number(item?.amount) * 100);
-  if (!start || !end || !(total > 0)) return {};
+  const amount = Math.round(Number(item?.amount) * 100);
+  if (!start || !end || !(amount > 0)) return {};
   const [sy, sm, sd] = [Number(start[1]), Number(start[2]), Number(start[3])];
   let count = (Number(end[1]) - sy) * 12 + Number(end[2]) - sm + 1;
   if (sd !== 1 && count > 1) count -= 1;
   if (count < 1) return {};
-  const share = Math.floor(total / count);
+  const monthly = item.per === 'month';
+  const share = monthly ? amount : Math.floor(amount / count);
   const out = {};
   for (let index = 0; index < count; index += 1) {
     const at = sm - 1 + index;
-    out[alibabaMonthKey(sy + Math.floor(at / 12), (at % 12) + 1)] = index === count - 1 ? total - share * (count - 1) : share;
+    out[costMonthKey(sy + Math.floor(at / 12), (at % 12) + 1)] = !monthly && index === count - 1 ? amount - share * (count - 1) : share;
   }
   return out;
 }
 // 结束日默认：开始日往后 N 个月的前一天（一年 = 2026-03-15 → 2027-03-14）。月底开始的取那个月的最后一天再减一天。
-function alibabaEndAfter(startsOn, months) {
+function costEndAfter(startsOn, months) {
   const parts = datePickerParts(startsOn);
   if (!parts) return '';
   const date = new Date(parts.year, parts.month + months, parts.day);
@@ -31974,167 +32046,225 @@ function alibabaEndAfter(startsOn, months) {
   else date.setDate(date.getDate() - 1);
   return datePickerIso(date.getFullYear(), date.getMonth(), date.getDate());
 }
-function alibabaMoney(cents, { short = false } = {}) {
+function costMoney(cents, { short = false } = {}) {
   const yuan = Math.round(Number(cents) || 0) / 100;
   if (short && yuan >= 10000) return `¥${(yuan / 10000).toFixed(yuan >= 100000 ? 0 : 1)}万`;
   return `¥${Math.round(yuan).toLocaleString('en-US')}`;
 }
-// 一年的数：每月三类各多少（分），和这一年里有摊到的年费（带各自摊到的月份）。
-function alibabaYearData(year, items = alibabaState.items, ads = alibabaState.ads) {
-  const months = Array.from({ length:12 }, (_, index) => alibabaMonthKey(year, index + 1));
-  const rows = items.map(item => ({ item, spread:alibabaSpread(item) })).filter(row => months.some(key => row.spread[key]));
-  const kind = name => months.map(key => rows.filter(row => row.item.kind === name).reduce((sum, row) => sum + (row.spread[key] || 0), 0));
-  const base = kind('base');
-  const top = kind('top');
-  const ad = months.map(key => Math.round((Number(ads[key]) || 0) * 100));
-  return { months, rows, base, top, ad, total:months.map((_, index) => base[index] + top[index] + ad[index]) };
+// 一本账一年的数：每月每一类各多少（分），这一年里算到的笔（带各自算到的月份），每月合计。
+function costYearData(book, year, items = costState.items, months = costState.months[book] || {}) {
+  const def = costBooks[book];
+  const keys = Array.from({ length:12 }, (_, index) => costMonthKey(year, index + 1));
+  const rows = items.filter(item => item.book === book).map(item => ({ item, spread:costSpread(item) })).filter(row => keys.some(key => row.spread[key]));
+  const byKind = {};
+  Object.keys(def.items).forEach(kind => {
+    byKind[kind] = keys.map(key => rows.filter(row => row.item.kind === kind).reduce((sum, row) => sum + (row.spread[key] || 0), 0));
+  });
+  Object.keys(def.months).forEach(kind => { byKind[kind] = keys.map(key => Math.round((Number(months[kind]?.[key]) || 0) * 100)); });
+  const sumOf = names => keys.map((_, index) => names.reduce((sum, kind) => sum + byKind[kind][index], 0));
+  return { months:keys, rows, byKind, items:sumOf(Object.keys(def.items)), monthly:sumOf(Object.keys(def.months)), total:sumOf(Object.keys(byKind)) };
 }
-function alibabaYearRange() {
+function costYearRange(book) {
   const thisYear = Number(datePickerToday().slice(0, 4));
   const years = [thisYear, thisYear + 1];
-  alibabaState.items.forEach(item => { years.push(Number(item.startsOn.slice(0, 4)), Number(Object.keys(alibabaSpread(item)).pop()?.slice(0, 4) || thisYear)); });
-  Object.keys(alibabaState.ads).forEach(key => years.push(Number(key.slice(0, 4))));
+  costState.items.filter(item => item.book === book).forEach(item => {
+    years.push(Number(item.startsOn.slice(0, 4)), Number(Object.keys(costSpread(item)).pop()?.slice(0, 4) || thisYear));
+  });
+  Object.values(costState.months[book] || {}).forEach(entries => Object.keys(entries).forEach(key => years.push(Number(key.slice(0, 4)))));
   return { min:Math.min(...years), max:Math.max(...years) };
 }
-async function alibabaRequest(resource, body) {
+async function costRequest(resource, body) {
   const response = await apiFetch(resource, body === undefined ? { cache:'no-store' } : {
     method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body)
   });
   const data = await response.json().catch(() => null);
   if (!response.ok || data?.ok !== true) {
-    const error = new Error(data?.message || (response.ok ? '阿里费用数据格式异常，请重试' : `阿里费用暂时读不到（${response.status}）`));
+    const error = new Error(data?.message || (response.ok ? '费用数据格式异常，请重试' : `费用暂时读不到（${response.status}）`));
     error.status = response.status;
     error.data = data;
     throw error;
   }
   return data;
 }
-function applyAlibabaData(data) {
-  const date = value => Boolean(datePickerParts(value));
-  alibabaState.items = (Array.isArray(data?.items) ? data.items : []).filter(item => item && ['base', 'top'].includes(item.kind)
-    && typeof item.id === 'string' && typeof item.name === 'string' && Number.isFinite(item.amount) && item.amount > 0
-    && date(item.startsOn) && date(item.endsOn) && item.endsOn >= item.startsOn && typeof item.updatedAt === 'string');
-  alibabaState.ads = {};
-  Object.entries(data?.ads && typeof data.ads === 'object' ? data.ads : {}).forEach(([key, value]) => {
-    if (/^\d{4}-(0[1-9]|1[0-2])$/.test(key) && Number.isFinite(value) && value > 0) alibabaState.ads[key] = value;
+function applyCostMonths(months) {
+  costBookIds.forEach(book => {
+    costState.months[book] = {};
+    Object.keys(costBooks[book].months).forEach(kind => {
+      const entries = months?.[book]?.[kind];
+      costState.months[book][kind] = {};
+      Object.entries(entries && typeof entries === 'object' ? entries : {}).forEach(([key, value]) => {
+        if (/^\d{4}-(0[1-9]|1[0-2])$/.test(key) && Number.isFinite(value) && value > 0) costState.months[book][kind][key] = value;
+      });
+    });
   });
-  alibabaState.loaded = true;
-  alibabaState.error = '';
 }
-async function loadAlibabaCosts() {
-  if (alibabaState.loading) return;
-  const generation = ++alibabaReadGeneration;
-  alibabaState.loading = true;
+function applyCostData(data) {
+  const date = value => Boolean(datePickerParts(value));
+  costState.items = (Array.isArray(data?.items) ? data.items : []).filter(item => item && costBooks[item.book]?.items[item.kind]
+    && ['total', 'month'].includes(item.per) && typeof item.id === 'string' && typeof item.name === 'string' && Number.isFinite(item.amount) && item.amount > 0
+    && date(item.startsOn) && date(item.endsOn) && item.endsOn >= item.startsOn && typeof item.updatedAt === 'string');
+  applyCostMonths(data?.months);
+  costState.loaded = true;
+  costState.error = '';
+}
+async function loadCosts(book) {
+  if (costState.loading) return;
+  const generation = ++costReadGeneration;
+  costState.loading = true;
   try {
-    const data = await alibabaRequest('/api/alibaba-costs');
-    if (generation === alibabaReadGeneration) applyAlibabaData(data);
+    const data = await costRequest('/api/costs');
+    if (generation === costReadGeneration) applyCostData(data);
   } catch (error) {
-    if (generation === alibabaReadGeneration) alibabaState.error = isMacAppMode() ? `阿里费用没读出来：${error.message || '本地服务没有响应'}` : '阿里费用只在 Mac App 里记录。';
+    if (generation === costReadGeneration) costState.error = isMacAppMode() ? `费用没读出来：${error.message || '本地服务没有响应'}` : '平台费用和公司成本只在 Mac App 里记录。';
   } finally {
-    alibabaState.loading = false;
+    costState.loading = false;
   }
-  renderAlibabaCostPage();
+  renderCostPage(book);
 }
-function renderAlibabaCostPage({ entering = false } = {}) {
-  const section = document.getElementById('alibabaSection');
-  if (!section) return;
+function costRoot(book) {
+  const root = document.querySelector(`.cost-page[data-cost-book="${book}"]`);
+  if (root && !root.firstElementChild) {
+    const def = costBooks[book];
+    const kinds = { ...def.items, ...def.months };
+    root.innerHTML = `<div class="cost-bar">
+        <div class="cost-year" role="group" aria-label="切换年份"><button class="cost-year-btn" type="button" data-cost-year="-1" aria-label="上一年">‹</button><span class="cost-year-title" aria-live="polite">-</span><button class="cost-year-btn" type="button" data-cost-year="1" aria-label="下一年">›</button></div>
+        <span class="cost-rule">${def.rule}</span><span class="cost-grow"></span>
+        <button class="btn" type="button" data-cost-action="export">导出</button>
+        <button class="btn btn-primary" type="button" data-cost-action="add">＋ 记一笔</button>
+      </div>
+      <div class="cost-error" role="alert" hidden></div>
+      <div class="cost-stats"></div>
+      <section class="panel cost-panel">
+        <div class="cost-head"><div class="section-title">每月费用</div><div class="section-meta">${def.chartMeta}</div><span class="cost-grow"></span>
+          <div class="cost-legend" aria-hidden="true">${Object.entries(kinds).map(([kind, label]) => `<span><i class="cost-k-${kind}"></i>${label}</span>`).join('')}</div></div>
+        <div class="cost-chart"></div>
+      </section>
+      <section class="panel cost-panel">
+        <div class="cost-head"><div class="section-title">每个月多少</div><div class="section-meta">${def.tableMeta}</div></div>
+        <div class="cost-scroll"></div>
+      </section>`;
+  }
+  return root;
+}
+function renderCostPage(book, { entering = false } = {}) {
+  const root = costRoot(book);
+  if (!root) return;
+  const def = costBooks[book];
   const today = datePickerToday();
   const thisYear = Number(today.slice(0, 4));
   const thisMonth = Number(today.slice(5, 7));
-  if (!alibabaState.year) alibabaState.year = thisYear;
-  if (entering && !alibabaState.loading) loadAlibabaCosts();
-  const year = alibabaState.year;
-  const range = alibabaYearRange();
-  document.getElementById('alibabaYearTitle').textContent = `${year} 年`;
-  document.getElementById('alibabaPrevYear').disabled = year <= range.min;
-  document.getElementById('alibabaNextYear').disabled = year >= range.max;
-  const error = document.getElementById('alibabaError');
-  error.hidden = !alibabaState.error;
-  error.textContent = alibabaState.error;
-  document.getElementById('alibabaAddBtn').disabled = !alibabaState.loaded;
-  const data = alibabaYearData(year);
+  if (!costState.year[book]) costState.year[book] = thisYear;
+  if (entering && !costState.loading) loadCosts(book);
+  const year = costState.year[book];
+  const range = costYearRange(book);
+  root.querySelector('.cost-year-title').textContent = `${year} 年`;
+  root.querySelector('[data-cost-year="-1"]').disabled = year <= range.min;
+  root.querySelector('[data-cost-year="1"]').disabled = year >= range.max;
+  const error = root.querySelector('.cost-error');
+  error.hidden = !costState.error;
+  error.textContent = costState.error;
+  root.querySelector('[data-cost-action="add"]').disabled = !costState.loaded;
+  const data = costYearData(book, year);
   const sum = list => list.reduce((total, value) => total + value, 0);
   const current = year === thisYear;
   const nowIndex = current ? thisMonth - 1 : -1;
-  // 「还没摊完」：已经记下、但摊到以后月份的年费（今年看这个月以后，别的年份看那年 12 月以后）。
-  const after = current ? alibabaMonthKey(year, thisMonth) : alibabaMonthKey(year, 12);
+  // 第四张卡：已经记下、但算到以后月份的（今年看这个月以后，别的年份看那年 12 月以后）。
+  const after = current ? costMonthKey(year, thisMonth) : costMonthKey(year, 12);
   let left = 0;
   let lastKey = '';
-  alibabaState.items.forEach(item => Object.entries(alibabaSpread(item)).forEach(([key, cents]) => {
+  costState.items.filter(item => item.book === book).forEach(item => Object.entries(costSpread(item)).forEach(([key, cents]) => {
     if (key > after) left += cents;
     if (key > lastKey) lastKey = key;
   }));
   const fullMonths = current ? thisMonth - 1 : 12;
   const busiest = data.total.indexOf(Math.max(...data.total));
   const stats = [
-    ['🧾', current ? '今年合计' : `${year} 年合计`, alibabaMoney(sum(data.total)), current ? (thisMonth === 12 ? '1–12 月 · 12 月算到今天' : `1–12 月 · 含 ${thisMonth === 11 ? '' : `${thisMonth + 1}–`}12 月已摊的年费`) : year < thisYear ? '1–12 月' : '已经记下、摊到这一年的年费'],
+    ['🧾', current ? '今年合计' : `${year} 年合计`, costMoney(sum(data.total)), current ? (thisMonth === 12 ? '1–12 月 · 12 月算到今天' : `1–12 月 · 含 ${thisMonth === 11 ? '' : `${thisMonth + 1}–`}12 月${def.ahead}`) : year < thisYear ? '1–12 月' : `已经记下、算到这一年的`],
     current
-      ? ['📅', `本月 ${thisMonth} 月`, alibabaMoney(data.total[nowIndex]), `年费 ${alibabaMoney(data.base[nowIndex] + data.top[nowIndex])} · 广告 ${alibabaMoney(data.ad[nowIndex])}`]
-      : ['📅', '最高的月份', data.total[busiest] ? alibabaMoney(data.total[busiest]) : '—', data.total[busiest] ? `${busiest + 1} 月` : '这一年还没有费用'],
-    ['📊', '每月平均', fullMonths ? alibabaMoney(sum(data.total.slice(0, fullMonths)) / fullMonths) : '—', current ? (fullMonths ? `1–${fullMonths} 月，整月才算` : '1 月还没过完') : '全年 ÷ 12'],
-    ['⏳', '年费还没摊完', alibabaMoney(left), left && lastKey ? `摊到以后月份 · 最后到 ${lastKey.slice(0, 4)} 年 ${Number(lastKey.slice(5))} 月` : '记下的年费都摊完了']
+      ? ['📅', `本月 ${thisMonth} 月`, costMoney(data.total[nowIndex]), `${def.itemsShort} ${costMoney(data.items[nowIndex])} · ${def.monthsShort} ${costMoney(data.monthly[nowIndex])}`]
+      : ['📅', '最高的月份', data.total[busiest] ? costMoney(data.total[busiest]) : '—', data.total[busiest] ? `${busiest + 1} 月` : '这一年还没有费用'],
+    ['📊', '每月平均', fullMonths ? costMoney(sum(data.total.slice(0, fullMonths)) / fullMonths) : '—', current ? (fullMonths ? `1–${fullMonths} 月，整月才算` : '1 月还没过完') : '全年 ÷ 12'],
+    ['⏳', def.left.label, costMoney(left), left && lastKey ? `${def.left.sub} · 最后到 ${costMonthText(lastKey)}` : def.left.none]
   ];
-  document.getElementById('alibabaStats').innerHTML = stats.map(([sticker, label, value, sub]) =>
-    `<div class="ali-stat"><span data-sticker="${sticker}">${escapeAttr(label)}</span><b>${escapeAttr(value)}</b><small>${escapeAttr(sub)}</small></div>`).join('');
-  renderAlibabaChart(data, nowIndex);
-  renderAlibabaTable(data, { year, nowIndex, today });
+  root.querySelector('.cost-stats').innerHTML = stats.map(([sticker, label, value, sub]) =>
+    `<div class="cost-stat"><span data-sticker="${sticker}">${escapeAttr(label)}</span><b>${escapeAttr(value)}</b><small>${escapeAttr(sub)}</small></div>`).join('');
+  renderCostChart(root, book, data, nowIndex);
+  renderCostTable(root, book, data, { year, nowIndex, today });
 }
-function renderAlibabaChart(data, nowIndex) {
-  const el = document.getElementById('alibabaChart');
+function renderCostChart(root, book, data, nowIndex) {
+  const el = root.querySelector('.cost-chart');
   const top = Math.max(...data.total);
   if (!top) {
-    el.innerHTML = '<div class="ali-none">这一年还没有阿里费用</div>';
+    el.innerHTML = `<div class="cost-none">这一年还没有${costBooks[book].title}</div>`;
     return;
   }
   // 刻度取 5000 元的整数倍（太小的取 1000 元）。
   const step = top > 500000 ? 500000 : 100000;
   const max = Math.ceil(top / step) * step;
   const pct = value => `${(value / max * 100).toFixed(2)}%`;
-  const parts = index => [['base', data.base[index]], ['top', data.top[index]], ['ad', data.ad[index]]];
-  el.innerHTML = `<div class="ali-plot">${[0, .5, 1].map(f => `<div class="ali-axis" style="bottom:${f * 100}%"><span>${f ? alibabaMoney(max * f, { short:true }) : '0'}</span></div>`).join('')}
+  const kinds = Object.keys(data.byKind);
+  const parts = index => kinds.map(kind => [kind, data.byKind[kind][index]]);
+  el.innerHTML = `<div class="cost-plot">${[0, .5, 1].map(f => `<div class="cost-axis" style="bottom:${f * 100}%"><span>${f ? costMoney(max * f, { short:true }) : '0'}</span></div>`).join('')}
     ${data.months.map((key, index) => {
-      const label = `${index + 1} 月 ${alibabaMoney(data.total[index])}：${parts(index).map(([kind, value]) => `${alibabaKinds[kind]} ${value ? alibabaMoney(value) : '—'}`).join('、')}`;
-      return `<div class="ali-col" role="img" aria-label="${escapeAttr(label)}" title="${escapeAttr(label)}">${parts(index).filter(([, value]) => value).map(([kind, value]) => `<i class="ali-k-${kind}" style="height:${pct(value)}"></i>`).join('')}${data.total[index] ? `<em style="bottom:calc(${pct(data.total[index])} + 6px)">${alibabaMoney(data.total[index], { short:true })}</em>` : ''}</div>`;
+      const label = `${index + 1} 月 ${costMoney(data.total[index])}：${parts(index).filter(([, value]) => value).map(([kind, value]) => `${costKindLabel(book, kind)} ${costMoney(value)}`).join('、') || '没有费用'}`;
+      return `<div class="cost-col" role="img" aria-label="${escapeAttr(label)}" title="${escapeAttr(label)}">${parts(index).filter(([, value]) => value).map(([kind, value]) => `<i class="cost-k-${kind}" style="height:${pct(value)}"></i>`).join('')}${data.total[index] ? `<em style="bottom:calc(${pct(data.total[index])} + 6px)">${costMoney(data.total[index])}</em>` : ''}</div>`;
     }).join('')}</div>
-    <div class="ali-xl" aria-hidden="true">${data.months.map((_, index) => `<span class="${index === nowIndex ? 'now' : ''}">${index + 1}月</span>`).join('')}</div>`;
+    <div class="cost-xl" aria-hidden="true">${data.months.map((_, index) => `<span class="${index === nowIndex ? 'now' : ''}">${index + 1}月</span>`).join('')}</div>`;
 }
-function renderAlibabaTable(data, { year, nowIndex, today }) {
-  const el = document.getElementById('alibabaTable');
+// 一笔的说明：从哪个月到哪个月、几个月、每月多少、一共多少。
+function costItemLines(item) {
+  const keys = Object.keys(costSpread(item));
+  const span = keys.length ? `${costMonthText(keys[0])} – ${costMonthText(keys[keys.length - 1])} · ${keys.length} 个月` : '';
+  const each = item.per === 'month' ? `每月 ${costMoney(item.amount * 100)} · 共 ${costMoney(item.amount * 100 * keys.length)}`
+    : `每月 ${costMoney(Math.floor(item.amount * 100 / Math.max(keys.length, 1)))} · 总额 ${costMoney(item.amount * 100)}`;
+  return [span, each];
+}
+function renderCostTable(root, book, data, { year, nowIndex, today }) {
+  const def = costBooks[book];
+  const el = root.querySelector('.cost-scroll');
   const now = index => index === nowIndex ? ' now' : '';
   const thisMonthKey = today.slice(0, 7);
-  const rowTotal = row => data.months.reduce((sum, key) => sum + (row.spread[key] || 0), 0);
-  const yearRows = data.rows.map(({ item, spread }) => {
-    const on = data.months.filter(key => spread[key]);
+  const editing = costMonthEditing.startsWith(`${book}|`) ? costMonthEditing.split('|') : null;
+  const itemRows = data.rows.map(({ item, spread }) => {
+    const keys = Object.keys(spread);
+    const label = `${costKindLabel(book, item.kind)} · ${item.name}`;
     const cells = data.months.map((key, index) => {
       const value = spread[key];
-      const band = value ? ` on${key === on[0] ? ' s' : ''}${key === on[on.length - 1] ? ' e' : ''}` : '';
-      return `<td class="${band}${now(index)}" style="--ali-k:var(--ali-${item.kind})">${value ? alibabaMoney(value) : ''}</td>`;
+      if (!value) return `<td class="${now(index).trim()}"></td>`;
+      // 头尾圆角只画在真正开始和结束的那个月：跨年的一笔在年头年尾是平的，看得出还接着。
+      const band = ` on cost-k-${item.kind}${key === keys[0] ? ' s' : ''}${key === keys[keys.length - 1] ? ' e' : ''}`;
+      return `<td class="${band.trim()}${now(index)}" title="${escapeAttr(`${label} · ${costMonthText(key)}：${costMoney(value)}（第 ${keys.indexOf(key) + 1} / ${keys.length} 个月）`)}">${costMoney(value)}</td>`;
     }).join('');
-    const sub = `${item.startsOn.replace(/-/g, '.')} – ${item.endsOn.replace(/-/g, '.')} · ${alibabaMoney(item.amount * 100)}`;
-    return `<tr><td><button class="ali-name" type="button" data-ali-edit="${escapeAttr(item.id)}" title="${escapeAttr(`${alibabaKinds[item.kind]} · ${item.name}`)}"><b><i class="ali-dot ali-k-${item.kind}"></i>${escapeAttr(`${alibabaKinds[item.kind]} · ${item.name}`)}</b><small>${escapeAttr(sub)}</small></button></td>${cells}<td class="sum">${alibabaMoney(rowTotal({ spread }))}</td></tr>`;
+    const [span, each] = costItemLines(item);
+    return `<tr><td><button class="cost-name" type="button" data-cost-edit="${escapeAttr(item.id)}" title="${escapeAttr(`${label}\n${span}\n${each}`)}"><b><i class="cost-dot cost-k-${item.kind}"></i>${escapeAttr(label)}</b><small>${escapeAttr(span)}</small><small>${escapeAttr(each)}</small></button></td>${cells}<td class="sum">${costMoney(data.months.reduce((total, key) => total + (spread[key] || 0), 0))}</td></tr>`;
   }).join('');
-  const adCells = data.months.map((key, index) => {
-    const value = data.ad[index];
-    if (alibabaAdEditing === key) {
-      return `<td class="editing${now(index)}"><input class="ali-ad-input" data-ali-ad-input="${key}" inputmode="decimal" autocomplete="off" aria-label="${index + 1} 月广告费" value="${value ? String(value / 100) : ''}"><div class="ali-tip">${index + 1} 月的直通车消耗。月没过完可以先填到今天的，月底再改成整月的数；清空就是删掉。回车保存，Esc 取消。</div></td>`;
-    }
-    if (key > thisMonthKey) return `<td class="${now(index).trim()}"></td>`;
-    return `<td class="${now(index).trim()}"><button class="ali-ad-cell${value ? '' : ' empty'}" type="button" data-ali-ad="${key}" aria-label="${escapeAttr(`${index + 1} 月广告费 ${value ? alibabaMoney(value) : '还没填'}，点一下修改`)}"${alibabaState.loaded ? '' : ' disabled'}>${value ? alibabaMoney(value) : '—'}</button></td>`;
+  const monthRows = Object.keys(def.months).map(kind => {
+    const values = data.byKind[kind];
+    const row = def.monthRows[kind];
+    const cells = data.months.map((key, index) => {
+      const value = values[index];
+      if (editing && editing[1] === kind && editing[2] === key) {
+        return `<td class="editing${now(index)}"><input class="cost-month-input" data-cost-month-input="${kind}|${key}" inputmode="decimal" autocomplete="off" aria-label="${index + 1} 月${escapeAttr(row.name)}" value="${value ? String(value / 100) : ''}"><div class="cost-tip">${index + 1} 月${escapeAttr(row.tip)}${row.tip.includes('回车') ? '' : '清空就是删掉。回车保存，Esc 取消。'}</div></td>`;
+      }
+      if (key > thisMonthKey) return `<td class="${now(index).trim()}"></td>`;
+      return `<td class="${now(index).trim()}"><button class="cost-month-cell${value ? '' : ' empty'}" type="button" data-cost-month="${kind}|${key}" aria-label="${escapeAttr(`${index + 1} 月${row.name} ${value ? costMoney(value) : '还没填'}，点一下修改`)}"${costState.loaded ? '' : ' disabled'}>${value ? costMoney(value) : '—'}</button></td>`;
+    }).join('');
+    return `<tr class="${editing && editing[1] === kind && editing[2].startsWith(String(year)) ? 'editing-row' : ''}"><td><span class="cost-name"><b><i class="cost-dot cost-k-${kind}"></i>${escapeAttr(row.name)}</b><small>${escapeAttr(row.sub)}</small></span></td>${cells}<td class="sum">${costMoney(values.reduce((a, b) => a + b, 0))}</td></tr>`;
   }).join('');
-  const empty = data.rows.length ? '' : `<tr class="ali-empty-row"><td colspan="14">${year} 年还没有摊到的年费。点右上角「记一笔」记基础会员或顶级展位的年费，广告费在下面这一行直接填。</td></tr>`;
+  const empty = data.rows.length ? '' : `<tr class="cost-empty-row"><td colspan="14">${year} 年${escapeAttr(def.empty)}</td></tr>`;
+  const totals = `<tr class="cost-total"><td>每月合计</td>${data.total.map((value, index) => `<td class="${now(index).trim()}">${value ? costMoney(value) : '—'}</td>`).join('')}<td>${costMoney(data.total.reduce((a, b) => a + b, 0))}</td></tr>`;
   // 别处触发的重画（保存、同步）不打断正在填的格子：记下已经打的字和光标，换好再放回去。
-  const typing = el.querySelector(`[data-ali-ad-input="${alibabaAdEditing}"]`);
+  const typing = editing ? el.querySelector(`[data-cost-month-input="${editing[1]}|${editing[2]}"]`) : null;
   const typed = typing ? { value:typing.value, start:typing.selectionStart, end:typing.selectionEnd } : null;
-  alibabaTableRedrawing = true;
+  costTableRedrawing = true;
   try {
-    el.innerHTML = `<table class="ali-table"><colgroup><col class="ali-c-name">${data.months.map(() => '<col>').join('')}<col class="ali-c-sum"></colgroup>
+    el.innerHTML = `<table class="cost-table"><colgroup><col class="cost-c-name">${data.months.map(() => '<col>').join('')}<col class="cost-c-sum"></colgroup>
     <thead><tr><th scope="col">项目</th>${data.months.map((_, index) => `<th scope="col" class="${now(index).trim()}">${index + 1}月</th>`).join('')}<th scope="col">全年</th></tr></thead>
-    <tbody>${yearRows}${empty}<tr class="${alibabaAdEditing.startsWith(String(year)) ? 'editing-row' : ''}"><td><span class="ali-name"><b><i class="ali-dot ali-k-ad"></i>广告费 · 直通车</b><small>每月消耗，点格子填</small></span></td>${adCells}<td class="sum">${alibabaMoney(data.ad.reduce((a, b) => a + b, 0))}</td></tr></tbody>
-    <tfoot><tr><td>合计</td>${data.total.map((value, index) => `<td class="${now(index).trim()}">${value ? alibabaMoney(value) : ''}</td>`).join('')}<td>${alibabaMoney(data.total.reduce((a, b) => a + b, 0))}</td></tr></tfoot></table>`;
+    <tbody>${totals}${itemRows}${empty}${monthRows}</tbody></table>`;
   } finally {
-    alibabaTableRedrawing = false;
+    costTableRedrawing = false;
   }
-  const input = el.querySelector('[data-ali-ad-input]');
+  const input = el.querySelector('[data-cost-month-input]');
   if (!input) return;
   input.focus({ preventScroll:true });
   if (typed) {
@@ -32142,322 +32272,388 @@ function renderAlibabaTable(data, { year, nowIndex, today }) {
     input.setSelectionRange(typed.start, typed.end);
   } else input.select();
 }
-function editAlibabaAd(key) {
-  if (!alibabaState.loaded || alibabaBusy) return;
-  alibabaAdEditing = key;
-  renderAlibabaCostPage();
+function editCostMonth(book, ref) {
+  if (!costState.loaded || costBusy) return;
+  costMonthEditing = `${book}|${ref}`;
+  renderCostPage(book);
 }
-async function saveAlibabaAd(input) {
-  const key = input.dataset.aliAdInput;
-  if (alibabaAdEditing !== key) return;
+async function saveCostMonth(book, input) {
+  const [kind, key] = input.dataset.costMonthInput.split('|');
+  if (costMonthEditing !== `${book}|${kind}|${key}`) return;
   const text = input.value.trim();
   const parsed = text ? subscriptionParseAmount(text, { allowZero:true }) : { value:0, error:'' };
+  const label = costKindLabel(book, kind);
   if (parsed.error) {
-    toast(`广告费没存：${parsed.error}`, { tone:'error' });
+    toast(`${label}没存：${parsed.error}`, { tone:'error' });
     input.focus();
     return;
   }
-  const before = alibabaState.ads[key] || 0;
-  alibabaAdEditing = '';
-  if (Math.round(before * 100) === Math.round(parsed.value * 100)) return renderAlibabaCostPage();
-  alibabaBusy = true;
+  const before = costState.months[book]?.[kind]?.[key] || 0;
+  costMonthEditing = '';
+  if (Math.round(before * 100) === Math.round(parsed.value * 100)) return renderCostPage(book);
+  costBusy = true;
   try {
-    const result = await alibabaRequest('/api/alibaba-costs/ad', { month:key, amount:parsed.value || 0 });
-    applyAlibabaData({ items:alibabaState.items, ads:result.ads });
-    toast(parsed.value ? `${Number(key.slice(5))} 月广告费记为 ${alibabaMoney(parsed.value * 100)}` : `${Number(key.slice(5))} 月广告费已清空`);
+    const result = await costRequest('/api/costs/month', { book, kind, month:key, amount:parsed.value || 0 });
+    applyCostMonths(result.months);
+    toast(parsed.value ? `${Number(key.slice(5))} 月${label}记为 ${costMoney(parsed.value * 100)}` : `${Number(key.slice(5))} 月${label}已清空`);
   } catch (error) {
-    toast(`广告费没存：${error.message || '本地服务没有响应'}`, { tone:'error' });
+    toast(`${label}没存：${error.message || '本地服务没有响应'}`, { tone:'error' });
   } finally {
-    alibabaBusy = false;
+    costBusy = false;
   }
-  renderAlibabaCostPage();
+  renderCostPage(book);
 }
-function cancelAlibabaAd() {
-  if (!alibabaAdEditing) return;
-  const key = alibabaAdEditing;
-  alibabaAdEditing = '';
-  renderAlibabaCostPage();
-  document.querySelector(`[data-ali-ad="${key}"]`)?.focus({ preventScroll:true });
+function cancelCostMonth(book) {
+  if (!costMonthEditing) return;
+  const ref = costMonthEditing.split('|').slice(1).join('|');
+  costMonthEditing = '';
+  renderCostPage(book);
+  costRoot(book)?.querySelector(`[data-cost-month="${ref}"]`)?.focus({ preventScroll:true });
 }
-// 记一笔 / 改一笔。draft 里存表单的值，clean 是打开时的样子：改过再关要先问。
-function alibabaFormValues() {
-  const form = document.getElementById('alibabaCostForm');
+// 记一笔 / 改一笔。draft 里存账本、记法、类别；clean 是打开时的样子：改过再关要先问。
+function costMode(draft = costDraft) { return costBooks[draft?.book]?.modes.find(mode => mode.key === draft.mode) || null; }
+function costFormValues() {
+  const form = document.getElementById('costForm');
   return {
-    kind:alibabaDraft?.kind || 'base',
-    name:form.elements.aliName.value.trim(), amount:form.elements.aliAmount.value.trim(), paidOn:form.elements.aliPaid.value.trim(),
-    startsOn:form.elements.aliStart.value.trim(), endsOn:form.elements.aliEnd.value.trim(),
-    adMonth:form.elements.aliAdMonth.value, adAmount:form.elements.aliAdAmount.value.trim()
+    mode:costDraft?.mode || '', kind:costDraft?.kind || '',
+    name:form.elements.costName.value.trim(), amount:form.elements.costAmount.value.trim(), paidOn:form.elements.costPaid.value.trim(),
+    startsOn:form.elements.costStart.value.trim(), endsOn:form.elements.costEnd.value.trim(),
+    month:form.elements.costMonth.value, monthAmount:form.elements.costMonthAmount.value.trim()
   };
 }
-function alibabaCostDirty() {
-  return Boolean(alibabaDraft) && document.getElementById('alibabaCostModal').classList.contains('open') && JSON.stringify(alibabaFormValues()) !== alibabaDraft.clean;
+function costDirty() {
+  return Boolean(costDraft) && document.getElementById('costModal').classList.contains('open') && JSON.stringify(costFormValues()) !== costDraft.clean;
 }
-function openAlibabaCostEditor(id = '') {
-  if (!alibabaState.loaded) return;
-  const item = id ? alibabaState.items.find(entry => entry.id === id) : null;
+function openCostEditor(book, id = '') {
+  if (!costState.loaded) return;
+  const def = costBooks[book];
+  const item = id ? costState.items.find(entry => entry.id === id && entry.book === book) : null;
   if (id && !item) return;
-  const form = document.getElementById('alibabaCostForm');
+  const form = document.getElementById('costForm');
   const today = datePickerToday();
-  alibabaDraft = { id:item?.id || '', kind:item?.kind || 'base', clean:'' };
-  form.elements.aliName.value = item?.name || '';
-  form.elements.aliAmount.value = item ? String(item.amount) : '';
-  form.elements.aliPaid.value = item?.paidOn || '';
-  form.elements.aliStart.value = item?.startsOn || today;
-  form.elements.aliEnd.value = item?.endsOn || alibabaEndAfter(today, 12);
-  // 广告费只能记今天所在月和以前的月份：列今年和去年。
+  const mode = item ? def.modes.find(entry => !entry.month && entry.per === item.per && entry.kinds.includes(item.kind)) : def.modes[0];
+  costDraft = { book, id:item?.id || '', mode:mode.key, kind:item?.kind || mode.kinds[0], clean:'' };
+  form.querySelector('[data-cost-mode]').innerHTML = `<span class="subs-glide" aria-hidden="true"></span>${def.modes.map(entry => `<button type="button" data-value="${entry.key}" aria-pressed="false"${item && entry.month ? ' hidden' : ''}>${entry.label}</button>`).join('')}`;
+  form.elements.costName.value = item?.name || '';
+  form.elements.costAmount.value = item ? String(item.amount) : '';
+  form.elements.costPaid.value = item?.paidOn || '';
+  // 每月固定的新一笔从这个月 1 号算起，年费从今天。
+  const start = item?.startsOn || (mode.per === 'month' ? `${today.slice(0, 7)}-01` : today);
+  form.elements.costStart.value = start;
+  form.elements.costEnd.value = item?.endsOn || costEndAfter(start, 12);
+  // 按月填的只能记今天所在月和以前的月份：列今年和去年。
   const months = [];
   for (let back = 0; back < 24; back += 1) {
     const date = new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1 - back, 1);
-    months.push(alibabaMonthKey(date.getFullYear(), date.getMonth() + 1));
+    months.push(costMonthKey(date.getFullYear(), date.getMonth() + 1));
   }
-  const select = form.elements.aliAdMonth;
-  select.innerHTML = months.map(key => `<option value="${key}">${key.slice(0, 4)} 年 ${Number(key.slice(5))} 月</option>`).join('');
+  const select = form.elements.costMonth;
+  select.innerHTML = months.map(key => `<option value="${key}">${costMonthText(key)}</option>`).join('');
   select.value = months[0];
   // 页面开着时下拉框只有几项会被换成分段按钮（enhanceBinarySelects）；填满 24 个月后换回 App 自己的下拉框。
   enhanceBinarySelects(select.closest('.subs-field'));
   enhanceAppSelect(select);
-  form.elements.aliAdAmount.value = alibabaState.ads[months[0]] ? String(alibabaState.ads[months[0]]) : '';
-  document.getElementById('alibabaCostTitle').textContent = item ? '改一笔阿里费用' : '记一笔阿里费用';
-  document.getElementById('alibabaCostDelete').hidden = !item;
-  form.querySelector('[data-ali-kind] [data-value="ad"]').hidden = Boolean(item);
+  form.elements.costMonthAmount.value = '';
+  document.getElementById('costModalTitle').textContent = `${item ? '改' : '记'}一笔${def.title}`;
+  document.getElementById('costDelete').hidden = !item;
   form.querySelectorAll('.subs-field.err').forEach(field => field.classList.remove('err'));
-  showAlibabaCostError('');
-  setModalOpenState('alibabaCostModal', true);
-  syncAlibabaCostEditor({ jump:true });
-  alibabaDraft.clean = JSON.stringify(alibabaFormValues());
+  showCostError('');
+  setModalOpenState('costModal', true);
+  syncCostEditor({ jump:true });
+  costDraft.clean = JSON.stringify(costFormValues());
   setTimeout(() => {
-    if (!document.getElementById('alibabaCostModal').classList.contains('open') || form.contains(document.activeElement)) return;
-    (item ? form.elements.aliAmount : form.elements.aliName).focus({ preventScroll:true });
+    if (!document.getElementById('costModal').classList.contains('open') || form.contains(document.activeElement)) return;
+    (item ? form.elements.costAmount : form.elements.costName).focus({ preventScroll:true });
   }, 60);
 }
-function syncAlibabaCostEditor({ jump = false } = {}) {
-  const form = document.getElementById('alibabaCostForm');
-  const kind = alibabaDraft?.kind || 'base';
-  const group = form.querySelector('[data-ali-kind]');
-  group.querySelectorAll('[data-value]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.value === kind)));
-  placeSubscriptionGlide(group, 'alibaba-kind', { jump });
-  form.querySelector('[data-ali-year-fields]').hidden = kind === 'ad';
-  form.querySelector('[data-ali-ad-fields]').hidden = kind !== 'ad';
-  form.elements.aliName.placeholder = kind === 'top' ? '关键词，例如 human hair wigs' : '出口通 / 金品诚企';
-  document.getElementById('alibabaCostSub').textContent = kind === 'ad' ? '广告费记这个月实际花掉的（当月消耗）' : '年费按月平分到计费的每个月';
-  const values = alibabaFormValues();
-  // 「一年 / 半年 / 一季」：结束日正好是开始日往后这么久的，那一片亮着。
-  form.querySelectorAll('[data-ali-length] [data-months]').forEach(button => {
-    button.parentElement.classList.toggle('on', Boolean(values.startsOn) && values.endsOn === alibabaEndAfter(values.startsOn, Number(button.dataset.months)));
-  });
-  renderAlibabaCostPreview(values);
+function costFillMonthAmount() {
+  const form = document.getElementById('costForm');
+  const value = costState.months[costDraft?.book]?.[costDraft?.kind]?.[form.elements.costMonth.value];
+  form.elements.costMonthAmount.value = value ? String(value) : '';
 }
-function renderAlibabaCostPreview(values) {
-  const el = document.getElementById('alibabaCostPreview');
+function syncCostEditor({ jump = false } = {}) {
+  if (!costDraft) return;
+  const form = document.getElementById('costForm');
+  const def = costBooks[costDraft.book];
+  const mode = costMode();
+  if (!mode.kinds.includes(costDraft.kind)) {
+    costDraft.kind = mode.kinds[0];
+    if (mode.month) costFillMonthAmount();
+  }
+  const modes = form.querySelector('[data-cost-mode]');
+  modes.querySelectorAll('[data-value]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.value === mode.key)));
+  placeSubscriptionGlide(modes, 'cost-mode', { jump });
+  // 类别：平台费用每种记法只有一类，不用选；公司成本每种记法下有四类。
+  const kinds = form.querySelector('[data-cost-kind]');
+  const kindKey = mode.kinds.join(',');
+  if (kinds.dataset.for !== kindKey) {
+    kinds.dataset.for = kindKey;
+    kinds.innerHTML = `<span class="subs-glide" aria-hidden="true"></span>${mode.kinds.map(kind => `<button type="button" data-value="${kind}" aria-pressed="false">${costKindLabel(costDraft.book, kind)}</button>`).join('')}`;
+  }
+  kinds.hidden = mode.kinds.length < 2;
+  kinds.querySelectorAll('[data-value]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.value === costDraft.kind)));
+  if (!kinds.hidden) placeSubscriptionGlide(kinds, 'cost-kind', { jump:true });
+  form.querySelector('[data-cost-item-fields]').hidden = Boolean(mode.month);
+  form.querySelector('[data-cost-month-fields]').hidden = !mode.month;
+  form.querySelector('[data-cost-paid]').hidden = mode.per === 'month';
+  // 每月固定的没有付款日：金额占一整行，起止日排在同一行。
+  form.querySelector('[data-cost-amount]').classList.toggle('full', mode.per === 'month');
+  form.elements.costName.placeholder = def.namePlaceholder(costDraft.kind);
+  document.getElementById('costNameHint').textContent = def.nameHint;
+  document.getElementById('costAmountLabel').innerHTML = `${mode.per === 'month' ? '每月金额' : costDraft.book === 'company' ? '总金额' : '金额'}<em class="subs-req">*</em>`;
+  document.getElementById('costStartLabel').innerHTML = `${mode.per === 'month' ? '从哪天开始' : '计费开始'}<em class="subs-req">*</em>`;
+  document.getElementById('costEndLabel').innerHTML = `${mode.per === 'month' ? '到哪天为止' : '计费结束'}<em class="subs-req">*</em>`;
+  document.getElementById('costMonthAmountLabel').innerHTML = `${def.monthAmountLabel}<em class="subs-req">*</em>`;
+  document.getElementById('costMonthHint').textContent = def.monthHint;
+  document.getElementById('costModalSub').textContent = mode.month ? `记这个月实际花掉的${costKindLabel(costDraft.book, costDraft.kind)}`
+    : mode.per === 'month' ? '每个月都算这么多，从开始那个月到结束那个月' : '总额按月平分到计费的每个月';
+  const values = costFormValues();
+  // 「一年 / 半年 / 一季」：结束日正好是开始日往后这么久的，那一片亮着。
+  form.querySelectorAll('[data-cost-length] [data-months]').forEach(button => {
+    button.parentElement.classList.toggle('on', Boolean(values.startsOn) && values.endsOn === costEndAfter(values.startsOn, Number(button.dataset.months)));
+  });
+  renderCostPreview(values, mode);
+}
+function renderCostPreview(values, mode) {
+  const el = document.getElementById('costPreview');
   const amount = subscriptionParseAmount(values.amount);
   const valid = !amount.error && datePickerParts(values.startsOn) && datePickerParts(values.endsOn) && values.endsOn >= values.startsOn;
   if (!valid) {
-    el.innerHTML = '<p>填好金额和计费起止日，这里显示摊到哪几个月、每月多少。</p>';
+    el.innerHTML = `<p>填好金额和起止日，这里显示算到哪几个月、每月多少。</p>`;
     return;
   }
-  const spread = alibabaSpread({ amount:amount.value, startsOn:values.startsOn, endsOn:values.endsOn });
+  const spread = costSpread({ amount:amount.value, per:mode.per, startsOn:values.startsOn, endsOn:values.endsOn });
   const keys = Object.keys(spread);
   const first = spread[keys[0]];
   const last = spread[keys[keys.length - 1]];
-  const each = keys.length > 1 && last !== first ? `每月 <b>${alibabaMoney(first)}</b>，最后一个月 ${alibabaMoney(last)}` : `每月 <b>${alibabaMoney(first)}</b>`;
-  const strip = keys.length <= 24 ? `<div class="ali-strip" style="--ali-k:var(--ali-${alibabaDraft?.kind === 'top' ? 'top' : 'base'})">${keys.map(key => `<div><i></i>${Number(key.slice(5))}月<br>${(spread[key] / 100000).toFixed(1)}k</div>`).join('')}</div>` : '';
-  el.innerHTML = `<p>按月平分到 <b>${keys.length} 个月</b>（${keys[0].slice(0, 4)} 年 ${Number(keys[0].slice(5))} 月起）：${each}</p>${strip}`;
+  const span = `<b>${costMonthText(keys[0])} – ${costMonthText(keys[keys.length - 1])}</b>，共 <b>${keys.length} 个月</b>`;
+  const text = mode.per === 'month' ? `${span}：每月 <b>${costMoney(first)}</b>，合计 ${costMoney(first * keys.length)}`
+    : `按月平分到 ${span}：${keys.length > 1 && last !== first ? `每月 <b>${costMoney(first)}</b>，最后一个月 ${costMoney(last)}` : `每月 <b>${costMoney(first)}</b>`}`;
+  const strip = keys.length <= 24 ? `<div class="cost-strip cost-k-${costDraft.kind}">${keys.map(key => `<div><i></i>${Number(key.slice(5))}月<br>${(spread[key] / 100000).toFixed(1)}k</div>`).join('')}</div>` : '';
+  el.innerHTML = `<p>${text}</p>${strip}`;
 }
-function showAlibabaCostError(message) {
-  const el = document.getElementById('alibabaCostError');
+function showCostError(message) {
+  const el = document.getElementById('costError');
   el.textContent = message;
   el.classList.toggle('in', Boolean(message));
 }
-function alibabaFieldError(input, message) {
+function costFieldError(input, message) {
   const field = input.closest('.subs-field');
   field.classList.remove('err');
   void field.offsetWidth;
   field.classList.add('err');
-  showAlibabaCostError(message);
+  showCostError(message);
   input.focus();
 }
-async function closeAlibabaCostEditorGuarded() {
-  const modal = document.getElementById('alibabaCostModal');
-  if (alibabaCostDirty() && !await uiConfirmDiscard(modal, '这笔阿里费用')) return;
-  if (modal.classList.contains('open')) closeAlibabaCostEditor();
+async function closeCostEditorGuarded() {
+  const modal = document.getElementById('costModal');
+  if (costDirty() && !await uiConfirmDiscard(modal, `这笔${costBooks[costDraft.book].title}`)) return;
+  if (modal.classList.contains('open')) closeCostEditor();
 }
-function closeAlibabaCostEditor() {
-  setModalOpenState('alibabaCostModal', false);
-  alibabaDraft = null;
+function closeCostEditor() {
+  setModalOpenState('costModal', false);
+  costDraft = null;
 }
-async function saveAlibabaCost() {
-  if (!alibabaDraft || alibabaBusy) return;
-  const form = document.getElementById('alibabaCostForm');
-  const values = alibabaFormValues();
-  if (values.kind === 'ad') {
-    const parsed = subscriptionParseAmount(values.adAmount, { allowZero:true });
-    if (parsed.error) return alibabaFieldError(form.elements.aliAdAmount, parsed.error);
-    alibabaBusy = true;
+async function saveCost() {
+  if (!costDraft || costBusy) return;
+  const book = costDraft.book;
+  const form = document.getElementById('costForm');
+  const values = costFormValues();
+  const mode = costMode();
+  if (mode.month) {
+    const parsed = subscriptionParseAmount(values.monthAmount, { allowZero:true });
+    if (parsed.error) return costFieldError(form.elements.costMonthAmount, parsed.error);
+    const label = costKindLabel(book, values.kind);
+    costBusy = true;
     try {
-      const result = await alibabaRequest('/api/alibaba-costs/ad', { month:values.adMonth, amount:parsed.value });
-      applyAlibabaData({ items:alibabaState.items, ads:result.ads });
-      alibabaState.year = Number(values.adMonth.slice(0, 4));
-      closeAlibabaCostEditor();
-      toast(parsed.value ? `${Number(values.adMonth.slice(5))} 月广告费记为 ${alibabaMoney(parsed.value * 100)}` : `${Number(values.adMonth.slice(5))} 月广告费已清空`);
+      const result = await costRequest('/api/costs/month', { book, kind:values.kind, month:values.month, amount:parsed.value });
+      applyCostMonths(result.months);
+      costState.year[book] = Number(values.month.slice(0, 4));
+      closeCostEditor();
+      toast(parsed.value ? `${Number(values.month.slice(5))} 月${label}记为 ${costMoney(parsed.value * 100)}` : `${Number(values.month.slice(5))} 月${label}已清空`);
     } catch (error) {
-      showAlibabaCostError(error.message || '本地服务没有响应');
+      showCostError(error.message || '本地服务没有响应');
     } finally {
-      alibabaBusy = false;
+      costBusy = false;
     }
-    return renderAlibabaCostPage();
+    return renderCostPage(book);
   }
-  if (!values.name) return alibabaFieldError(form.elements.aliName, '请填写名称');
+  if (!values.name) return costFieldError(form.elements.costName, '请填写名称');
   const amount = subscriptionParseAmount(values.amount);
-  if (amount.error) return alibabaFieldError(form.elements.aliAmount, amount.error);
-  if (!datePickerParts(values.startsOn)) return alibabaFieldError(form.elements.aliStart, '请选计费开始日');
-  if (!datePickerParts(values.endsOn)) return alibabaFieldError(form.elements.aliEnd, '请选计费结束日');
-  if (values.endsOn < values.startsOn) return alibabaFieldError(form.elements.aliEnd, '计费结束不能早于开始');
-  if (values.paidOn && !datePickerParts(values.paidOn)) return alibabaFieldError(form.elements.aliPaid, '付款日不对');
-  const previous = alibabaDraft.id ? alibabaState.items.find(entry => entry.id === alibabaDraft.id) : null;
-  const item = { ...(previous ? { id:previous.id } : {}), kind:values.kind, name:values.name, amount:amount.value, startsOn:values.startsOn, endsOn:values.endsOn, paidOn:values.paidOn, note:previous?.note || '' };
-  alibabaBusy = true;
+  if (amount.error) return costFieldError(form.elements.costAmount, amount.error);
+  if (!datePickerParts(values.startsOn)) return costFieldError(form.elements.costStart, '请选开始日');
+  if (!datePickerParts(values.endsOn)) return costFieldError(form.elements.costEnd, '请选结束日');
+  if (values.endsOn < values.startsOn) return costFieldError(form.elements.costEnd, '结束不能早于开始');
+  if (mode.per !== 'month' && values.paidOn && !datePickerParts(values.paidOn)) return costFieldError(form.elements.costPaid, '付款日不对');
+  const previous = costDraft.id ? costState.items.find(entry => entry.id === costDraft.id) : null;
+  const item = { ...(previous ? { id:previous.id } : {}), kind:values.kind, per:mode.per, name:values.name, amount:amount.value, startsOn:values.startsOn, endsOn:values.endsOn, paidOn:mode.per === 'month' ? '' : values.paidOn, note:previous?.note || '' };
+  costBusy = true;
   try {
-    const result = await alibabaRequest('/api/alibaba-costs/save', { item, ...(previous ? { baseUpdatedAt:previous.updatedAt } : {}) });
-    upsertAlibabaItem(result.item);
-    closeAlibabaCostEditor();
-    if (!Object.keys(alibabaSpread(result.item)).some(key => key.startsWith(String(alibabaState.year)))) alibabaState.year = Number(result.item.startsOn.slice(0, 4));
-    toast(`${previous ? '已改好' : '已记下'}：${alibabaKinds[result.item.kind]} · ${result.item.name}`);
+    const result = await costRequest('/api/costs/save', { book, item, ...(previous ? { baseUpdatedAt:previous.updatedAt } : {}) });
+    upsertCostItem(result.item);
+    closeCostEditor();
+    if (!Object.keys(costSpread(result.item)).some(key => key.startsWith(String(costState.year[book])))) costState.year[book] = Number(result.item.startsOn.slice(0, 4));
+    toast(`${previous ? '已改好' : '已记下'}：${costKindLabel(book, result.item.kind)} · ${result.item.name}`);
   } catch (error) {
     // 409 / 404：别的窗口改过或删了，读一遍最新的再让人决定。
-    if (error.status === 409 || error.status === 404) loadAlibabaCosts();
-    showAlibabaCostError(error.status === 409 ? '这一笔在别处改过，已读回最新的，请关掉重新打开再改' : error.status === 404 ? '这一笔已在别处删掉了' : error.message || '本地服务没有响应');
+    if (error.status === 409 || error.status === 404) loadCosts(book);
+    showCostError(error.status === 409 ? '这一笔在别处改过，已读回最新的，请关掉重新打开再改' : error.status === 404 ? '这一笔已在别处删掉了' : error.message || '本地服务没有响应');
   } finally {
-    alibabaBusy = false;
+    costBusy = false;
   }
-  renderAlibabaCostPage();
+  renderCostPage(book);
 }
-function upsertAlibabaItem(item) {
-  const index = alibabaState.items.findIndex(entry => entry.id === item.id);
-  if (index >= 0) alibabaState.items.splice(index, 1, item);
-  else alibabaState.items.push(item);
-  alibabaState.items.sort((a, b) => a.startsOn.localeCompare(b.startsOn) || String(a.createdAt).localeCompare(String(b.createdAt)));
+function upsertCostItem(item) {
+  const index = costState.items.findIndex(entry => entry.id === item.id);
+  if (index >= 0) costState.items.splice(index, 1, item);
+  else costState.items.push(item);
+  costState.items.sort((a, b) => a.startsOn.localeCompare(b.startsOn) || String(a.createdAt).localeCompare(String(b.createdAt)));
 }
-async function deleteAlibabaCost() {
-  const item = alibabaDraft?.id ? alibabaState.items.find(entry => entry.id === alibabaDraft.id) : null;
-  if (!item || alibabaBusy) return;
-  alibabaBusy = true;
+async function deleteCost() {
+  const item = costDraft?.id ? costState.items.find(entry => entry.id === costDraft.id) : null;
+  if (!item || costBusy) return;
+  costBusy = true;
   try {
-    const result = await alibabaRequest('/api/alibaba-costs/delete', { id:item.id, baseUpdatedAt:item.updatedAt });
-    alibabaState.items = alibabaState.items.filter(entry => entry.id !== item.id);
-    closeAlibabaCostEditor();
-    toast(`已删除：${alibabaKinds[item.kind]} · ${item.name}`, { undo:() => restoreAlibabaCost(result.item) });
+    const result = await costRequest('/api/costs/delete', { id:item.id, baseUpdatedAt:item.updatedAt });
+    costState.items = costState.items.filter(entry => entry.id !== item.id);
+    closeCostEditor();
+    toast(`已删除：${costKindLabel(item.book, item.kind)} · ${item.name}`, { undo:() => restoreCost(result.item) });
   } catch (error) {
-    if (error.status === 409 || error.status === 404) loadAlibabaCosts();
-    showAlibabaCostError(error.message || '本地服务没有响应');
+    if (error.status === 409 || error.status === 404) loadCosts(item.book);
+    showCostError(error.message || '本地服务没有响应');
   } finally {
-    alibabaBusy = false;
+    costBusy = false;
   }
-  renderAlibabaCostPage();
+  renderCostPage(item.book);
 }
-async function restoreAlibabaCost(item) {
+async function restoreCost(item) {
   try {
-    const result = await alibabaRequest('/api/alibaba-costs/save', { item, restore:true });
-    upsertAlibabaItem(result.item);
-    toast(`已恢复：${alibabaKinds[item.kind]} · ${item.name}`);
+    const result = await costRequest('/api/costs/save', { book:item.book, item, restore:true });
+    upsertCostItem(result.item);
+    toast(`已恢复：${costKindLabel(item.book, item.kind)} · ${item.name}`);
   } catch (error) {
     toast(`没能恢复：${error.message || '本地服务没有响应'}`, { tone:'error' });
   }
-  renderAlibabaCostPage();
+  renderCostPage(item.book);
 }
-// 导出：月份一行，三类和合计各一列，Excel 能直接打开（带 BOM）。
-function exportAlibabaCosts() {
-  const year = alibabaState.year;
-  const data = alibabaYearData(year);
+// 导出：月份一行，每一类和合计各一列，后面是每一笔的明细。Excel 能直接打开（带 BOM）。
+function exportCosts(book) {
+  const def = costBooks[book];
+  const year = costState.year[book];
+  const data = costYearData(book, year);
+  const kinds = Object.keys(data.byKind);
   const yuan = cents => (Math.round(cents) / 100).toFixed(2);
-  const rows = [['月份', '基础会员', '顶级展位', '广告费', '合计']];
-  data.months.forEach((key, index) => rows.push([key, yuan(data.base[index]), yuan(data.top[index]), yuan(data.ad[index]), yuan(data.total[index])]));
   const sum = list => list.reduce((a, b) => a + b, 0);
-  rows.push(['全年', yuan(sum(data.base)), yuan(sum(data.top)), yuan(sum(data.ad)), yuan(sum(data.total))]);
+  const rows = [['月份', ...kinds.map(kind => costKindLabel(book, kind)), '合计']];
+  data.months.forEach((key, index) => rows.push([key, ...kinds.map(kind => yuan(data.byKind[kind][index])), yuan(data.total[index])]));
+  rows.push(['全年', ...kinds.map(kind => yuan(sum(data.byKind[kind]))), yuan(sum(data.total))]);
   rows.push([]);
-  rows.push(['年费明细', '开始', '结束', '金额', `摊到 ${year} 年`]);
-  data.rows.forEach(({ item, spread }) => rows.push([`${alibabaKinds[item.kind]} · ${item.name}`, item.startsOn, item.endsOn, item.amount.toFixed(2), yuan(data.months.reduce((total, key) => total + (spread[key] || 0), 0))]));
+  rows.push(['明细', '记法', '开始', '结束', '金额', `算到 ${year} 年`]);
+  data.rows.forEach(({ item, spread }) => rows.push([`${costKindLabel(book, item.kind)} · ${item.name}`, item.per === 'month' ? '每月固定' : '按月平分', item.startsOn, item.endsOn, item.amount.toFixed(2), yuan(data.months.reduce((total, key) => total + (spread[key] || 0), 0))]));
   const cell = value => /[",\n]/.test(String(value)) ? `"${String(value).replace(/"/g, '""')}"` : String(value);
-  download(`阿里费用-${year}.csv`, `\ufeff${rows.map(row => row.map(cell).join(',')).join('\r\n')}\r\n`);
+  download(`${def.title}-${year}.csv`, `\ufeff${rows.map(row => row.map(cell).join(',')).join('\r\n')}\r\n`);
 }
-document.getElementById('alibabaPrevYear').addEventListener('click', () => { alibabaAdEditing = ''; alibabaState.year -= 1; renderAlibabaCostPage(); });
-document.getElementById('alibabaNextYear').addEventListener('click', () => { alibabaAdEditing = ''; alibabaState.year += 1; renderAlibabaCostPage(); });
-document.getElementById('alibabaAddBtn').addEventListener('click', () => openAlibabaCostEditor());
-document.getElementById('alibabaExportBtn').addEventListener('click', exportAlibabaCosts);
-document.getElementById('alibabaTable').addEventListener('click', event => {
-  const edit = event.target.closest('[data-ali-edit]');
-  if (edit) return openAlibabaCostEditor(edit.dataset.aliEdit);
-  const ad = event.target.closest('[data-ali-ad]');
-  if (ad) editAlibabaAd(ad.dataset.aliAd);
+document.querySelectorAll('.cost-page[data-cost-book]').forEach(root => {
+  const book = root.dataset.costBook;
+  root.addEventListener('click', event => {
+    const year = event.target.closest('[data-cost-year]');
+    if (year) {
+      costMonthEditing = '';
+      costState.year[book] += Number(year.dataset.costYear);
+      return renderCostPage(book);
+    }
+    const action = event.target.closest('[data-cost-action]')?.dataset.costAction;
+    if (action === 'add') return openCostEditor(book);
+    if (action === 'export') return exportCosts(book);
+    const edit = event.target.closest('[data-cost-edit]');
+    if (edit) return openCostEditor(book, edit.dataset.costEdit);
+    const month = event.target.closest('[data-cost-month]');
+    if (month) editCostMonth(book, month.dataset.costMonth);
+  });
+  root.addEventListener('keydown', event => {
+    const input = event.target.closest('[data-cost-month-input]');
+    if (!input || isImeKeyEvent(event)) return;
+    if (event.key === 'Enter') { event.preventDefault(); saveCostMonth(book, input); }
+    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancelCostMonth(book); }
+  });
+  root.addEventListener('focusout', event => {
+    const input = event.target.closest('[data-cost-month-input]');
+    if (input && !costTableRedrawing && costMonthEditing === `${book}|${input.dataset.costMonthInput}`) saveCostMonth(book, input);
+  });
 });
-document.getElementById('alibabaTable').addEventListener('keydown', event => {
-  const input = event.target.closest('[data-ali-ad-input]');
-  if (!input || isImeKeyEvent(event)) return;
-  if (event.key === 'Enter') { event.preventDefault(); saveAlibabaAd(input); }
-  if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancelAlibabaAd(); }
-});
-document.getElementById('alibabaTable').addEventListener('focusout', event => {
-  const input = event.target.closest('[data-ali-ad-input]');
-  if (input && !alibabaTableRedrawing && alibabaAdEditing === input.dataset.aliAdInput) saveAlibabaAd(input);
-});
-document.getElementById('alibabaCostModal').addEventListener('click', event => {
-  if (event.target.id === 'alibabaCostModal') return closeAlibabaCostEditorGuarded();
-  const action = event.target.closest('[data-ali-action]')?.dataset.aliAction;
-  if (action === 'close') return closeAlibabaCostEditorGuarded();
-  if (action === 'delete') return deleteAlibabaCost();
-  const kind = event.target.closest('[data-ali-kind] [data-value]');
-  if (kind && alibabaDraft) {
-    alibabaDraft.kind = kind.dataset.value;
-    showAlibabaCostError('');
-    return syncAlibabaCostEditor();
+document.getElementById('costModal').addEventListener('click', event => {
+  if (event.target.id === 'costModal') return closeCostEditorGuarded();
+  const action = event.target.closest('[data-cost-action]')?.dataset.costAction;
+  if (action === 'close') return closeCostEditorGuarded();
+  if (action === 'delete') return deleteCost();
+  const mode = event.target.closest('[data-cost-mode] [data-value]');
+  if (mode && costDraft) {
+    const before = costMode();
+    costDraft.mode = mode.dataset.value;
+    const after = costMode();
+    // 从年费换到每月固定（或反过来）：没动过的开始日跟着换成这个月 1 号 / 今天，结束日保持一年。
+    const form = document.getElementById('costForm');
+    if (!costDraft.id && !after.month && before.per !== after.per && form.elements.costStart.value.trim() === (before.per === 'month' ? `${datePickerToday().slice(0, 7)}-01` : datePickerToday())) {
+      const start = after.per === 'month' ? `${datePickerToday().slice(0, 7)}-01` : datePickerToday();
+      form.elements.costStart.value = start;
+      form.elements.costEnd.value = costEndAfter(start, 12);
+    }
+    if (after.month && !after.kinds.includes(costDraft.kind)) {
+      costDraft.kind = after.kinds[0];
+      costFillMonthAmount();
+    }
+    showCostError('');
+    return syncCostEditor();
   }
-  const length = event.target.closest('[data-ali-length] [data-months]');
+  const kind = event.target.closest('[data-cost-kind] [data-value]');
+  if (kind && costDraft) {
+    costDraft.kind = kind.dataset.value;
+    if (costMode().month) costFillMonthAmount();
+    showCostError('');
+    return syncCostEditor();
+  }
+  const length = event.target.closest('[data-cost-length] [data-months]');
   if (length) {
-    const form = document.getElementById('alibabaCostForm');
-    const end = alibabaEndAfter(form.elements.aliStart.value.trim(), Number(length.dataset.months));
-    if (end) form.elements.aliEnd.value = end;
-    syncAlibabaCostEditor();
+    const form = document.getElementById('costForm');
+    const end = costEndAfter(form.elements.costStart.value.trim(), Number(length.dataset.months));
+    if (end) form.elements.costEnd.value = end;
+    syncCostEditor();
   }
 });
-document.getElementById('alibabaCostForm').addEventListener('submit', event => {
+document.getElementById('costForm').addEventListener('submit', event => {
   event.preventDefault();
-  saveAlibabaCost();
+  saveCost();
 });
 // 改开始日时，结束日跟着保持原来的长度（一年 / 半年 / 一季），自定义的不动。
-let alibabaLastStart = '';
-document.getElementById('alibabaCostForm').addEventListener('focusin', event => {
-  if (event.target.name === 'aliStart') alibabaLastStart = event.target.value.trim();
+let costLastStart = '';
+document.getElementById('costForm').addEventListener('focusin', event => {
+  if (event.target.name === 'costStart') costLastStart = event.target.value.trim();
 });
-document.getElementById('alibabaCostForm').addEventListener('input', event => {
+document.getElementById('costForm').addEventListener('input', event => {
   const form = event.currentTarget;
   form.querySelector('.subs-field.err')?.classList.remove('err');
-  showAlibabaCostError('');
-  if (event.target.name === 'aliStart') {
+  showCostError('');
+  if (event.target.name === 'costStart') {
     const start = event.target.value.trim();
-    const months = [12, 6, 3].find(count => alibabaLastStart && form.elements.aliEnd.value.trim() === alibabaEndAfter(alibabaLastStart, count));
+    const months = [12, 6, 3].find(count => costLastStart && form.elements.costEnd.value.trim() === costEndAfter(costLastStart, count));
     // 日期框改到一半时值是空的：只在填成完整日期时跟着挪，也只拿完整日期当下次比较的起点。
     if (datePickerParts(start)) {
-      if (months) form.elements.aliEnd.value = alibabaEndAfter(start, months);
-      alibabaLastStart = start;
+      if (months) form.elements.costEnd.value = costEndAfter(start, months);
+      costLastStart = start;
     }
   }
-  if (event.target.name === 'aliAdMonth') {
-    const value = alibabaState.ads[event.target.value];
-    form.elements.aliAdAmount.value = value ? String(value) : '';
-  }
-  syncAlibabaCostEditor();
+  if (event.target.name === 'costMonth') costFillMonthAmount();
+  syncCostEditor();
 });
-document.getElementById('alibabaCostForm').addEventListener('change', event => {
-  if (event.target.name === 'aliAdMonth') {
-    const value = alibabaState.ads[event.target.value];
-    event.currentTarget.elements.aliAdAmount.value = value ? String(value) : '';
-  }
-  syncAlibabaCostEditor();
+document.getElementById('costForm').addEventListener('change', event => {
+  if (event.target.name === 'costMonth') costFillMonthAmount();
+  syncCostEditor();
 });
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || event.defaultPrevented || isImeKeyEvent(event) || document.getElementById('confirmModal').classList.contains('open')) return;
-  if (document.getElementById('alibabaCostModal').classList.contains('open')) {
+  if (document.getElementById('costModal').classList.contains('open')) {
     event.preventDefault();
-    closeAlibabaCostEditorGuarded();
+    closeCostEditorGuarded();
   }
 });
 // #endregion
@@ -32908,7 +33104,7 @@ function setPage(page) {
   const changed = current !== target;
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === `page-${target}`));
   document.querySelectorAll('[data-page]').forEach(btn => btn.classList.toggle('active', btn.dataset.page === target));
-  const names = { dashboard:'工作台', 'order-list':'订单', 'search-results':'搜索结果', logistics:'物流', amount:'数据与目标', targets:'数据与目标', calendar:'日历', analysis:'数据与目标', alibaba:'数据与目标', customers:'客户', deleted:'已删除订单', subscriptions:'续费', 'subs-calendar':'续费日历', 'subs-analysis':'续费分析', 'subs-history':'续费历史', settings:'设置' };
+  const names = { dashboard:'工作台', 'order-list':'订单', 'search-results':'搜索结果', logistics:'物流', amount:'数据与目标', targets:'数据与目标', calendar:'日历', analysis:'数据与目标', platform:'数据与目标', company:'数据与目标', customers:'客户', deleted:'已删除订单', subscriptions:'续费', 'subs-calendar':'续费日历', 'subs-analysis':'续费分析', 'subs-history':'续费历史', settings:'设置' };
   document.querySelector('.page-title').textContent = names[target] || '工作台';
   const activeNav = document.querySelector(`.nav-item[data-page="${target}"]`);
   if (activeNav && window.matchMedia('(max-width: 820px)').matches) {
@@ -35314,8 +35510,10 @@ function uiNavCounts() {
 }
 function uiAfterPageChange(changed) {
   const page = document.querySelector('.page.active');
-  const inInsights = ['page-amount', 'page-targets', 'page-analysis', 'page-alibaba'].includes(page?.id);
+  const inInsights = ['page-amount', 'page-targets', 'page-analysis', 'page-platform', 'page-company'].includes(page?.id);
   document.querySelector('.nav-item[data-nav-group="insights"]')?.classList.toggle('active', inInsights);
+  // 数据与目标的二级菜单（金额统计 … 公司成本）只在这五页展开，和续费的一样。
+  document.getElementById('navInsights')?.classList.toggle('open', inInsights);
   // 已删除订单不单独占导航，从订单列表右上角进入，导航仍亮在「订单列表」。
   if (page?.id === 'page-deleted') document.querySelector('.nav-item[data-page="order-list"]')?.classList.add('active');
   uiNavGlide(!changed);

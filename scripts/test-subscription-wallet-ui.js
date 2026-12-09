@@ -65,6 +65,18 @@ const now = new Date('2026-03-18T10:00:00+08:00');
     assert.equal(await card('信用卡').locator('.subs-method-go use').getAttribute('href'), '#i-chev');
     assert.equal(await card('信用卡').getAttribute('title'), '记余额');
     assert.equal(await card('信用卡').locator('.subs-mic.brand').count(), 0, 'a plain card has no brand mark');
+    // The middle cell: what is still to pay, 已扣完 when nothing is; when nothing of the month is paid yet it says 还没扣
+    // instead of writing the total a second time.
+    const methodCells = () => page.locator('#subsHero .subs-method > small').allInnerTexts();
+    assert.deepEqual(await methodCells(), ['待扣 ¥90.00', '已扣完']);
+    assert.deepEqual(await page.evaluate(() => {
+      const today = subscriptionLocalDate();
+      const { items, usdCnyRate:rate } = subscriptionState;
+      const unpaid = subscriptionChargesBetween(items, '2026-03-01', '2026-03-31', rate, today).map(charge => ({ ...charge, paid:false }));
+      const box = document.createElement('div');
+      box.innerHTML = subscriptionMonthCardHtml(unpaid, subscriptionSummary(items, today, rate), rate, new Map(), today);
+      return [...box.querySelectorAll('.subs-method')].map(row => `${row.querySelector('.subs-method-t').textContent} ${row.querySelector(':scope > small').textContent}`);
+    }), ['信用卡 还没扣', '支付宝 还没扣']);
 
     // The bell says it a week ahead; the detail of a record paid that way shows the balance next to the method.
     assert.deepEqual(await page.evaluate(() => subscriptionReminders().filter(reminder => reminder.id.startsWith('renew-wallet-')).map(({ title, countdown, timeLabel, sub }) => ({ title, countdown, timeLabel, sub }))),
@@ -77,9 +89,9 @@ const now = new Date('2026-03-18T10:00:00+08:00');
     await page.waitForFunction(() => !document.getElementById('subscriptionDrawer').classList.contains('open'));
 
     // The ticket of the charge that cannot be paid says so.
-    await page.evaluate(() => [...document.querySelectorAll('#subsHero [data-sub-fan]')].find(ticket => ticket.title.startsWith('iCloud')).click());
+    await page.evaluate(() => [...document.querySelectorAll('#subsHero [data-sub-fan]')].find(ticket => ticket.getAttribute('aria-label').startsWith('看 iCloud')).click());
     assert.equal(await page.locator('#subsHero .subs-tk.front .subs-tk-u.warn').innerText(), '支付宝余额不够');
-    await page.evaluate(() => [...document.querySelectorAll('#subsHero [data-sub-fan]')].find(ticket => ticket.title.startsWith('阿里云')).click());
+    await page.evaluate(() => [...document.querySelectorAll('#subsHero [data-sub-fan]')].find(ticket => ticket.getAttribute('aria-label').startsWith('看 阿里云')).click());
     assert.equal(await page.locator('#subsHero .subs-tk.front .subs-tk-u.warn').count(), 0, 'the domain itself is still paid');
 
     // Open 支付宝: today's estimate is filled in; changing the amount and the day recalculates below.

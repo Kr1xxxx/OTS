@@ -3824,6 +3824,19 @@ html[data-theme] .subs-dh-r1 .subs-btn.sm .subs-i { width:15px; height:15px; }
 html[data-theme] .subs-groups { display:flex; flex-direction:column; gap:18px; }
 html[data-theme] .subs-grp { align-items:start; }
 html[data-theme] .subs-grp + .subs-grp { padding-top:16px; border-top:1px solid var(--a-hairline); }
+/* 续费新增 / 编辑弹窗（12-09）：左栏预览、费用、时间，右栏续费和提醒、归类，两栏各自往下排（不是同一个网格的两行，左右不互相撑高）。
+   四组在 DOM 里的顺序没变，Tab 顺序照旧。窗口宽 1000 以上排两栏、弹窗宽 1120，默认窗口一屏填完；窄了退回一栏、宽 760，右栏第一组上面补回分隔线。 */
+html[data-theme] #subscriptionEditForm .subs-col { display:flex; flex-direction:column; gap:18px; min-width:0; }
+html[data-theme] #subscriptionEditForm .subs-col + .subs-col > .subs-grp:first-child { padding-top:16px; border-top:1px solid var(--a-hairline); }
+@media (min-width: 1000px) {
+  html[data-theme] #subscriptionEditModal .subs-modal { width:min(1120px, calc(100% - 48px)); }
+  html[data-theme] #subscriptionEditForm .subs-groups { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:0; align-items:start; }
+  html[data-theme] #subscriptionEditForm .subs-col { gap:16px; }
+  html[data-theme] #subscriptionEditForm .subs-col:first-child { padding-right:28px; }
+  html[data-theme] #subscriptionEditForm .subs-col + .subs-col { align-self:stretch; padding-left:28px; border-left:1px solid var(--a-hairline); }
+  html[data-theme] #subscriptionEditForm .subs-col + .subs-col > .subs-grp:first-child { padding-top:0; border-top:0; }
+  html[data-theme] #subscriptionEditForm .subs-col > .subs-preview { margin-bottom:2px; }
+}
 /* 续费分析「每月扣费」标题右边的图例：两个小方块用柱子本身的填色（已扣实心、还没到扣费日浅色虚边）。 */
 html[data-theme] .subs-chart-key { display:flex; flex-wrap:wrap; gap:4px 14px; margin:0; padding:0; list-style:none; color:var(--a-muted); font-size:12px; line-height:19px; }
 html[data-theme] .subs-chart-key li { display:inline-flex; align-items:center; gap:6px; }
@@ -3852,6 +3865,16 @@ html[data-theme] .subs-next-top { display:flex; flex-wrap:wrap; justify-content:
 html[data-theme] .subs-next-when { display:flex; flex-direction:column; min-width:0; }
 html[data-theme] .subs-next-when b { font:700 30px/1.15 var(--a-display); letter-spacing:-.01em; }
 html[data-theme] .subs-next-when span { color:rgba(255,255,255,.78); font-size:13px; }
+/* 左上角那块压在票据扇上面（够宽时扇子往上伸 48px），「回到下一笔」才点得到。下面两样都绝对定位、不占高度，扇子一个像素不动：
+   悬停后排票据时第三行写出那一笔的名称和金额（不接鼠标，免得盖住票据来回闪）；翻到后面的票以后多一个「回到下一笔」，看别的票时先藏起来。 */
+html[data-theme] .subs-next-lead { position:relative; z-index:1; min-width:0; }
+html[data-theme] .subs-next-when { position:relative; }
+html[data-theme] .subs-next-when .subs-next-peek { position:absolute; left:0; top:100%; margin-top:6px; color:#fff; font-size:13px; white-space:nowrap; pointer-events:none; }
+html[data-theme] .subs-next-peek strong { font-weight:600; }
+html[data-theme] .subs-next-back { position:absolute; left:0; top:100%; display:inline-flex; align-items:center; gap:2px; height:26px; margin-top:8px; padding:0 11px 0 6px; border:0; border-radius:9999px; background:rgba(255,255,255,.16); color:#fff; font:inherit; font-size:12.5px; white-space:nowrap; cursor:pointer; }
+html[data-theme] .subs-next-back:hover { background:rgba(255,255,255,.26); }
+html[data-theme] .subs-next-back .subs-i { width:14px; height:14px; transform:rotate(180deg); }
+html[data-theme] .subs-next[data-peek] .subs-next-back { visibility:hidden; }
 html[data-theme] .subs-next-sum { flex:none; padding:5px 11px; border-radius:9999px; background:rgba(255,255,255,.16); font-size:12.5px; font-variant-numeric:tabular-nums; white-space:nowrap; }
 /* 「今天」票据卡：票据外形和扇子摆法照用户给的手机参考图逐像素量出来（12-08）。所有尺寸是前排票据宽 --w 的倍数：
    扇子总高 1.757 个 --w、总宽约 2.02 个（留余量按 2.15 算），由扇子区的大小定，夹在 144–225px。扇子区是尺寸容器，cqh / cqw 量的就是它。 */
@@ -7765,79 +7788,83 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
       <button class="subs-btn icon ghost" id="subscriptionEditCloseBtn" type="button" aria-label="关闭"><svg class="subs-i" aria-hidden="true"><use href="#i-x"/></svg></button>
     </header>
     <form class="subs-form" id="subscriptionEditForm" novalidate>
-      <div class="subs-row subs-preview" id="subscriptionPreview" aria-hidden="true">
-        <span class="subs-ic" id="subscriptionPreviewLogo">·</span>
-        <b class="subs-name" id="subscriptionPreviewName">名称</b>
-        <span class="subs-meta" id="subscriptionPreviewCat"></span>
-        <span class="subs-amt"><b id="subscriptionPreviewPrice">—</b><small id="subscriptionPreviewCycle"></small></span>
-        <span class="subs-pill line" id="subscriptionPreviewWhen"></span>
-      </div>
       <div class="subs-groups">
-        <div class="subs-fields subs-grp" role="group" aria-labelledby="subscriptionGroupCost">
-          <h4 class="subs-grp-h" id="subscriptionGroupCost">费用</h4>
-          <div class="subs-field"><label for="subscriptionName">名称<em class="subs-req">*</em></label><input class="subs-input" id="subscriptionName" name="subName" maxlength="80" placeholder="例如 VPS、域名、ChatGPT Plus" autocomplete="off"></div>
-          <div class="subs-field">
-            <label for="subscriptionAmount">金额<em class="subs-req">*</em></label>
-            <div class="subs-dep">
-              <div class="subs-cur"><span class="subs-cur-sym" id="subscriptionCurrencySymbol">¥</span><input class="subs-input" id="subscriptionAmount" name="subAmount" inputmode="decimal" placeholder="0.00" autocomplete="off"></div>
-              <div class="subs-seg" role="group" aria-label="币种" data-sub-segment="currency"><span class="subs-glide" aria-hidden="true"></span><button type="button" data-value="CNY" aria-pressed="false">CNY</button><button type="button" data-value="USD" aria-pressed="false">USD</button></div>
-            </div>
-            <div class="subs-hint" id="subscriptionAmountHint"></div>
+        <div class="subs-col">
+          <div class="subs-row subs-preview" id="subscriptionPreview" aria-hidden="true">
+            <span class="subs-ic" id="subscriptionPreviewLogo">·</span>
+            <b class="subs-name" id="subscriptionPreviewName">名称</b>
+            <span class="subs-meta" id="subscriptionPreviewCat"></span>
+            <span class="subs-amt"><b id="subscriptionPreviewPrice">—</b><small id="subscriptionPreviewCycle"></small></span>
+            <span class="subs-pill line" id="subscriptionPreviewWhen"></span>
           </div>
-          <div class="subs-field full">
-            <span class="subs-label" id="subscriptionCycleLabel">扣费周期</span>
-            <div class="subs-opts" role="group" aria-labelledby="subscriptionCycleLabel" data-sub-opts="cycle"></div>
-            <div class="subs-opt-add" data-sub-opt-add="cycle" hidden>
-              <span>每</span><input class="subs-input num" name="subCycleCount" inputmode="numeric" maxlength="4" placeholder="2" aria-label="几个周期单位" autocomplete="off">
-              <div class="subs-seg" role="group" aria-label="周期单位" data-sub-unit><span class="subs-glide" aria-hidden="true"></span><button type="button" data-value="day" aria-pressed="false">天</button><button type="button" data-value="week" aria-pressed="true">周</button><button type="button" data-value="month" aria-pressed="false">月</button><button type="button" data-value="year" aria-pressed="false">年</button></div>
-              <button class="subs-btn sm" type="button" data-sub-opt-save="cycle">添加</button><button class="subs-btn sm ghost" type="button" data-sub-opt-cancel="cycle">取消</button>
+          <div class="subs-fields subs-grp" role="group" aria-labelledby="subscriptionGroupCost">
+            <h4 class="subs-grp-h" id="subscriptionGroupCost">费用</h4>
+            <div class="subs-field"><label for="subscriptionName">名称<em class="subs-req">*</em></label><input class="subs-input" id="subscriptionName" name="subName" maxlength="80" placeholder="例如 VPS、域名、ChatGPT Plus" autocomplete="off"></div>
+            <div class="subs-field">
+              <label for="subscriptionAmount">金额<em class="subs-req">*</em></label>
+              <div class="subs-dep">
+                <div class="subs-cur"><span class="subs-cur-sym" id="subscriptionCurrencySymbol">¥</span><input class="subs-input" id="subscriptionAmount" name="subAmount" inputmode="decimal" placeholder="0.00" autocomplete="off"></div>
+                <div class="subs-seg" role="group" aria-label="币种" data-sub-segment="currency"><span class="subs-glide" aria-hidden="true"></span><button type="button" data-value="CNY" aria-pressed="false">CNY</button><button type="button" data-value="USD" aria-pressed="false">USD</button></div>
+              </div>
+              <div class="subs-hint" id="subscriptionAmountHint"></div>
+            </div>
+            <div class="subs-field full">
+              <span class="subs-label" id="subscriptionCycleLabel">扣费周期</span>
+              <div class="subs-opts" role="group" aria-labelledby="subscriptionCycleLabel" data-sub-opts="cycle"></div>
+              <div class="subs-opt-add" data-sub-opt-add="cycle" hidden>
+                <span>每</span><input class="subs-input num" name="subCycleCount" inputmode="numeric" maxlength="4" placeholder="2" aria-label="几个周期单位" autocomplete="off">
+                <div class="subs-seg" role="group" aria-label="周期单位" data-sub-unit><span class="subs-glide" aria-hidden="true"></span><button type="button" data-value="day" aria-pressed="false">天</button><button type="button" data-value="week" aria-pressed="true">周</button><button type="button" data-value="month" aria-pressed="false">月</button><button type="button" data-value="year" aria-pressed="false">年</button></div>
+                <button class="subs-btn sm" type="button" data-sub-opt-save="cycle">添加</button><button class="subs-btn sm ghost" type="button" data-sub-opt-cancel="cycle">取消</button>
+              </div>
             </div>
           </div>
-        </div>
-        <div class="subs-fields subs-grp" role="group" aria-labelledby="subscriptionGroupTime">
-          <h4 class="subs-grp-h" id="subscriptionGroupTime">时间</h4>
-          <div class="subs-field" id="subscriptionStartField"><label for="subscriptionStart">开始日期<em class="subs-req">*</em></label><input class="subs-input" id="subscriptionStart" name="subStart" type="text" data-date-input data-date-required autocomplete="off" spellcheck="false" placeholder="选择日期" min="2000-01-01"><div class="subs-hint" id="subscriptionStartHint"></div></div>
-          <div class="subs-field" id="subscriptionNextField"><label for="subscriptionNext">下次扣费日<small class="subs-opt-note">可选</small></label><input class="subs-input" id="subscriptionNext" name="subNext" type="text" data-date-input autocomplete="off" spellcheck="false" placeholder="选择日期" min="2000-01-01"><div class="subs-hint">录入已经在用的服务：填下次哪天扣，开始日期自动往前推一个周期</div></div>
-          <div class="subs-field full">
-            <span class="subs-label" id="subscriptionStopLabel">预计停止</span>
-            <div class="subs-opts" role="group" aria-labelledby="subscriptionStopLabel" data-sub-opts="stop"></div>
-            <div class="subs-opt-add" data-sub-stop-custom hidden>
-              <span>扣到</span><input class="subs-input text" id="subscriptionStopDate" name="subStopOn" type="text" data-date-input autocomplete="off" spellcheck="false" placeholder="选择日期" aria-label="预计停止日期"><span>为止</span>
-            </div>
-            <div class="subs-hint" id="subscriptionStopHint"></div>
-          </div>
-        </div>
-        <div class="subs-fields subs-grp" role="group" aria-labelledby="subscriptionGroupRenew">
-          <h4 class="subs-grp-h" id="subscriptionGroupRenew">续费和提醒</h4>
-          <div class="subs-field"><span class="subs-label">续费方式</span><label class="subs-renew"><input type="checkbox" name="subAutoRenew" checked><i aria-hidden="true"></i><span id="subscriptionAutoRenewText">自动续费 <small>到期自动扣费，提前 7 天提醒</small></span></label></div>
-          <div class="subs-field"><label for="subscriptionRemind">提前提醒</label><select class="subs-input subs-select" id="subscriptionRemind" name="subRemind"><option value="">默认</option><option value="-1">不提醒</option><option value="0">当天</option><option value="1">提前 1 天</option><option value="3">提前 3 天</option><option value="7">提前 7 天</option><option value="14">提前 14 天</option><option value="30">提前 30 天</option><option value="60">提前 60 天</option></select></div>
-          <div class="subs-field full">
-            <span class="subs-label" id="subscriptionPaymentLabel">付款方式</span>
-            <div class="subs-opts" role="group" aria-labelledby="subscriptionPaymentLabel" data-sub-opts="payment"></div>
-            <div class="subs-opt-add" data-sub-opt-add="payment" hidden>
-              <input class="subs-input text" name="subPaymentCustom" maxlength="40" placeholder="例如 招行信用卡 尾号 1234" aria-label="自定义付款方式" autocomplete="off">
-              <button class="subs-btn sm" type="button" data-sub-opt-save="payment">添加</button><button class="subs-btn sm ghost" type="button" data-sub-opt-cancel="payment">取消</button>
+          <div class="subs-fields subs-grp" role="group" aria-labelledby="subscriptionGroupTime">
+            <h4 class="subs-grp-h" id="subscriptionGroupTime">时间</h4>
+            <div class="subs-field" id="subscriptionStartField"><label for="subscriptionStart">开始日期<em class="subs-req">*</em></label><input class="subs-input" id="subscriptionStart" name="subStart" type="text" data-date-input data-date-required autocomplete="off" spellcheck="false" placeholder="选择日期" min="2000-01-01"><div class="subs-hint" id="subscriptionStartHint"></div></div>
+            <div class="subs-field" id="subscriptionNextField"><label for="subscriptionNext">下次扣费日<small class="subs-opt-note">可选</small></label><input class="subs-input" id="subscriptionNext" name="subNext" type="text" data-date-input autocomplete="off" spellcheck="false" placeholder="选择日期" min="2000-01-01"><div class="subs-hint">录入已经在用的服务：填下次哪天扣，开始日期自动往前推一个周期</div></div>
+            <div class="subs-field full">
+              <span class="subs-label" id="subscriptionStopLabel">预计停止</span>
+              <div class="subs-opts" role="group" aria-labelledby="subscriptionStopLabel" data-sub-opts="stop"></div>
+              <div class="subs-opt-add" data-sub-stop-custom hidden>
+                <span>扣到</span><input class="subs-input text" id="subscriptionStopDate" name="subStopOn" type="text" data-date-input autocomplete="off" spellcheck="false" placeholder="选择日期" aria-label="预计停止日期"><span>为止</span>
+              </div>
+              <div class="subs-hint" id="subscriptionStopHint"></div>
             </div>
           </div>
         </div>
-        <div class="subs-fields subs-grp" role="group" aria-labelledby="subscriptionGroupSort">
-          <h4 class="subs-grp-h" id="subscriptionGroupSort">归类<small>不影响金额</small></h4>
-          <div class="subs-field full">
-            <span class="subs-label" id="subscriptionCategoryLabel">类型</span>
-            <div class="subs-opts" role="group" aria-labelledby="subscriptionCategoryLabel" data-sub-opts="category"></div>
-            <div class="subs-opt-add" data-sub-opt-add="category" hidden>
-              <input class="subs-input text" name="subCategoryCustom" maxlength="20" placeholder="例如 邮箱、证书、会员" aria-label="自定义类型" autocomplete="off">
-              <button class="subs-btn sm" type="button" data-sub-opt-save="category">添加</button><button class="subs-btn sm ghost" type="button" data-sub-opt-cancel="category">取消</button>
+        <div class="subs-col">
+          <div class="subs-fields subs-grp" role="group" aria-labelledby="subscriptionGroupRenew">
+            <h4 class="subs-grp-h" id="subscriptionGroupRenew">续费和提醒</h4>
+            <div class="subs-field"><span class="subs-label">续费方式</span><label class="subs-renew"><input type="checkbox" name="subAutoRenew" checked><i aria-hidden="true"></i><span id="subscriptionAutoRenewText">自动续费 <small>到期自动扣费，提前 7 天提醒</small></span></label></div>
+            <div class="subs-field"><label for="subscriptionRemind">提前提醒</label><select class="subs-input subs-select" id="subscriptionRemind" name="subRemind"><option value="">默认</option><option value="-1">不提醒</option><option value="0">当天</option><option value="1">提前 1 天</option><option value="3">提前 3 天</option><option value="7">提前 7 天</option><option value="14">提前 14 天</option><option value="30">提前 30 天</option><option value="60">提前 60 天</option></select></div>
+            <div class="subs-field full">
+              <span class="subs-label" id="subscriptionPaymentLabel">付款方式</span>
+              <div class="subs-opts" role="group" aria-labelledby="subscriptionPaymentLabel" data-sub-opts="payment"></div>
+              <div class="subs-opt-add" data-sub-opt-add="payment" hidden>
+                <input class="subs-input text" name="subPaymentCustom" maxlength="40" placeholder="例如 招行信用卡 尾号 1234" aria-label="自定义付款方式" autocomplete="off">
+                <button class="subs-btn sm" type="button" data-sub-opt-save="payment">添加</button><button class="subs-btn sm ghost" type="button" data-sub-opt-cancel="payment">取消</button>
+              </div>
             </div>
           </div>
-          <div class="subs-field"><label for="subscriptionProvider">服务商</label><input class="subs-input" id="subscriptionProvider" name="subProvider" maxlength="40" placeholder="例如 Cloudflare、阿里云" autocomplete="off" data-suggest role="combobox" aria-autocomplete="list" aria-expanded="false"></div>
-          <div class="subs-field"><label for="subscriptionNote">备注</label><input class="subs-input" id="subscriptionNote" name="subNote" maxlength="200" placeholder="例如 2核4G、example.com" autocomplete="off"></div>
-          <div class="subs-field full"><span class="subs-label" id="subscriptionColorLabel">样式</span><div class="subs-colors" id="subscriptionColors" role="group" aria-labelledby="subscriptionColorLabel"></div></div>
-          <div class="subs-field full">
-            <span class="subs-label" id="subscriptionIconLabel">图标</span>
-            <div class="subs-opts subs-icon-opts" role="group" aria-labelledby="subscriptionIconLabel" id="subscriptionIconOpts"></div>
-            <input type="file" id="subscriptionIconFile" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden>
-            <div class="subs-hint" id="subscriptionIconHint"></div>
+          <div class="subs-fields subs-grp" role="group" aria-labelledby="subscriptionGroupSort">
+            <h4 class="subs-grp-h" id="subscriptionGroupSort">归类<small>不影响金额</small></h4>
+            <div class="subs-field full">
+              <span class="subs-label" id="subscriptionCategoryLabel">类型</span>
+              <div class="subs-opts" role="group" aria-labelledby="subscriptionCategoryLabel" data-sub-opts="category"></div>
+              <div class="subs-opt-add" data-sub-opt-add="category" hidden>
+                <input class="subs-input text" name="subCategoryCustom" maxlength="20" placeholder="例如 邮箱、证书、会员" aria-label="自定义类型" autocomplete="off">
+                <button class="subs-btn sm" type="button" data-sub-opt-save="category">添加</button><button class="subs-btn sm ghost" type="button" data-sub-opt-cancel="category">取消</button>
+              </div>
+            </div>
+            <div class="subs-field"><label for="subscriptionProvider">服务商</label><input class="subs-input" id="subscriptionProvider" name="subProvider" maxlength="40" placeholder="例如 Cloudflare、阿里云" autocomplete="off" data-suggest role="combobox" aria-autocomplete="list" aria-expanded="false"></div>
+            <div class="subs-field"><label for="subscriptionNote">备注</label><input class="subs-input" id="subscriptionNote" name="subNote" maxlength="200" placeholder="例如 2核4G、example.com" autocomplete="off"></div>
+            <div class="subs-field full"><span class="subs-label" id="subscriptionColorLabel">样式</span><div class="subs-colors" id="subscriptionColors" role="group" aria-labelledby="subscriptionColorLabel"></div></div>
+            <div class="subs-field full">
+              <span class="subs-label" id="subscriptionIconLabel">图标</span>
+              <div class="subs-opts subs-icon-opts" role="group" aria-labelledby="subscriptionIconLabel" id="subscriptionIconOpts"></div>
+              <input type="file" id="subscriptionIconFile" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden>
+              <div class="subs-hint" id="subscriptionIconHint"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -28582,7 +28609,8 @@ function subscriptionNextHtml(next, upcomingDates, summary, today, runs = new Ma
   const run = runs.get(method);
   const short = run?.shortfall && run.shortfall.item.id === item.id && run.shortfall.date === date;
   // 后面几张是白票（参考图如此），从左到右按日期排、中间隔着前排：左边放近的一半（向下取整），右边放剩下的。
-  // 离前排近的压在上面，同一层右边压左边。名称和日期在 aria-label 和 title 里。
+  // 离前排近的压在上面，同一层右边压左边。名称和日期在 aria-label 里；鼠标移上去或键盘焦点落上去时，
+  // 左上角换成这一笔的几天后、日期、名称和金额（data-sub-peek，见 subscriptionFanPeek）。
   const left = Math.floor(behind.length / 2);
   const tickets = behind.map((entry, index) => {
     const slot = index < left ? index - left : index - left + 1;
@@ -28590,7 +28618,8 @@ function subscriptionNextHtml(next, upcomingDates, summary, today, runs = new Ma
     const depth = Math.abs(slot);
     const pose = subscriptionFanSlots[depth - 1];
     const style = `--r:${side * pose.a}deg;--dx:${side * pose.dx};--dy:${pose.dy};--s:${pose.s};--z:${10 - depth * 2 + (side > 0 ? 1 : 0)}`;
-    return `<button class="subs-tk${depth === subscriptionFanSlots.length ? ' far' : ''}" type="button" data-sub-fan="${escapeAttr(entry.key)}" style="${style}" aria-label="看 ${escapeAttr(entry.item.name)}，${escapeAttr(subscriptionShortDate(entry.date))}" title="${escapeAttr(entry.item.name)} · ${escapeAttr(subscriptionShortDate(entry.date))}"></button>`;
+    const peek = [subscriptionDaysWord(subscriptionDayNumber(entry.date) - subscriptionDayNumber(today)), `${subscriptionWeekday(entry.date)} · ${subscriptionShortDate(entry.date)}`, entry.item.name, subscriptionMoney(entry.schedule.cycleAmount, entry.item.currency)];
+    return `<button class="subs-tk${depth === subscriptionFanSlots.length ? ' far' : ''}" type="button" data-sub-fan="${escapeAttr(entry.key)}" data-sub-peek="${escapeAttr(JSON.stringify(peek))}" style="${style}" aria-label="看 ${escapeAttr(entry.item.name)}，${escapeAttr(subscriptionShortDate(entry.date))}"></button>`;
   }).join('');
   const ruler = [];
   const center = subscriptionDayNumber(date);
@@ -28604,7 +28633,7 @@ function subscriptionNextHtml(next, upcomingDates, summary, today, runs = new Ma
   const base = subscriptionHeroBase(item.color);
   return `<section class="subs-next" style="--c:${escapeAttr(item.color)}${base ? `;--cb:${base}` : ''}">
     <div class="subs-next-top">
-      <div class="subs-next-when"><b>${subscriptionDaysWord(days)}</b><span>${subscriptionWeekday(date)} · ${escapeAttr(subscriptionShortDate(date))} · ${frontIndex ? `第 ${frontIndex + 1} 笔` : `下一笔${verb}`}</span></div>
+      <div class="subs-next-lead"><div class="subs-next-when"><b>${subscriptionDaysWord(days)}</b><span>${subscriptionWeekday(date)} · ${escapeAttr(subscriptionShortDate(date))} · ${frontIndex ? `第 ${frontIndex + 1} 笔` : `下一笔${verb}`}</span></div>${frontIndex ? `<button class="subs-next-back" type="button" data-subs-fan-back>${subscriptionIcon('chev')}回到下一笔</button>` : ''}</div>
       <span class="subs-next-sum">未来 30 天 ${summary.upcoming.length} 笔 · ${subscriptionMoney(summary.upcomingCny)}</span>
     </div>
     <div class="subs-fan">${tickets}<button class="subs-tk front" type="button" data-subs-go-detail="${escapeAttr(item.id)}" aria-label="打开 ${escapeAttr(item.name)}">
@@ -28612,6 +28641,53 @@ function subscriptionNextHtml(next, upcomingDates, summary, today, runs = new Ma
       <i class="subs-tk-cut" aria-hidden="true"></i><span class="subs-tk-p">${usd ? subscriptionMoneyHtml(schedule.cycleAmount, 'USD') : subscriptionMoneyHtml(schedule.cycleCny)}</span>${short ? `<span class="subs-tk-u warn">${escapeAttr(run.method)}余额不够</span>` : usd ? `<span class="subs-tk-u">≈${subscriptionMoney(schedule.cycleCny)}</span>` : ''}</button></div>
     <div class="subs-ruler" aria-hidden="true">${ruler.join('')}</div>
   </section>`;
+}
+// 后排票据被鼠标指着或有键盘焦点时，左上角临时写出是哪一笔；ticket 为空就变回前排那一笔。
+// 只换这一块的字、不重画整张卡（重画会打断票据抬起的动画）；原来的字记在 subscriptionFanPeekBase 里，卡片重画后自然作废。
+const subscriptionFanPeekBase = new WeakMap();
+let subscriptionFanPeekTimer = 0;
+// 点票据（或「回到下一笔」）时指针的位置：指针离开这里 4 像素以前不写指针底下那张票（见 #subsHero 的 click）。
+let subscriptionFanPeekHeld = null;
+function subscriptionFanPeekStill(event) {
+  if (subscriptionFanPeekHeld && Math.hypot(event.clientX - subscriptionFanPeekHeld.x, event.clientY - subscriptionFanPeekHeld.y) < 4) return true;
+  subscriptionFanPeekHeld = null;
+  return false;
+}
+function subscriptionFanPeek(ticket) {
+  clearTimeout(subscriptionFanPeekTimer);
+  const card = document.querySelector('#subsHero .subs-next');
+  const when = card?.querySelector('.subs-next-when');
+  if (!when) return;
+  const key = ticket?.dataset.subFan || '';
+  if ((card.dataset.peek || '') === key) return;
+  if (!subscriptionFanPeekBase.has(when)) subscriptionFanPeekBase.set(when, [...when.childNodes]);
+  if (!key) {
+    delete card.dataset.peek;
+    when.replaceChildren(...subscriptionFanPeekBase.get(when));
+    return;
+  }
+  // 正在看别的票时「回到下一笔」先让位（.subs-next[data-peek] 藏住它），两样不叠在一起。
+  card.dataset.peek = key;
+  const [word, day, name, money] = JSON.parse(ticket.dataset.subPeek);
+  const title = document.createElement('b');
+  const date = document.createElement('span');
+  const what = document.createElement('span');
+  const strong = document.createElement('strong');
+  title.textContent = word;
+  date.textContent = day;
+  strong.textContent = name;
+  what.className = 'subs-next-peek';
+  what.append(strong, ` · ${money}`);
+  when.replaceChildren(title, date, what);
+}
+// 离开票据后留 80 毫秒再变回去：贴边悬停时票据抬起又落下，字不跟着闪；滑到另一张票上就直接换成那一张。
+function subscriptionFanPeekLater() {
+  clearTimeout(subscriptionFanPeekTimer);
+  subscriptionFanPeekTimer = setTimeout(() => {
+    const hero = document.getElementById('subsHero');
+    const focused = hero.contains(document.activeElement) && document.activeElement.closest('[data-sub-fan]');
+    subscriptionFanPeek(hero.querySelector('[data-sub-fan]:hover') || focused || null);
+  }, 80);
 }
 // 右卡「本月」：本月合计、已扣 / 待扣、按付款方式各扣多少；每月约、一年约和汇率在最底下一行。
 function subscriptionMonthCardHtml(charges, summary, rate, runs = new Map(), today = subscriptionLocalDate()) {
@@ -28654,7 +28730,9 @@ function subscriptionMonthCardHtml(charges, summary, rate, runs = new Map(), tod
     const status = run && subscriptionWalletStatus(run, today);
     const icon = method.other || !method.name ? '<span class="subs-mic" aria-hidden="true"></span>' : subscriptionMethodIconHtml(method.name);
     const head = `<span class="subs-method-n">${icon}<span class="subs-method-t">${escapeAttr(method.name || '没填付款方式')}</span>${method.count ? `<small>${method.count} 笔</small>` : ''}</span>`;
-    const body = `<small>${method.count ? (method.due ? `待扣 ${subscriptionMoney(method.due)}` : '已扣完') : '本月没有扣费'}</small><b>${subscriptionMoneyHtml(method.total)}</b>`;
+    // 这个月一笔都还没扣（待扣就是合计）时写「还没扣」，不把同一个数写两遍；按分比，免得小数尾巴让两边差一点点。
+    const untouched = method.due && Math.round(method.due * 100) === Math.round(method.total * 100);
+    const body = `<small>${method.count ? (untouched ? '还没扣' : method.due ? `待扣 ${subscriptionMoney(method.due)}` : '已扣完') : '本月没有扣费'}</small><b>${subscriptionMoneyHtml(method.total)}</b>`;
     if (method.other || !method.name) return `<div class="subs-method">${head}${body}</div>`;
     const wallet = run
       ? `<span class="subs-method-w ${status.tone}">余额 <b>${subscriptionMoney(run.current, run.wallet.currency)}</b> · <em>${escapeAttr(status.text)}</em></span>`
@@ -29911,7 +29989,7 @@ function renderSubscriptionDetail({ entering = false } = {}) {
     ? `<button class="subs-act accent" type="button" data-sub-action="renewed"><span><b>已续费</b><small>记下这一期 ${subscriptionMoney(schedule.cycleAmount, item.currency)}，到期日顺延到 ${subscriptionChargeDate(item, subscriptionChargeIndex(item, schedule.nextCharge) + 1)}</small></span><span class="subs-pill accent">确认</span></button>` : '';
   // Stopped here but auto-renewing at the provider until turned off there.
   const providerAction = !manual && !active && schedule.providerCharge && !item.extra?.providerCancelledOn
-    ? `<button class="subs-act" type="button" data-sub-action="provider-cancelled"><span><b>已在服务商取消</b><small>${schedule.providerCharge} 服务商还会扣费，关掉自动续费后点这里，提醒就不再出现</small></span><span class="subs-pill amber">提醒中</span></button>` : '';
+    ? `<button class="subs-act" type="button" data-sub-action="provider-cancelled"><span><b>已在服务商取消</b><small>${schedule.providerCharge} 服务商还会扣费，关掉自动续费后点这里，提醒就不再出现</small></span><span class="subs-pill line">确认</span></button>` : '';
   const spentText = schedule.mixedCurrency ? subscriptionMoney(schedule.spentCny) : subscriptionMoney(schedule.spent, item.currency);
   const spentAbout = item.currency === 'USD' && !schedule.mixedCurrency ? subscriptionMoney(schedule.spentCny) : '';
   const name = escapeAttr(item.name);
@@ -31288,12 +31366,32 @@ document.getElementById('subsHero').addEventListener('click', event => {
   const wallet = event.target.closest('[data-subs-wallet]');
   if (event.target.closest('#subsRateBtn')) startSubscriptionRateEdit();
   else if (wallet) openSubscriptionWallet(wallet.dataset.subsWallet);
-  else if (fan) {
-    // A ticket behind the front one comes to the front; the front one opens its detail.
-    subscriptionFanPick = fan.dataset.subFan;
+  else if (fan || event.target.closest('[data-subs-fan-back]')) {
+    // A ticket behind the front one comes to the front; 「回到下一笔」 puts the next charge back in front.
+    // The front one opens its detail.
+    subscriptionFanPick = fan ? fan.dataset.subFan : '';
+    // 点完后指针底下换成了另一张票：指针不动就不写它，免得刚点的那一笔被别的名字盖住。
+    subscriptionFanPeekHeld = event.detail ? { x:event.clientX, y:event.clientY } : null;
     renderSubscriptionsPage();
     document.querySelector('#subsHero .subs-tk.front')?.focus({ preventScroll:true });
   } else if (detail) subscriptionGoToDetail(detail.dataset.subsGoDetail);
+});
+document.getElementById('subsHero').addEventListener('mouseover', event => {
+  const ticket = event.target.closest('[data-sub-fan]');
+  if (ticket && !subscriptionFanPeekStill(event)) subscriptionFanPeek(ticket);
+});
+document.getElementById('subsHero').addEventListener('mousemove', event => {
+  if (!subscriptionFanPeekHeld || subscriptionFanPeekStill(event)) return;
+  const ticket = event.target.closest('[data-sub-fan]');
+  if (ticket) subscriptionFanPeek(ticket);
+});
+document.getElementById('subsHero').addEventListener('focusin', event => {
+  const ticket = event.target.closest('[data-sub-fan]');
+  if (ticket) subscriptionFanPeek(ticket);
+});
+document.getElementById('subsHero').addEventListener('mouseout', event => {
+  const ticket = event.target.closest('[data-sub-fan]');
+  if (ticket && !ticket.contains(event.relatedTarget)) subscriptionFanPeekLater();
 });
 document.getElementById('subsHero').addEventListener('keydown', event => {
   if (event.target.id !== 'subsRateInput' || isImeKeyEvent(event)) return;
@@ -31307,6 +31405,7 @@ document.getElementById('subsHero').addEventListener('keydown', event => {
   }
 });
 document.getElementById('subsHero').addEventListener('focusout', event => {
+  if (event.target.closest('[data-sub-fan]')) subscriptionFanPeekLater();
   if (event.target.id === 'subsRateInput') commitSubscriptionRate({ fromBlur:true });
 });
 document.querySelectorAll('[data-sub-refresh-error] button').forEach(button => button.addEventListener('click', loadSubscriptions));

@@ -5803,7 +5803,8 @@ html[data-theme][data-skin="day"] .section-title { font-size:18px; font-weight:7
 /* 面板：大圆角半透明白，不模糊。 */
 html[data-theme][data-skin="day"] .panel { --shadow:var(--day-glass-shadow); --shadow-hover:var(--day-glass-shadow); background:var(--day-glass); border-color:var(--day-glass-border); }
 /* 订单进度：去掉外面的白板，四列直接浮在底色上；浅色下卡片左边不画产品色条（产品写在卡片第三行），深色留着（照选定的稿）。 */
-html[data-theme][data-skin="day"] .board-panel { background:none; border:0; box-shadow:none; padding-left:0; padding-right:0; }
+/* 面板没有底色后它的下边距看不见；数字卡比原来高 10px（字大、上下边距大），下边距少 8px，看板仍然整个落在第一屏里（scripts/test-board-layout.js）。 */
+html[data-theme][data-skin="day"] .board-panel { background:none; border:0; box-shadow:none; padding-left:0; padding-right:0; padding-bottom:12px; }
 html[data-theme][data-skin="day"] .board-panel > .section-head { padding:0 4px; }
 html[data-theme][data-skin="day"] .board-column { border-radius:24px; background:oklch(100% 0 0 / .38); border:1px solid oklch(100% 0 0 / .7); box-shadow:none; }
 html[data-theme="dark"][data-skin="day"] .board-column { background:oklch(100% 0 0 / .035); border-color:oklch(100% 0 0 / .06); }

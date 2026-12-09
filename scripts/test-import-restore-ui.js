@@ -323,7 +323,7 @@ const fixture = {
     assert.match(restoreText, /^垃圾箱、已删除订单、续费、阿里费用 · 0 · 0$/m, 'rows that are 0 on both sides share one row');
     assert.match(restoreText, /^少 14 张订单 SO\d+(、SO\d+){7} 等$/m, 'the orders that would be lost are named');
     assert.match(restoreText, /^多出 4 张订单$/m);
-    assert.match(restoreText, /恢复会换掉整个数据库（订单、客户、设置、续费、WhatsApp 聊天），页面会重新加载/);
+    assert.match(restoreText, /恢复会换掉整个数据库（订单、客户、设置、续费、阿里费用、WhatsApp 聊天），页面会重新加载/);
     // 变了的行加粗，两边一样的行变淡；会少的那几行标红。
     const looks = await page.evaluate(() => {
       const rows = [...document.querySelectorAll('#confirmBlocks .confirm-table tbody tr')];

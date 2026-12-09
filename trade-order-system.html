@@ -32034,20 +32034,23 @@ let costDraft = null;
 let costMonthEditing = '';
 // 表重画时正在填的格子会被换掉：浏览器对被拿走的输入框发 focusout，这时不能当成填完了去保存。
 let costTableRedrawing = false;
+// 填着一格时直接点另一格：按下时记住那一格，前一格存好后打开它（存的时候表会重画，那一下点击落不到格子上）。
+let costMonthNext = '';
 function costMonthKey(year, month) { return `${year}-${String(month).padStart(2, '0')}`; }
 function costKindLabel(book, kind) { return costBooks[book].items[kind] || costBooks[book].months[kind] || kind; }
 function costMonthText(key) { return `${key.slice(0, 4)} 年 ${Number(key.slice(5))} 月`; }
-// 算到哪几个月（用户 2026-12-09 定的口径：按月平分）：从开始那个月起每月一份，开始那月算整月；开始日不是 1 号时结束那个月不再算
-// （2026-03-15 到 2027-03-14 = 3 月到次年 2 月共 12 份）。per = 'total' 按分平分，除不尽的零头放进最后一个月，加起来正好是原价；
+// 算到哪几个月（用户 2026-12-09 定的口径：按月平分）：从开始那个月起每月一份，开始那月算整月；结束那个月只有过了开始那天才再算一份
+// （2026-03-15 到 2027-03-14 = 3 月到次年 2 月共 12 份；2026-03-15 到 2026-12-31 = 3 月到 12 月共 10 份，12 月不能漏）。
+// 也就是这段时间有几个月就算几份，不足一个月的尾巴算一份。per = 'total' 按分平分，除不尽的零头放进最后一个月，加起来正好是原价；
 // per = 'month' 每个月都是这个数。
 function costSpread(item) {
   const start = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(item?.startsOn || ''));
-  const end = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(item?.endsOn || ''));
+  const end = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(item?.endsOn || ''));
   const amount = Math.round(Number(item?.amount) * 100);
   if (!start || !end || !(amount > 0)) return {};
   const [sy, sm, sd] = [Number(start[1]), Number(start[2]), Number(start[3])];
   let count = (Number(end[1]) - sy) * 12 + Number(end[2]) - sm + 1;
-  if (sd !== 1 && count > 1) count -= 1;
+  if (Number(end[3]) <= sd && count > 1) count -= 1;
   if (count < 1) return {};
   const monthly = item.per === 'month';
   const share = monthly ? amount : Math.floor(amount / count);
@@ -32344,18 +32347,25 @@ async function saveCostMonth(book, input) {
     return;
   }
   const before = costState.months[book]?.[kind]?.[key] || 0;
+  const next = costMonthNext;
+  costMonthNext = '';
   costMonthEditing = '';
-  if (Math.round(before * 100) === Math.round(parsed.value * 100)) return renderCostPage(book);
-  costBusy = true;
-  try {
-    const result = await costRequest('/api/costs/month', { book, kind, month:key, amount:parsed.value || 0 });
-    applyCostMonths(result.months);
-    toast(parsed.value ? `${Number(key.slice(5))} 月${label}记为 ${costMoney(parsed.value * 100)}` : `${Number(key.slice(5))} 月${label}已清空`);
-  } catch (error) {
-    toast(`${label}没存：${error.message || '本地服务没有响应'}`, { tone:'error' });
-  } finally {
-    costBusy = false;
+  let saved = true;
+  if (Math.round(before * 100) !== Math.round(parsed.value * 100)) {
+    costBusy = true;
+    try {
+      const result = await costRequest('/api/costs/month', { book, kind, month:key, amount:parsed.value || 0 });
+      applyCostMonths(result.months);
+      toast(parsed.value ? `${Number(key.slice(5))} 月${label}记为 ${costMoney(parsed.value * 100)}` : `${Number(key.slice(5))} 月${label}已清空`);
+    } catch (error) {
+      saved = false;
+      toast(`${label}没存：${error.message || '本地服务没有响应'}`, { tone:'error' });
+    } finally {
+      costBusy = false;
+    }
   }
+  // 别处没在填（期间没开别的格子）才接着打开刚点的那一格。
+  if (saved && next && !costMonthEditing && costState.loaded) costMonthEditing = `${book}|${next}`;
   renderCostPage(book);
 }
 function cancelCostMonth(book) {
@@ -32627,10 +32637,13 @@ document.querySelectorAll('.cost-page[data-cost-book]').forEach(root => {
     const month = event.target.closest('[data-cost-month]');
     if (month) editCostMonth(book, month.dataset.costMonth);
   });
+  root.addEventListener('pointerdown', event => {
+    costMonthNext = costMonthEditing ? event.target.closest('[data-cost-month]')?.dataset.costMonth || '' : '';
+  }, true);
   root.addEventListener('keydown', event => {
     const input = event.target.closest('[data-cost-month-input]');
     if (!input || isImeKeyEvent(event)) return;
-    if (event.key === 'Enter') { event.preventDefault(); saveCostMonth(book, input); }
+    if (event.key === 'Enter') { event.preventDefault(); costMonthNext = ''; saveCostMonth(book, input); }
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancelCostMonth(book); }
   });
   root.addEventListener('focusout', event => {

@@ -12,7 +12,7 @@ const orders = Array.from({ length:40 }, (_, index) => ({
   ...base, id:`o${index}`, num:`PI-${1000 + index}`, client:`Customer ${index}`, stage:'报价', amount:100 + index, paidAmount:0, createdAt:day(1 + index % 20)
 }));
 const scrollTop = page => page.evaluate(() => Math.round(document.scrollingElement.scrollTop));
-// The passes of the last page change have all run (each is dropped from pendingScrollResets 260 ms after it starts).
+// The passes of the last page change have all run (a series leaves pendingScrollResets when its last pass has run, however late the frame pass comes).
 const passesDone = page => page.waitForFunction(() => pendingScrollResets.size === 0);
 
 (async () => {
@@ -85,6 +85,25 @@ const passesDone = page => page.waitForFunction(() => pendingScrollResets.size =
     // Going back in history is a page change like any other.
     await page.goBack();
     await page.waitForFunction(() => document.querySelector('.page.active')?.id === 'page-dashboard');
+    await passesDone(page);
+
+    // A slow first frame (WebKit CI drawing the dashboard, 2026-11-23 and 2026-12-09): the frame pass of a page
+    // change runs after the 240 ms timer. Until it has run the series still counts as pending, so input after
+    // the next page change stops it too. Frames are slowed to 300 ms here; a late pass used to put the page back at 0.
+    await page.evaluate(() => {
+      const raf = window.requestAnimationFrame;
+      window.requestAnimationFrame = cb => { const id = setTimeout(() => raf(cb), 300); return id; };
+      window.cancelAnimationFrame = id => clearTimeout(id);
+      setPage('settings');
+    });
+    await passesDone(page);
+    await page.evaluate(() => {
+      setPage('customers');
+      window.dispatchEvent(new WheelEvent('wheel', { bubbles:true }));
+      document.scrollingElement.scrollTop = 300;
+    });
+    await h.waitPageTime(page, 450);
+    assert.ok(await scrollTop(page) >= 300, 'a slow frame pass of the page change before jumped back to the top');
 
     assert.deepEqual(errors, []);
     assert.deepEqual(dialogs, []);

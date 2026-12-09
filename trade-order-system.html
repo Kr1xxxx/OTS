@@ -31940,6 +31940,8 @@ let alibabaReadGeneration = 0;
 let alibabaBusy = false;
 let alibabaDraft = null;
 let alibabaAdEditing = '';
+// 表重画时正在填的广告费格子会被换掉：浏览器对被拿走的输入框发 focusout，这时不能当成填完了去保存。
+let alibabaTableRedrawing = false;
 function alibabaMonthKey(year, month) { return `${year}-${String(month).padStart(2, '0')}`; }
 // 按月平分（用户 2026-12-09 定的口径）：从开始那个月起每月一份，开始那月算整月；开始日不是 1 号时结束那个月不再算
 // （2026-03-15 到 2027-03-14 = 3 月到次年 2 月共 12 份）。按分算，除不尽的零头放进最后一个月，加起来正好是原价。
@@ -32117,12 +32119,25 @@ function renderAlibabaTable(data, { year, nowIndex, today }) {
     return `<td class="${now(index).trim()}"><button class="ali-ad-cell${value ? '' : ' empty'}" type="button" data-ali-ad="${key}" aria-label="${escapeAttr(`${index + 1} 月广告费 ${value ? alibabaMoney(value) : '还没填'}，点一下修改`)}"${alibabaState.loaded ? '' : ' disabled'}>${value ? alibabaMoney(value) : '—'}</button></td>`;
   }).join('');
   const empty = data.rows.length ? '' : `<tr class="ali-empty-row"><td colspan="14">${year} 年还没有摊到的年费。点右上角「记一笔」记基础会员或顶级展位的年费，广告费在下面这一行直接填。</td></tr>`;
-  el.innerHTML = `<table class="ali-table"><colgroup><col class="ali-c-name">${data.months.map(() => '<col>').join('')}<col class="ali-c-sum"></colgroup>
+  // 别处触发的重画（保存、同步）不打断正在填的格子：记下已经打的字和光标，换好再放回去。
+  const typing = el.querySelector(`[data-ali-ad-input="${alibabaAdEditing}"]`);
+  const typed = typing ? { value:typing.value, start:typing.selectionStart, end:typing.selectionEnd } : null;
+  alibabaTableRedrawing = true;
+  try {
+    el.innerHTML = `<table class="ali-table"><colgroup><col class="ali-c-name">${data.months.map(() => '<col>').join('')}<col class="ali-c-sum"></colgroup>
     <thead><tr><th scope="col">项目</th>${data.months.map((_, index) => `<th scope="col" class="${now(index).trim()}">${index + 1}月</th>`).join('')}<th scope="col">全年</th></tr></thead>
     <tbody>${yearRows}${empty}<tr class="${alibabaAdEditing.startsWith(String(year)) ? 'editing-row' : ''}"><td><span class="ali-name"><b><i class="ali-dot ali-k-ad"></i>广告费 · 直通车</b><small>每月消耗，点格子填</small></span></td>${adCells}<td class="sum">${alibabaMoney(data.ad.reduce((a, b) => a + b, 0))}</td></tr></tbody>
     <tfoot><tr><td>合计</td>${data.total.map((value, index) => `<td class="${now(index).trim()}">${value ? alibabaMoney(value) : ''}</td>`).join('')}<td>${alibabaMoney(data.total.reduce((a, b) => a + b, 0))}</td></tr></tfoot></table>`;
+  } finally {
+    alibabaTableRedrawing = false;
+  }
   const input = el.querySelector('[data-ali-ad-input]');
-  if (input && document.activeElement !== input) { input.focus({ preventScroll:true }); input.select(); }
+  if (!input) return;
+  input.focus({ preventScroll:true });
+  if (typed) {
+    input.value = typed.value;
+    input.setSelectionRange(typed.start, typed.end);
+  } else input.select();
 }
 function editAlibabaAd(key) {
   if (!alibabaState.loaded || alibabaBusy) return;
@@ -32379,7 +32394,7 @@ document.getElementById('alibabaTable').addEventListener('keydown', event => {
 });
 document.getElementById('alibabaTable').addEventListener('focusout', event => {
   const input = event.target.closest('[data-ali-ad-input]');
-  if (input && alibabaAdEditing === input.dataset.aliAdInput) saveAlibabaAd(input);
+  if (input && !alibabaTableRedrawing && alibabaAdEditing === input.dataset.aliAdInput) saveAlibabaAd(input);
 });
 document.getElementById('alibabaCostModal').addEventListener('click', event => {
   if (event.target.id === 'alibabaCostModal') return closeAlibabaCostEditorGuarded();

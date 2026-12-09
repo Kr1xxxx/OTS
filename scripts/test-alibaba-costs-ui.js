@@ -111,6 +111,12 @@ async function capture(page, name) {
     await input.waitFor();
     assert.ok(await input.evaluate(el => document.activeElement === el));
     await capture(page, 'ad-edit');
+    // 填到一半时别处重画了页面（保存、同步都会）：格子还开着，打的字还在，没有存半截数。
+    await input.fill('31');
+    await page.evaluate(() => render());
+    assert.equal(await page.locator('[data-ali-ad-input="2026-11"]').inputValue(), '31');
+    assert.ok(await page.locator('[data-ali-ad-input="2026-11"]').evaluate(el => document.activeElement === el));
+    assert.equal(store.list().ads['2026-11'], undefined);
     await input.fill('3,100');
     await input.press('Enter');
     await page.locator('[data-ali-ad="2026-11"]', { hasText:'¥3,100' }).waitFor();

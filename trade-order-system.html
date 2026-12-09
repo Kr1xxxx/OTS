@@ -5830,11 +5830,11 @@ html[data-theme][data-skin="day"] .stats .stat-sub { font-weight:500; }
 html[data-theme][data-skin="day"] .stats :is(#activeOrdersStat > .stat-label, #statAmountLabel, #paymentStat > .stat-label, #todayTasksStat > .stat-label, #statTargetLabel)::before {
   display:inline-block; margin-right:6px; font-size:16px; line-height:1; transform:rotate(-6deg);
   filter:drop-shadow(1.3px 0 0 #fff) drop-shadow(-1.3px 0 0 #fff) drop-shadow(0 1.3px 0 #fff) drop-shadow(0 -1.3px 0 #fff) drop-shadow(0 1.5px 2px oklch(0% 0 0 / .25)); }
-html[data-theme][data-skin="day"] #activeOrdersStat > .stat-label::before { content:'📦' / ''; }
-html[data-theme][data-skin="day"] #statAmountLabel::before { content:'💰' / ''; }
-html[data-theme][data-skin="day"] #paymentStat > .stat-label::before { content:'💵' / ''; }
-html[data-theme][data-skin="day"] #todayTasksStat > .stat-label::before { content:'🗓️' / ''; }
-html[data-theme][data-skin="day"] #statTargetLabel::before { content:'🎯' / ''; }
+html[data-theme][data-skin="day"] #activeOrdersStat > .stat-label::before { content:'📦'; content:'📦' / ''; }
+html[data-theme][data-skin="day"] #statAmountLabel::before { content:'💰'; content:'💰' / ''; }
+html[data-theme][data-skin="day"] #paymentStat > .stat-label::before { content:'💵'; content:'💵' / ''; }
+html[data-theme][data-skin="day"] #todayTasksStat > .stat-label::before { content:'🗓️'; content:'🗓️' / ''; }
+html[data-theme][data-skin="day"] #statTargetLabel::before { content:'🎯'; content:'🎯' / ''; }
 /* 待办行：类型图标换成贴纸 emoji（taskTypeDefs 的 sticker），不要底色块。 */
 html[data-theme][data-skin="day"] .task-icon { background:none; }
 html[data-theme][data-skin="day"] .task-icon .ui-icon { display:none; }

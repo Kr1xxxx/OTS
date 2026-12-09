@@ -93,12 +93,26 @@ const measure = page => page.evaluate(() => {
       const subLines = await page.evaluate(() => [...document.querySelectorAll('.stats .stat-sub')].filter(el => el.getBoundingClientRect().height > 20).map(el => `${el.id}:${el.textContent}`));
       assert.deepEqual(subLines, [], `${theme}/1600×1022: 指标卡副标题折成了两行，夹具要改 ${subLines}`);
       assert(defaultWindow.every(v => Math.abs(v - 694) <= 2), `${theme}/1600×1022: 默认窗口列高 694 ${defaultWindow}`);
-      const panelGap = await page.evaluate(() => {
-        window.scrollTo(0, 0);
-        document.querySelector('.content')?.scrollTo?.(0, 0);
-        return window.innerHeight - document.querySelector('.board-panel').getBoundingClientRect().bottom;
+      // 底边量两种样式：原来的样子看得见的是看板白板，离窗口底边约 20；Day to Day（默认）没有白板、数字卡高 10px，
+      // 看得见的是四列，列高公式不变，所以列底离窗口底边约 36（不出滚动条）。
+      const bottomGaps = await page.evaluate(() => {
+        const gaps = skin => {
+          if (skin) document.documentElement.dataset.skin = skin;
+          else delete document.documentElement.dataset.skin;
+          window.scrollTo(0, 0);
+          document.querySelector('.content')?.scrollTo?.(0, 0);
+          return {
+            panel:window.innerHeight - document.querySelector('.board-panel').getBoundingClientRect().bottom,
+            column:window.innerHeight - document.querySelector('#pipeline .board-column[data-stage]').getBoundingClientRect().bottom
+          };
+        };
+        const before = document.documentElement.dataset.skin;
+        const result = { classic:gaps(''), day:gaps('day') };
+        gaps(before);
+        return result;
       });
-      assert(panelGap >= 16 && panelGap <= 24, `${theme}/1600×1022: 看板面板底边离窗口底边 16 到 24 px，实际 ${panelGap}`);
+      assert(bottomGaps.classic.panel >= 16 && bottomGaps.classic.panel <= 24, `${theme}/1600×1022 原来的样子: 看板面板底边离窗口底边 16 到 24 px，实际 ${bottomGaps.classic.panel}`);
+      assert(bottomGaps.day.panel >= 0 && bottomGaps.day.column >= 28 && bottomGaps.day.column <= 44, `${theme}/1600×1022 Day to Day: 四列底边离窗口底边 28 到 44 px、不出滚动条，实际 ${JSON.stringify(bottomGaps.day)}`);
       assert((await columnHeights(1694, 1082)).every(v => Math.abs(v - 754) <= 2), `${theme}/1694×1082: 85% 时列高 754`);
       assert((await columnHeights(1694, 996)).every(v => Math.abs(v - 668) <= 2), `${theme}/1694×996: 最小窗口列高 668`);
       const bigWindow = await columnHeights(2259, 1271);

@@ -3991,6 +3991,9 @@ html[data-theme] .subs-mh-badge:has(.subs-mic) { background:transparent; }
 html[data-theme] .subs-ic.brand { color:#fff; }
 html[data-theme] .subs-ic.brand.light { color:#1b1b1f; }
 html[data-theme] .subs-ic.brand svg { width:58%; height:58%; fill:currentColor; }
+/* 「样式」第一格「跟随图标」：底色是图标的颜色（脚本写 --c），中间一个白色小星；没有图标颜色时是这一项原来的颜色。 */
+html[data-theme] .subs-colors button.auto { display:grid; place-items:center; padding:0; color:#fff; }
+html[data-theme] .subs-colors button.auto .subs-i { width:15px; height:15px; stroke-width:2.2; filter:drop-shadow(0 0 1px rgba(0,0,0,.45)); }
 html[data-theme] .subs-ic.img { overflow:hidden; background:var(--a-card); box-shadow:inset 0 0 0 1px var(--a-hairline); }
 html[data-theme] .subs-ic.img img { display:block; width:100%; height:100%; object-fit:cover; }
 html[data-theme] .subs-tk-u.warn { color:var(--a-red); font-weight:600; }
@@ -8130,7 +8133,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
             </div>
             <div class="subs-field"><label for="subscriptionProvider">服务商</label><input class="subs-input" id="subscriptionProvider" name="subProvider" maxlength="40" placeholder="例如 Cloudflare、阿里云" autocomplete="off" data-suggest role="combobox" aria-autocomplete="list" aria-expanded="false"></div>
             <div class="subs-field"><label for="subscriptionNote">备注</label><input class="subs-input" id="subscriptionNote" name="subNote" maxlength="200" placeholder="例如 2核4G、example.com" autocomplete="off"></div>
-            <div class="subs-field full"><span class="subs-label" id="subscriptionColorLabel">样式</span><div class="subs-colors" id="subscriptionColors" role="group" aria-labelledby="subscriptionColorLabel"></div></div>
+            <div class="subs-field full"><span class="subs-label" id="subscriptionColorLabel">样式</span><div class="subs-colors" id="subscriptionColors" role="group" aria-labelledby="subscriptionColorLabel"></div><div class="subs-hint" id="subscriptionColorHint"></div></div>
             <div class="subs-field full">
               <span class="subs-label" id="subscriptionIconLabel">图标</span>
               <div class="subs-opts subs-icon-opts" role="group" aria-labelledby="subscriptionIconLabel" id="subscriptionIconOpts"></div>
@@ -28548,6 +28551,107 @@ function subscriptionIconHtml(item, big = false) {
   const parts = subscriptionIconParts(item);
   return `<span class="subs-ic${parts.cls ? ` ${parts.cls}` : ''}${big ? ' big' : ''}"${parts.color ? ` style="--c:${escapeAttr(parts.color)}"` : ''} aria-hidden="true">${parts.inner}</span>`;
 }
+// 续费项的颜色（列表行底色、票据卡、日历卡、编辑预览）默认跟着图标走：品牌图标用品牌色，上传的图片取图里最多的那种颜色；
+// 首字图标没有 logo 可跟，用这一项存的颜色。编辑弹窗「样式」里自己点了色块（extra.colorPick）就一直用那个，换图标也不变。
+// 深浅色下的可读性不在这里管：票据卡太浅的颜色由 subscriptionHeroBase 压暗，行和日历卡只拿它调一点底色。
+const subscriptionImageColors = new Map();
+let subscriptionImageColorRedraw = 0;
+function subscriptionColorPicked(item) {
+  return Boolean(item.colorPick ?? item.extra?.colorPick);
+}
+function subscriptionLogoColor(item) {
+  const choice = subscriptionIconChoice(item);
+  if (choice.brand) return subscriptionThemeTone(choice.brand.hex);
+  if (choice.image) return subscriptionImageColor(choice.image);
+  return '';
+}
+function subscriptionThemeColor(item) {
+  return (!subscriptionColorPicked(item) && subscriptionLogoColor(item)) || item.color || subscriptionColors[0][0];
+}
+// 纯黑的品牌色（OpenAI、Kimi、Grok…）做卡片底色比页面还黑，换成色块里的「墨黑」。
+function subscriptionThemeTone(hex) {
+  const value = String(hex || '').toLowerCase();
+  if (!/^#[0-9a-f]{6}$/.test(value)) return '';
+  const lin = [1, 3, 5].map(i => parseInt(value.slice(i, i + 2), 16) / 255).map(v => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4));
+  return .2126 * lin[0] + .7152 * lin[1] + .0722 * lin[2] < .012 ? '#1f1f23' : value;
+}
+// 图片里「最多的那种颜色」（data 是 RGBA 像素）：透明的、发灰的（白底、灰边）不算，按色相和明暗分桶，饱和度高的分量重，
+// 取最重那一桶的平均色。没有彩色、只有深色的（黑色 logo）取深色的平均；都没有（白图）就是取不到，返回空。
+function subscriptionDominantColor(data) {
+  const buckets = new Map();
+  const dark = [0, 0, 0, 0];
+  for (let i = 0; i + 3 < data.length; i += 4) {
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    if (data[i + 3] < 128) continue;
+    const max = Math.max(r, g, b);
+    const span = max - Math.min(r, g, b);
+    const sat = max ? span / max : 0;
+    if (sat < .25 || max < 40) {
+      if (max < 110) { dark[0] += r; dark[1] += g; dark[2] += b; dark[3] += 1; }
+      continue;
+    }
+    const hue = max === r ? ((g - b) / span + 6) % 6 : max === g ? (b - r) / span + 2 : (r - g) / span + 4;
+    const key = Math.floor(hue * 4) * 3 + Math.min(2, Math.floor(max / 86));
+    const bucket = buckets.get(key) || [0, 0, 0, 0, 0];
+    bucket[0] += r * sat; bucket[1] += g * sat; bucket[2] += b * sat; bucket[3] += sat; bucket[4] += 1;
+    buckets.set(key, bucket);
+  }
+  const hex = (r, g, b) => `#${[r, g, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+  const best = [...buckets.values()].sort((a, b) => b[3] - a[3])[0];
+  if (best && best[4] >= 8) return hex(best[0] / best[3], best[1] / best[3], best[2] / best[3]);
+  if (dark[3] >= 8) return hex(dark[0] / dark[3], dark[1] / dark[3], dark[2] / dark[3]);
+  return '';
+}
+function subscriptionCanvasColor(source, width, height) {
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = 32;
+    canvas.height = 32;
+    const ctx = canvas.getContext('2d', { willReadFrequently:true });
+    ctx.drawImage(source, 0, 0, width, height, 0, 0, 32, 32);
+    return subscriptionThemeTone(subscriptionDominantColor(ctx.getImageData(0, 0, 32, 32).data));
+  } catch (_) {
+    return '';
+  }
+}
+// 上传的图片要先解码才知道颜色：没算过的先返回空（用存的颜色），算好了重画一次。上传时已经顺手算好，
+// 打开续费页时也先等一小会儿（subscriptionWarmImageColors），所以平时看不到换色。
+function subscriptionImageColorLoad(src) {
+  const known = subscriptionImageColors.get(src);
+  if (known !== undefined) return Promise.resolve(known);
+  const pending = new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => resolve(subscriptionCanvasColor(img, img.naturalWidth || 32, img.naturalHeight || 32));
+    img.onerror = () => resolve('');
+    img.src = src;
+  }).then(color => {
+    subscriptionImageColors.set(src, color);
+    return color;
+  });
+  subscriptionImageColors.set(src, pending);
+  return pending;
+}
+function subscriptionImageColor(src) {
+  const known = subscriptionImageColors.get(src);
+  if (typeof known === 'string') return known;
+  if (known === undefined) subscriptionImageColorLoad(src).then(color => { if (color) subscriptionRedrawForImageColor(); });
+  return '';
+}
+function subscriptionRedrawForImageColor() {
+  if (subscriptionImageColorRedraw) return;
+  subscriptionImageColorRedraw = requestAnimationFrame(() => {
+    subscriptionImageColorRedraw = 0;
+    if (subscriptionState.loaded) renderSubscriptionArea();
+    if (subscriptionDraft) renderSubscriptionPreview();
+  });
+}
+async function subscriptionWarmImageColors(items) {
+  const loads = items.map(item => subscriptionIconChoice(item).image).filter(src => src && subscriptionImageColors.get(src) === undefined).map(subscriptionImageColorLoad);
+  if (!loads.length) return;
+  let late = false;
+  await Promise.race([Promise.all(loads), new Promise(resolve => setTimeout(() => { late = true; resolve(); }, 400))]);
+  if (late) Promise.all(loads).then(subscriptionRedrawForImageColor);
+}
 // 付款方式的小图标：支付宝、微信支付、PayPal 这些认得出的用品牌图形，其余（招行信用卡、银行卡）用卡片图形。
 // Apple Pay、Google Pay 的标志是横排的「Pay」字样，缩到 12px 认不出：用苹果、Google 的图形。
 const subscriptionMethodMarks = { applepay:'apple', googlepay:'google' };
@@ -28770,7 +28874,10 @@ async function loadSubscriptions() {
   renderSubscriptionsPage();
   try {
     const data = await subscriptionRequest('/api/subscriptions');
-    if (generation === subscriptionReadGeneration) applySubscriptionData(data);
+    if (generation === subscriptionReadGeneration) {
+      applySubscriptionData(data);
+      await subscriptionWarmImageColors(subscriptionState.items);
+    }
   } catch (error) {
     if (generation === subscriptionReadGeneration) setSubscriptionReadError(error.message || '读取续费数据失败');
   } finally {
@@ -28863,7 +28970,7 @@ function subscriptionRowHtml({ item, schedule }, enterIndex) {
   const meta = subscriptionMetaText(item, schedule);
   // A ticket in two lines: the name over type/provider/payment with the countdown at its right end;
   // past the perforation, the stub holds the price over cycle and ≈¥. The meta is cut first; its title has it whole.
-  return `<div class="${classes}" role="button" tabindex="0" data-sub-id="${escapeAttr(item.id)}" style="--c:${escapeAttr(item.color)};--i:${Math.max(enterIndex, 0)}">
+  return `<div class="${classes}" role="button" tabindex="0" data-sub-id="${escapeAttr(item.id)}" style="--c:${escapeAttr(subscriptionThemeColor(item))};--i:${Math.max(enterIndex, 0)}">
     ${subscriptionIconHtml(item)}
     <b class="subs-name" title="${escapeAttr(item.name)}">${escapeAttr(item.name)}</b>
     <span class="subs-meta" title="${escapeAttr(item.category)}${meta}">${subscriptionTypeHtml(item.category)}${meta}</span>
@@ -29033,8 +29140,9 @@ function subscriptionNextHtml(next, upcomingDates, summary, today, runs = new Ma
     const cls = [offset === 0 ? 'on' : upcomingDates.has(day) ? 'has' : '', day < today ? 'past' : ''].filter(Boolean).join(' ');
     ruler.push(`<span${cls ? ` class="${cls}"` : ''} style="--k:${offset}">${Number(day.slice(8))}</span>`);
   }
-  const base = subscriptionHeroBase(item.color);
-  return `<section class="subs-next" style="--c:${escapeAttr(item.color)}${base ? `;--cb:${base}` : ''}">
+  const color = subscriptionThemeColor(item);
+  const base = subscriptionHeroBase(color);
+  return `<section class="subs-next" style="--c:${escapeAttr(color)}${base ? `;--cb:${base}` : ''}">
     <div class="subs-next-top">
       <div class="subs-next-lead"><div class="subs-next-when"><b>${subscriptionDaysWord(days)}</b><span>${subscriptionWeekday(date)} · ${escapeAttr(subscriptionShortDate(date))} · ${frontIndex ? `第 ${frontIndex + 1} 笔` : `下一笔${verb}`}</span></div>${frontIndex ? `<button class="subs-next-back" type="button" data-subs-fan-back>${subscriptionIcon('chev')}回到下一笔</button>` : ''}</div>
       <span class="subs-next-sum">未来 30 天 ${summary.upcoming.length} 笔 · ${subscriptionMoney(summary.upcomingCny)}</span>
@@ -29971,7 +30079,7 @@ function subscriptionCalDayCard(charge) {
   // A manual renewal due and not confirmed is not a charge here (same as 分析), so an unpaid one is always ahead.
   const state = charge.paid ? '已扣' : '预计';
   const converted = charge.currency !== 'CNY' ? ` · ≈${subscriptionMoney(charge.cny)}` : '';
-  return `<button class="subs-cal-dc" type="button" data-subs-go-detail="${escapeAttr(item.id)}" style="--c:${escapeAttr(item.color)}">
+  return `<button class="subs-cal-dc" type="button" data-subs-go-detail="${escapeAttr(item.id)}" style="--c:${escapeAttr(subscriptionThemeColor(item))}">
     ${subscriptionIconHtml(item)}
     <span class="subs-cal-dc-m"><b>${escapeAttr(item.name)}</b><small>${escapeAttr([term.paymentMethod || item.paymentMethod, subscriptionCycleLabel(term)].filter(Boolean).join(' · '))}</small></span>
     <small class="subs-cal-dc-p">${escapeAttr(period)}</small>
@@ -30966,11 +31074,11 @@ function openSubscriptionEditor(id = '', { resubscribe = false, origin = '' } = 
     ...existing, ...subscriptionCycleFields(existing), paymentMethod:existing.paymentMethod || '', provider:existing.provider || '', autoRenew:existing.autoRenew !== false,
     amount:String(schedule.recurringAmount), stopOn:existing.stopOn || '', priceChanges:subscriptionPriceChanges(existing),
     remindDays:Number.isInteger(existing.extra?.remindDays) ? String(existing.extra.remindDays) : '',
-    iconChoice:typeof existing.extra?.icon === 'string' ? existing.extra.icon : '', iconImage:existing.iconImage || ''
+    iconChoice:typeof existing.extra?.icon === 'string' ? existing.extra.icon : '', iconImage:existing.iconImage || '', colorPick:existing.extra?.colorPick === true
   } : {
     id:'', name:'', note:'', amount:'', currency:'CNY', cycleUnit:'month', cycleCount:1, paymentMethod:'', provider:'', autoRenew:true, startDate:today,
     category:subscriptionCategories[0], color:subscriptionColors[0][0], status:'active', endsOn:'', stopOn:'', priceChanges:[], remindDays:'', nextDate:'',
-    iconChoice:'', iconImage:''
+    iconChoice:'', iconImage:'', colorPick:false
   };
   subscriptionDraft.stopCustom = false;
   // Re-subscribing starts a fresh billing cycle from today as a NEW record: the expired one stays as it is,
@@ -31080,8 +31188,9 @@ function syncSubscriptionEditorControls() {
     });
     placeSubscriptionGlide(group, `editor-${group.dataset.subSegment}`);
   });
+  const picked = subscriptionDraft.colorPick;
   form.querySelectorAll('[data-sub-color]').forEach(button => {
-    button.setAttribute('aria-pressed', String(button.dataset.subColor === subscriptionDraft.color));
+    button.setAttribute('aria-pressed', String(button.dataset.subColor === 'auto' ? !picked : picked && button.dataset.subColor === subscriptionDraft.color));
   });
   subscriptionRoving(document.getElementById('subscriptionColors'), '[data-sub-color]');
   document.getElementById('subscriptionCurrencySymbol').textContent = subscriptionSymbol(subscriptionDraft.currency);
@@ -31353,6 +31462,7 @@ function subscriptionShrinkIcon(file) {
       const h = img.naturalHeight || size;
       const side = Math.min(w, h);
       ctx.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, size, size);
+      const color = subscriptionCanvasColor(canvas, size, size);
       let data = canvas.toDataURL('image/png');
       if (data.length > 60000) {
         ctx.globalCompositeOperation = 'destination-over';
@@ -31361,6 +31471,7 @@ function subscriptionShrinkIcon(file) {
         data = canvas.toDataURL('image/jpeg', 0.85);
       }
       if (data.length > 60000 || !/^data:image\/(png|jpeg);base64,/.test(data)) return reject(new Error('这张图片缩小后还是太大'));
+      subscriptionImageColors.set(data, color);
       resolve(data);
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('这张图片读不出来')); };
@@ -31403,7 +31514,12 @@ function renderSubscriptionPreview() {
   logo.style.setProperty('--c', parts.color || draft.color);
   renderSubscriptionIconOptions();
   const today = subscriptionLocalDate();
-  document.getElementById('subscriptionPreview').style.setProperty('--c', draft.color);
+  const iconItem = { ...draft, provider:draft.provider.trim() };
+  const logoColor = subscriptionLogoColor(iconItem);
+  document.getElementById('subscriptionPreview').style.setProperty('--c', subscriptionThemeColor(iconItem));
+  document.querySelector('#subscriptionColors [data-sub-color="auto"]')?.style.setProperty('--c', logoColor || draft.color);
+  document.getElementById('subscriptionColorHint').textContent = draft.colorPick ? '用自己选的颜色，换图标也不变'
+    : logoColor ? '跟着图标的颜色' : '图标是首字，没有颜色可跟，先用这一项原来的颜色';
   document.getElementById('subscriptionPreviewName').textContent = draft.name.trim() || '名称';
   document.getElementById('subscriptionPreviewCat').innerHTML = subscriptionTypeHtml(draft.category) + subscriptionMetaText({ ...draft, provider:draft.provider.trim(), note:draft.note.trim() }, { state:'active' });
   document.getElementById('subscriptionPreviewPrice').textContent = hasAmount ? subscriptionMoney(amount, draft.currency) : '—';
@@ -31549,9 +31665,11 @@ function subscriptionFromNext(old, payload, amountChanged, effective) {
   };
 }
 function subscriptionDraftPayload(draft) {
-  const { stopCustom, resubscribeOf, nextDate, remindDays, iconChoice, iconImage, ...rest } = draft;
-  const { remindDays:_old, icon:_oldIcon, ...extra } = draft.extra || {};
+  const { stopCustom, resubscribeOf, nextDate, remindDays, iconChoice, iconImage, colorPick, ...rest } = draft;
+  const { remindDays:_old, icon:_oldIcon, colorPick:_oldPick, ...extra } = draft.extra || {};
   if (remindDays !== '' && remindDays !== undefined) extra.remindDays = Number(remindDays);
+  // 颜色：不存 = 跟着图标；自己点过色块存 colorPick，color 就是点的那个。
+  if (colorPick) extra.colorPick = true;
   // 图标：空 = 按名称自动认；letter 首字；image 上传的图片；其余是品牌。没选图片时不留着图片。
   const choice = iconChoice === 'image' && !iconImage ? '' : iconChoice || '';
   if (choice) extra.icon = choice;
@@ -31756,8 +31874,8 @@ async function resolveSubscriptionSaveConflict(error, old, payload) {
     return null;
   }
 }
-document.getElementById('subscriptionColors').innerHTML = subscriptionColors
-  .map(([color, name]) => `<button type="button" data-sub-color="${color}" style="--c:${color}" aria-label="${name}" aria-pressed="false"></button>`).join('');
+document.getElementById('subscriptionColors').innerHTML = `<button type="button" class="auto" data-sub-color="auto" aria-label="跟随图标" title="跟随图标的颜色" aria-pressed="false"><svg class="subs-i"><use href="#i-spark"/></svg></button>${subscriptionColors
+  .map(([color, name]) => `<button type="button" data-sub-color="${color}" style="--c:${color}" aria-label="${name}" aria-pressed="false"></button>`).join('')}`;
 document.getElementById('subsAddBtn').addEventListener('click', () => openSubscriptionEditor());
 document.getElementById('subsSearch').addEventListener('input', event => {
   subscriptionQuery = event.target.value;
@@ -32049,7 +32167,9 @@ document.getElementById('subscriptionEditForm').addEventListener('click', event 
     subscriptionDraft[key] = option.dataset.value;
     if (key === 'currency' && option.dataset.value === 'TRY') refreshSubscriptionTryRate({ needed:true });
   } else if (swatch) {
-    subscriptionDraft.color = swatch.dataset.subColor;
+    const value = swatch.dataset.subColor;
+    subscriptionDraft.colorPick = value !== 'auto';
+    if (value !== 'auto') subscriptionDraft.color = value;
   } else return;
   syncSubscriptionEditorControls();
   renderSubscriptionPreview();

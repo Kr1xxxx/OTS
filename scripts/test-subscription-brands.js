@@ -38,7 +38,7 @@ for (const [key, , , , words] of list) for (const word of words) {
 const expect = {
   'Shopify Basic': 'shopify', 'WooCommerce 插件': 'woocommerce', 'Amazon 专业卖家': 'amazon', 'AWS Lightsail': 'aws',
   '阿里巴巴国际站 出口通': 'alibabadotcom', '阿里云 ECS': 'alibabacloud', 'Microsoft Copilot Pro': 'copilot', 'GitHub Copilot': 'githubcopilot',
-  'Microsoft 365 家庭版': 'microsoft', 'Google Ads': 'googleads', 'Google Workspace': 'google', 'Meta AI': 'metaai', 'Meta Verified': 'meta',
+  'Microsoft 365 家庭版': 'microsoft', 'Microsoft Azure': 'azure', 'Google Ads': 'googleads', 'Google Workspace': 'google', 'Meta AI': 'metaai', 'Meta Verified': 'meta',
   'Canva Pro': 'canva', '剪映 VIP': 'capcut', 'TikTok Shop': 'tiktok', 'Make.com Core': 'make', '即梦 会员': 'jimeng', 'UPS My Choice': 'ups',
   'Backups 服务': '', 'Temu': '',
 };

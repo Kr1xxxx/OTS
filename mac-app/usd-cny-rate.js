@@ -49,8 +49,9 @@ function plausibleRate(value) {
 
 // 中国银行外汇牌价 (https://www.boc.cn/sourcedb/whpj/): one table, prices per 100 units of the foreign currency.
 // Columns are found by their header text, not by position, so a reordered or wider table still reads right.
-// Throws when the table, the USD row or a plausible number is missing: the caller then tries the next source.
-function parseBocUsdBuyRate(html = '') {
+// Throws when the table, the currency's row or a plausible number is missing: the caller then tries the next source.
+// `name` is the row's 货币名称 (美元, 土耳其里拉); `plausible` says which rates per 1 unit can be true.
+function parseBocBuyRate(html = '', { name = '美元', plausible = plausibleRate } = {}) {
   const rows = htmlTableRows(html);
   const headerIndex = rows.findIndex(cells => cells.includes('现汇买入价') && cells.some(cell => cell.includes('货币名称')));
   if (headerIndex < 0) throw new Error('中国银行牌价：没找到表头');
@@ -59,12 +60,15 @@ function parseBocUsdBuyRate(html = '') {
   const buyColumn = header.indexOf('现汇买入价');
   const dateColumn = header.findIndex(cell => cell.includes('发布日期'));
   const timeColumn = header.findIndex(cell => cell.includes('发布时间'));
-  const usd = rows.slice(headerIndex + 1).find(cells => cells[nameColumn] === '美元');
-  if (!usd) throw new Error('中国银行牌价：没找到美元');
-  const rate = Number(usd[buyColumn]) / 100;
-  if (!plausibleRate(rate)) throw new Error(`中国银行牌价：美元现汇买入价不对（${usd[buyColumn] || '空'}）`);
-  const published = [dateColumn, timeColumn].filter(column => column >= 0).map(column => usd[column] || '').join(' ');
+  const found = rows.slice(headerIndex + 1).find(cells => cells[nameColumn] === name);
+  if (!found) throw new Error(`中国银行牌价：没找到${name}`);
+  const rate = Number(found[buyColumn]) / 100;
+  if (!plausible(rate)) throw new Error(`中国银行牌价：${name}现汇买入价不对（${found[buyColumn] || '空'}）`);
+  const published = [dateColumn, timeColumn].filter(column => column >= 0).map(column => found[column] || '').join(' ');
   return { rate:Math.round(rate * 10000) / 10000, publishedAt:normalizePublishedAt(published) };
+}
+function parseBocUsdBuyRate(html = '') {
+  return parseBocBuyRate(html, { name:'美元' });
 }
 
 function parseJson(text) {
@@ -102,7 +106,10 @@ function decodeHtml(body) {
   try { return new TextDecoder(label).decode(buffer); } catch (_) { return buffer.toString('utf8'); }
 }
 
-function createUsdCnyRate({ cacheFile, requestText = outbound.requestText, sources = defaultSources, now = () => Date.now() }) {
+// The fetching, choosing and caching behind one bank rate. `plausible` refuses numbers that cannot be true for
+// that currency. A source marked `fallback` counts only when every other source failed (the TRY rate falls
+// back to the European Central Bank, whose middle rate is not a bank's buying price).
+function createBankRate({ cacheFile, requestText = outbound.requestText, sources = defaultSources, now = () => Date.now(), plausible = plausibleRate }) {
   let refreshPromise = null;
   function refresh() {
     // 同一时间只取一次：几个窗口同时打开、或页面重试时，不重复请求。
@@ -117,21 +124,23 @@ function createUsdCnyRate({ cacheFile, requestText = outbound.requestText, sourc
             headers:{ 'User-Agent':'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) TradeOrderSystem', Accept:'text/html,application/json,*/*' }
           });
           const parsed = source.parse(decodeHtml(body));
-          if (!plausibleRate(parsed?.rate)) throw new Error('数字不对');
+          if (!plausible(parsed?.rate)) throw new Error('数字不对');
           return { source:source.id, sourceLabel:source.label, rate:parsed.rate, publishedAt:parsed.publishedAt || '' };
         } catch (error) {
           failures.push(`${source.label}：${String(error?.message || error).slice(0, 120)}`);
           return null;
         }
       }));
-      const quotes = answers.filter(Boolean);
+      const answered = answers.filter(Boolean);
+      const primary = answered.filter(quote => !sources.find(source => source.id === quote.source)?.fallback);
+      const quotes = primary.length ? primary : answered;
       if (!quotes.length) throw new Error(failures.join('；') || '没有汇率来源');
       // 两家都取到时用低的；一样低时按列表顺序（中国银行在前）。
       const lowest = quotes.reduce((low, quote) => (quote.rate < low.rate ? quote : low));
       const payload = {
         ...lowest,
         quotes,
-        failed:sources.filter(source => !quotes.some(quote => quote.source === source.id)).map(source => source.id),
+        failed:sources.filter(source => !answered.some(quote => quote.source === source.id)).map(source => source.id),
         fetchedAt:new Date(now()).toISOString()
       };
       atomicWrite(cacheFile, JSON.stringify(payload));
@@ -140,11 +149,11 @@ function createUsdCnyRate({ cacheFile, requestText = outbound.requestText, sourc
     return refreshPromise;
   }
 
-  async function queryUsdCnyRate() {
+  async function query() {
     const cached = fs.existsSync(cacheFile) ? (() => {
       try { return readJson(cacheFile); } catch (_) { return null; }
     })() : null;
-    const usable = cached && plausibleRate(Number(cached.rate)) && sources.some(source => source.id === cached.source);
+    const usable = cached && plausible(Number(cached.rate)) && sources.some(source => source.id === cached.source);
     if (usable) {
       // 一天只取一次：今天（北京时间）取过就不再取。只有今天取到的还是昨天发布的数（过了午夜就打开），
       // 隔 6 小时再取一次，拿到今天的牌价。
@@ -160,7 +169,11 @@ function createUsdCnyRate({ cacheFile, requestText = outbound.requestText, sourc
     return refresh();
   }
 
-  return { queryUsdCnyRate };
+  return { query };
 }
 
-module.exports = { createUsdCnyRate, parseBocUsdBuyRate, parseIcbcUsdBuyRate, normalizePublishedAt, decodeHtml, defaultSources };
+function createUsdCnyRate(options) {
+  return { queryUsdCnyRate:createBankRate(options).query };
+}
+
+module.exports = { createBankRate, createUsdCnyRate, parseBocBuyRate, parseBocUsdBuyRate, parseIcbcUsdBuyRate, normalizePublishedAt, decodeHtml, defaultSources };

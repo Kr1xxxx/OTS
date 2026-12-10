@@ -7,10 +7,12 @@ const crypto = require('node:crypto');
 const categories = ['软件', 'AI', 'VPS', '域名', '云服务', '其他'];
 // Types renamed when the page grew from software subscriptions to all renewals.
 const legacyCategories = { 工具效率:'软件' };
-const currencies = ['CNY', 'USD'];
+// TRY = Turkish lira (土耳其区 App Store). Adding a currency here also widens the table's CHECK (see
+// widenCurrencyCheck), because SQLite cannot change a CHECK in place.
+const currencies = ['CNY', 'USD', 'TRY'];
 // A billing cycle is a count of days or months; weeks are stored as 7 days and years as 12 months.
 const cycleUnits = { day:3650, month:120 };
-const defaultPaymentMethods = ['支付宝', '微信支付', '银行卡', '信用卡', 'PayPal', 'Apple Pay'];
+const defaultPaymentMethods = ['支付宝', '微信支付', '银行卡', '信用卡', 'PayPal', 'Apple Pay', 'App Store 土耳其区'];
 const maxCustomOptions = 30;
 const statuses = ['active', 'cancelled'];
 // A picture the user chose for a record, already shrunk by the page: small PNG / JPEG / WebP data URLs only,
@@ -253,6 +255,31 @@ function fromRow(row) {
   };
 }
 
+function currencyCheck() {
+  return `currency IN (${currencies.map(code => `'${code}'`).join(',')})`;
+}
+// Tables made before a currency was added refuse it (CHECK(currency IN ('CNY','USD'))). SQLite cannot alter a
+// CHECK, so the table is copied once into one with the same columns and the wider CHECK, inside one transaction:
+// either the new table with every row is there, or the old one is left as it was.
+function widenCurrencyCheck(db) {
+  const sql = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'subscriptions'").get()?.sql || '';
+  const check = /CHECK\s*\(\s*currency\s+IN\s*\([^)]*\)\s*\)/i;
+  if (!check.test(sql) || sql.includes(currencyCheck())) return;
+  const widened = sql.replace(check, `CHECK(${currencyCheck()})`).replace(/^CREATE TABLE\s+(?:IF NOT EXISTS\s+)?"?subscriptions"?/i, 'CREATE TABLE subscriptions_widen');
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    db.exec('DROP TABLE IF EXISTS subscriptions_widen');
+    db.exec(widened);
+    db.exec('INSERT INTO subscriptions_widen SELECT * FROM subscriptions');
+    db.exec('DROP TABLE subscriptions');
+    db.exec('ALTER TABLE subscriptions_widen RENAME TO subscriptions');
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
 function createSubscriptionStore(db) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS subscriptions (
@@ -260,7 +287,7 @@ function createSubscriptionStore(db) {
       name TEXT NOT NULL,
       note TEXT NOT NULL DEFAULT '',
       amount REAL NOT NULL CHECK(amount > 0),
-      currency TEXT NOT NULL CHECK(currency IN ('CNY','USD')),
+      currency TEXT NOT NULL CHECK(${currencyCheck()}),
       cycle_months INTEGER NOT NULL,
       start_date TEXT NOT NULL,
       category TEXT NOT NULL,
@@ -299,6 +326,7 @@ function createSubscriptionStore(db) {
     db.prepare('UPDATE subscriptions SET renewed_through = ? WHERE auto_renew = 0').run(localDate());
   }
   if (!columns.includes('icon_image')) db.exec("ALTER TABLE subscriptions ADD COLUMN icon_image TEXT NOT NULL DEFAULT ''");
+  widenCurrencyCheck(db);
   for (const [from, to] of Object.entries(legacyCategories)) db.prepare('UPDATE subscriptions SET category = ? WHERE category = ?').run(to, from);
   const setting = key => db.prepare('SELECT value FROM subscription_settings WHERE key = ?').get(key)?.value;
   const writeSetting = (key, value) => db.prepare(`INSERT INTO subscription_settings(key, value) VALUES(?, ?)

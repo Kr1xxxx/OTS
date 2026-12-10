@@ -102,9 +102,9 @@ function buildOrderNotificationMarkdown({ order, customer }, imageKeys = [], ski
 const larkTimeoutMs = Math.min(45000, Math.max(200, Number(process.env.OTS_LARK_TIMEOUT_MS) || 45000));
 const larkImageLimitBytes = 10 * 1024 * 1024;
 const larkFailureText = {
-  config: '还没有配置飞书：到「设置 → 飞书通知」填写后再发送',
-  'cli-missing': '这台 Mac 上找不到 lark-cli：先安装 lark-cli，或在「设置 → 飞书通知」里填写它的完整路径',
-  'cli-start': 'lark-cli 启动失败：检查「设置 → 飞书通知」里的 lark-cli 路径',
+  config: '还没有配置飞书：到「设置 › 飞书通知」填写后再发送',
+  'cli-missing': '这台 Mac 上找不到 lark-cli：先安装 lark-cli，或在「设置 › 飞书通知」里填写它的完整路径',
+  'cli-start': 'lark-cli 启动失败：检查「设置 › 飞书通知」里的 lark-cli 路径',
   permission: '飞书机器人缺少权限：到飞书开发者后台给应用开通「以应用身份发消息」（im:message:send_as_bot），有图片时还要开通 im:resource，发布新版本后再重新发送',
   credential: '飞书凭证失效（token 过期或 App Secret 不对）：在终端运行 lark-cli config init 重新配置这个 profile，再重新发送',
   profile: 'lark-cli 里没有设置中填写的 profile：检查 profile 名，或在终端运行 lark-cli config init',
@@ -118,7 +118,7 @@ const larkRetryableKinds = new Set(['rate', 'network', 'timeout', 'generic']);
 function larkFailure(kind, { chatName = '', reason = '' } = {}) {
   let message = larkFailureText[kind] || larkFailureText.generic;
   if (kind === 'chat') message = `机器人不在「${chatName || '目标群'}」里，或群 ID 不对：先把机器人拉进这个群（或在设置里改群 ID），再重新发送`;
-  if (kind === 'config' && reason && reason !== '还没有配置飞书') message = `飞书配置有问题：${reason}。到「设置 → 飞书通知」改好后再发送`;
+  if (kind === 'config' && reason && reason !== '还没有配置飞书') message = `飞书配置有问题：${reason}。到「设置 › 飞书通知」改好后再发送`;
   return httpError(503, message, { larkKind: kind, retryable: larkRetryableKinds.has(kind) });
 }
 

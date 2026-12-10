@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 客户弹窗和「一起确认客户和订单」的按钮（弹窗第二轮第 4 处）：
 // - 编辑时头部只剩「＋ 新建订单」和关闭，保存只在右下角，整个弹窗只有它一个实心紫色按钮；
-// - 粘贴区和订单弹窗同名、同顺序：清空 · AI 识别 · 识别，「识别」和订单弹窗的一样是淡紫色；
+// - 粘贴区和订单弹窗同名、同顺序：清空 · 识别，「识别」和订单弹窗的一样是淡紫色；
 // - 底部「取消」：编辑已有客户时回到只读（改了没保存先问），新建客户时关掉弹窗；
 // - 只读时头部是「＋ 新建订单」「编辑档案」「⋯」，「删除客户」不再常驻（「⋯」菜单本身见 test-customer-merge-delete-ui.js）；
 // - 「一起确认客户和订单」：头部只有标题和关闭，「取消」「保存客户和订单」在底部按钮栏，窗口矮时按钮栏也看得见。
@@ -48,14 +48,13 @@ const paint = (page, selector) => page.locator(selector).first().evaluate(el => 
       await page.waitForFunction(() => document.getElementById('customerForm').classList.contains('customer-edit-mode'));
       assert.deepEqual(await visibleButtons(page, '#customerModal .modal-head-actions'), ['＋ 新建订单', '关闭'], `${theme}: 编辑头部`);
       assert.deepEqual(await visibleButtons(page, '#customerModal .customer-modal-foot'), ['取消', '保存客户'], `${theme}: 编辑底部`);
-      assert.deepEqual(await visibleButtons(page, '#customerEditWorkspace .paste-assist-actions'), ['清空', 'AI 识别', '识别'], '粘贴区和订单弹窗同名、同顺序');
+      assert.deepEqual(await visibleButtons(page, '#customerEditWorkspace .paste-assist-actions'), ['清空', '识别'], '粘贴区和订单弹窗同名、同顺序：只有一个「识别」');
       const save = await paint(page, '#customerFooterSaveBtn');
       // 看得见的主按钮只有「识别」和「保存客户」，「识别」画成淡紫色（下面和订单弹窗的比），实心的只有「保存客户」。
       const primaries = await page.evaluate(() => [...document.querySelectorAll('#customerModal .btn-primary')]
         .filter(el => el.getClientRects().length).map(el => el.id));
-      assert.deepEqual(primaries, ['customerPasteAiBtn', 'customerFooterSaveBtn'], `${theme}: 编辑时看得见的主按钮`);
-      const customerRecognize = await paint(page, '#customerPasteAiBtn');
-      const customerAi = await paint(page, '#customerPasteAnalyzeBtn');
+      assert.deepEqual(primaries, ['customerPasteAnalyzeBtn', 'customerFooterSaveBtn'], `${theme}: 编辑时看得见的主按钮`);
+      const customerRecognize = await paint(page, '#customerPasteAnalyzeBtn');
       assert.notEqual(customerRecognize.background, save.background, '「识别」不是实心紫色');
       assert.notEqual(customerRecognize.color, save.color, '「识别」是紫字，不是实心按钮的白字');
 
@@ -97,12 +96,12 @@ const paint = (page, selector) => page.locator(selector).first().evaluate(el => 
       await h.click(page, '#customerFooterCancelBtn');
       await page.waitForFunction(() => !document.getElementById('customerModal').classList.contains('open'));
 
-      // ---- 订单弹窗的「识别」：和客户弹窗的同一个样子（淡紫底、紫字），「AI 识别」也一样 ----
+      // ---- 订单弹窗的「识别」：和客户弹窗的同一个样子（淡紫底、紫字），也只有这一个 ----
       await page.evaluate(() => openOrder(''));
       await page.waitForFunction(() => document.getElementById('orderModal').classList.contains('open'));
       await h.settle(page, '#orderModal .modal');
       assert.deepEqual(await paint(page, '#pasteAssistAnalyzeBtn'), customerRecognize, `${theme}: 两个弹窗的「识别」样子一样`);
-      assert.deepEqual(await paint(page, '#pasteAssistAiBtn'), customerAi, `${theme}: 两个弹窗的「AI 识别」样子一样`);
+      assert.deepEqual(await visibleButtons(page, '#orderModal .paste-assist-actions'), ['清空', '识别'], `${theme}: 订单弹窗也只有一个「识别」`);
       await page.evaluate(() => closeOrder());
       await page.waitForFunction(() => !document.getElementById('orderModal').classList.contains('open'));
 

@@ -27,7 +27,7 @@ function createAiChat({ readAiSettings, readAiApiKey, aiUsageStore, requestJsonR
   async function queryAiChat(body = {}) {
     const settings = readAiSettings();
     const apiKey = readAiApiKey();
-    if (settings.enabled !== '是') return { ok: false, message: 'AI 识别未启用。' };
+    if (settings.enabled !== '是') return { ok: false, message: 'AI 识别没有开启' };
     if (!apiKey) return { ok: false, message: 'AI API Key 未保存。' };
     if (!settings.baseUrl || !settings.model) return { ok: false, message: 'AI Base URL 或模型名称未设置。' };
     // 先在本地检查消息：太长 / 太多条时直接回中文提示，不调用上游，也不记一条「请求失败」的费用记录。
@@ -93,7 +93,7 @@ function createAiChat({ readAiSettings, readAiApiKey, aiUsageStore, requestJsonR
 
   async function checkAiApiStatus() {
     const settings = readAiSettings();
-    if (settings.enabled !== '是') return { ok: false, disabled: true, label: 'AI', message: 'AI 识别未开启' };
+    if (settings.enabled !== '是') return { ok: false, disabled: true, label: 'AI', message: 'AI 识别没有开启' };
     if (!readAiApiKey()) return { ok: false, disabled: true, label: 'AI', message: 'AI API Key 未保存' };
     const checkedAt = new Date().toISOString();
     const result = await queryAiChat({

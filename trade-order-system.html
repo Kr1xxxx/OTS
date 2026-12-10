@@ -5370,8 +5370,8 @@ html[data-theme] #customerEditWorkspace .paste-assist-actions { justify-content:
 html[data-theme] #customerEditWorkspace .paste-assist-actions .btn { height:36px; min-height:36px; padding:0 12px; font-size:13px; }
 html[data-theme] #customerEditWorkspace #customerPasteClearBtn { margin-right:auto; padding:0 8px; border-color:transparent; background:transparent; color:var(--gray-600); box-shadow:none; }
 html[data-theme] #customerEditWorkspace #customerPasteClearBtn:hover { color:var(--gray-900); background:var(--gray-100); }
-html[data-theme] #customerEditWorkspace #customerPasteAiBtn { padding:0 16px; border:1px solid color-mix(in oklab, var(--accent) 55%, transparent); background:var(--accent-tint); color:var(--accent-ink); font-weight:600; box-shadow:none; }
-html[data-theme] #customerEditWorkspace #customerPasteAiBtn:hover { background:color-mix(in oklab, var(--accent) 22%, transparent); }
+html[data-theme] #customerEditWorkspace #customerPasteAnalyzeBtn { padding:0 16px; border:1px solid color-mix(in oklab, var(--accent) 55%, transparent); background:var(--accent-tint); color:var(--accent-ink); font-weight:600; box-shadow:none; }
+html[data-theme] #customerEditWorkspace #customerPasteAnalyzeBtn:hover { background:color-mix(in oklab, var(--accent) 22%, transparent); }
 /* 「一起确认客户和订单」：保存挪到底部按钮栏（照客户弹窗），中间两栏自己滚动，按钮栏一直在。 */
 html[data-theme] .combined-modal { display:flex; flex-direction:column; }
 html[data-theme] .combined-modal > .modal-head { flex:none; }
@@ -6390,7 +6390,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           <button class="nav-sub-item" type="button" data-page="subs-history">历史</button>
         </div>
       </div>
-      <button class="nav-item" data-page="settings" data-mobile-label="设置"><svg class="nav-icon ui-icon" aria-hidden="true"><use href="#i-gear"/></svg><span class="nav-text">设置</span><i class="nav-alert" id="navSettingsAlert" hidden title="接口检测异常，点开设置 → 接口状态查看"></i></button>
+      <button class="nav-item" data-page="settings" data-mobile-label="设置"><svg class="nav-icon ui-icon" aria-hidden="true"><use href="#i-gear"/></svg><span class="nav-text">设置</span><i class="nav-alert" id="navSettingsAlert" hidden title="接口检测异常，点开「设置 › 接口状态」查看"></i></button>
     </div>
   </nav>
   <div class="sidebar-foot">
@@ -7005,7 +7005,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
             <div class="data-actions">
               <div class="data-group-title">数据库</div>
               <div class="data-action mac-only">
-                <div><strong>SQLite 本地数据库</strong><div class="muted" id="macStorageStatusText">正在检查数据库状态…</div></div>
+                <div><strong>本机数据库</strong><div class="muted" id="macStorageStatusText">正在检查数据库状态…</div></div>
                 <span class="tag tag-gray" id="macStorageStatusBadge">检查中</span>
               </div>
               <div class="data-action mac-only" id="macStorageConflictActions" hidden>
@@ -7294,7 +7294,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
                   <label>API Key</label>
                   <input name="apiKey" type="password" placeholder="只保存在本机，不随数据文件导出">
                 </div>
-                <div class="exchange-note span-2">填写平台提供的模型 ID 和兼容接口地址。用 DeepSeek 官方接口时，Base URL 填 https://api.deepseek.com，模型名称填 deepseek-flash，系统会自动关闭深度思考。Mac App 模式下 API Key 只保存到本机数据目录；聊天内容只在你点击“AI 识别”时发送，识别结果先展示确认，不会直接覆盖表单。</div>
+                <div class="exchange-note span-2">填写平台提供的模型 ID 和兼容接口地址。用 DeepSeek 官方接口时，Base URL 填 https://api.deepseek.com，模型名称填 deepseek-flash，系统会自动关闭深度思考。Mac App 模式下 API Key 只保存到本机数据目录；聊天内容只在开着 AI 识别、你点「识别」时发送，识别结果先展示确认，不会直接覆盖表单。</div>
                 <div class="span-2" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
                   <div class="ai-status-line" id="aiSettingsStatus">尚未测试连接</div>
                   <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -7353,7 +7353,6 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
             <textarea id="pasteAssistInput" aria-label="粘贴客户聊天、报价或物流信息" placeholder="把客户聊天、报价或物流信息整段粘贴到这里（只识别文字；粘贴截图会存成订单附件）"></textarea>
             <div class="paste-assist-actions">
               <button class="btn btn-small" type="button" id="pasteAssistClearBtn">清空</button>
-              <button class="btn btn-client btn-small" type="button" id="pasteAssistAiBtn">AI 识别</button>
               <button class="btn btn-primary btn-small" type="button" id="pasteAssistAnalyzeBtn">识别</button>
             </div>
             <div class="paste-results" id="pasteAssistResults" aria-live="polite"></div>
@@ -7757,10 +7756,9 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
         </div>
         <textarea id="customerPasteInput" placeholder="把客户名、国家、电话、联系人、邮箱、客户地址、常用收款方式、付款邮箱、标签等整段粘贴到这里"></textarea>
         <div class="paste-assist-actions">
-          <!-- id 和功能是反的（历史原因，测试和代码都按 id 找）：customerPasteAnalyzeBtn 是 AI 识别，customerPasteAiBtn 是本地的「识别」。 -->
+          <!-- 只有一个「识别」：AI 识别开着走 AI，关着走本机规则（aiRecognitionOn）。 -->
           <button class="btn btn-small" type="button" id="customerPasteClearBtn">清空</button>
-          <button class="btn btn-client btn-small" type="button" id="customerPasteAnalyzeBtn">AI 识别</button>
-          <button class="btn btn-primary btn-small" type="button" id="customerPasteAiBtn">识别</button>
+          <button class="btn btn-primary btn-small" type="button" id="customerPasteAnalyzeBtn">识别</button>
         </div>
         <div class="paste-results" id="customerPasteResults" aria-live="polite"></div>
       </div>
@@ -8326,7 +8324,7 @@ function flushServerPrefs() {
   // keepalive：页面正要离开时发出去的这一次不随页面一起取消。
   return apiFetch('/api/ui-prefs', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ set }), timeoutMs:3000, keepalive:true })
     .then(res => {
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw backendError(res, null);
       markServerPrefsUnsent(Object.keys(set).filter(key => !pendingServerPrefs.has(key)), false);
     })
     .catch(() => Object.entries(set).forEach(([key, value]) => { if (!pendingServerPrefs.has(key)) pendingServerPrefs.set(key, value); }));
@@ -8778,6 +8776,23 @@ const apiTokenStorageKey = 'trade-order-system-api-token';
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 // #endregion
 // #region Local server access: app mode, API token, apiFetch
+// 软件后台回了错误、又没说原因时给人看的一句话：发生了什么 + 现在做什么。状态码（HTTP 500 这类）不进正文，
+// 放在 error.detail 里，提示框的悬停提示能看到（toast 的 detail），排查用。页面里不再各自拼「HTTP …」。
+function backendFailureText(status) {
+  if (status === 401 || status === 403) return '软件后台没有认出这个窗口，请关掉 OTS 再打开';
+  if (status === 404) return '软件后台没有这项功能，请把 OTS 更新到最新版本';
+  if (status === 413) return '内容太大，软件后台收不下，请减少一些再试';
+  if (status === 408 || status === 504) return '软件后台等了太久没有结果，请稍后再试';
+  return '软件后台出错了，请稍后再试；一直这样就重启 OTS';
+}
+// response：fetch 的回应；data：它的 JSON（读不出来传 null）；fallback：后台没说原因时用这句代替通用说法。
+function backendError(response, data, fallback = '') {
+  const status = Number(response?.status) || 0;
+  const error = new Error(String(data?.message || '').trim() || fallback || backendFailureText(status));
+  error.status = status;
+  error.detail = status && !response?.ok ? `HTTP ${status}` : '';
+  return error;
+}
 function isMacAppMode() {
   return location.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(location.hostname);
 }
@@ -8853,7 +8868,7 @@ function shouldRequestOrderNotification(existing = null, isDraft = false, checke
   if (isDraft || !checked) return false;
   return !existing || existing.isDraft === true;
 }
-const feishuUnconfiguredHint = '还没配置飞书：到「设置 → 飞书通知」填写后才能发';
+const feishuUnconfiguredHint = '还没配置飞书：到「设置 › 飞书通知」填写后才能发';
 // 三处发送开关的小字：没配置时写明去哪里配，不再让用户勾了以后每单报失败。
 function syncFeishuNotificationHints() {
   const unconfigured = feishuKnownUnconfigured();
@@ -8875,7 +8890,7 @@ function renderFeishuSettingsStatus() {
     plain = '飞书通知：只在 Mac App 里可用';
   } else if (status && status.ok === false) {
     tag = '<span class="tag tag-orange">读不到状态</span>';
-    detail = escapeAttr(status.message || '本机服务没有回应');
+    detail = escapeAttr(status.message || '软件后台没有响应');
     plain = '飞书通知：读不到状态';
   } else if (status?.configured) {
     tag = '<span class="tag tag-green">已配置</span>';
@@ -9174,7 +9189,7 @@ async function fetchMacAiSettings() {
 let macSettingsSaveError = '';
 async function macSettingsFailure(res) {
   const result = await res.json().catch(() => ({}));
-  macSettingsSaveError = String(result.message || `HTTP ${res.status}`);
+  macSettingsSaveError = backendError(res, result).message;
   return null;
 }
 async function saveMacAiSettings(settings) {
@@ -9189,7 +9204,7 @@ async function saveMacAiSettings(settings) {
     if (!res.ok) return macSettingsFailure(res);
     return normalizeAiSettings(await res.json());
   } catch (e) {
-    macSettingsSaveError = '本机数据服务没有响应';
+    macSettingsSaveError = '软件后台没有响应';
     return null;
   }
 }
@@ -9215,7 +9230,7 @@ async function saveMacTrackingSettings(settings) {
     if (!res.ok) return macSettingsFailure(res);
     return normalizeTrackingApiSettings(await res.json());
   } catch (e) {
-    macSettingsSaveError = '本机数据服务没有响应';
+    macSettingsSaveError = '软件后台没有响应';
     return null;
   }
 }
@@ -9383,7 +9398,7 @@ function loadState() {
 // 另一个窗口（或另一台设备）先保存过，本窗口切成只读：提示语要说清楚是冲突，不是「连接问题」，也别叫人「重试」。
 const macConflictReadOnlyText = '另一个窗口刚保存过数据，本窗口已切换为只读，这次修改没有存进数据库。';
 // 读库失败时的只读提示：说出设置里那个按钮真实的名字（以前叫人去点一个根本不存在的「重新加载」）。
-const macReadOnlyText = '数据库处于只读保护，这次修改没有保存。可在 设置 → 数据管理 里点「重新读取数据库」。';
+const macReadOnlyText = '数据库处于只读保护，这次修改没有保存。可在「设置 › 数据管理」里点「重新读取数据库」。';
 function canSubmitStoredData() {
   if (isMacAppMode() && macStorageMode !== 'ready') {
     if (macStorageMode === 'conflict') {
@@ -9406,7 +9421,7 @@ async function persistFormState(...forms) {
       toast('数据库这次保存比平时慢，还在后台继续，输入已保留。', { tone:'warn', desc:'保存状态变成「已保存」前，先别关闭这张表单。' });
     } else if (!saved && macStorageMode !== 'conflict') {
       // 后台会自动重试的失败（网络、服务端暂时出错）：队列那边已经说了「正在自动重试」，这里不再叫人「请重试」。
-      if (macIsReadOnly()) toast(macReadOnlyText, { tone:'error' });
+      if (macIsReadOnly()) toast(macReadOnlyText, { tone:'error', ...settingsAction('data') });
       else if (macSaveWillRetry()) {
         if (Date.now() - macSaveErrorToastAt > 1500) toast('这次修改已排队，正在自动重试，输入已保留。', { tone:'warn', desc:macSaveLastError ? `原因：${macSaveLastError}` : '' });
       } else toast('尚未保存到数据库，输入已保留，请重试。', { tone:'error' });
@@ -9486,7 +9501,7 @@ function saveState() {
       if (readOnlyBaselineJson === null) readOnlyBaselineJson = json;
       if (json !== readOnlyBaselineJson && Date.now() - readOnlySaveToastAt > 5000) {
         readOnlySaveToastAt = Date.now();
-        toast(macStorageMode === 'conflict' ? macConflictReadOnlyText : macReadOnlyText, { tone:'error' });
+        toast(macStorageMode === 'conflict' ? macConflictReadOnlyText : macReadOnlyText, { tone:'error', ...settingsAction('data') });
       }
       readOnlyBaselineJson = json;
     }
@@ -9547,7 +9562,7 @@ function setMacStorageStatus(mode = 'sqlite', stateText = 'saved', detail = '') 
   }
   if (badge) {
     badge.className = `tag ${isError || isWarning ? 'tag-orange' : isSaving ? 'tag-gray' : 'tag-green'}`;
-    badge.textContent = isError ? '保存失败' : isWarning ? '已保存 · 备份失败' : isPending ? '待保存' : isLoading ? '读取中' : isSaving ? '保存中' : mode === 'sqlite' ? 'SQLite 正常' : 'JSON 回退';
+    badge.textContent = isError ? '保存失败' : isWarning ? '已保存 · 备份失败' : isPending ? '待保存' : isLoading ? '读取中' : isSaving ? '保存中' : mode === 'sqlite' ? '数据库正常' : '临时存在备用文件里';
   }
   if (text) {
     text.textContent = detail || (isError
@@ -9693,7 +9708,7 @@ function promptMacStorageConflict() {
           cancelText:'稍后处理'
         });
         if (pick.confirmed || pick.alt) applyMacMergeChoice(pick.alt ? 'mine' : 'theirs');
-        else toast('本窗口暂时只读', { tone:'warn', desc:'可在 设置 → 数据管理 里导出这次的修改或重新加载；重新加载后，没导出的修改需要重新录入' });
+        else toast('本窗口暂时只读', { tone:'warn', desc:'可在「设置 › 数据管理」里导出这次的修改或重新加载；重新加载后，没导出的修改需要重新录入', ...settingsAction('data') });
         return;
       }
       const choice = await appConfirm({
@@ -10180,7 +10195,7 @@ async function runMacSaveQueue() {
           });
         } catch (networkError) {
           // fetch 本身失败（服务进程没响应）或超时：说中文，不显示「Failed to fetch」。
-          const error = new Error(networkError?.timeout ? '保存超过 20 秒没有回应，正在自动重试' : '本机数据服务没有响应，正在自动重试');
+          const error = new Error(networkError?.timeout ? '保存超过 20 秒没有回应，正在自动重试' : '软件后台没有响应，正在自动重试');
           error.kind = networkError?.timeout ? 'timeout' : 'server-down';
           throw error;
         }
@@ -10197,7 +10212,7 @@ async function runMacSaveQueue() {
           throw macEnterConflict();
         }
         if (!res.ok || result.ok === false) {
-          const error = new Error(result.message || `保存失败 HTTP ${res.status}`);
+          const error = backendError(res, result, res.ok ? '' : `没有保存：${backendFailureText(res.status)}`);
           // 4xx = the data itself was refused (e.g. a repeated order number): retrying the same data cannot help.
           error.rejected = res.status >= 400 && res.status < 500 && ![408, 429].includes(res.status);
           error.kind = error.rejected ? 'rejected' : 'storage';
@@ -10281,7 +10296,7 @@ async function macReplaceState(nextState, previewBase) {
         if (Number.isFinite(latestRevision)) macStorageRevision = latestRevision;
         throw macEnterConflict();
       }
-      if (!res.ok || result.ok === false) throw new Error(result.message || `保存失败 HTTP ${res.status}`);
+      if (!res.ok || result.ok === false) throw backendError(res, result, res.ok ? '' : `没有保存：${backendFailureText(res.status)}`);
       macSaveSettled({ json:snapshotJson, revision:result.revision });
       // 保存途中又改了别的：那些改动在 nextState 之上，留给保存队列接着存。
       if (JSON.stringify(state) === snapshotJson) {
@@ -10408,7 +10423,7 @@ window.otsBackupBeforeUpdate = async () => {
     const res = await apiFetch('/api/backup-before-change', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ reason:'update' }) });
     const data = await res.json().catch(() => ({}));
     if (res.ok && data.ok) return true;
-    return data.message || `HTTP ${res.status}`;
+    return backendError(res, data).message;
   } catch (error) {
     return error.message || '备份失败';
   }
@@ -10422,9 +10437,9 @@ function otsSaveBlockReason() {
 }
 function otsSaveBlockText(reason, action = '退出') {
   return {
-    conflict:`本窗口有修改和另一个窗口冲突，没有存进数据库，等待也不会变成「已保存」。建议返回软件，在 设置 → 数据管理 里先「导出未保存的修改」，再${action}。`,
+    conflict:`本窗口有修改和另一个窗口冲突，没有存进数据库，等待也不会变成「已保存」。建议返回软件，在「设置 › 数据管理」里先「导出未保存的修改」，再${action}。`,
     slow:`数据库这次保存比平时慢，还在后台继续。建议返回软件，等左下角变成「已保存」后再${action}。`,
-    'server-down':`本机数据服务没有响应，修改还没存进数据库。建议返回软件，在 设置 → 数据管理 里导出未保存的修改后再${action}。`,
+    'server-down':`软件后台没有响应，修改还没存进数据库。建议返回软件，在「设置 › 数据管理」里导出未保存的修改后再${action}。`,
     rejected:`数据库拒收了这次修改：${macSaveLastError || '数据不符合要求'}。返回软件改正后会自动保存。`,
     retrying:`数据库保存失败，正在自动重试${macSaveLastError ? `（原因：${macSaveLastError}）` : ''}。建议返回软件，等左下角变成「已保存」后再${action}。`
   }[reason] || '';
@@ -10507,8 +10522,8 @@ async function loadMacAppState() {
     } else {
       const failure = await res.json().catch(() => ({}));
       // 401：这个标签页没有令牌（例如浏览器模式下手动新开的标签页），只能用启动地址重新打开。
-      if (res.status === 401) throw new Error('本机数据服务没有认出这个页面：请关掉它，用启动时给出的地址重新打开');
-      throw new Error(failure.message || `数据库读取失败 HTTP ${res.status}`);
+      if (res.status === 401) throw new Error('软件后台没有认出这个页面：请关掉它，用启动时给出的地址重新打开');
+      throw backendError(res, failure, `数据库没有读出来：${backendFailureText(res.status)}`);
     }
     const healthRes = await apiFetch('/api/health', { cache: 'no-store' });
     const health = await healthRes.json().catch(() => ({}));
@@ -10541,7 +10556,7 @@ async function loadMacAppState() {
       ? '数据库文件和本机的身份标记对不上（常见于手动放回备份或换了电脑）'
       : /database is missing/i.test(reason) ? '数据库文件不见了，但本机有备份记录' : reason;
     setMacStorageStatus('sqlite', 'error', `${friendly}。可在下方点「重新读取数据库」，或「从备份恢复…」选一份备份恢复。`);
-    toast('数据库读取失败，当前已进入只读保护，绝不会覆盖本机数据', { tone:'error', desc:'可在 设置 → 数据管理 里点「重新读取数据库」，或从备份恢复' });
+    toast('数据库读取失败，当前已进入只读保护，绝不会覆盖本机数据', { tone:'error', desc:'可在「设置 › 数据管理」里点「重新读取数据库」，或从备份恢复', ...settingsAction('data') });
   }
   render();
   appFirstLoadDrawn = true;
@@ -12209,7 +12224,7 @@ async function loadEcbHistoricalRates() {
   try {
     const response = await apiFetch('/api/ecb-rates', { cache:'no-store' });
     const data = await response.json();
-    if (!response.ok || !data.ok || !Array.isArray(data.rates)) throw new Error(data.message || `HTTP ${response.status}`);
+    if (!response.ok || !data.ok || !Array.isArray(data.rates)) throw backendError(response, data);
     ecbHistoricalRates = data.rates;
     ecbRatesLoadedAt = data.updatedAt || '';
     if (data.stale) retryIn = ecbRatesRetryDelay(ecbRatesAttempts += 1);
@@ -12501,7 +12516,7 @@ async function refreshAutoExchangeRate() {
   try {
     const response = await apiFetch('/api/usd-cny-rate', { cache:'no-store' });
     const data = await response.json();
-    if (!response.ok || !data.ok || !(Number(data.rate) > 0)) throw new Error(data.message || `HTTP ${response.status}`);
+    if (!response.ok || !data.ok || !(Number(data.rate) > 0)) throw backendError(response, data);
     usdCnyLatest = {
       rate:Number(data.rate),
       source:String(data.source || ''),
@@ -12584,7 +12599,7 @@ function renderExchangeNote() {
   if (note && note.textContent !== text) note.textContent = text;
   if (staleDays >= usdCnyStaleDays && !usdCnyStaleWarned && macStorageMode === 'ready') {
     usdCnyStaleWarned = true;
-    toast(`当月汇率已经 ${staleDays} 天没更新`, { tone:'error', desc:'联网没取到新汇率，先沿用上次的数；联网后会自动补取。设置 → 汇率 里能看到详情' });
+    toast(`当月汇率已经 ${staleDays} 天没更新`, { tone:'error', desc:'联网没取到新汇率，先沿用上次的数；联网后会自动补取。「设置 › 汇率设置」里能看到详情', ...settingsAction('exchange') });
   }
 }
 // 汇率页分三段，存的东西（monthlyRates、manualMonths、auto）不变：
@@ -15475,7 +15490,7 @@ function renderPasteAssistResults(analysis) {
       </div>
       <div class="paste-result-actions">
         <button class="btn btn-small" type="button" data-paste-fill-manually>手动填写</button>
-        ${triedAi ? '' : '<button class="btn btn-primary btn-small" type="button" data-paste-run-ai>AI 识别</button>'}
+        ${triedAi || aiRecognitionOn() ? '' : '<button class="btn btn-primary btn-small" type="button" data-paste-run-ai>AI 识别</button>'}
       </div>
     </div>`);
   if (!cards.length) el.scrollIntoView?.({ block:'nearest' });
@@ -15505,23 +15520,23 @@ function aiFailureDetail(error) {
   if (/超时|abort|timeout|timed out/i.test(message)) {
     return { title:'AI 识别超时', reason:'等了 45 秒还没有结果：可能是网络慢或 AI 服务繁忙。可以减少粘贴内容后重试一次。' };
   }
-  if (/未启用/.test(message)) {
-    return { title:'AI 识别没有打开', reason:'到「设置 → AI 识别」打开「AI 识别」开关并保存，再回来点 AI 识别。', settings:true };
+  if (/未启用|未开启|没有开启/.test(message)) {
+    return { title:'AI 识别没有开启', reason:'到「设置 › AI 识别」打开「AI 识别」开关并保存，再回来点「识别」。', settings:true };
   }
   if (/base url|模型名称|填写 api key/i.test(message)) {
-    return { title:'AI 设置没填完整', reason:'到「设置 → AI 识别」填好 API Key、Base URL 和模型名称，点「测试连接」确认能用。', settings:true };
+    return { title:'AI 设置没填完整', reason:'到「设置 › AI 识别」填好 API Key、Base URL 和模型名称，点「测试连接」确认能用。', settings:true };
   }
   if (status === 402 || /insufficient balance|余额不足|payment required|\b402\b/i.test(message)) {
     return { title:'AI 账户余额不足', reason:'AI 平台的账户余额用完了，充值后再试；现在可以先看本地识别结果。' };
   }
   if (status === 401 || /key 未保存|api key|apikey|unauthorized|authentication|\b401\b/i.test(message)) {
-    return { title:'AI 密钥不对或没保存', reason:'到「设置 → AI 识别」重新填 API Key，再点「测试连接」。', settings:true };
+    return { title:'AI 密钥不对或没保存', reason:'到「设置 › AI 识别」重新填 API Key，再点「测试连接」。', settings:true };
   }
   if (status === 403 || /forbidden|permission|\b403\b/i.test(message)) {
     return { title:'AI 接口拒绝访问', reason:'这个密钥没有用这个模型的权限，或被平台限制了。请检查设置里的模型名称和 API Key。', settings:true };
   }
   if (status === 413 || /too large|太长/i.test(message)) {
-    return { title:'粘贴内容太长', reason:'AI 一次最多读 20 万字。只粘贴和这笔订单有关的那一段，再点 AI 识别。' };
+    return { title:'粘贴内容太长', reason:'AI 一次最多读 20 万字。只粘贴和这笔订单有关的那一段，再点「识别」。' };
   }
   if (status === 429 || /too many requests|rate limit|quota|额度|\b429\b/i.test(message)) {
     return { title:'请求太频繁或额度用完', reason:'稍等一会儿再试；一直这样请检查 AI 平台的额度。' };
@@ -15586,10 +15601,7 @@ async function handleOrderPasteResultClick(e) {
     return;
   }
   if (e.target.closest('[data-ai-open-settings]')) {
-    if (!await uiConfirmLeaveOrder('打开 AI 设置')) return;
-    closeOrder();
-    setPage('settings');
-    document.querySelector('.settings-menu [data-settings-tab="ai"]')?.click();
+    await openSettingsAt('ai', '打开 AI 设置');
     return;
   }
   if (e.target.closest('[data-paste-run-ai]')) {
@@ -15990,9 +16002,15 @@ client, country, createdAt, amount, currency, productType, paymentChannel, order
 聊天记录：
 ${text}`;
 }
+// 粘贴识别只有一个「识别」按钮：设置里开了 AI 识别、填了 Base URL 和模型就走 AI（出错、超时、没认出字段时照旧退回本机结果），
+// 没开就走本机规则。和 requestAiPasteAnalysis / requestAiCustomerAnalysis 发请求前的检查是同一个条件。
+function aiRecognitionOn() {
+  const settings = normalizeAiSettings(getAiSettings());
+  return settings.enabled === '是' && Boolean(settings.baseUrl && settings.model);
+}
 async function requestAiPasteAnalysis(text, localAnalysis, { testOnly = false, settingsOverride = null, signal = null } = {}) {
   const settings = normalizeAiSettings(settingsOverride || getAiSettings());
-  if (settings.enabled !== '是') throw new Error('AI 识别未启用');
+  if (settings.enabled !== '是') throw new Error('AI 识别没有开启');
   if (!settings.baseUrl || !settings.model) throw new Error('请先在设置里填写 API Key、Base URL 和模型名称');
   const prompt = testOnly ? '只输出 {"ok": true}' : aiOrderPrompt(text);
   const data = await requestAiChat(settings, [
@@ -16049,20 +16067,18 @@ function mergeAiPasteAnalysis(localAnalysis, aiFields, text) {
     aiMissing: ['amount', 'currency'].filter(key => !aiFields[key])
   };
 }
-// 识别中的那一次 AI 请求：{ seq, text, controller, timer }。同一时间只有一个，再点「AI 识别」不会再发一次（也不会重复计费）。
+// 识别中的那一次 AI 请求：{ seq, text, controller, timer }。同一时间只有一个，再点「识别」不会再发一次（也不会重复计费）。
 let aiPasteRunSeq = 0;
 let aiPasteRun = null;
 // 服务器一条消息最多 20 万字，提示词本身约 4000 字：超过就不发请求，直接提示。
 const aiPasteMaxChars = 195000;
 function resetPasteAssistButtons() {
-  const btn = document.getElementById('pasteAssistAiBtn');
+  const btn = document.getElementById('pasteAssistAnalyzeBtn');
   if (btn) {
     btn.disabled = false;
-    btn.textContent = 'AI 识别';
+    btn.textContent = '识别';
     btn.removeAttribute('aria-busy');
   }
-  const localBtn = document.getElementById('pasteAssistAnalyzeBtn');
-  if (localBtn) localBtn.disabled = false;
 }
 function stopAiPasteRun() {
   const run = aiPasteRun;
@@ -16103,14 +16119,12 @@ async function runAiPasteAnalysis() {
     toast('粘贴内容太长，AI 一次最多读 20 万字');
     return;
   }
-  const btn = document.getElementById('pasteAssistAiBtn');
+  const btn = document.getElementById('pasteAssistAnalyzeBtn');
   if (btn) {
     btn.disabled = true;
     btn.textContent = '识别中...';
     btn.setAttribute('aria-busy', 'true');
   }
-  const localBtn = document.getElementById('pasteAssistAnalyzeBtn');
-  if (localBtn) localBtn.disabled = true;
   const seq = ++aiPasteRunSeq;
   const startedAt = performance.now();
   const controller = new AbortController();
@@ -16182,7 +16196,7 @@ function tidyCustomerEmail(value = '') {
   const candidate = (angle || original).replace(/＠/g, '@').replace(/^mailto:\s*/i, '').split(/[?#]/, 1)[0].replace(/[;,，。]+$/g, '').trim();
   const normalized = normalizeCustomerEmail(candidate);
   if (normalized) {
-    if (customerOwnEmailSet().has(normalized.toLowerCase())) return { value:normalized, error:'这是我方自己的邮箱（设置 → 客户设置 → 我方邮箱），不能存进客户档案' };
+    if (customerOwnEmailSet().has(normalized.toLowerCase())) return { value:normalized, error:'这是我方自己的邮箱（设置 › 客户设置 › 我方邮箱），不能存进客户档案' };
     return { value:normalized, error:'' };
   }
   const at = candidate.split('@');
@@ -17223,7 +17237,7 @@ function finishCustomerPasteEdit(confirm = false) {
     if (key === 'paymentEmail') value = normalizeCustomerEmail(raw);
     if (raw && !value) error = ['email','emails','paymentEmail'].includes(key) ? '请输入完整邮箱地址' : '请输入有效电话号码（7–15 位数字）';
     if (kind === 'phones' && raw && !/^[+()\d\s.-]+$/.test(raw)) error = '电话号码只能包含数字、空格和 + ( ) - .';
-    if (['email','emails','paymentEmail'].includes(key) && value && customerOwnEmailSet().has(value.toLowerCase())) error = '这是我方自己的邮箱（设置 → 客户设置 → 我方邮箱），不能填进客户档案';
+    if (['email','emails','paymentEmail'].includes(key) && value && customerOwnEmailSet().has(value.toLowerCase())) error = '这是我方自己的邮箱（设置 › 客户设置 › 我方邮箱），不能填进客户档案';
     // 国家只认内置写法和常用别名：UK 是英国、US 是美国，不再按子串猜成乌克兰、奥地利。
     // 列表外的国家（列表里没有的写法）按原文保留并提示，和客户表单里手填一样，不丢掉。
     let countryOutside = false;
@@ -17343,13 +17357,11 @@ function renderCustomerPasteResults(analysis) {
 }
 function setCustomerPasteBusy(busy) {
   const btn = document.getElementById('customerPasteAnalyzeBtn');
-  const localBtn = document.getElementById('customerPasteAiBtn');
   if (btn) {
     btn.disabled = busy;
-    btn.textContent = busy ? '识别中...' : 'AI 识别';
+    btn.textContent = busy ? '识别中...' : '识别';
     btn.setAttribute('aria-busy', busy ? 'true' : 'false');
   }
-  if (localBtn) localBtn.disabled = busy;
 }
 // 正在跑的 AI 请求：作废时一起中断，按钮马上恢复（以前改了原文、换了客户，两个按钮要卡到旧请求结束）。
 let customerPasteRun = null;
@@ -17446,10 +17458,7 @@ async function handleCustomerPasteResultClick(e) {
   }
   if (e.target.closest('[data-customer-paste-rerun]')) { await runAiCustomerPasteAnalysis({ skipConfirm:true }); return; }
   if (e.target.closest('[data-ai-open-settings]')) {
-    if (!await uiConfirmLeaveCustomerEdit('打开 AI 设置')) return;
-    closeCustomerModal();
-    setPage('settings');
-    document.querySelector('.settings-menu [data-settings-tab="ai"]')?.click();
+    await openSettingsAt('ai', '打开 AI 设置');
     return;
   }
   const acting = editBtn || dropBtn || confirmBtn || cancelBtn || mergeBtn || newOrderBtn || fillBtn || addEmailBtn || createComboBtn;
@@ -17889,7 +17898,7 @@ function aiCustomerCountryMetadata(raw = {}, fields = {}, text = '') {
 }
 async function requestAiCustomerAnalysis(text, signal = null) {
   const settings = normalizeAiSettings(getAiSettings());
-  if (settings.enabled !== '是') throw new Error('AI 识别未启用');
+  if (settings.enabled !== '是') throw new Error('AI 识别没有开启');
   if (!settings.baseUrl || !settings.model) throw new Error('请先在设置里填写 API Key、Base URL 和模型名称');
   // 超时和订单识别、服务端一样是 45 秒（以前前端 30 秒就放弃，服务端还在等、照样记费用）。
   const data = await requestAiChat(settings, [
@@ -20396,8 +20405,8 @@ function settingsSwitchDescs(form) {
   }
   if (form.id === 'aiSettingsForm') {
     return {
-      enabled: !el.enabled.checked ? ['已关闭：点「AI 识别」不会发给 AI，只能用本地识别', false]
-        : filled(el.apiKey, 'apiKeySaved') ? ['已开启：点「AI 识别」时把粘贴的文字发给下面填的 AI 接口', false]
+      enabled: !el.enabled.checked ? ['已关闭：点「识别」不会发给 AI，只用本地识别', false]
+        : filled(el.apiKey, 'apiKeySaved') ? ['已开启：点「识别」时把粘贴的文字发给下面填的 AI 接口', false]
           : ['已开启，但还没填 API Key，识别会失败', true]
     };
   }
@@ -23591,7 +23600,7 @@ async function backupBeforeCustomerChange(actionLabel = '操作', reason = 'chan
       if (typeof refreshBackupInfo === 'function') refreshBackupInfo();
       return true;
     }
-    message = data.message || `HTTP ${res.status}`;
+    message = backendError(res, data).message;
   } catch (error) {
     message = error.message || '备份失败';
   }
@@ -24150,7 +24159,7 @@ function renderCustomerDetailView(name = '', data = {}) {
     [contacts.length, '联系人'], [record.phones?.length, '电话'], [record.emails?.length, '邮箱'],
     [contactMethods !== '未设置', '主要联系方式'], [record.alibabaId, '阿里 ID'],
     [record.country, '国家'], [record.addresses?.length, '详细地址'],
-    [record.paymentMethod, '收款方式'], [record.productType, '产品类型'], [record.paymentEmail, '付款邮箱'],
+    [record.paymentMethod, '常用收款方式'], [record.productType, '产品类型'], [record.paymentEmail, '付款邮箱'],
     [record.repurchaseCycle, '复购周期'], [record.permanentNote, '永久备注'], [record.note, '客户备注']
   ].filter(([filled]) => !filled).map(([, label]) => label);
   const kv = (label, value, state = '') => value || state ? `<div class="customer-rail-kv"><span>${label}</span><strong class="${value ? '' : 'is-empty'}">${escapeAttr(value || state)}</strong></div>` : '';
@@ -24168,7 +24177,7 @@ function renderCustomerDetailView(name = '', data = {}) {
     railSection(`
       <div class="customer-info-title">交易偏好</div>
       ${kv('默认币种', record.currency || 'USD')}
-      ${kv('收款方式', record.paymentMethod)}
+      ${kv('常用收款方式', record.paymentMethod)}
       ${kv('产品类型', record.productType)}
       ${record.paymentEmail ? `<div class="customer-rail-kv"><button class="customer-copy-label" type="button" data-copy-customer-detail="paymentEmail" title="点击复制付款邮箱">付款邮箱</button><strong>${escapeAttr(record.paymentEmail)}</strong></div>` : ''}`),
     railSection(`
@@ -27117,7 +27126,7 @@ function appVersionLabel() {
 // 用户却以为手里有了备份。版本冲突的只读不在此列：那时页面里是真实数据，「导出未保存的修改」要保留。
 function exportSourceReady() {
   if (!isMacAppMode() || macStateReady) return true;
-  toast('数据库没有读出来，现在导出的不是你的数据，已停止导出', { tone:'error', desc:'可在 设置 → 数据管理 →「从备份恢复…」找回数据' });
+  toast('数据库没有读出来，现在导出的不是你的数据，已停止导出', { tone:'error', desc:'可在「设置 › 数据管理」点「从备份恢复…」找回数据', ...settingsAction('data') });
   return false;
 }
 function exportJson(month = 'all') {
@@ -27586,7 +27595,7 @@ async function applyDataReplacement(nextState, { reason = 'change', label = '操
 }
 async function undoDataReplacement(previous, appliedJson, label) {
   if (JSON.stringify(state) !== appliedJson) {
-    toast(`${label}后数据又改动过，这条撤销已失效`, { tone:'warn', desc:isMacAppMode() ? `可在 设置 → 数据管理 →「从备份恢复…」选「${label}前」的那份备份` : '' });
+    toast(`${label}后数据又改动过，这条撤销已失效`, { tone:'warn', desc:isMacAppMode() ? `可在「设置 › 数据管理」点「从备份恢复…」选「${label}前」的那份备份` : '', ...(isMacAppMode() ? settingsAction('data') : {}) });
     return;
   }
   if (!canSubmitStoredData()) return;
@@ -27646,10 +27655,10 @@ async function macToggleRestoreList(btn) {
   try {
     const res = await apiFetch('/api/backups', { cache:'no-store' });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.ok) throw new Error(data.message || `HTTP ${res.status}`);
+    if (!res.ok || !data.ok) throw backendError(res, data);
     renderRestoreList(data);
   } catch (error) {
-    list.innerHTML = `<div class="muted">备份列表读取失败：${escapeAttr(error.message || '本地服务没有响应')}</div>`;
+    list.innerHTML = `<div class="muted"${error.detail ? ` title="${escapeAttr(error.detail)}"` : ''}>备份列表读取失败：${escapeAttr(error.message || '软件后台没有响应')}</div>`;
   }
 }
 // 从备份恢复的预览：「现在 / 恢复后」对照表 + 恢复后会变的（会少的标红，写出订单号、客户名）+ 两句说明。
@@ -27712,9 +27721,9 @@ async function macRestoreBackup(name) {
   try {
     const res = await apiFetch('/api/backup-preview', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ name }) });
     preview = await res.json().catch(() => ({}));
-    if (!res.ok || !preview.ok) throw new Error(preview.message || `HTTP ${res.status}`);
+    if (!res.ok || !preview.ok) throw backendError(res, preview);
   } catch (error) {
-    toast(`这份备份读不出来：${error.message || '本地服务没有响应'}`, { tone:'error' });
+    toast(`这份备份读不出来：${error.message || '软件后台没有响应'}`, { tone:'error', detail:error.detail });
     return;
   }
   const choice = await appConfirm({ title:'从备份恢复', sub:`${backupTimeText(preview.at)} 的备份${preview.reason ? ` · ${backupReasonLabels[preview.reason] || '操作前'}的快照` : ''}`, blocks:restorePreviewBlocks(preview), note:'恢复前先把现在的数据另存为一份「恢复前」备份，恢复后可以撤销', confirmText:'恢复这份备份', danger:true, defaultFocus:'cancel' });
@@ -27722,7 +27731,7 @@ async function macRestoreBackup(name) {
   try {
     const res = await apiFetch('/api/restore-backup', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ name }) });
     const result = await res.json().catch(() => ({}));
-    if (!res.ok || !result.ok) throw new Error(result.message || `HTTP ${res.status}`);
+    if (!res.ok || !result.ok) throw backendError(res, result);
     const failures = result.attachmentFailures || [];
     try { sessionStorage.setItem(restoredNoticeKey, JSON.stringify({ at:preview.at, safety:result.safetyBackup || '', failed:failures.length })); } catch (_) {}
     if (failures.length) {
@@ -27735,7 +27744,7 @@ async function macRestoreBackup(name) {
     } else toast('已从备份恢复，正在重新加载…');
     window.location.reload();
   } catch (error) {
-    toast(`恢复操作未确认完成：${error.message || '本地服务没有响应'}`, { tone:'error' });
+    toast(`恢复操作未确认完成：${error.message || '软件后台没有响应'}`, { tone:'error', detail:error.detail });
   }
 }
 // 恢复后重新加载完成：说一声恢复的是哪一份，并给「撤销恢复」（= 恢复那份「恢复前」备份，同样先预览）。
@@ -27833,14 +27842,14 @@ async function macManualBackup(btn) {
     if (!await flushPendingSave()) throw new Error(macSaveLastError || '数据尚未保存');
     const res = await apiFetch('/api/manual-backup', { method: 'POST' });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.ok) throw new Error(data.message || `HTTP ${res.status}`);
+    if (!res.ok || !data.ok) throw backendError(res, data);
     macBackupWarning = '';
     setMacStorageStatus('sqlite', 'saved', data.warning ? '数据已保存 · 手动备份已完成（有附件文件缺失）' : '数据已保存 · 手动备份已完成');
     // 附件缺失不再让整份备份失败：数据库照常备份，黄色提示缺了哪些订单的图片。
     toast(data.warning || 'Mac 本地备份已生成', data.warning ? { tone:'warn', desc:'可在订单里重新上传或删除这些附件' } : undefined);
     refreshBackupInfo();
   } catch (e) {
-    const reason = String(e?.message || '').trim() || '本地服务没有响应';
+    const reason = String(e?.message || '').trim() || '软件后台没有响应';
     macBackupWarning = `备份失败：${reason}`;
     setMacStorageStatus('sqlite', 'warning', macBackupWarning);
     toast(macBackupWarning, { tone:'error' });
@@ -27930,11 +27939,11 @@ async function macShowStorageUsage(btn) {
     usage = await withButtonBusy(btn, '计算中…', '已算好', async () => {
       const res = await apiFetch('/api/storage-usage', { cache:'no-store' });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) throw new Error(data.message || `HTTP ${res.status}`);
+      if (!res.ok || !data.ok) throw backendError(res, data);
       return data;
     });
   } catch (error) {
-    toast(`占用空间没算出来：${error.message || '本地服务没有响应'}`, { tone:'error' });
+    toast(`占用空间没算出来：${error.message || '软件后台没有响应'}`, { tone:'error', detail:error.detail });
     return;
   }
   appConfirm({
@@ -27956,11 +27965,11 @@ async function download(name, text) {
         body:JSON.stringify({ name, text })
       });
       const result = await res.json().catch(() => ({}));
-      if (!res.ok || !result.ok) throw new Error(result.message || `HTTP ${res.status}`);
+      if (!res.ok || !result.ok) throw backendError(res, result);
       toast(`已导出到「下载」文件夹：${result.name || name}`);
       return true;
     } catch (error) {
-      toast(`导出失败：${error.message || '本地服务没有响应'}`);
+      toast(`导出失败：${error.message || '软件后台没有响应'}`, { detail:error.detail });
       return false;
     }
   }
@@ -28555,8 +28564,7 @@ async function subscriptionRequest(resource, body) {
   const data = await response.json().catch(() => null);
   if (!response.ok || data?.ok !== true) {
     // 409 = changed in another window since it was opened, 404 = deleted there; callers decide what to do.
-    const error = new Error(data?.message || (response.ok ? '续费数据格式异常，请重试' : `续费服务暂时不可用（${response.status}）`));
-    error.status = response.status;
+    const error = backendError(response, data, response.ok ? '续费数据格式异常，请重试' : `续费没读出来：${backendFailureText(response.status)}`);
     error.data = data;
     if (body !== undefined && (response.status === 404 || response.status === 409)) subscriptionReadGeneration++;
     throw error;
@@ -32204,8 +32212,7 @@ async function costRequest(resource, body) {
   });
   const data = await response.json().catch(() => null);
   if (!response.ok || data?.ok !== true) {
-    const error = new Error(data?.message || (response.ok ? '费用数据格式异常，请重试' : `费用暂时读不到（${response.status}）`));
-    error.status = response.status;
+    const error = backendError(response, data, response.ok ? '费用数据格式异常，请重试' : `费用没读出来：${backendFailureText(response.status)}`);
     error.data = data;
     throw error;
   }
@@ -32240,7 +32247,7 @@ async function loadCosts(book) {
     const data = await costRequest('/api/costs');
     if (generation === costReadGeneration) applyCostData(data);
   } catch (error) {
-    if (generation === costReadGeneration) costState.error = isMacAppMode() ? `费用没读出来：${error.message || '本地服务没有响应'}` : '平台费用和公司成本只在 Mac App 里记录。';
+    if (generation === costReadGeneration) costState.error = isMacAppMode() ? `费用没读出来：${error.message || '软件后台没有响应'}` : '平台费用和公司成本只在 Mac App 里记录。';
   } finally {
     costState.loading = false;
   }
@@ -32500,7 +32507,7 @@ async function saveCostMonth(book, input, { leaving = false } = {}) {
       toast(parsed.value ? `${Number(key.slice(5))} 月${label}记为 ${costMoney(parsed.value * 100)}` : `${Number(key.slice(5))} 月${label}已清空`);
     } catch (error) {
       saved = false;
-      toast(costMonthConflictText(book, kind, key, error) || `${label}没存：${error.message || '本地服务没有响应'}`, { tone:'error' });
+      toast(costMonthConflictText(book, kind, key, error) || `${label}没存：${error.message || '软件后台没有响应'}`, { tone:'error' });
     } finally {
       costBusy = false;
     }
@@ -32738,7 +32745,7 @@ async function saveCost() {
       const conflict = costMonthConflictText(book, values.kind, values.month, error);
       // 读回来的是最新的：再点保存就是看过之后有意覆盖。
       if (conflict && costDraft) costDraft.monthBase = costState.months[book]?.[values.kind]?.[values.month] || 0;
-      showCostError(conflict || error.message || '本地服务没有响应');
+      showCostError(conflict || error.message || '软件后台没有响应');
     } finally {
       costBusy = false;
     }
@@ -32765,7 +32772,7 @@ async function saveCost() {
   } catch (error) {
     // 409 / 404：别的窗口改过或删了，读一遍最新的再让人决定。
     if (error.status === 409 || error.status === 404) loadCosts(book);
-    showCostError(error.status === 409 ? '这一笔在别处改过，已读回最新的，请关掉重新打开再改' : error.status === 404 ? '这一笔已在别处删掉了' : error.message || '本地服务没有响应');
+    showCostError(error.status === 409 ? '这一笔在别处改过，已读回最新的，请关掉重新打开再改' : error.status === 404 ? '这一笔已在别处删掉了' : error.message || '软件后台没有响应');
   } finally {
     costBusy = false;
   }
@@ -32788,7 +32795,7 @@ async function deleteCost() {
     toast(`已删除：${costKindLabel(item.book, item.kind)} · ${item.name}`, { undo:() => restoreCost(result.item) });
   } catch (error) {
     if (error.status === 409 || error.status === 404) loadCosts(item.book);
-    showCostError(error.message || '本地服务没有响应');
+    showCostError(error.message || '软件后台没有响应');
   } finally {
     costBusy = false;
   }
@@ -32800,7 +32807,7 @@ async function restoreCost(item) {
     upsertCostItem(result.item);
     toast(`已恢复：${costKindLabel(item.book, item.kind)} · ${item.name}`);
   } catch (error) {
-    toast(`没能恢复：${error.message || '本地服务没有响应'}`, { tone:'error' });
+    toast(`没能恢复：${error.message || '软件后台没有响应'}`, { tone:'error' });
   }
   renderCostPage(item.book);
 }
@@ -33520,6 +33527,29 @@ document.getElementById('apiStatusStrip').addEventListener('click', e => {
   if (!btn) return;
   checkApiStatus(btn.dataset.apiCheck);
 });
+// 提示里写着「设置 › 某一栏」的，点「打开设置」直接到那一栏。开着的订单抽屉、订单弹窗、客户档案先按各自的规矩关
+// （改了没保存先问一句），不然设置页在它们下面，点了像没反应。
+async function openSettingsAt(tab, sub = '打开设置') {
+  if (document.getElementById('orderDetailDrawer')?.classList.contains('open')) {
+    if (!await uiDetailConfirmLeave(sub)) return false;
+    closeOrderDetail();
+  }
+  if (document.getElementById('orderModal')?.classList.contains('open')) {
+    if (!await uiConfirmLeaveOrder(sub)) return false;
+    closeOrder();
+  }
+  if (document.getElementById('customerModal')?.classList.contains('open')) {
+    if (!await uiConfirmLeaveCustomerEdit(sub)) return false;
+    closeCustomerModal();
+  }
+  setPage('settings');
+  uiSettingsTab(tab);
+  return true;
+}
+// 提示（toast）上的「打开设置」按钮：toast(text, { ...settingsAction('data') })。
+function settingsAction(tab) {
+  return { action:() => openSettingsAt(tab), actionText:'打开设置' };
+}
 function uiSettingsTab(tab) {
   const btn = document.querySelector(`.settings-menu [data-settings-tab="${tab}"]`);
   if (!btn) return;
@@ -34053,7 +34083,6 @@ document.getElementById('orderModal').addEventListener('click', e => {
 });
 const pasteAnalyzeBtn = document.getElementById('pasteAssistAnalyzeBtn');
 const pasteClearBtn = document.getElementById('pasteAssistClearBtn');
-const pasteAiBtn = document.getElementById('pasteAssistAiBtn');
 const pasteResultsEl = document.getElementById('pasteAssistResults');
 pasteAnalyzeBtn?.addEventListener('click', () => {
   const text = document.getElementById('pasteAssistInput').value.trim();
@@ -34062,6 +34091,10 @@ pasteAnalyzeBtn?.addEventListener('click', () => {
     return;
   }
   if (aiPasteRun) return;
+  if (aiRecognitionOn()) {
+    runAiPasteAnalysis();
+    return;
+  }
   pasteAssistAnalysis = analyzePasteText(text);
   renderPasteAssistResults(pasteAssistAnalysis);
 });
@@ -34070,7 +34103,6 @@ document.getElementById('pasteAssistInput')?.addEventListener('input', e => {
   if (aiPasteRun && e.currentTarget.value.trim() !== aiPasteRun.text) cancelAiPasteRun({ showLocal:false });
 });
 pasteClearBtn?.addEventListener('click', clearPasteAssist);
-pasteAiBtn?.addEventListener('click', runAiPasteAnalysis);
 pasteResultsEl?.addEventListener('click', handleOrderPasteResultClick);
 document.getElementById('detailCloseBtn').addEventListener('click', () => uiCloseDetailGuarded());
 document.getElementById('detailCustomerBtn').addEventListener('click', e => openCustomerFromOrderDetail(e.currentTarget.dataset.customer));
@@ -34606,8 +34638,7 @@ document.getElementById('customerHistoryList')?.addEventListener('click', e => {
 });
 document.getElementById('customerPasteClearBtn').addEventListener('click', clearCustomerPasteAssist);
 document.getElementById('customerPasteInput').addEventListener('input', handleCustomerPasteInputChange);
-document.getElementById('customerPasteAiBtn').addEventListener('click', () => runLocalCustomerPasteAnalysis());
-document.getElementById('customerPasteAnalyzeBtn').addEventListener('click', () => runAiCustomerPasteAnalysis());
+document.getElementById('customerPasteAnalyzeBtn').addEventListener('click', () => (aiRecognitionOn() ? runAiCustomerPasteAnalysis() : runLocalCustomerPasteAnalysis()));
 document.getElementById('customerPasteResults').addEventListener('click', handleCustomerPasteResultClick);
 document.getElementById('customerPasteResults').addEventListener('keydown', e => {
   if (e.target.id !== 'customerPasteEditValue') return;
@@ -34707,9 +34738,9 @@ document.getElementById('feishuSettingsForm')?.addEventListener('submit', async 
     const res = await apiFetch('/api/feishu-settings', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || typeof data.configured !== 'boolean') {
-      const reason = data.message || `HTTP ${res.status}`;
-      if (line) line.textContent = `没有保存：${reason}`;
-      toast('飞书设置没有保存', { tone:'error', desc:reason });
+      const failure = backendError(res, data);
+      if (line) line.textContent = `没有保存：${failure.message}`;
+      toast('飞书设置没有保存', { tone:'error', desc:failure.message, detail:failure.detail });
       return;
     }
     feishuStatus = data;
@@ -34723,8 +34754,8 @@ document.getElementById('feishuSettingsForm')?.addEventListener('submit', async 
     if (line) line.textContent = data.configured ? '已保存，马上生效。可以点「测试连接」发一条测试消息' : `已保存，但还不能发送：${data.reason || ''}`;
     toast(data.configured ? '飞书设置已保存，马上生效' : '飞书设置已保存', data.configured && !data.cli?.found ? { tone:'error', desc:'这台 Mac 上找不到 lark-cli，可以填写它的完整路径' } : undefined);
   } catch (_) {
-    if (line) line.textContent = '没有保存：本机服务没有回应';
-    toast('飞书设置没有保存', { tone:'error', desc:'本机服务没有回应' });
+    if (line) line.textContent = '没有保存：软件后台没有响应';
+    toast('飞书设置没有保存', { tone:'error', desc:'软件后台没有响应' });
   } finally {
     uiMorph(btn, 'idle');
   }
@@ -34742,13 +34773,13 @@ document.getElementById('testFeishuBtn')?.addEventListener('click', async e => {
       if (line) line.textContent = `连接正常：测试消息已发到「${data.chatName || ''}」（${data.sentAt || ''}）`;
       toast('飞书测试消息已发送');
     } else {
-      const reason = data.message || `HTTP ${res.status}`;
-      if (line) line.textContent = `连接失败：${reason}`;
-      toast('飞书测试没有成功', { tone:'error', desc:reason });
+      const failure = backendError(res, data);
+      if (line) line.textContent = `连接失败：${failure.message}`;
+      toast('飞书测试没有成功', { tone:'error', desc:failure.message, detail:failure.detail });
     }
   } catch (_) {
-    if (line) line.textContent = '连接失败：本机服务没有回应';
-    toast('飞书测试没有成功', { tone:'error', desc:'本机服务没有回应' });
+    if (line) line.textContent = '连接失败：软件后台没有响应';
+    toast('飞书测试没有成功', { tone:'error', desc:'软件后台没有响应' });
   } finally {
     uiMorph(btn, 'idle');
     refreshFeishuStatus();
@@ -34981,7 +35012,7 @@ document.getElementById('aiSettingsForm')?.addEventListener('submit', async e =>
     try { macSaved = Object.keys(patch).length ? await saveMacAiSettings(patch) : (await fetchMacAiSettings() || current); } finally { delete form.dataset.saving; }
     // 服务端没存进去：不说「已保存」，表单里的输入留着（以前照样绿色「已保存」，密钥哪儿都没存）。
     if (!macSaved) {
-      toast(`AI 设置没有保存：${macSettingsSaveError || '本机数据服务没有响应'}`, { tone:'error', desc:'表单里的输入已保留，可以再点一次保存' });
+      toast(`AI 设置没有保存：${macSettingsSaveError || '软件后台没有响应'}`, { tone:'error', desc:'表单里的输入已保留，可以再点一次保存' });
       return;
     }
     saveAiSettings(macSaved);
@@ -35017,7 +35048,7 @@ document.getElementById('trackingApiSettingsForm')?.addEventListener('submit', a
     let macSaved;
     try { macSaved = Object.keys(patch).length ? await saveMacTrackingSettings(patch) : (await fetchMacTrackingSettings() || current); } finally { delete form.dataset.saving; }
     if (!macSaved) {
-      toast(`物流追踪设置没有保存：${macSettingsSaveError || '本机数据服务没有响应'}`, { tone:'error', desc:'表单里的输入已保留，可以再点一次保存' });
+      toast(`物流追踪设置没有保存：${macSettingsSaveError || '软件后台没有响应'}`, { tone:'error', desc:'表单里的输入已保留，可以再点一次保存' });
       return;
     }
     storeTrackingApiSettingsLocal(macSaved);
@@ -35750,7 +35781,7 @@ document.addEventListener('mouseout', e => {
 
 // The page only works when served by the Mac app: data, keys and network calls all go through its local server.
 if (!isMacAppMode()) {
-  document.body.innerHTML = '<main class="mac-only-notice"><h1>请在 Mac App 里打开 OTS</h1><p>这个页面需要由 Mac App 的本机服务打开，直接打开 HTML 文件无法读取或保存数据。</p></main>';
+  document.body.innerHTML = '<main class="mac-only-notice"><h1>请在 Mac App 里打开 OTS</h1><p>这个页面需要由 Mac App 的软件后台打开，直接打开 HTML 文件无法读取或保存数据。</p></main>';
   throw new Error('OTS must be opened from the Mac app');
 }
 const shouldScrollTopAfterRefresh = sessionStorage.getItem(refreshTopKey) === '1';
@@ -35895,7 +35926,8 @@ uiApplySkin(safeStorage.getItem('ots-skin-v1'));
 // 新版 UI：公共组件（Toast 堆叠、状态变形按钮、按住确认）。
 function uiIcon(name) { return `<svg class="ui-icon" aria-hidden="true"><use href="#i-${name}"/></svg>`; }
 // group：同一组（例如同一张订单）只留最新的一条提示，旧的连同它的「撤销」一起收起。
-function uiToast(text, { undo = null, undoText = '撤销', tone = '', desc = '', group = '' } = {}) {
+// detail：只放进悬停提示的排查信息（例如 HTTP 500）；action / actionText：提示上的一个按钮（「打开设置」这类），和撤销同一个样子。
+function uiToast(text, { undo = null, undoText = '撤销', action = null, actionText = '', tone = '', desc = '', group = '', detail = '' } = {}) {
   const stack = document.getElementById('toast');
   if (!stack) return;
   if (group) stack.querySelectorAll('.toast-item:not(.leaving)').forEach(old => { if (old.dataset.toastGroup === group) old.__dismiss?.(); });
@@ -35918,6 +35950,7 @@ function uiToast(text, { undo = null, undoText = '撤销', tone = '', desc = '',
     label.appendChild(sub);
   }
   item.appendChild(label);
+  if (detail) item.title = detail;
   let timer = 0;
   const dismiss = () => {
     clearTimeout(timer);
@@ -35927,20 +35960,21 @@ function uiToast(text, { undo = null, undoText = '撤销', tone = '', desc = '',
   };
   item.__dismiss = dismiss;
   if (group) item.dataset.toastGroup = group;
-  if (typeof undo === 'function') {
+  const run = typeof undo === 'function' ? undo : typeof action === 'function' ? action : null;
+  if (run) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'toast-undo';
-    btn.textContent = undoText;
+    btn.textContent = run === undo ? undoText : actionText;
     btn.addEventListener('click', () => {
       if (btn.disabled || item.classList.contains('leaving')) return;
       btn.disabled = true;
       dismiss();
-      undo();
+      run();
     });
     item.appendChild(btn);
   }
-  const arm = () => { clearTimeout(timer); timer = setTimeout(dismiss, undo ? 6000 : 4000); };
+  const arm = () => { clearTimeout(timer); timer = setTimeout(dismiss, run ? 6000 : 4000); };
   // 鼠标真的在提示上移动才暂停计时：提示正好出现在静止的指针下面（刚点完「保存」）不算，照常消失。
   item.addEventListener('pointermove', () => clearTimeout(timer));
   item.addEventListener('mouseleave', arm);
@@ -38107,7 +38141,7 @@ function uiConfetti(x, y) {
 function uiLastPointer() { return uiLastPointer.at || [undefined, undefined]; }
 document.addEventListener('pointerup', e => { uiLastPointer.at = [e.clientX, e.clientY]; }, true);
 // AI 识别中：给粘贴框加读取扫光（按钮的禁用状态由原有逻辑控制，这里只跟着它走）。
-['pasteAssistAiBtn', 'customerPasteAnalyzeBtn'].forEach(id => {
+['pasteAssistAnalyzeBtn', 'customerPasteAnalyzeBtn'].forEach(id => {
   const btn = document.getElementById(id);
   if (!btn) return;
   new MutationObserver(() => {

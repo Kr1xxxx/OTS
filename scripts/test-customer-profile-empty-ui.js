@@ -45,7 +45,7 @@ const visibleText = page => page.locator('#customerDetailView').innerText();
     assert.equal(await page.locator('#customerDetailInfoGrid .customer-rail-address').count(), 0);
     const kvLabels = await page.locator('#customerDetailInfoGrid .customer-rail-kv > :first-child').allInnerTexts();
     // (A saved profile always has a payment method, 阿里巴巴 by default, and the level is judged automatically.)
-    assert.deepEqual(kvLabels, ['默认币种', '收款方式', '客户等级', '负责人'], 'only rows with a value or a real state');
+    assert.deepEqual(kvLabels, ['默认币种', '常用收款方式', '客户等级', '负责人'], 'only rows with a value or a real state');
     assert.deepEqual(await page.locator('#customerDetailInfoGrid .customer-rail-kv strong.is-empty').allInnerTexts(), ['未分配'], '负责人 still says 未分配: a state, not a placeholder');
     // The last line of the rail lists what is empty, top to bottom.
     const last = page.locator('#customerDetailInfoGrid > :last-child');
@@ -73,7 +73,7 @@ const visibleText = page => page.locator('#customerDetailView').innerText();
     assert.match(await page.locator('#customerDetailPermanentNote').innerText(), /只用无品牌包装/);
     assert.match(await page.locator('#customerDetailNote').innerText(), /普通备注/);
     assert.deepEqual(await page.locator('#customerDetailInfoGrid .customer-rail-kv > :first-child').allInnerTexts(),
-      ['默认币种', '收款方式', '产品类型', '付款邮箱', '客户等级', '负责人', '复购周期', '下次跟进']);
+      ['默认币种', '常用收款方式', '产品类型', '付款邮箱', '客户等级', '负责人', '复购周期', '下次跟进']);
 
     assert.deepEqual(errors, [], errors.join('\n'));
     assert.deepEqual(dialogs, []);

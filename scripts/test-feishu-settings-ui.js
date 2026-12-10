@@ -132,7 +132,7 @@ if (args.includes('+messages-send') && ctl.delayMs) setTimeout(finish, ctl.delay
     await newOrder('Gamma Wigs', '500');
     const box = page.locator('#orderModal [name="sendFeishuNotification"]');
     assert.equal(await box.isChecked(), false, 'not configured: 保存后发送到飞书群 defaults to off');
-    assert.match(await page.locator('#orderFeishuNotificationField small').innerText(), /还没配置飞书.*设置 → 飞书通知/);
+    assert.match(await page.locator('#orderFeishuNotificationField small').innerText(), /还没配置飞书.*设置 › 飞书通知/);
     await saveOrderModal();
     const gamma = await page.evaluate(() => state.orders.find(o => o.client === 'Gamma Wigs')?.id);
     assert.ok(gamma);

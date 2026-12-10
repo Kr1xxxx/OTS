@@ -46,6 +46,28 @@ const passesDone = page => page.waitForFunction(() => pendingScrollResets.size =
     await h.waitPageTime(page, 320);
     assert.ok(await scrollTop(page) >= 300, 'a scroll right after a page change jumped back to the top');
 
+    // The page also does not move by itself while the new page rises in. WebKit picks an element of the page
+    // as its scroll anchor and, on a slow machine (WebKit CI after the glass cards of #218, 2026-12-09), followed
+    // that element through the rise animation: the page crept up some 26 px a few hundred ms after the user had
+    // scrolled. The entering page is not an anchor; shown here with a layout change above the view during the
+    // entry, which moves the page in both engines when it is one (and does not need a slow machine).
+    await page.evaluate(() => setPage('dashboard'));
+    await passesDone(page);
+    const crept = await page.evaluate(() => {
+      setPage('customers');
+      window.dispatchEvent(new WheelEvent('wheel', { bubbles:true }));
+      document.scrollingElement.scrollTop = 300;
+      const pageEl = document.querySelector('.page.active');
+      const spacer = document.createElement('div');
+      spacer.style.height = '100px';
+      pageEl.prepend(spacer);
+      const top = Math.round(document.scrollingElement.scrollTop);
+      spacer.remove();
+      return { entering:pageEl.classList.contains('page-enter'), top };
+    });
+    assert.equal(crept.entering, true, 'the customer page is still rising in when the layout changes');
+    assert.equal(crept.top, 300, 'the page moved with its scroll anchor while it was rising in');
+
     // A press does the same: what is under the pointer when the button goes down is still there when it
     // comes up, whatever moves the page meanwhile.
     await page.evaluate(() => setPage('dashboard'));

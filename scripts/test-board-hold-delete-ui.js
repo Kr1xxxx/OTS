@@ -24,9 +24,10 @@ const inOrders = (page, id) => page.evaluate(id => state.orders.some(o => o.id =
 // 按住删除要按满 1.5 秒（uiStartHold，按钮没写 data-hold 时 1500ms）。下面的「等页面时间 1600 / 1700ms」都是在证明
 // 按住被取消之后、过了这个时长也没有删除；按下后等的 400ms 是「按到一半」这个场景本身。
 // 右键卡片，鼠标按在「按住删除」上，等进度真正开始。返回按钮中心。
-async function pressMenuDelete(page, id) {
+async function pressMenuDelete(page, id, holdMs) {
   await h.rightClick(page, id);
   const btn = await h.center(page, '.board-menu [data-board-menu="delete"]');
+  if (holdMs) await page.evaluate(ms => { document.querySelector('.board-menu [data-board-menu="delete"]').dataset.hold = String(ms); }, holdMs);
   await page.mouse.move(btn.x, btn.y);
   await page.mouse.down();
   await page.waitForFunction(() => document.querySelector('.board-menu [data-board-menu="delete"]')?.dataset.holding === '1');
@@ -56,10 +57,13 @@ async function pressMenuDelete(page, id) {
     await page.mouse.up();
 
     // 3. 按住后把真实鼠标移出按钮（按钮做了指针捕获，收不到 pointerleave）：取消，菜单还在。
-    const btn = await pressMenuDelete(page, 'a1');
+    // 这一步按钮改成按满 60 秒：WebKit CI 忙的时候，按下后的 400ms 加上移动送到页面，超过了 1.5 秒（2026-12-09），
+    // 先到点删掉了，测的就成了机器快慢。按住是被「移出」取消的（取消会让按钮抖一下 = shake，到点删除不会），之后也不再删。
+    const btn = await pressMenuDelete(page, 'a1', 60000);
     await page.mouse.move(btn.x + 250, btn.y + 120, { steps:6 });
     await page.waitForFunction(() => !document.querySelector('.board-menu [data-board-menu="delete"]')?.dataset.holding);
-    await h.waitPageTime(page, 1600);
+    assert.equal(await page.evaluate(() => document.querySelector('.board-menu [data-board-menu="delete"]').classList.contains('shake')), true, '按住是被指针移出取消的');
+    await h.waitPageTime(page, 300);
     assert.equal(await inOrders(page, 'a1'), true, '指针移出按钮后继续按着，不能删');
     assert.equal(await page.locator('.board-menu').count(), 1);
     await page.mouse.up();

@@ -48,7 +48,7 @@ const customers = {
     assert.deepEqual([pay.channelNative, pay.currencyNative], [false, false], 'payment channel and currency stay dropdowns');
     // The summary still follows the inputs before saving.
     await page.fill('#orderDetailBody [data-dedit="paidAmount"]', '3100');
-    assert.equal(await page.evaluate(() => document.querySelectorAll('.order-detail-payment-head strong')[2].textContent), '已收全款');
+    assert.equal(await page.evaluate(() => document.querySelectorAll('.order-detail-payment-head strong')[2].textContent), '已收齐');
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.getElementById('confirmModal').classList.contains('open'));
     await page.locator('#confirmOkBtn').click();
@@ -90,10 +90,10 @@ const customers = {
     assert.ok(ship, JSON.stringify(records));
     assert.equal(ship.title, 'DHL 运输中 Bella Lash Co', 'what first, then the customer');
     assert.equal(ship.sub, 'DHL 1234567890 · R7-0002', 'the second line does not repeat the customer');
-    const late = records.find(r => /最晚发出$/.test(r.what));
+    const late = records.find(r => /最晚发货$/.test(r.what));
     assert.ok(late, JSON.stringify(records));
     assert.equal(late.title, `${late.what} Aurora Hair Studio`);
-    assert.equal(late.sub, '过了这天还没发货 · R7-0001', 'no third 最晚发出 and no repeat of the day');
+    assert.equal(late.sub, '过了这天还没发货 · R7-0001', 'no third 最晚发货 and no repeat of the day');
     await page.keyboard.press('Escape');
 
     // ---- 4. settings ----

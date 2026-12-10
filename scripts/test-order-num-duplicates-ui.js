@@ -75,10 +75,10 @@ const base = { country:'🇺🇸 美国 United States', currency:'USD', amount:1
     await page.locator('#orderForm input[name="amount"]').fill('500');
     await page.locator('#orderModal [name="sendFeishuNotification"]').uncheck().catch(() => {});
 
-    // 2. 全角、零宽字符、中间空格、已删除 / 回收站里的号都在页面上拦下：不写进 state、不发保存请求。
+    // 2. 全角、零宽字符、中间空格、已删除 / 垃圾箱里的号都在页面上拦下：不写进 state、不发保存请求。
     const savesBefore = saves.length;
     const ordersBefore = await page.evaluate(() => state.orders.length);
-    for (const [variant, owner] of [[`Ｋ${day}02`, 'Beta Buyer'], [`K${day}02\u200B`, 'Beta Buyer'], [`K${day} 02`, 'Beta Buyer'], [`k${day}03`, '已删除订单里「Deleted Buyer」'], [`K${day}04`, '回收站里「Trash Buyer」']]) {
+    for (const [variant, owner] of [[`Ｋ${day}02`, 'Beta Buyer'], [`K${day}02\u200B`, 'Beta Buyer'], [`K${day} 02`, 'Beta Buyer'], [`k${day}03`, '已删除订单里「Deleted Buyer」'], [`K${day}04`, '垃圾箱里「Trash Buyer」']]) {
       await clearToasts();
       await numField.fill(variant);
       await page.evaluate(() => document.getElementById('orderForm').requestSubmit());

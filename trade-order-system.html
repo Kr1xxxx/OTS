@@ -6403,7 +6403,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
       <div class="page-title">工作台</div>
       <div class="search">
         <svg class="ui-icon search-icon" aria-hidden="true"><use href="#i-search"/></svg>
-        <input id="searchInput" type="search" role="combobox" placeholder="搜索客户、订单号、邮箱、电话、物流单号…" autocomplete="off" aria-autocomplete="list" aria-controls="globalSearchPanel" aria-expanded="false">
+        <input id="searchInput" type="search" role="combobox" placeholder="搜索客户、订单号、邮箱、电话、运单号…" autocomplete="off" aria-autocomplete="list" aria-controls="globalSearchPanel" aria-expanded="false">
         <kbd class="search-kbd" aria-hidden="true">⌘K</kbd>
         <button class="search-action" id="globalSearchBtn" type="button" title="搜索" aria-label="搜索"><svg class="ui-icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
         <div class="global-search-panel" id="globalSearchPanel" role="listbox" aria-label="全局搜索结果"></div>
@@ -6424,7 +6424,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
         <div class="stat clickable" id="activeOrdersStat" role="button" tabindex="0" title="查看进行中的订单"><div class="stat-label">进行中订单</div><div class="stat-value" id="statActive">0</div><div class="stat-sub" id="statActiveSub">未完成的客户订单</div></div>
         <div class="stat amount-stat">
           <div class="stat-head">
-            <div class="stat-label" id="statAmountLabel">订单总额</div>
+            <div class="stat-label" id="statAmountLabel">订单额</div>
             <div class="amount-stat-actions">
               <select class="inline-select amount-range-select" id="totalRange" aria-label="订单额统计月份">
                 <option value="all">全部</option>
@@ -6527,11 +6527,11 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
             </div>
         </div>
         <div class="order-list-controls">
-          <input class="order-list-search" id="orderListSearch" type="search" placeholder="搜订单号、客户、电话、邮箱、物流单号、备注" autocomplete="off" aria-label="搜索订单列表">
+          <input class="order-list-search" id="orderListSearch" type="search" placeholder="搜订单号、客户、电话、邮箱、运单号、备注" autocomplete="off" aria-label="搜索订单列表">
           <div class="order-list-primary-filters">
             <select class="inline-select" id="orderListStageFilter" aria-label="筛选订单阶段"><option value="all">全部阶段</option></select>
             <select class="inline-select" id="orderListProductFilter" aria-label="筛选产品类型"><option value="all">全部产品</option></select>
-            <select class="inline-select" id="orderListPaymentStateFilter" aria-label="筛选收款状态"><option value="all">全部收款状态</option><option value="unpaid">待收款</option><option value="paid">已收清</option></select>
+            <select class="inline-select" id="orderListPaymentStateFilter" aria-label="筛选收款状态"><option value="all">全部收款状态</option><option value="unpaid">待收款</option><option value="paid">已收齐</option></select>
           </div>
           <details class="order-list-more" id="orderListMoreFilters">
             <summary>更多筛选与排序<span id="orderListMoreCount"></span></summary>
@@ -6541,7 +6541,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
             <select class="inline-select" id="orderListMonthFilter" aria-label="筛选订单月份"><option value="all">全部月份</option></select>
             <select class="inline-select" id="orderListLogisticsFilter" aria-label="筛选物流状态">
               <option value="all">全部物流状态</option>
-              <option value="unshipped">未填写运单</option>
+              <option value="unshipped">未填运单号</option>
               <option value="inTransit">运输中</option>
               <option value="delivered">已签收</option>
               <option value="exception">物流异常</option>
@@ -6623,7 +6623,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
             </div>
           </div>
           <div class="logistics-query">
-            <div class="field"><label class="visually-hidden" for="trackingLookupInput">物流单号</label><textarea id="trackingLookupInput" placeholder="可一次粘贴多个单号，每行一个，例如 91 8833 5262&#10;871032796510"></textarea></div>
+            <div class="field"><label class="visually-hidden" for="trackingLookupInput">运单号</label><textarea id="trackingLookupInput" placeholder="可一次粘贴多个单号，每行一个，例如 91 8833 5262&#10;871032796510"></textarea></div>
             <div class="logistics-query-side">
               <div class="tracking-detect" id="trackingDetect" aria-live="polite"></div>
               <button class="btn btn-primary" id="trackingLookupBtn" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#i-search"/></svg><span>批量查询</span></button>
@@ -6654,7 +6654,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
                 <option value="派送中">派送中</option>
                 <option value="运输中">运输中（含已发货）</option>
                 <option value="已签收">已签收</option>
-                <option value="待补单号">待补单号</option>
+                <option value="待补运单号">待补运单号</option>
               </select>
               <label class="logistics-done-toggle"><input type="checkbox" id="logisticsIncludeDone"> 含已完成（近 30 天）</label>
             </div>
@@ -6717,15 +6717,15 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           <div class="report-stat"><div class="report-label">订单额</div><div class="report-value" id="reportUsd">$0 USD</div><div class="report-sub">草稿和报价不计</div></div>
           <div class="report-stat paid"><div class="report-label">已收</div><div class="report-value" id="reportPaid">$0 USD</div><div class="report-sub" id="reportPaidSub">收款率 0%</div></div>
           <div class="report-stat due"><div class="report-label">待收</div><div class="report-value" id="reportDue">$0 USD</div><div class="report-sub">按订单归属月份</div></div>
-          <div class="report-stat risk"><div class="report-label">下单超 30 天未收</div><div class="report-value" id="reportOverdue">$0 USD</div><div class="report-sub" id="reportOverdueSub" title="全部订单里下单超过 30 天、还没收清的欠款，不跟上面选的时间范围走（和工作台待收款卡同一个数）。订单上没有尾款到期日，这里按下单日算账龄，不是付款逾期">全部订单 · 不跟时间范围</div></div>
+          <div class="report-stat risk"><div class="report-label">下单超 30 天未收</div><div class="report-value" id="reportOverdue">$0 USD</div><div class="report-sub" id="reportOverdueSub" title="全部订单里下单超过 30 天、还没收齐的欠款，不跟上面选的时间范围走（和工作台待收款卡同一个数）。订单上没有尾款到期日，这里按下单日算账龄，不是付款逾期">全部订单 · 不跟时间范围</div></div>
           <div class="report-stat"><div class="report-label">订单数量</div><div class="report-value" id="reportCount">0</div><div class="report-sub" id="reportCountSub">平均 -</div></div>
         </div>
         <div class="amount-main-grid">
           <section class="panel chart-panel">
             <div class="section-head">
-              <div class="amount-chart-heading"><div class="section-title">订单总额与已收</div><span class="section-meta">USD · 按订单归属月份</span></div>
+              <div class="amount-chart-heading"><div class="section-title">订单额与已收</div><span class="section-meta">USD · 按订单归属月份</span></div>
               <div class="chart-legend">
-                <span><i class="legend-dot"></i>订单总额</span>
+                <span><i class="legend-dot"></i>订单额</span>
                 <span><i class="legend-dot paid"></i>已收</span>
               </div>
             </div>
@@ -6784,7 +6784,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           <div class="section-head"><div class="analysis-head"><div class="section-title">近六个月订单额</div><div class="section-meta">每月金额与订单数 · 当前产品范围</div></div></div>
           <div class="business-trend-chart" id="businessTrendChart"></div>
         </section>
-        <p class="analysis-footnote"><span id="businessRateStatus"></span>。草稿和报价阶段的订单不计。已收为这些订单截至目前的累计收款，不是当月现金到账。未记录成本，不统计利润。</p>
+        <p class="analysis-footnote"><span id="businessRateStatus"></span>。草稿和报价阶段的订单不计。已收为这些订单截至目前的累计收款，不是当月现金到账。成本在「公司成本」和「平台费用」页，这里只看收入。</p>
       </section>
     </section>
 
@@ -7069,9 +7069,9 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
             </div>
           </div>
           <div class="settings-panel" data-settings-panel="customer">
-            <div class="section-head"><div><div class="section-title">客户设置</div><div class="section-meta">维护客户标签、客户等级和付款方式</div></div></div>
+            <div class="section-head"><div><div class="section-title">客户设置</div><div class="section-meta">维护客户标签、客户等级和常用收款方式</div></div></div>
             <div class="settings-card">
-              <div><strong>客户标签</strong><div class="muted">新增后可在客户资料中直接套用。</div></div>
+              <div><strong>客户标签</strong><div class="muted">新增后可在客户档案中直接套用。</div></div>
               <div class="tag-manager-add"><input id="settingsTagInput" placeholder="例如 月结"><button class="btn" id="settingsAddTagBtn" type="button">添加标签</button></div>
               <div class="settings-list" id="settingsTagList"></div>
             </div>
@@ -7093,8 +7093,8 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
               </form>
             </div>
             <div class="settings-card">
-              <div><strong>付款方式</strong><div class="muted">用于客户资料中的付款方式下拉选项。</div></div>
-              <div class="tag-manager-add"><input id="settingsPaymentInput" placeholder="例如 信用证 L/C"><button class="btn" id="settingsAddPaymentBtn" type="button">添加付款方式</button></div>
+              <div><strong>常用收款方式</strong><div class="muted">用于客户档案里「常用收款方式」的下拉选项。</div></div>
+              <div class="tag-manager-add"><input id="settingsPaymentInput" placeholder="例如 信用证 L/C"><button class="btn" id="settingsAddPaymentBtn" type="button">添加收款方式</button></div>
               <div class="settings-list" id="settingsPaymentList"></div>
             </div>
           </div>
@@ -7184,7 +7184,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
                   </div>
                   <div class="tracking-group-line"><span id="trackingApiLastAuto">尚未自动更新</span> · <span id="trackingApiAutoSummary">成功 0 / 失败 0</span></div>
                 </section>
-                <div class="exchange-note span-2">安全说明：DHL / FedEx 状态只按官方 API 返回同步，成功显示 ✅，失败显示 ❌；UPS 当前保存识别结果并提供官网查询，不会误用 DHL / FedEx API。自动更新每天最多 2 次，仅更新未签收且有物流单号的 DHL / FedEx 订单。</div>
+                <div class="exchange-note span-2">安全说明：DHL / FedEx 状态只按官方 API 返回同步，成功显示 ✅，失败显示 ❌；UPS 当前保存识别结果并提供官网查询，不会误用 DHL / FedEx API。自动更新每天最多 2 次，仅更新未签收且有运单号的 DHL / FedEx 订单。</div>
                 <div class="span-2" style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap">
                   <button class="btn" id="runTrackingAutoUpdateBtn" type="button">立即更新物流</button>
                   <button class="btn btn-primary" type="submit">保存物流追踪设置</button>
@@ -7387,8 +7387,8 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
                     <input name="depositPercent" type="hidden">
                   </div>
                 </div>
-                <div class="field full-payment-status-field"><label>付款状态</label><select name="fullPaymentStatus"><option value="已付">已付</option><option value="部分">部分已付</option><option value="未付">未付</option></select></div>
-                <div class="field deposit-payment-amount-field"><label>已付款金额</label><input name="paidAmount" type="number" min="0" step="0.01" placeholder="0" autocomplete="off" inputmode="decimal"></div>
+                <div class="field full-payment-status-field"><label>收款状态</label><select name="fullPaymentStatus"><option value="已付">已收齐</option><option value="部分">部分收到</option><option value="未付">未收</option></select></div>
+                <div class="field deposit-payment-amount-field"><label>已收</label><input name="paidAmount" type="number" min="0" step="0.01" placeholder="0" autocomplete="off" inputmode="decimal"></div>
               </div>
             </div>
             <div class="order-stage-row">
@@ -7411,7 +7411,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
             <button class="order-more-chip" type="button" data-order-more="attachments"><svg class="ui-icon" aria-hidden="true"><use href="#i-plus"/></svg>附件 / 凭证</button>
             <button class="order-more-chip" type="button" data-order-more="deadline"><svg class="ui-icon" aria-hidden="true"><use href="#i-plus"/></svg>交期要求</button>
             <button class="order-more-chip" type="button" data-order-more="shipment"><svg class="ui-icon" aria-hidden="true"><use href="#i-plus"/></svg>物流信息</button>
-            <button class="order-more-chip" type="button" data-order-more="note"><svg class="ui-icon" aria-hidden="true"><use href="#i-plus"/></svg>备注</button>
+            <button class="order-more-chip" type="button" data-order-more="note"><svg class="ui-icon" aria-hidden="true"><use href="#i-plus"/></svg>订单备注</button>
           </div>
 
           <section class="order-section" data-more="attachments">
@@ -7439,13 +7439,13 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
             <div class="order-section-head">
               <div>
                 <div class="order-section-title">交期要求</div>
-                <div class="order-section-sub">标记加急订单，并记录客户要求收到日期和最晚发出日期</div>
+                <div class="order-section-sub">标记加急订单，并记录客户要求到货日和最晚发货日</div>
               </div>
             </div>
             <div class="deadline-grid">
             <div class="field"><label>加急订单</label><select name="urgentOrder"><option value="否">否</option><option value="是">是</option></select></div>
-            <div class="field"><label>客户要求收到日期</label><input name="customerRequiredDate" type="text" data-date-input autocomplete="off" spellcheck="false" placeholder="选择日期"></div>
-            <div class="field"><label>最晚发出日期</label><input name="latestShipDate" type="text" data-date-input autocomplete="off" spellcheck="false" placeholder="选择日期"></div>
+            <div class="field"><label>客户要求到货日</label><input name="customerRequiredDate" type="text" data-date-input autocomplete="off" spellcheck="false" placeholder="选择日期"></div>
+            <div class="field"><label>最晚发货日</label><input name="latestShipDate" type="text" data-date-input autocomplete="off" spellcheck="false" placeholder="选择日期"></div>
             </div>
           </section>
 
@@ -7458,8 +7458,8 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
             </div>
             <div class="order-section-grid">
             <div class="shipment-editor" data-shipment-editor>
-              <div class="shipment-editor-head"><div class="shipment-editor-heading"><div class="shipment-editor-title">物流记录</div><div class="shipment-editor-sub">每个物流单号可独立设置承运商和状态</div></div><button class="customer-multi-add" type="button" data-add-shipment>＋物流单号</button></div>
-              <div class="shipment-row" data-shipment-primary-row><label class="shipment-field"><span>物流单号</span><input name="trackingNumber" data-shipment-number placeholder="例如 91 8833 5262"></label><label class="shipment-field"><span>承运商</span><select name="carrier" data-shipment-carrier><option value="auto">自动识别</option><option value="DHL">DHL</option><option value="FedEx">FedEx</option><option value="UPS">UPS</option></select></label><label class="shipment-field"><span>物流状态</span><select name="shipmentStatus" data-shipment-status><option>未发货</option><option>已发货</option><option>运输中</option><option>派送中</option><option>已签收</option><option>异常</option></select></label><button class="customer-multi-remove" type="button" data-remove-shipment aria-label="删除这一批物流单号">×</button></div>
+              <div class="shipment-editor-head"><div class="shipment-editor-heading"><div class="shipment-editor-title">物流记录</div><div class="shipment-editor-sub">每个运单号可独立设置承运商和状态</div></div><button class="customer-multi-add" type="button" data-add-shipment>＋运单号</button></div>
+              <div class="shipment-row" data-shipment-primary-row><label class="shipment-field"><span>运单号</span><input name="trackingNumber" data-shipment-number placeholder="例如 91 8833 5262"></label><label class="shipment-field"><span>承运商</span><select name="carrier" data-shipment-carrier><option value="auto">自动识别</option><option value="DHL">DHL</option><option value="FedEx">FedEx</option><option value="UPS">UPS</option></select></label><label class="shipment-field"><span>物流状态</span><select name="shipmentStatus" data-shipment-status><option>未发货</option><option>已发货</option><option>运输中</option><option>派送中</option><option>已签收</option><option>异常</option></select></label><button class="customer-multi-remove" type="button" data-remove-shipment aria-label="删除这一批运单号">×</button></div>
             </div>
             <label class="order-notification-option shipment-partial-field">
               <input type="checkbox" name="partialShipment" role="switch">
@@ -7471,11 +7471,11 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           <section class="order-section" data-more="note">
             <div class="order-section-head">
               <div>
-                <div class="order-section-title">备注</div>
-                <div class="order-section-sub">记录客户要求、付款状态、交期变更等</div>
+                <div class="order-section-title">订单备注</div>
+                <div class="order-section-sub">记录客户要求、收款状态、交期变更等</div>
               </div>
             </div>
-            <div class="field span-2"><label>备注</label><textarea name="note" placeholder="记录客户要求、付款状态、交期变更等"></textarea></div>
+            <div class="field span-2"><label>订单备注</label><textarea name="note" placeholder="记录客户要求、收款状态、交期变更等"></textarea></div>
           </section>
 
           <section class="order-section" id="orderHistorySection">
@@ -7700,11 +7700,11 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
         <div class="order-num" id="customerModalSub">客户档案</div>
         <div class="customer-modal-state" id="customerModalState"></div>
         <div class="modal-title" id="customerModalTitle">编辑客户</div>
-        <div class="muted" id="customerModalDesc">客户主档，订单、物流和复购提醒都会引用这里</div>
+        <div class="muted" id="customerModalDesc">客户档案，订单、物流和复购提醒都会引用这里</div>
       </div>
       <div class="modal-head-actions">
         <button class="btn btn-client btn-small" id="customerNewOrderBtn" type="button" style="display:none">＋ 新建订单</button>
-        <button class="btn btn-primary btn-small" id="customerDetailEditBtn" type="button" style="display:none">编辑资料</button>
+        <button class="btn btn-primary btn-small" id="customerDetailEditBtn" type="button" style="display:none">编辑档案</button>
         <button class="btn btn-small btn-icon customer-more-btn" id="customerMoreBtn" type="button" style="display:none" aria-label="更多操作" title="更多操作" aria-haspopup="menu" aria-expanded="false"><svg class="ui-icon" aria-hidden="true"><use href="#i-more"/></svg></button>
         <button class="btn btn-small" id="closeCustomerModalBtn" type="button">关闭</button>
       </div>
@@ -7712,7 +7712,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
     <form class="modal-body customer-modal-body" id="customerForm" novalidate>
       <input type="hidden" name="originalName">
       <div class="customer-detail-view" id="customerDetailView">
-        <aside class="customer-detail-rail" id="customerDetailInfoGrid" aria-label="客户资料"></aside>
+        <aside class="customer-detail-rail" id="customerDetailInfoGrid" aria-label="客户档案"></aside>
         <div class="customer-detail-main">
           <div id="customerDetailPermanentNote"></div>
           <div class="customer-profile-metrics" id="customerProfileMetrics"></div>
@@ -7748,7 +7748,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
             <div class="paste-assist-title">粘贴客户信息识别</div>
           </div>
         </div>
-        <textarea id="customerPasteInput" placeholder="把客户名、国家、电话、联系人、邮箱、客户地址、付款方式、付款邮箱、标签等整段粘贴到这里"></textarea>
+        <textarea id="customerPasteInput" placeholder="把客户名、国家、电话、联系人、邮箱、客户地址、常用收款方式、付款邮箱、标签等整段粘贴到这里"></textarea>
         <div class="paste-assist-actions">
           <!-- id 和功能是反的（历史原因，测试和代码都按 id 找）：customerPasteAnalyzeBtn 是 AI 识别，customerPasteAiBtn 是本地的「识别」。 -->
           <button class="btn btn-small" type="button" id="customerPasteClearBtn">清空</button>
@@ -7768,7 +7768,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           <div class="customer-trade-preference-grid">
             <div class="field"><label>默认币种</label><select name="currency"></select></div>
             <div class="field"><label>客户等级</label><select name="level"></select></div>
-            <div class="field"><label>付款方式</label><select name="paymentMethod"></select></div>
+            <div class="field"><label>常用收款方式</label><select name="paymentMethod"></select></div>
             <div class="field"><label>客户产品类型</label><select name="productType" data-segment="always"></select></div>
             <div class="field"><label>付款邮箱</label><input name="paymentEmail" type="email" placeholder="paypal@example.com"></div>
             <div class="field"><label>阿里 ID</label><input name="alibabaId" type="text" placeholder="客户的阿里巴巴账号 ID"></div>
@@ -7785,7 +7785,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           <div class="tag-input-hint">多个标签用逗号、顿号或空格分开，保存后会显示在客户列表。</div>
         </div>
         <div class="field span-2"><label>客户备注</label><textarea name="note" placeholder="记录偏好、付款习惯、复购计划等"></textarea></div>
-        <div class="field span-2 customer-permanent-note-field"><label>客户永久备注</label><textarea name="permanentNote" placeholder="例如：所有订单都要使用无品牌包装；发货前必须再次确认地址"></textarea><div class="customer-permanent-note-hint">保存在客户主档中，每笔历史和新订单都会显示最新内容。</div></div>
+        <div class="field span-2 customer-permanent-note-field"><label>客户永久备注</label><textarea name="permanentNote" placeholder="例如：所有订单都要使用无品牌包装；发货前必须再次确认地址"></textarea><div class="customer-permanent-note-hint">保存在客户档案中，每笔历史和新订单都会显示最新内容。</div></div>
       </div>
       </div>
     </form>
@@ -7813,7 +7813,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
     <div class="modal-body combined-modal-body">
       <section class="combined-column customer">
         <div class="combined-column-head">
-          <div class="combined-column-title">客户资料</div>
+          <div class="combined-column-title">客户档案</div>
           <span class="tag tag-green" id="combinedCustomerModeTag">新客户</span>
         </div>
         <form class="combined-form" id="combinedCustomerForm" novalidate>
@@ -7828,7 +7828,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
             <div class="field span-2 customer-multi-field" data-customer-multi-kind="addresses"><div class="customer-multi-field-head"><label>客户地址</label><button class="customer-multi-add" type="button" data-add-customer-value="addresses">＋地址</button></div><div class="customer-multi-list"><div class="customer-multi-row" data-customer-primary-row><textarea name="address" data-customer-multi-input rows="3" maxlength="1000" placeholder="客户收货地址 / 公司地址"></textarea></div></div></div>
           </div>
           <div class="combined-more-row">
-            <span>更多资料：币种、等级、付款方式、产品类型、付款邮箱、阿里 ID、联系方式、复购、标签、备注</span>
+            <span>更多资料：币种、等级、常用收款方式、产品类型、付款邮箱、阿里 ID、联系方式、复购、标签、备注</span>
             <button class="btn btn-small" type="button" data-combined-customer-more-toggle aria-expanded="false" aria-controls="combinedCustomerMore">展开</button>
           </div>
           <div class="form-grid combined-customer-more" id="combinedCustomerMore" data-combined-customer-more hidden>
@@ -7836,7 +7836,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
               <div class="customer-trade-preference-grid">
                 <div class="field"><label>默认币种</label><select name="currency"></select></div>
                 <div class="field"><label>客户等级</label><select name="level"></select></div>
-                <div class="field"><label>付款方式</label><select name="paymentMethod"></select></div>
+                <div class="field"><label>常用收款方式</label><select name="paymentMethod"></select></div>
                 <div class="field"><label>客户产品类型</label><select name="productType" data-segment="always"></select></div>
                 <div class="field"><label>付款邮箱</label><input name="paymentEmail" type="email" placeholder="paypal@example.com"></div>
                 <div class="field"><label>阿里 ID</label><input name="alibabaId" type="text" placeholder="客户的阿里巴巴账号 ID"></div>
@@ -7849,7 +7849,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
             <div class="field"><label>复购周期</label><select name="repurchaseCycle"><option value="">不提醒</option><option value="30">30 天</option><option value="60">60 天</option><option value="90">90 天</option><option value="180">180 天</option></select></div>
             <div class="field"><label>客户标签</label><input name="tags" placeholder="例如 老客户, 月结, 高复购"></div>
             <div class="field span-2"><label>客户备注</label><textarea name="note" placeholder="记录偏好、付款习惯、复购计划等"></textarea></div>
-            <div class="field span-2 customer-permanent-note-field"><label>客户永久备注</label><textarea name="permanentNote" placeholder="例如：所有订单都要使用无品牌包装；发货前必须再次确认地址"></textarea><div class="customer-permanent-note-hint">保存在客户主档中，每笔历史和新订单都会显示最新内容。</div></div>
+            <div class="field span-2 customer-permanent-note-field"><label>客户永久备注</label><textarea name="permanentNote" placeholder="例如：所有订单都要使用无品牌包装；发货前必须再次确认地址"></textarea><div class="customer-permanent-note-hint">保存在客户档案中，每笔历史和新订单都会显示最新内容。</div></div>
           </div>
         </form>
       </section>
@@ -7874,8 +7874,8 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
             <div class="field"><label>订单类型</label><select name="orderType"></select></div>
             <div class="field"><label>收款方式</label><select name="paymentChannel"></select></div>
             <div class="field"><label>产品类型</label><select name="productType"></select></div>
-            <div class="field full-payment-status-field"><label>付款状态</label><select name="fullPaymentStatus"><option value="已付">已付</option><option value="部分">部分已付</option><option value="未付">未付</option></select></div>
-            <div class="field deposit-payment-amount-field"><label>已付款金额</label><input name="paidAmount" type="number" min="0" step="0.01" placeholder="0" autocomplete="off" inputmode="decimal"></div>
+            <div class="field full-payment-status-field"><label>收款状态</label><select name="fullPaymentStatus"><option value="已付">已收齐</option><option value="部分">部分收到</option><option value="未付">未收</option></select></div>
+            <div class="field deposit-payment-amount-field"><label>已收</label><input name="paidAmount" type="number" min="0" step="0.01" placeholder="0" autocomplete="off" inputmode="decimal"></div>
             <div class="field deposit-only-field">
               <label>定金</label>
               <div class="deposit-combo">
@@ -7893,7 +7893,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
             <button class="order-more-chip" type="button" data-order-more="attachments"><svg class="ui-icon" aria-hidden="true"><use href="#i-plus"/></svg>附件 / 凭证</button>
             <button class="order-more-chip" type="button" data-order-more="deadline"><svg class="ui-icon" aria-hidden="true"><use href="#i-plus"/></svg>交期要求（含加急）</button>
             <button class="order-more-chip" type="button" data-order-more="shipment"><svg class="ui-icon" aria-hidden="true"><use href="#i-plus"/></svg>物流信息</button>
-            <button class="order-more-chip" type="button" data-order-more="note"><svg class="ui-icon" aria-hidden="true"><use href="#i-plus"/></svg>备注</button>
+            <button class="order-more-chip" type="button" data-order-more="note"><svg class="ui-icon" aria-hidden="true"><use href="#i-plus"/></svg>订单备注</button>
           </div>
           <section class="combined-more-section" data-more="attachments">
             <div class="combined-more-title">附件 / 凭证</div>
@@ -7914,15 +7914,15 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
             <div class="combined-more-title">交期要求</div>
             <div class="deadline-grid">
               <div class="field"><label>加急订单</label><select name="urgentOrder"><option value="否">否</option><option value="是">是</option></select></div>
-              <div class="field"><label>客户要求收到日期</label><input name="customerRequiredDate" type="text" data-date-input autocomplete="off" spellcheck="false" placeholder="选择日期"></div>
-              <div class="field"><label>最晚发出日期</label><input name="latestShipDate" type="text" data-date-input autocomplete="off" spellcheck="false" placeholder="选择日期"></div>
+              <div class="field"><label>客户要求到货日</label><input name="customerRequiredDate" type="text" data-date-input autocomplete="off" spellcheck="false" placeholder="选择日期"></div>
+              <div class="field"><label>最晚发货日</label><input name="latestShipDate" type="text" data-date-input autocomplete="off" spellcheck="false" placeholder="选择日期"></div>
             </div>
           </section>
           <section class="combined-more-section" data-more="shipment">
-            <div class="shipment-editor" data-shipment-editor><div class="shipment-editor-head"><div class="shipment-editor-heading"><div class="shipment-editor-title">物流记录</div><div class="shipment-editor-sub">每个物流单号可独立设置承运商和状态</div></div><button class="customer-multi-add" type="button" data-add-shipment>＋物流单号</button></div><div class="shipment-row" data-shipment-primary-row><label class="shipment-field"><span>物流单号</span><input name="trackingNumber" data-shipment-number placeholder="例如 91 8833 5262"></label><label class="shipment-field"><span>承运商</span><select name="carrier" data-shipment-carrier><option value="auto">自动识别</option><option value="DHL">DHL</option><option value="FedEx">FedEx</option><option value="UPS">UPS</option></select></label><label class="shipment-field"><span>物流状态</span><select name="shipmentStatus" data-shipment-status><option>未发货</option><option>已发货</option><option>运输中</option><option>派送中</option><option>已签收</option><option>异常</option></select></label><button class="customer-multi-remove" type="button" data-remove-shipment aria-label="删除这一批物流单号">×</button></div></div>
+            <div class="shipment-editor" data-shipment-editor><div class="shipment-editor-head"><div class="shipment-editor-heading"><div class="shipment-editor-title">物流记录</div><div class="shipment-editor-sub">每个运单号可独立设置承运商和状态</div></div><button class="customer-multi-add" type="button" data-add-shipment>＋运单号</button></div><div class="shipment-row" data-shipment-primary-row><label class="shipment-field"><span>运单号</span><input name="trackingNumber" data-shipment-number placeholder="例如 91 8833 5262"></label><label class="shipment-field"><span>承运商</span><select name="carrier" data-shipment-carrier><option value="auto">自动识别</option><option value="DHL">DHL</option><option value="FedEx">FedEx</option><option value="UPS">UPS</option></select></label><label class="shipment-field"><span>物流状态</span><select name="shipmentStatus" data-shipment-status><option>未发货</option><option>已发货</option><option>运输中</option><option>派送中</option><option>已签收</option><option>异常</option></select></label><button class="customer-multi-remove" type="button" data-remove-shipment aria-label="删除这一批运单号">×</button></div></div>
           </section>
           <section class="combined-more-section" data-more="note">
-            <div class="field"><label>订单备注</label><textarea name="note" placeholder="记录客户要求、付款状态、交期变更等"></textarea></div>
+            <div class="field"><label>订单备注</label><textarea name="note" placeholder="记录客户要求、收款状态、交期变更等"></textarea></div>
           </section>
           <label class="order-notification-option combined-feishu-option">
             <input type="checkbox" name="sendFeishuNotification" role="switch" checked>
@@ -8730,17 +8730,17 @@ const demoOrders = [
   { id:'o1', productType:'假发', paymentChannel:'阿里巴巴', orderType:'定金订单', depositAmount:0, depositPercent:0, num:'SO260428001', client:'ABC Trading Co.', country:'🇺🇸 美国 United States', amount:12580, paidAmount:0, currency:'USD', createdAt:'2026-04-28', orderMonth:'2026-04', stage:'quote', owner:'Kris', note:'客户等待报价细节确认', updated:'2026-04-28 10:30', logs:['Kris 创建订单并进入报价阶段'] },
   { id:'o2', productType:'睫毛', paymentChannel:'Paypal', orderType:'定金订单', depositAmount:2600, depositPercent:29, num:'SO260426014', client:'Global Importers UK', country:'🇬🇧 英国 United Kingdom', amount:8940, paidAmount:2600, currency:'USD', createdAt:'2026-04-26', orderMonth:'2026-04', stage:'sample', owner:'Aimee', note:'需要确认收货地址', updated:'2026-04-28 09:15', logs:['Aimee 完成报价确认', 'Aimee 准备样品反馈'] },
   { id:'o3', productType:'假发', paymentChannel:'TT', orderType:'定金订单', depositAmount:4690, depositPercent:30, num:'SO260421008', client:'EuroTech GmbH', country:'🇩🇪 德国 Germany', amount:15630, paidAmount:4690, currency:'USD', createdAt:'2026-04-21', orderMonth:'2026-04', stage:'deposit', owner:'Kris', note:'已发送付款信息', updated:'2026-04-27 16:45', logs:['Kris 发送付款信息给客户', 'Kris 将阶段更新为定金'] },
-  { id:'o4', productType:'睫毛', paymentChannel:'Stripe', orderType:'全款订单', depositAmount:22400, depositPercent:100, num:'SO260415019', client:'Nordic Home AS', country:'🇳🇴 挪威 Norway', amount:22400, paidAmount:22400, currency:'USD', createdAt:'2026-04-15', orderMonth:'2026-04', stage:'done', owner:'Scarlett', note:'客户已确认收货', trackingNumber:'871032796510', carrier:'FedEx', shippedAt:'2026-04-20', logisticsStatus:'已签收', logisticsUpdated:'2026-04-24 11:10', updated:'2026-04-24 11:10', logs:['订单完成', '已收全款'] },
+  { id:'o4', productType:'睫毛', paymentChannel:'Stripe', orderType:'全款订单', depositAmount:22400, depositPercent:100, num:'SO260415019', client:'Nordic Home AS', country:'🇳🇴 挪威 Norway', amount:22400, paidAmount:22400, currency:'USD', createdAt:'2026-04-15', orderMonth:'2026-04', stage:'done', owner:'Scarlett', note:'客户已确认收货', trackingNumber:'871032796510', carrier:'FedEx', shippedAt:'2026-04-20', logisticsStatus:'已签收', logisticsUpdated:'2026-04-24 11:10', updated:'2026-04-24 11:10', logs:['订单完成', '已收齐'] },
   { id:'o5', productType:'假发', paymentChannel:'西联', orderType:'定金订单', depositAmount:2100, depositPercent:30, num:'SO260330011', client:'Société Française', country:'🇫🇷 法国 France', amount:6890, paidAmount:2100, currency:'USD', createdAt:'2026-03-30', orderMonth:'2026-03', stage:'production', owner:'Scarlett', note:'客户要求提前交期', updated:'2026-04-27 11:20', logs:['已收定金 30%', 'Scarlett 确认进入生产'] },
   { id:'o6', productType:'睫毛', paymentChannel:'Zelle', orderType:'定金订单', depositAmount:3000, depositPercent:30, num:'SO260318023', client:'Ausmart Pty Ltd', country:'🇦🇺 澳大利亚 Australia', amount:9870, paidAmount:3000, currency:'USD', createdAt:'2026-03-18', orderMonth:'2026-03', stage:'balance', owner:'Kris', note:'尾款未到账，需提醒', updated:'2026-04-27 15:30', logs:['出货前质检完成', 'Kris 将阶段更新为尾款'] },
-  { id:'o7', productType:'假发', paymentChannel:'Paypal', orderType:'全款订单', depositAmount:18420, depositPercent:100, num:'SO260305006', client:'Iberia Retail S.L.', country:'🇪🇸 西班牙 Spain', amount:18420, paidAmount:18420, currency:'USD', createdAt:'2026-03-05', orderMonth:'2026-03', stage:'done', owner:'Aimee', note:'客户计划 6 月复购', updated:'2026-03-29 14:05', logs:['订单完成', '已收全款'] },
+  { id:'o7', productType:'假发', paymentChannel:'Paypal', orderType:'全款订单', depositAmount:18420, depositPercent:100, num:'SO260305006', client:'Iberia Retail S.L.', country:'🇪🇸 西班牙 Spain', amount:18420, paidAmount:18420, currency:'USD', createdAt:'2026-03-05', orderMonth:'2026-03', stage:'done', owner:'Aimee', note:'客户计划 6 月复购', updated:'2026-03-29 14:05', logs:['订单完成', '已收齐'] },
   { id:'o8', productType:'睫毛', paymentChannel:'阿里巴巴', orderType:'全款订单', depositAmount:7540, depositPercent:100, num:'SO260222017', client:'LatAm Supplies S.A.', country:'🇧🇷 巴西 Brazil', amount:7540, paidAmount:7540, currency:'USD', createdAt:'2026-02-22', orderMonth:'2026-02', stage:'shipment', owner:'Aimee', note:'等待确认装箱单', trackingNumber:'91 8833 5262', carrier:'DHL', shippedAt:'2026-04-27', logisticsStatus:'运输中', logisticsUpdated:'2026-04-27 10:05', updated:'2026-04-27 10:05', logs:['Kris 确认尾款到账', 'Aimee 开始准备出货资料'] },
   { id:'o9', productType:'假发', paymentChannel:'TT', orderType:'定金订单', depositAmount:4160, depositPercent:30, num:'SO260214012', client:'Maple Distribution', country:'🇨🇦 加拿大 Canada', amount:13880, paidAmount:4160, currency:'USD', createdAt:'2026-02-14', orderMonth:'2026-02', stage:'deposit', owner:'Kris', note:'客户财务已安排付款', updated:'2026-02-18 16:30', logs:['客户确认订单', '等待定金'] },
-  { id:'o10', productType:'睫毛', paymentChannel:'Stripe', orderType:'全款订单', depositAmount:27600, depositPercent:100, num:'SO260129004', client:'Alpine Market AG', country:'🇨🇭 瑞士 Switzerland', amount:27600, paidAmount:27600, currency:'USD', createdAt:'2026-01-29', orderMonth:'2026-01', stage:'done', owner:'Scarlett', note:'高价值客户，注意售后', updated:'2026-02-20 12:40', logs:['订单完成', '已收全款'] },
+  { id:'o10', productType:'睫毛', paymentChannel:'Stripe', orderType:'全款订单', depositAmount:27600, depositPercent:100, num:'SO260129004', client:'Alpine Market AG', country:'🇨🇭 瑞士 Switzerland', amount:27600, paidAmount:27600, currency:'USD', createdAt:'2026-01-29', orderMonth:'2026-01', stage:'done', owner:'Scarlett', note:'高价值客户，注意售后', updated:'2026-02-20 12:40', logs:['订单完成', '已收齐'] },
   { id:'o11', productType:'假发', paymentChannel:'西联', orderType:'定金订单', depositAmount:3580, depositPercent:30, num:'SO260118015', client:'Benelux Trade BV', country:'🇳🇱 荷兰 Netherlands', amount:11950, paidAmount:3580, currency:'USD', createdAt:'2026-01-18', orderMonth:'2026-01', stage:'production', owner:'Aimee', note:'客户需要每周进度', updated:'2026-01-24 09:55', logs:['定金到账', '生产中'] },
   { id:'o12', productType:'睫毛', paymentChannel:'Zelle', orderType:'全款订单', depositAmount:9400, depositPercent:100, num:'SO251220031', client:'Andes Import Group', country:'🇨🇱 智利 Chile', amount:9400, paidAmount:9400, currency:'USD', createdAt:'2025-12-20', orderMonth:'2025-12', stage:'done', owner:'Kris', note:'海运费用偏高', updated:'2026-01-08 10:15', logs:['订单完成', '客户确认收货'] },
   { id:'o13', productType:'假发', paymentChannel:'Paypal', orderType:'定金订单', depositAmount:4860, depositPercent:30, num:'SO251128009', client:'Vienna Living GmbH', country:'🇦🇹 奥地利 Austria', amount:16200, paidAmount:4860, currency:'USD', createdAt:'2025-11-28', orderMonth:'2025-11', stage:'balance', owner:'Scarlett', note:'客户等验货照片', updated:'2025-12-12 17:05', logs:['质检完成', '尾款待收'] },
-  { id:'o14', productType:'睫毛', paymentChannel:'TT', orderType:'全款订单', depositAmount:20500, depositPercent:100, num:'SO251018022', client:'Pacific North LLC', country:'🇺🇸 美国 United States', amount:20500, paidAmount:20500, currency:'USD', createdAt:'2025-10-18', orderMonth:'2025-10', stage:'done', owner:'Kris', note:'稳定客户', updated:'2025-11-02 09:20', logs:['订单完成', '已收全款'] }
+  { id:'o14', productType:'睫毛', paymentChannel:'TT', orderType:'全款订单', depositAmount:20500, depositPercent:100, num:'SO251018022', client:'Pacific North LLC', country:'🇺🇸 美国 United States', amount:20500, paidAmount:20500, currency:'USD', createdAt:'2025-10-18', orderMonth:'2025-10', stage:'done', owner:'Kris', note:'稳定客户', updated:'2025-11-02 09:20', logs:['订单完成', '已收齐'] }
 ];
 
 
@@ -8979,7 +8979,7 @@ function renderFeishuNotificationBadge(order = {}, short = false) {
   return '';
 }
 // 群消息发出后，消息里的字段（金额、备注、地址…）又改过：列出改了哪些，群里仍是发出时的内容。
-const feishuFieldLabels = { client:'客户名称', num:'订单号', email:'邮箱', phone:'手机号', address:'收货地址', amount:'订单金额', paymentChannel:'付款方式', orderDetail:'订单详情', note:'订单备注' };
+const feishuFieldLabels = { client:'客户名称', num:'订单号', email:'邮箱', phone:'手机号', address:'收货地址', amount:'订单金额', paymentChannel:'收款方式', orderDetail:'订单详情', note:'订单备注' };
 function feishuNotificationChangedFields(order = {}, notification = normalizeFeishuNotification(order.feishuNotification)) {
   const sent = notification.sentFields;
   if (notification.status !== 'sent' || !sent) return [];
@@ -10047,7 +10047,7 @@ function macMergeHasDuplicateNums(data) {
   return false;
 }
 const macMergeSettingLabels = {
-  orderSettings:'订单设置', boardCardSettings:'卡片设置', exchangeSettings:'汇率设置', paymentMethods:'收款方式', customerTags:'客户标签',
+  orderSettings:'订单设置', boardCardSettings:'卡片设置', exchangeSettings:'汇率设置', paymentMethods:'客户常用收款方式', customerTags:'客户标签',
   customerLevels:'客户等级', customerLevelRules:'等级规则', owners:'负责人', performanceTargets:'业绩目标', doneTasks:'待办处理记录',
   snoozedTasks:'稍后处理的待办', customerDuplicateIgnores:'客户去重设置', trackingLookups:'物流查询记录'
 };
@@ -11653,7 +11653,7 @@ function buildTaskItems({ includeDone = false, includeSnoozed = false, perOrder 
     // 也不会再出现「-18 天内要发出」。
     if (o.latestShipDate && latestDays <= 3 && !settled && !o.shippedAt) {
       const past = orderPastShipDeadline(o, today);
-      reminders.push({ id:`ship-${o.id}`, doneKey:`ship-${o.id}-${o.latestShipDate}`, orderId:o.id, client:o.client, date:o.latestShipDate, type:'ship', title, reason:past ? `超过最晚发出日期 ${Math.abs(latestDays)} 天（${o.latestShipDate}）` : `最晚发出日期 ${o.latestShipDate}`, detail:`${past ? '还没发货' : latestDays === 0 ? '今天要发出' : latestDays + ' 天内要发出'} · ${o.num}`, value:'', tag:'发货期限', tagClass:'tag-orange', priority:0 });
+      reminders.push({ id:`ship-${o.id}`, doneKey:`ship-${o.id}-${o.latestShipDate}`, orderId:o.id, client:o.client, date:o.latestShipDate, type:'ship', title, reason:past ? `超过最晚发货日 ${Math.abs(latestDays)} 天（${o.latestShipDate}）` : `最晚发货日 ${o.latestShipDate}`, detail:`${past ? '还没发货' : latestDays === 0 ? '今天要发出' : latestDays + ' 天内要发出'} · ${o.num}`, value:'', tag:'最晚发货日', tagClass:'tag-orange', priority:0 });
     } else if (o.customerRequiredDate && !o.latestShipDate && !settled && !o.shippedAt) {
       // 只填了客户要求收到日期：提前 7 天提醒发货（和最晚发出日期同一个 id、同一类，两条不会同时有）；日期改了换新键，重新提醒。
       const remindDate = addDays(o.customerRequiredDate, -requiredDateLeadDays);
@@ -11662,7 +11662,7 @@ function buildTaskItems({ includeDone = false, includeSnoozed = false, perOrder 
         const requiredDays = daysUntil(o.customerRequiredDate);
         const md = o.customerRequiredDate.slice(5);
         // lateFrom：日历上「逾期」从要求收到日期算，不从提醒日算（提醒日过了只是该发货了，还没逾期）。
-        reminders.push({ id:`ship-${o.id}`, doneKey:`ship-${o.id}-req-${o.customerRequiredDate}`, orderId:o.id, client:o.client, date:remindDate, lateFrom:o.customerRequiredDate, type:'ship', title, reason:requiredDays < 0 ? `已过客户要求收到日期 ${Math.abs(requiredDays)} 天（${md}）` : `客户要求 ${md} 收到，该发货了`, detail:`${requiredDays < 0 ? '还没发货' : `离要求收到还有 ${requiredDays} 天`} · ${o.num}`, value:'', tag:'发货期限', tagClass:'tag-orange', priority:0 });
+        reminders.push({ id:`ship-${o.id}`, doneKey:`ship-${o.id}-req-${o.customerRequiredDate}`, orderId:o.id, client:o.client, date:remindDate, lateFrom:o.customerRequiredDate, type:'ship', title, reason:requiredDays < 0 ? `已过客户要求到货日 ${Math.abs(requiredDays)} 天（${md}）` : `客户要求 ${md} 收到，该发货了`, detail:`${requiredDays < 0 ? '还没发货' : `离要求到货还有 ${requiredDays} 天`} · ${o.num}`, value:'', tag:'最晚发货日', tagClass:'tag-orange', priority:0 });
       }
     }
     // 待发货、钱已收齐：可以发货了。点「完成」后 3 天还在待发货再提醒。
@@ -11737,9 +11737,9 @@ const taskTypeDefs = {
   payment:{ label:'收款', count:'笔收款', kind:'收款提醒', inbox:'payment', roadmap:'payment', detailTab:'payment', look:['cash', 'amber'], sticker:'💵', calendar:'payment', done:'已催款', again:'日期改了会重新提醒', prefix:'payment' },
   follow:{ label:'跟进', count:'个跟进', kind:'跟进提醒', inbox:'follow', roadmap:'follow', detailTab:'info', look:['chat', 'blue'], sticker:'💬', calendar:'follow', done:'已跟进', again:'日期改了会重新提醒', prefix:'follow' },
   urgent:{ label:'加急', count:'个加急单', kind:'加急提醒', inbox:'urgent', roadmap:'follow', detailTab:'info', look:['bolt', 'red'], sticker:'⚡', calendar:'urgent', done:'完成', again:'日期改了会重新提醒', prefix:'urgent' },
-  ship:{ label:'发货期限', count:'个临近发货期限', kind:'发货期限提醒', inbox:'logistics', roadmap:'logistics', detailTab:'logistics', look:['truck', 'orange'], sticker:'🚚', calendar:'repurchase', done:'完成', again:'日期改了会重新提醒', prefix:'ship' },
+  ship:{ label:'最晚发货日', count:'个临近最晚发货日', kind:'最晚发货日提醒', inbox:'logistics', roadmap:'logistics', detailTab:'logistics', look:['truck', 'orange'], sticker:'🚚', calendar:'repurchase', done:'完成', again:'日期改了会重新提醒', prefix:'ship' },
   ready:{ label:'可以发货', count:'个可以发货', kind:'可以发货提醒', inbox:'logistics', roadmap:'logistics', detailTab:'logistics', look:['truck', 'teal'], sticker:'📦', calendar:'logistics', done:'完成', again:'日期改了会重新提醒', prefix:'ready' },
-  tracking:{ label:'补运单号', count:'个待补运单', kind:'补运单号提醒', inbox:'logistics', roadmap:'logistics', detailTab:'logistics', look:['truck', 'amber'], sticker:'🏷️', calendar:'logistics', done:'完成', again:'这张单不再提醒补运单号', prefix:'tracking' },
+  tracking:{ label:'补运单号', count:'个待补运单号', kind:'补运单号提醒', inbox:'logistics', roadmap:'logistics', detailTab:'logistics', look:['truck', 'amber'], sticker:'🏷️', calendar:'logistics', done:'完成', again:'这张单不再提醒补运单号', prefix:'tracking' },
   logisticsIssue:{ label:'物流异常', count:'个物流异常', kind:'物流异常提醒', inbox:'logistics', roadmap:'logistics', detailTab:'logistics', look:['alert', 'red'], sticker:'⚠️', calendar:'urgent', risk:true, done:'完成', again:'承运商再报异常会再提醒', prefix:'logistics-issue' },
   logistics:{ label:'物流没更新', count:'个物流没更新', kind:'物流没更新提醒', inbox:'logistics', roadmap:'logistics', detailTab:'logistics', look:['alert', 'red'], sticker:'⏳', calendar:'urgent', risk:true, done:'完成', again:'物流有新动态后还没到会再提醒', prefix:'logistics-risk' },
   repurchase:{ label:'复购', count:'个复购', kind:'复购提醒', inbox:'repurchase', roadmap:'follow', detailTab:'customer', look:['repeat', 'teal'], sticker:'🔁', calendar:'repurchase', done:'完成', again:'日期改了会重新提醒', prefix:'' }
@@ -11883,15 +11883,15 @@ function calendarEventsInRange(from, to) {
       const late = order.latestShipDate < today;
       add(order.latestShipDate, 'ship', {
         tone: order.urgentOrder || late ? 'urgent' : 'repurchase',
-        ...named(name, `${order.urgentOrder ? '加急 · ' : ''}最晚发出`),
-        sub: `${late ? '过了这天还没发货 · ' : ''}${order.num}${order.customerRequiredDate ? ` · 客户要求到货 ${order.customerRequiredDate}` : ''}`
+        ...named(name, `${order.urgentOrder ? '加急 · ' : ''}最晚发货`),
+        sub: `${late ? '过了这天还没发货 · ' : ''}${order.num}${order.customerRequiredDate ? ` · 客户要求到货日 ${order.customerRequiredDate}` : ''}`
       });
     }
     if (order.customerRequiredDate && order.customerRequiredDate !== order.latestShipDate) {
       add(order.customerRequiredDate, 'arrive', {
         tone: 'repurchase',
         ...named(name, `${order.urgentOrder ? '加急 · ' : ''}要求到货`),
-        sub: `${order.num}${order.latestShipDate ? ` · 最晚发出 ${order.latestShipDate}` : ''}`
+        sub: `${order.num}${order.latestShipDate ? ` · 最晚发货日 ${order.latestShipDate}` : ''}`
       });
     }
   });
@@ -12269,7 +12269,7 @@ function renderBusinessAnalysis(orders = state.orders || []) {
   if (payment) {
     const paidWidth = analysis.total ? Math.min(100, analysis.paid / analysis.total * 100) : 0;
     payment.innerHTML = analysis.total ? `
-      <div class="business-payment-summary"><span class="muted">已完成收款</span><strong>${analysis.collectionRate}%</strong></div>
+      <div class="business-payment-summary"><span class="muted">收款率</span><strong>${analysis.collectionRate}%</strong></div>
       <div class="business-payment-bar" aria-label="已收 ${analysis.collectionRate}%，待收 ${summaryMoney(analysis.due, 'USD')}"><div class="business-payment-paid" style="width:${paidWidth.toFixed(2)}%"></div><div class="business-payment-due" style="width:${(100 - paidWidth).toFixed(2)}%"></div></div>
       <div class="business-payment-legend"><div class="business-payment-item"><span>已收金额</span><strong>${summaryMoney(analysis.paid, 'USD')}</strong></div><div class="business-payment-item"><span>待收金额</span><strong>${summaryMoney(analysis.due, 'USD')}</strong></div></div>
     ` : '<div class="empty">这个月份暂无可统计的正式订单。</div>';
@@ -12410,15 +12410,15 @@ function renderAnalysisPage() {
   // 未收清按待收 USD 从大到小，只列前 8 条（以前全部列出，47 单时 4000 多像素长）；summary 写合计；行里主金额用 USD、原币种放小字。
   const dueUsd = o => Math.max(0, orderAmountUsd(o) - orderPaidUsd(o));
   const groups = [
-    { key:'receivables', label:'未收清订单', orders:data.receivables, extra:` · 待收 ${summaryMoney(data.receivables.reduce((sum, o) => sum + dueUsd(o), 0), 'USD')}` },
-    { key:'overdue', label:'超过最晚发出日期', orders:data.overdue, extra:'' }
+    { key:'receivables', label:'未收齐订单', orders:data.receivables, extra:` · 待收 ${summaryMoney(data.receivables.reduce((sum, o) => sum + dueUsd(o), 0), 'USD')}` },
+    { key:'overdue', label:'超过最晚发货日', orders:data.overdue, extra:'' }
   ];
   document.getElementById('analysisAttention').innerHTML = groups.map(({ key, label, orders, extra }) => {
     const limit = key === 'receivables' ? analysisAttentionLimit : Infinity;
     const rows = orders.slice(0, limit).map(o => {
       const value = key === 'receivables'
         ? `待收 ${summaryMoney(dueUsd(o), 'USD')}${(o.currency || 'USD') !== 'USD' ? `<small>${escapeAttr(money(orderDueValue(o), o.currency))}</small>` : ''}`
-        : `最晚发出 ${escapeAttr(o.latestShipDate)}`;
+        : `最晚发货日 ${escapeAttr(o.latestShipDate)}`;
       // 一单一行：客户名后面跟订单号；客户名太长截客户名（完整的在悬停提示里），订单号不截。
       const client = o.client || '未命名客户';
       return '<button type="button" class="analysis-action-row" data-analysis-order="' + escapeAttr(o.id) + '"><span><span class="analysis-action-client" title="' + escapeAttr(client) + '">' + escapeAttr(client) + '</span><small>' + escapeAttr(o.num || '') + '</small></span><span>' + value + '</span><span>查看 →</span></button>';
@@ -12814,7 +12814,7 @@ function paymentShortLabel(value) {
 }
 function clientPaymentLabel(item = {}) {
   const method = item.paymentMethod || item.paymentChannel || '';
-  return method ? boardPaymentLabel(method) : '付款方式未设';
+  return method ? boardPaymentLabel(method) : '收款方式未设';
 }
 function customerLevelLabelForItem(item = {}) {
   const savedLevel = item.level && item.level !== '自动判断' ? item.level : '';
@@ -14653,6 +14653,7 @@ function findCountryInText(text) {
 // 合计行：Total / Gesamt / Summe / Totale / 合计…；Subtotal、Zwischensumme、小计不算（它们是商品小计，不含运费）。
 // 前后只挡拉丁字母：中文「订单合计」前面紧挨着汉字也要认。
 function pasteTotalLabelPattern() {
+  // 用词检查放过：这是认客户原话的叫法，客户写「订单总额」也要认出来。
   return '(?<![A-Za-z\\u00C0-\\u024F])(?:grand\\s+total|total(?:e|\\s+amount)?|(?:order|invoice)\\s+amount|gesamt(?:betrag|summe|preis)?|summe|importe\\s+total|montant\\s+total|totaal|总计|合计|订单总额|总金额|订单金额)(?![A-Za-z\\u00C0-\\u024F])';
 }
 function findCurrencyInText(text) {
@@ -15128,10 +15129,10 @@ function analyzePasteText(originalText) {
 // 粘贴识别卡片、填表确认框里的字段名，和订单表单上的叫法一致。
 function pasteOrderFieldLabel(key) {
   return {
-    client:'客户', country:'国家', createdAt:'创建日期', amount:'金额', paidAmount:'已付款', depositAmount:'定金', depositPercent:'定金比例',
-    currency:'币种', productType:'产品', paymentChannel:'收款方式', orderType:'订单类型', trackingNumber:'物流单号', carrier:'承运商',
-    fullPaymentStatus:'付款状态', urgentOrder:'加急', customerRequiredDate:'要求收到', latestShipDate:'最晚发出', shipmentStatus:'物流状态',
-    stage:'阶段', stageHint:'阶段', orderDetail:'订单详情', note:'备注'
+    client:'客户', country:'国家', createdAt:'创建日期', amount:'金额', paidAmount:'已收', depositAmount:'定金', depositPercent:'定金比例',
+    currency:'币种', productType:'产品', paymentChannel:'收款方式', orderType:'订单类型', trackingNumber:'运单号', carrier:'承运商',
+    fullPaymentStatus:'收款状态', urgentOrder:'加急', customerRequiredDate:'客户要求到货日', latestShipDate:'最晚发货日', shipmentStatus:'物流状态',
+    stage:'阶段', stageHint:'阶段', orderDetail:'订单详情', note:'订单备注'
   }[key] || '';
 }
 function pasteOrderFieldText(key, value) {
@@ -15139,7 +15140,7 @@ function pasteOrderFieldText(key, value) {
   if (!text) return '空';
   if (key === 'depositPercent') return `${text}%`;
   if (key === 'stage') return stageDef(text).name;
-  if (key === 'fullPaymentStatus' && text === '部分') return '部分已付';
+  if (key === 'fullPaymentStatus') return { 已付:'已收齐', 部分:'部分收到', 未付:'未收' }[text] || text;
   if (key === 'carrier' && text === 'auto') return '自动识别';
   if (key === 'orderDetail') { const lines = text.split('\n').filter(line => line.trim()); return lines.length > 1 ? `${lines.length} 项` : (text.length > 40 ? `${text.slice(0, 40)}…` : text); }
   if (key === 'note' && text.length > 40) return `${text.slice(0, 40)}…`;
@@ -15157,7 +15158,7 @@ function pasteStageHint(fields = {}, fallbackType = '') {
   const fullPaid = fullType && (fields.fullPaymentStatus === '已付' || (!fields.fullPaymentStatus && fields.paymentMentioned === true));
   const paid = paidKnown ? Number(fields.paidAmount) : (fullPaid ? amount : 0);
   const stage = inferNewOrderStage({ selectedStage:'quote', orderType, amount, paidAmount:paid, trackingNumber:tracking });
-  if (tracking && stage === 'shipment') return `${stageDef(stage).name}（有物流单号）`;
+  if (tracking && stage === 'shipment') return `${stageDef(stage).name}（有运单号）`;
   const basis = paidKnown || fields.fullPaymentStatus || fullPaid ? '按收款' : fields.paymentMentioned ? '聊天没写付了多少' : '聊天没提付款';
   return `${stageDef(stage).name}（${basis}）`;
 }
@@ -15660,7 +15661,7 @@ function pasteFullTypeNotice(form, status) {
   const amount = Number(f.amount.value || 0);
   const currency = f.currency?.value || 'USD';
   const effect = status === '已付' ? `已收按订单金额记成 ${money(amount, currency)}` : `已收按「${pasteOrderFieldText('fullPaymentStatus', status)}」处理`;
-  return `这张单已收 ${money(paid, currency)}（订单金额 ${money(amount, currency)}）。改成全款订单、付款状态「${pasteOrderFieldText('fullPaymentStatus', status)}」后，保存时${effect}，阶段按收款重新判断。再点回「定金订单」会恢复原来的定金和阶段。`;
+  return `这张单已收 ${money(paid, currency)}（订单金额 ${money(amount, currency)}）。改成全款订单、收款状态「${pasteOrderFieldText('fullPaymentStatus', status)}」后，保存时${effect}，阶段按收款重新判断。再点回「定金订单」会恢复原来的定金和阶段。`;
 }
 async function fillOrderFieldsFromPaste(fields, options = {}) {
   const form = document.getElementById('orderForm');
@@ -15784,11 +15785,11 @@ async function fillOrderFieldsFromPaste(fields, options = {}) {
   updateOrderModalSummary();
   enhanceBinarySelects(form);
   const notes = [];
-  if (appendShipment) notes.push(`物流单号 ${pastedTracking} 加成了新的一条物流记录`);
-  if (trackingKnown) notes.push(`物流单号 ${pastedTracking} 已经在这张单里`);
+  if (appendShipment) notes.push(`运单号 ${pastedTracking} 加成了新的一条物流记录`);
+  if (trackingKnown) notes.push(`运单号 ${pastedTracking} 已经在这张单里`);
   if (keepExisting) notes.push(`没改：${changes.map(pasteOrderFieldLabel).join('、')}`);
-  if (paymentSkipped.length) notes.push('金额保留了原来的，识别出的已付 / 定金没有填，请核对');
-  if (assumedUnpaid) notes.push('聊天里没提付款，付款状态先按「未付」');
+  if (paymentSkipped.length) notes.push('金额保留了原来的，识别出的已收 / 定金没有填，请核对');
+  if (assumedUnpaid) notes.push('聊天里没提付款，收款状态先按「未收」');
   toast(notes.length ? `识别内容已填入；${notes.join('；')}` : '识别内容已填入');
   return true;
 }
@@ -17149,7 +17150,7 @@ function customerPasteFieldRows(fields = {}) {
   return Object.entries(fields)
     .filter(([key, value]) => key !== 'note' && customerPasteLabels[key] && (Array.isArray(value) ? value.length : value) && !(mirrors[key] && fields[mirrors[key]]?.length))
     .sort((a, b) => rank(a[0]) - rank(b[0]))
-    .map(([key, value]) => [key === 'paymentMethod' ? '客户付款方式' : customerPasteLabels[key], Array.isArray(value) ? value.join('；') : key === 'repurchaseCycle' ? `${value}天` : key === 'country' ? normalizeCountry(value) : String(value)]);
+    .map(([key, value]) => [key === 'paymentMethod' ? '常用收款方式' : customerPasteLabels[key], Array.isArray(value) ? value.join('；') : key === 'repurchaseCycle' ? `${value}天` : key === 'country' ? normalizeCountry(value) : String(value)]);
 }
 function customerPasteFieldLabels(fields = {}, editable = false) {
   const mirrors = {contact:'contacts',phone:'phones',email:'emails',address:'addresses'};
@@ -17188,7 +17189,7 @@ function startCustomerPasteTimer(requestId, startedAt) {
   stopCustomerPasteTimer();
   const result = document.getElementById('customerPasteResults');
   // 读秒每 0.1 秒变一次，不让读屏软件跟着念（结果区是 aria-live）。
-  result.innerHTML = '<div class="paste-result-meta customer-paste-waiting" data-customer-paste-timing>AI 正在识别客户资料… <span aria-hidden="true">已用时 <span data-customer-paste-clock>0.0</span> 秒</span><button type="button" class="btn btn-small" data-customer-paste-cancel>取消</button></div>';
+  result.innerHTML = '<div class="paste-result-meta customer-paste-waiting" data-customer-paste-timing>AI 正在识别客户信息… <span aria-hidden="true">已用时 <span data-customer-paste-clock>0.0</span> 秒</span><button type="button" class="btn btn-small" data-customer-paste-cancel>取消</button></div>';
   customerPasteTimer = {requestId, interval:setInterval(() => {
     const clock = result.querySelector('[data-customer-paste-clock]');
     if (clock) clock.textContent = ((performance.now() - startedAt) / 1000).toFixed(1);
@@ -17214,7 +17215,7 @@ function finishCustomerPasteEdit(confirm = false) {
     if (key === 'paymentEmail') value = normalizeCustomerEmail(raw);
     if (raw && !value) error = ['email','emails','paymentEmail'].includes(key) ? '请输入完整邮箱地址' : '请输入有效电话号码（7–15 位数字）';
     if (kind === 'phones' && raw && !/^[+()\d\s.-]+$/.test(raw)) error = '电话号码只能包含数字、空格和 + ( ) - .';
-    if (['email','emails','paymentEmail'].includes(key) && value && customerOwnEmailSet().has(value.toLowerCase())) error = '这是我方自己的邮箱（设置 → 客户设置 → 我方邮箱），不能填进客户资料';
+    if (['email','emails','paymentEmail'].includes(key) && value && customerOwnEmailSet().has(value.toLowerCase())) error = '这是我方自己的邮箱（设置 → 客户设置 → 我方邮箱），不能填进客户档案';
     // 国家只认内置写法和常用别名：UK 是英国、US 是美国，不再按子串猜成乌克兰、奥地利。
     // 列表外的国家（列表里没有的写法）按原文保留并提示，和客户表单里手填一样，不丢掉。
     let countryOutside = false;
@@ -17451,7 +17452,7 @@ async function handleCustomerPasteResultClick(e) {
   }
   if (acting && customerPasteAnalysis?.text !== input?.value.trim()) {
     invalidateCustomerPasteAnalysis();
-    toast('客户资料已更改，请重新识别');
+    toast('客户信息已更改，请重新识别');
     return;
   }
   if (confirmBtn || cancelBtn) { finishCustomerPasteEdit(Boolean(confirmBtn)); return; }
@@ -17584,7 +17585,7 @@ async function fillCustomerFieldsFromPaste(fields = {}, { supplementOnly = false
     return String(a) === String(b);
   };
   const critical = ['name', 'country', 'phone', 'email', 'paymentMethod', 'paymentEmail'];
-  const fieldLabel = { name:'客户名', country:'国家 / 地区', phone:'主电话', email:'主邮箱', paymentMethod:'付款方式', paymentEmail:'付款邮箱' };
+  const fieldLabel = { name:'客户名', country:'国家 / 地区', phone:'主电话', email:'主邮箱', paymentMethod:'常用收款方式', paymentEmail:'付款邮箱' };
   const nameDiffers = !isNewCustomer && fields.name && !sameCustomerName(fields.name, form.elements.name.value);
   const conflicts = critical.filter(key => !(key === 'name' && !isNewCustomer)).map(key => {
     const incoming = incomingValue(key);
@@ -18118,7 +18119,7 @@ function buildGlobalSearchResults(query = '', { allTracking = false } = {}) {
     results.push({ type:'order', group:'订单', kind:sourceText, icon:'≡', id:order.id, source, tab:trackingHit ? 'logistics' : '', title, subtitle:[money(order.amount, order.currency), globalSearchOrderDate(order), globalSearchOrderDetail(order, profile, cleanQuery)].filter(Boolean).join(' · '), score:score + 20 });
   });
   (state.trackingLookups || []).forEach(item => {
-    const title = item.trackingNumber || '未填写物流单号';
+    const title = item.trackingNumber || '未填运单号';
     // 拼箱：共用这个单号的每张订单的客户、订单号都能搜到（以前只关联第一张单）。
     const linkedOrders = trackingLinkedOrders(title);
     const linkedText = linkedOrders.map(order => `${order.client || ''} ${order.num || ''}`).join(' ');
@@ -18164,7 +18165,7 @@ function renderGlobalSearchPanel({ forceOpen = false } = {}) {
     </section>`).join('');
   panel.innerHTML = `
     <div class="global-search-head"><strong>${query ? `搜索“${escapeAttr(query)}”` : '快速前往'}</strong>${scopes}</div>
-    ${groupsHtml || (tooShort ? '<div class="global-search-empty"><strong>再输入一个字符</strong>字母和数字从两个字符开始搜索</div>' : '<div class="global-search-empty"><strong>没有找到相关内容</strong>可尝试姓名、邮箱、电话、地址、订单号、金额、备注或物流单号</div>')}
+    ${groupsHtml || (tooShort ? '<div class="global-search-empty"><strong>再输入一个字符</strong>字母和数字从两个字符开始搜索</div>' : '<div class="global-search-empty"><strong>没有找到相关内容</strong>可尝试姓名、邮箱、电话、地址、订单号、金额、备注或运单号</div>')}
     <div class="global-search-foot">
       <span>↑ ↓ 选择 · Enter 打开 · Esc 关闭${query ? ` · 共 ${allGlobalSearchResults.length} 条结果` : ' · ⌘K 或 / 随时打开搜索'}</span>
       ${query && allGlobalSearchResults.length ? `<button class="global-search-all-btn" type="button" data-open-full-search>查看全部搜索结果 <span>${allGlobalSearchResults.length}</span></button>` : ''}
@@ -19062,7 +19063,7 @@ function customerRoadmapEvents(name = '', history = []) {
   const events = [];
   (history || profile.history || []).forEach(item => {
     const log = normalizeLog(item, profile.updated || nowText());
-    events.push({ type:'customer', time: log.time || profile.updated || nowText(), title: /新建/.test(log.text) ? '新建客户' : '客户资料变更', meta: log.text });
+    events.push({ type:'customer', time: log.time || profile.updated || nowText(), title: /新建/.test(log.text) ? '新建客户' : '客户档案变更', meta: log.text });
   });
   if (!events.length && clean) {
     const firstOrder = orders.slice().sort((a, b) => parseDate(a.createdAt || a.updated) - parseDate(b.createdAt || b.updated))[0];
@@ -19101,20 +19102,20 @@ function orderChangeSummary(before, after) {
     ['amount', '订单金额'],
     // 改币种等于改了钱的单位，最该留痕。
     ['currency', '币种'],
-    ['paidAmount', '已付款金额'],
+    ['paidAmount', '已收'],
     ['depositAmount', '定金'],
     ['productType', '产品类型'],
     ['paymentChannel', '收款方式'],
     ['orderType', '订单类型'],
     ['country', '国家'],
     ['urgentOrder', '加急订单', v => v ? '是' : '否'],
-    ['customerRequiredDate', '客户要求收到日期'],
-    ['latestShipDate', '最晚发出日期'],
+    ['customerRequiredDate', '客户要求到货日'],
+    ['latestShipDate', '最晚发货日'],
     ['partialShipment', '部分发货', v => v ? '还有批次没发' : '已全部发出'],
     ['attachments', '附件数量', v => Array.isArray(v) ? `${v.length} 个` : '0 个'],
     ['isDraft', '草稿状态', v => v ? '草稿' : '正式订单'],
     ['orderDetail', '订单详情', v => String(v || '').split('\n').join(' / ')],
-    ['note', '备注']
+    ['note', '订单备注']
   ];
   const changes = fields
     .filter(([key]) => !(key === 'partialShipment' && !before.partialShipment && !after.partialShipment))
@@ -19143,7 +19144,7 @@ function orderShipmentChangeSummary(before = {}, after = {}) {
     if (old.carrier !== item.carrier) lines.push(`物流 ${item.trackingNumber} 承运商：${carrierName(old.carrier)} → ${carrierName(item.carrier)}`);
     if (old.status !== item.status) lines.push(`物流 ${name(item)}：${old.status} → ${item.status}`);
   });
-  was.filter(prev => !now.some(item => item.trackingNumber === prev.trackingNumber)).forEach(prev => lines.push(`删除物流单号：${name(prev)}`));
+  was.filter(prev => !now.some(item => item.trackingNumber === prev.trackingNumber)).forEach(prev => lines.push(`删除运单号：${name(prev)}`));
   return lines;
 }
 // #endregion
@@ -19671,7 +19672,7 @@ function renderDetailLogisticsSection(order = {}, editable = false) {
   // 只有一批（也没勾「还有批次没发」）时不写汇总行：状态、「1 批」、最近更新下面那一批里都有。
   const head = summary.total > 1 || (summary.total && summary.partialShipment)
     ? `<div class="detail-ship-summary"><span class="ship-pill ${logisticsTone(summary.status)}">${escapeAttr(summary.label)}</span>${summary.partialShipment ? '<span class="oc-pill amber">部分发货 · 还有批次没发</span>' : ''}<small>${summary.total} 批${summary.delivered ? ` · 已签收 ${summary.delivered}` : ''}${latest ? ` · 最近更新 ${escapeAttr(latest)}` : ''}</small></div>`
-    : summary.total ? '' : `<div class="detail-ship-empty"><strong>${shipped ? `已发货${shippedOn ? ` ${escapeAttr(shippedOn)}` : ''} · 还没填物流单号` : '还没发货'}</strong><small>${editable ? '发货后在下面补运单号，承运商会自动识别。' : '没有物流单号。'}</small></div>`;
+    : summary.total ? '' : `<div class="detail-ship-empty"><strong>${shipped ? `已发货${shippedOn ? ` ${escapeAttr(shippedOn)}` : ''} · 还没填运单号` : '还没发货'}</strong><small>${editable ? '发货后在下面补运单号，承运商会自动识别。' : '没有运单号。'}</small></div>`;
   const rows = summary.shipments.map((item, index) => {
     const carrier = carrierName(item.carrier);
     const url = trackingUrl(item.trackingNumber, carrier);
@@ -20094,7 +20095,7 @@ function renderOrderDetailRelatedOrders(record = {}, currentOrderId = '') {
     const due = orderDueValue(item);
     return `<button class="order-detail-related-order" type="button" data-order-customer-order="${escapeAttr(item.id)}">
       <span class="order-detail-related-main"><strong>${escapeAttr(item.num || '-')} ${active ? '· 当前' : ''}</strong><small>${escapeAttr(stageDef(item.stage).name)} · ${escapeAttr(normalizeDate(item.createdAt || item.updated) || '-')} · ${escapeAttr(item.productType || '产品未设')}</small></span>
-      <span class="order-detail-related-amount">${money(item.amount || 0, item.currency || 'USD')}<small class="${due > 0 ? 'customer-due-amount' : 'paid-amount'}">${due > 0 ? `待收 ${money(due, item.currency || 'USD')}` : '已收全款'}</small></span>
+      <span class="order-detail-related-amount">${money(item.amount || 0, item.currency || 'USD')}<small class="${due > 0 ? 'customer-due-amount' : 'paid-amount'}">${due > 0 ? `待收 ${money(due, item.currency || 'USD')}` : '已收齐'}</small></span>
     </button>`;
   }).join('')}</div>`;
 }
@@ -20126,10 +20127,10 @@ function renderOrderDetail(order, source = 'active') {
           ${editField('国家 / 地区', 'country', `<input data-dedit="country" data-country-input autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value="${escapeAttr(countryText)}" placeholder="输入国家 / 地区筛选">`)}
           ${editField('产品类型', 'productType', `<select data-dedit="productType">${editOptions('productType', product.value)}</select>`)}
           ${editField('订单类型', 'orderType', `<select data-dedit="orderType">${editOptions('orderType', order.orderType || '定金订单')}</select>`)}
-          ${editField('客户要求到货', 'customerRequiredDate', `<input type="text" data-date-input autocomplete="off" spellcheck="false" placeholder="选择日期" data-dedit="customerRequiredDate" value="${escapeAttr(order.customerRequiredDate || '')}">`)}
-          ${editField('最晚发货', 'latestShipDate', `<input type="text" data-date-input autocomplete="off" spellcheck="false" placeholder="选择日期" data-dedit="latestShipDate" value="${escapeAttr(order.latestShipDate || '')}">`)}
+          ${editField('客户要求到货日', 'customerRequiredDate', `<input type="text" data-date-input autocomplete="off" spellcheck="false" placeholder="选择日期" data-dedit="customerRequiredDate" value="${escapeAttr(order.customerRequiredDate || '')}">`)}
+          ${editField('最晚发货日', 'latestShipDate', `<input type="text" data-date-input autocomplete="off" spellcheck="false" placeholder="选择日期" data-dedit="latestShipDate" value="${escapeAttr(order.latestShipDate || '')}">`)}
           ${editField('订单详情', 'orderDetail', `<textarea data-dedit="orderDetail" placeholder="款式、规格、数量，一行一项">${escapeAttr(order.orderDetail || '')}</textarea>`, true)}
-          ${editField('本单备注', 'note', `<textarea data-dedit="note" placeholder="记录客户要求、付款状态、交期变更等">${escapeAttr(order.note || '')}</textarea>`, true)}
+          ${editField('订单备注', 'note', `<textarea data-dedit="note" placeholder="记录客户要求、收款状态、交期变更等">${escapeAttr(order.note || '')}</textarea>`, true)}
         </div>
         <label class="detail-switch"><input type="checkbox" data-dedit="urgentOrder"${order.urgentOrder ? ' checked' : ''}><i aria-hidden="true"></i><span>加急订单</span></label>
         <div class="detail-edit-meta">创建 ${escapeAttr(normalizeDate(order.createdAt || order.updated))} · 最近更新 ${escapeAttr(order.updated || '-')}</div>
@@ -20194,7 +20195,7 @@ function renderOrderDetail(order, source = 'active') {
     </div>
     <div class="order-detail-panel" data-detail-tab="payment" hidden>
       <section class="detail-section order-detail-payment">
-        <div class="order-detail-payment-head"><div><span>订单金额</span><strong>${money(order.amount, currencyCode)}</strong></div><div><span>已收</span><strong class="value-paid">${money(paid, currencyCode)}</strong></div><div><span>待收</span><strong class="${balance > 0 ? 'value-balance' : 'value-paid'}">${balance > 0 ? money(balance, currencyCode) : '已收全款'}</strong></div></div>
+        <div class="order-detail-payment-head"><div><span>订单金额</span><strong>${money(order.amount, currencyCode)}</strong></div><div><span>已收</span><strong class="value-paid">${money(paid, currencyCode)}</strong></div><div><span>待收</span><strong class="${balance > 0 ? 'value-balance' : 'value-paid'}">${balance > 0 ? money(balance, currencyCode) : '已收齐'}</strong></div></div>
         <div class="order-detail-paybar" aria-label="已收 ${paidRate}%"><i style="width:${paidRate}%"></i></div>
         ${depositLine}
       </section>${paymentEdit}
@@ -20217,7 +20218,7 @@ function renderOrderDetail(order, source = 'active') {
         </div>
       </section>
       <section class="detail-section">
-        <div class="detail-section-title-row"><div class="detail-section-title">客户资料</div><button class="link-btn" type="button" data-detail-open-customer>客户档案 <span>→</span></button></div>
+        <div class="detail-section-title-row"><div class="detail-section-title">客户</div><button class="link-btn" type="button" data-detail-open-customer>客户档案 <span>→</span></button></div>
         <div class="order-detail-customer-info">${customerRows}</div>
       </section>
       ${String(customer.note || '').trim() ? `<section class="detail-section">
@@ -20256,7 +20257,7 @@ function renderOrderDetailHeader(order, source = 'active') {
     `${payment.value} · ${order.orderType || '定金订单'}`,
     money(order.amount, currency)
   ].map(text => `<span>${escapeAttr(text)}</span>`).join('')
-    + (orderAmountValue(order) > 0 ? `<span class="order-detail-due-chip ${due > 0 ? 'is-due' : 'is-paid'}">${escapeAttr(due > 0 ? `待收 ${money(due, currency)}` : '已收全款')}</span>` : '');
+    + (orderAmountValue(order) > 0 ? `<span class="order-detail-due-chip ${due > 0 ? 'is-due' : 'is-paid'}">${escapeAttr(due > 0 ? `待收 ${money(due, currency)}` : '已收齐')}</span>` : '');
   // 阶段条按这张单的流程画，和看板列同一个顺序：定金单「报价 → 生产中 → 待发货 → 已发货 → 已完成」，全款单没有待发货。
   // 当前阶段不能点（以前点了也要先放弃修改，结果什么都没发生）。
   const flow = (order.orderType || '定金订单') === '全款订单'
@@ -20934,7 +20935,7 @@ function renderStats() {
     amountSub.innerHTML = statSubHtml([`${totalOrders.filter(o => orderPaidValue(o) > 0).length} 单有收款`, '点数字切回订单额']);
   } else {
     // 原型文案：当月叫「本月订单额」，别的月份写月份（不是今年的带年份），全部范围叫「订单总额」。
-    amountLabel.textContent = totalRange === 'all' ? '订单总额' : totalRange === currentMonth ? '本月订单额' : `${dashboardMonthName(totalRange)}订单额`;
+    amountLabel.textContent = totalRange === 'all' ? '订单额' : totalRange === currentMonth ? '本月订单额' : `${dashboardMonthName(totalRange)}订单额`;
     // 订单额只算收了定金之后的单（生产中起，isRevenueOrder），和金额统计、业绩目标、经营分析一个口径；报价单不算。
     const revenueOrders = totalOrders.filter(isRevenueOrder);
     amountValue.textContent = summaryMoney(usdTotal(revenueOrders), 'USD');
@@ -21189,7 +21190,7 @@ function renderAmountTimeTable() {
   }).join('');
   el.innerHTML = `
     <div class="amount-table-title">时间金额汇总 <span>${escapeAttr(config.label)}</span></div>
-    <div class="report-row head report-row-compact amount-time-row"><div>时间</div><div>订单数</div><div>订单总额 USD</div><div>已收</div><div>待收</div><div>客单价</div></div>
+    <div class="report-row head report-row-compact amount-time-row"><div>时间</div><div>订单数</div><div>订单额 USD</div><div>已收</div><div>待收</div><div>客单价</div></div>
     ${body || '<div class="empty">这个时间范围暂无订单。</div>'}
   `;
 }
@@ -21520,12 +21521,12 @@ function renderAmountChart() {
   }).join('');
   const labelEvery = mode === 'day' ? Math.ceil(data.length / 10) : 1;
   el.innerHTML = `
-    <svg class="trend-chart bar-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="订单总额与已收柱状图">
+    <svg class="trend-chart bar-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="订单额与已收柱状图">
       ${grid}
       ${data.map((d, i) => {
         const cx = pad.left + slot * i + slot / 2;
         const totalY = y(d.total), paidY = y(d.paid);
-        const tip = `${d.label}：订单总额 ${summaryMoney(d.total, 'USD')} · 已收 ${summaryMoney(d.paid, 'USD')}`;
+        const tip = `${d.label}：订单额 ${summaryMoney(d.total, 'USD')} · 已收 ${summaryMoney(d.paid, 'USD')}`;
         return `
         <g data-chart-tip="${escapeAttr(tip)}" aria-label="${escapeAttr(tip)}">
           <rect class="chart-bar" x="${cx - bar - 1}" y="${totalY}" width="${bar}" height="${pad.top + chartH - totalY}" rx="${Math.min(4, bar / 3)}"></rect>
@@ -21768,7 +21769,7 @@ function orderListLogisticsDisplay(order = {}) {
   const notMoved = !summary.status || summary.status === '未发货';
   const missing = !tracking && (notMoved || summary.status === '已发货') && isSettledStage(normalizeStage(order.stage));
   const none = !tracking && !missing && notMoved;
-  const status = tracking ? summary.label : (missing ? '待补单号' : (none ? '' : `${summary.status} · 未填运单`));
+  const status = tracking ? summary.label : (missing ? '待补运单号' : (none ? '' : `${summary.status} · 未填运单号`));
   const first = summary.shipments[0];
   const carrier = tracking ? (first?.carrier && first.carrier !== 'auto' ? first.carrier : (['DHL','FedEx','UPS'].includes(order.carrier) ? order.carrier : detectCarrier(tracking))) : '';
   return { tracking:summary.total > 1 ? `${tracking} 等 ${summary.total} 批` : tracking, status, carrier, exception:summary.status === '异常', missing, none, partial:orderShipmentProgressLabel(order) };
@@ -21928,11 +21929,11 @@ function renderOrderListPage() {
       return `
         <tr data-order-list-id="${escapeAttr(order.id)}" tabindex="0" aria-label="查看订单 ${escapeAttr(order.num || '')}">
           <td class="col-order">
-            <div class="order-table-primary"><span class="order-num">${escapeAttr(order.num || '未编号')}</span>${logistics.tracking ? '<span class="order-table-check" title="已填写物流单号">✓</span>' : ''}</div>
+            <div class="order-table-primary"><span class="order-num">${escapeAttr(order.num || '未编号')}</span>${logistics.tracking ? '<span class="order-table-check" title="已填写运单号">✓</span>' : ''}</div>
             <span class="order-table-sub" title="${escapeAttr(order.updated || '')}">${escapeAttr(orderListWhen(order.updated))}${renderFeishuNotificationBadge(order, true)}</span>
           </td>
           <td class="col-customer">
-            <button class="order-table-customer" type="button" data-order-list-customer="${escapeAttr(order.client || '')}" title="${escapeAttr(clientDisplayName(order.client || '未命名客户'))} · 查看客户资料"><span class="order-table-ellipsis">${escapeAttr(clientDisplayName(order.client || '未命名客户'))}</span></button>
+            <button class="order-table-customer" type="button" data-order-list-customer="${escapeAttr(order.client || '')}" title="${escapeAttr(clientDisplayName(order.client || '未命名客户'))} · 查看客户档案"><span class="order-table-ellipsis">${escapeAttr(clientDisplayName(order.client || '未命名客户'))}</span></button>
             ${customerSub ? `<span class="order-table-sub order-table-ellipsis" title="${escapeAttr(customerSubTitle)}">${escapeAttr(customerSub)}</span>` : ''}
           </td>
           <td class="col-product"><div class="order-table-product"><strong>${escapeAttr(product.value)}</strong><span> · ${escapeAttr(boardPaymentLabel(payment.value))}</span></div><span class="order-table-sub">${escapeAttr(order.orderType || '')}</span></td>
@@ -22005,11 +22006,11 @@ function renderDeletedOrders() {
         <span class="deleted-num">${escapeAttr(o.num)}</span>
         <span class="deleted-client"><strong>${escapeAttr(clientDisplayName(o.client))}</strong><small>${escapeAttr(product.value)} · ${escapeAttr(payment.value)} · ${escapeAttr(orderListCountryShort(o.country) || '未填写国家')}</small></span>
         <span><span class="tag ${s.tag}">${s.name}</span></span>
-        <span class="deleted-amount">${money(o.amount, o.currency)}${orderPaidValue(o) > 0 ? `<small>已付 ${money(orderPaidValue(o), o.currency)}</small>` : ''}</span>
+        <span class="deleted-amount">${money(o.amount, o.currency)}${orderPaidValue(o) > 0 ? `<small>已收 ${money(orderPaidValue(o), o.currency)}</small>` : ''}</span>
         <span class="deleted-time" title="${escapeAttr(o.deletedAt || '')}">${escapeAttr(orderListWhen(o.deletedAt) || '-')}</span>
         <span class="deleted-actions">
           <button class="btn btn-small" type="button" data-restore-order="${escapeAttr(o.id)}">恢复</button>
-          <button class="btn btn-small btn-danger hold-btn" type="button" data-hold="2500" data-purge-order="${escapeAttr(o.id)}" title="按住 2.5 秒彻底删除，不可恢复"><span class="hold-fill" aria-hidden="true"></span><span class="hold-label">按住永久删除</span></button>
+          <button class="btn btn-small btn-danger hold-btn" type="button" data-hold="2500" data-purge-order="${escapeAttr(o.id)}" title="按住 2.5 秒永久删除，不可恢复"><span class="hold-fill" aria-hidden="true"></span><span class="hold-label">按住永久删除</span></button>
         </span>
       </article>
     `;
@@ -22040,7 +22041,7 @@ function logisticsRows({ includeDone = false } = {}) {
     const done = normalizeStage(order.stage) === 'done';
     if (done && (!includeDone || parseDate(order.updated) < doneSince)) return [];
     const shipments = normalizeOrderShipments(order);
-    if (!shipments.length) return order.stage === 'shipment' ? [{ order, shipment:null, index:0, total:0, done, status:'待补单号', carrier:'' }] : [];
+    if (!shipments.length) return order.stage === 'shipment' ? [{ order, shipment:null, index:0, total:0, done, status:'待补运单号', carrier:'' }] : [];
     return shipments
       .map((shipment, i) => ({ order, shipment, index:i + 1, total:shipments.length, done, status:shipment.status || '已发货', carrier:shipment.carrier }))
       .filter(row => order.stage === 'shipment' || done || row.status !== '未发货');
@@ -22068,7 +22069,7 @@ function renderLogisticsKpis() {
     { label:'运输中', value:parcels(logisticsInTransit), sub:'进行中订单的包裹，含已发货和派送中' },
     { label:'异常', value:parcels(['异常']), sub:'需要联系承运商', tone:'red' },
     { label:'近 7 天签收', value:delivered, sub:'客户已收到' },
-    { label:'待补单号', value:waiting, sub:'已发货还没填物流单号' }
+    { label:'待补运单号', value:waiting, sub:'已发货还没填运单号' }
   ];
   el.innerHTML = cards.map(card => `<div class="logistics-kpi ${card.tone && card.value ? `tone-${card.tone}` : ''}"><span>${card.label}</span><strong>${card.value}</strong><small>${card.sub}</small></div>`).join('');
 }
@@ -22106,7 +22107,7 @@ function renderLogistics() {
   renderLogisticsKpis();
   const el = document.getElementById('logisticsList');
   if (!el) return;
-  const rank = { '异常':0, '派送中':1, '运输中':2, '已发货':3, '待补单号':4, '已签收':5 };
+  const rank = { '异常':0, '派送中':1, '运输中':2, '已发货':3, '待补运单号':4, '已签收':5 };
   const list = logisticsRows({ includeDone:logisticsIncludeDone })
     .filter(row => logisticsCarrierFilter === 'all' || (row.shipment && row.carrier === logisticsCarrierFilter))
     .filter(row => logisticsStatusFilter === 'all'
@@ -22119,7 +22120,7 @@ function renderLogistics() {
   document.getElementById('logisticsCount').textContent = list.length ? `${logisticsParcelKeys(list).size} 个包裹 · ${orders} 张订单` : '0 个包裹';
   if (!list.length) {
     const filtered = logisticsCarrierFilter !== 'all' || logisticsStatusFilter !== 'all';
-    el.innerHTML = `<div class="empty">${filtered ? '没有符合筛选条件的包裹。' : '暂无进行中的发货订单。订单详情里填写物流单号后会显示在这里。'}</div>`;
+    el.innerHTML = `<div class="empty">${filtered ? '没有符合筛选条件的包裹。' : '暂无进行中的发货订单。订单详情里填写运单号后会显示在这里。'}</div>`;
     return;
   }
   const shown = list.slice(0, logisticsListLimit);
@@ -22143,7 +22144,7 @@ function renderLogistics() {
           </span>
         </div>
         <div class="ship-row-sub">
-          <span class="tracking-code">${clean ? `${carrierName(code)} ${escapeAttr(groupTrackingNumber(clean))}` : '未填写物流单号'}</span><span>· ${escapeAttr(o.num)}</span>
+          <span class="tracking-code">${clean ? `${carrierName(code)} ${escapeAttr(groupTrackingNumber(clean))}` : '未填运单号'}</span><span>· ${escapeAttr(o.num)}</span>
           ${batch ? `<span class="ship-batch">· ${batch}</span>` : ''}
           ${row.done ? '<span class="delivery-timing neutral" title="订单已完成，不再跟进物流">已完成</span>' : logisticsListTimingBadge(timing)}
           ${clean && code !== 'UPS' && !trackingCheckedToday(check) ? trackingCheckBadge(check) : ''}
@@ -22151,7 +22152,7 @@ function renderLogistics() {
             ${clean ? `<button class="btn btn-small copy-tracking-btn" type="button" title="复制单号" data-copy-tracking="${escapeAttr(clean)}">复制</button>` : ''}
             ${clean && code !== 'UPS' ? `<button class="btn btn-small" type="button" data-refresh-logistics="${escapeAttr(o.id)}" data-refresh-tracking="${escapeAttr(clean)}" data-refresh-carrier="${escapeAttr(code)}">更新</button>` : ''}
             ${url ? `<button class="btn btn-small" type="button" data-open-official-tracking="${escapeAttr(clean)}" data-official-carrier="${escapeAttr(code)}">官网</button>` : ''}
-            ${!clean ? `<button class="btn btn-small" type="button" data-fill-tracking="${escapeAttr(o.id)}">补单号</button>` : ''}
+            ${!clean ? `<button class="btn btn-small" type="button" data-fill-tracking="${escapeAttr(o.id)}">补运单号</button>` : ''}
           </span>
         </div>
       </div>
@@ -22718,7 +22719,7 @@ function renderPriceHistory(activeLookupId = '') {
     })
     .sort((a, b) => Number(b.item.pinned === true) - Number(a.item.pinned === true) || parseDate(b.item.checkedAt) - parseDate(a.item.checkedAt));
   if (!list.length) {
-    el.innerHTML = `<div class="empty">${(state.trackingLookups || []).length ? '没有符合条件的查询记录。' : '暂无最近查询记录。输入物流单号查询后会自动记录在这里。'}</div>`;
+    el.innerHTML = `<div class="empty">${(state.trackingLookups || []).length ? '没有符合条件的查询记录。' : '暂无最近查询记录。输入运单号查询后会自动记录在这里。'}</div>`;
     return;
   }
   const limit = priceHistoryExpanded ? list.length : 18;
@@ -23499,9 +23500,9 @@ function renderCustomerDuplicateAlerts() {
   // 显示档案的原名和订单数：自动大写后的显示名会让「alice baker」和「Alice Baker」看起来一模一样。
   const label = record => `${record.name || '未命名客户'}（${customerOrderCounts(record.name).total} 单）`;
   el.innerHTML = `
-    <section class="customer-duplicate-alerts" aria-label="客户资料提醒">
+    <section class="customer-duplicate-alerts" aria-label="客户档案提醒">
       <div class="customer-duplicate-head">
-        <div class="customer-duplicate-title">客户资料提醒</div>
+        <div class="customer-duplicate-title">客户档案提醒</div>
         <div class="customer-duplicate-count">发现 ${candidates.length} 组可能重复</div>
       </div>
       ${candidates.map(item => `
@@ -23764,7 +23765,7 @@ async function runCustomerMerge(primaryName, secondaryName) {
   // 备份期间档案被改掉了（另一处删除 / 合并了其中一位）：不按旧的确认继续。
   const present = name => clientHistory().some(item => item.client === name);
   if (!present(primaryName) || !present(secondaryName)) {
-    toast('客户资料刚刚有变化，这次合并已取消，请重新确认', { tone:'warn' });
+    toast('客户档案刚刚有变化，这次合并已取消，请重新确认', { tone:'warn' });
     return;
   }
   state.customers = state.customers || {};
@@ -23872,7 +23873,7 @@ async function deleteCustomerProfile(name = '') {
   if (!result.confirmed) return;
   if (!await backupBeforeCustomerChange('删除')) return;
   if (!Object.hasOwn(state.customers || {}, name) || customerOrderCounts(name).total) {
-    toast('客户资料刚刚有变化，这次删除已取消，请重新确认', { tone:'warn' });
+    toast('客户档案刚刚有变化，这次删除已取消，请重新确认', { tone:'warn' });
     return;
   }
   const profile = state.customers[name];
@@ -23971,7 +23972,7 @@ function renderCustomers() {
   const groupDefs = [
     { id:'all', name:'全部客户', test: () => true },
     ...levelGroups,
-    { id:'paid', name:'已收全款客户', test: c => c.total > 0 && c.paid >= c.total },
+    { id:'paid', name:'已收齐客户', test: c => c.total > 0 && c.paid >= c.total },
     { id:'unpaid', name:'待收款客户', test: c => c.total > 0 && c.paid < c.total }
   ];
   if (!groupDefs.some(g => g.id === customerGroupFilter)) customerGroupFilter = 'all';
@@ -24029,7 +24030,7 @@ function renderCustomers() {
         <div class="customer-cell-stack">${country ? `<strong class="customer-cell-ellipsis" title="${escapeAttr(c.country || '')}">${escapeAttr(country)}</strong>` : ''}${line(c.address || '', c.address || '')}</div>
         <div class="customer-cell-stack"><div class="customer-tag-stack"${otherTags.length ? ` title="${escapeAttr([c.level, ...otherTags].filter(Boolean).join(' · '))}"` : ''}><span class="customer-level-pill" title="${escapeAttr(c.level)}">${escapeAttr(String(c.level || '').slice(0, 2))}</span>${visibleTags.map(tag => `<span class="level-tag">${escapeAttr(tag)}</span>`).join('')}${hiddenTagCount ? `<span class="level-tag">+${hiddenTagCount}</span>` : ''}</div>${line(attrs, attrs)}</div>
         <div class="customer-cell-stack"><strong class="customer-cell-ellipsis">${c.orderCount} 单${c.latestOrder ? ` · ${escapeAttr(c.latestOrder.num || '')}` : ''}</strong>${c.latestOrder ? line(`${stageDef(c.latestOrder.stage).name} · ${c.latestOrderDate}`) : ''}</div>
-        <div class="customer-cell-stack customer-cell-money"><strong>${money(c.total, 'USD', 2)}</strong><span class="${c.due > 0 ? 'customer-due-amount' : (c.total > 0 ? 'paid-amount' : 'muted')}">${c.due > 0 ? `待收 ${money(c.due, 'USD', 2)}` : (c.total > 0 ? '已收清' : '暂无成交')}</span></div>
+        <div class="customer-cell-stack customer-cell-money"><strong>${money(c.total, 'USD', 2)}</strong><span class="${c.due > 0 ? 'customer-due-amount' : (c.total > 0 ? 'paid-amount' : 'muted')}">${c.due > 0 ? `待收 ${money(c.due, 'USD', 2)}` : (c.total > 0 ? '已收齐' : '暂无成交')}</span></div>
         <div class="customer-cell-stack">${c.repurchaseCycle
           ? `<strong>${escapeAttr(c.repurchaseDate || '发货后计算')}</strong>${line(`每 ${c.repurchaseCycle} 天复购`)}`
           : c.updated ? `<span class="muted customer-updated" title="${escapeAttr(`更新 ${c.updated}`)}">更新 ${escapeAttr(customerUpdatedShort(c.updated))}</span>` : ''}</div>
@@ -24119,8 +24120,8 @@ function renderCustomerDetailView(name = '', data = {}) {
   // 直接打开成编辑状态时（粘贴识别出老客户，点「补充到他的档案」）标题栏已经写成「编辑客户档案」，不再盖回「只读」。
   if (!document.getElementById('customerForm').classList.contains('customer-edit-mode')) {
     document.getElementById('customerModalSub').textContent = record.customerId;
-    document.getElementById('customerModalState').textContent = '客户完整档案 · 只读';
-    document.getElementById('customerModalDesc').innerHTML = `<span class="customer-modal-tags">${renderTagChips(record.tags.slice(0, 4), record.level)}${record.total > 0 && record.due === 0 ? '<span class="level-tag is-paid">已收全款</span>' : ''}</span>`;
+    document.getElementById('customerModalState').textContent = '客户档案 · 只读';
+    document.getElementById('customerModalDesc').innerHTML = `<span class="customer-modal-tags">${renderTagChips(record.tags.slice(0, 4), record.level)}${record.total > 0 && record.due === 0 ? '<span class="level-tag is-paid">已收齐</span>' : ''}</span>`;
   }
   // 左档案栏。联系方式：有内容的各占一行（电话、邮箱每条带复制，点完图标变对勾 1.5 秒；多条时第一条标「主要」），没填的并成最后一行。
   const legacyContact = cleanContactValue(record.contact || '', record.address || '');
@@ -24188,7 +24189,7 @@ function renderCustomerDetailView(name = '', data = {}) {
       <div class="customer-detail-order-main"><strong>${escapeAttr(order.num || '-')}</strong><small>${escapeAttr(normalizeDate(order.createdAt || order.updated) || '-')}</small></div>
       <div class="customer-detail-order-main"><strong>${escapeAttr(order.productType || '产品未设')}</strong><small>${escapeAttr(order.paymentChannel || '收款未设')}</small></div>
       <span class="tag ${stageDef(order.stage).tag}">${escapeAttr(stageDef(order.stage).name)}</span>
-      <div class="customer-detail-order-main customer-detail-order-money"><strong>${money(order.amount || 0, currency)}</strong><small class="${due > 0 ? 'customer-due-amount' : 'paid-amount'}">${due > 0 ? `待收 ${money(due, currency)}` : '已收全款'}</small></div>
+      <div class="customer-detail-order-main customer-detail-order-money"><strong>${money(order.amount || 0, currency)}</strong><small class="${due > 0 ? 'customer-due-amount' : 'paid-amount'}">${due > 0 ? `待收 ${money(due, currency)}` : '已收齐'}</small></div>
       <button class="btn btn-small" type="button" data-customer-detail-order="${escapeAttr(order.id)}" aria-label="查看订单 ${escapeAttr(order.num || '')}"><svg class="ui-icon" aria-hidden="true"><use href="#i-chev"/></svg></button>
     </div>`;
   }).join('') : '<div class="empty">这个客户还没有订单。</div>';
@@ -24247,7 +24248,7 @@ function setCustomerModalMode(editMode = false, { isNew = false } = {}) {
   document.getElementById('customerModalSub').textContent = isNew ? '新客户档案' : (viewOnly ? '客户档案' : '编辑客户档案');
   if (!viewOnly) {
     document.getElementById('customerModalState').textContent = '';
-    document.getElementById('customerModalDesc').textContent = '客户主档，订单、物流和复购提醒都会引用这里';
+    document.getElementById('customerModalDesc').textContent = '客户档案，订单、物流和复购提醒都会引用这里';
   }
 }
 function openCustomerModal(name = '', { viewOnly = true } = {}) {
@@ -24361,7 +24362,7 @@ function customerChangeSummary(before, after) {
     ['currency', '默认币种'],
     ['productType', '客户产品类型'],
     ['level', '客户等级'],
-    ['paymentMethod', '付款方式'],
+    ['paymentMethod', '常用收款方式'],
     ['paymentEmail', '付款邮箱'],
     ['alibabaId', '阿里 ID'],
     ['primaryContactMethod', '主要联系方式'],
@@ -24479,7 +24480,7 @@ async function confirmDuplicateCustomerSave({ oldName = '', newName = '', emails
     await appConfirm({
       title: '客户名称已存在',
       sub: '已阻止覆盖客户档案',
-      message: `${messages.join('\n')}\n\n请保留原名称，或到“客户资料提醒”中使用合并功能。`,
+      message: `${messages.join('\n')}\n\n请保留原名称，或到「客户档案提醒」中使用合并功能。`,
       confirmText: '知道了',
       cancelText: ''
     });
@@ -25293,7 +25294,7 @@ function syncPaymentHints(form) {
   const paidTyped = type === '定金订单' || f.fullPaymentStatus?.value === '部分';
   const paid = Number(f.paidAmount.value || 0);
   setPaymentFieldHint(f.paidAmount, paidTyped && amount > 0 && paid > amount
-    ? `已付款超过订单金额 ${money(amount, currency)}` : '', true);
+    ? `已收超过订单金额 ${money(amount, currency)}` : '', true);
   if (f.depositAmount) {
     const deposit = Number(f.depositAmount.value || 0);
     let depositText = '';
@@ -25381,7 +25382,7 @@ function orderTypeChangeNoticeText(saved, values = {}, toType) {
   const toFull = toType === '全款订单';
   const stageAfter = toFull && normalizeStage(values.stage) === 'balance' ? 'production' : '';
   return toFull
-    ? `这张单已收 ${money(paid, currency)}（订单金额 ${money(amount, currency)}）。改成全款订单后已收金额保留，付款状态显示「${amount > 0 && paid >= amount ? '已付' : '部分已付'}」${stageAfter ? `；全款订单没有「待发货」阶段，阶段改为「${stageDef(stageAfter).name}」` : ''}。再点回「定金订单」会恢复原来的定金和阶段。`
+    ? `这张单已收 ${money(paid, currency)}（订单金额 ${money(amount, currency)}）。改成全款订单后已收金额保留，收款状态显示「${amount > 0 && paid >= amount ? '已收齐' : '部分收到'}」${stageAfter ? `；全款订单没有「待发货」阶段，阶段改为「${stageDef(stageAfter).name}」` : ''}。再点回「定金订单」会恢复原来的定金和阶段。`
     : `这张单已收 ${money(paid, currency)}。改成定金订单后已收金额保留，定金需要重新填写。再点回「全款订单」会恢复原样。`;
 }
 async function handleOrderTypeChange(form) {
@@ -25498,7 +25499,7 @@ function appendShipmentRow(form, shipment = {}) {
   row.className = 'shipment-row';
   row.dataset.shipmentExtraRow = 'true';
   if (shipment.id) row.dataset.shipmentId = shipment.id;
-  row.innerHTML = `<label class="shipment-field"><span>物流单号</span><input data-shipment-number placeholder="例如 91 8833 5262"></label><label class="shipment-field"><span>承运商</span><select data-shipment-carrier><option value="auto">自动识别</option><option value="DHL">DHL</option><option value="FedEx">FedEx</option><option value="UPS">UPS</option></select></label><label class="shipment-field"><span>物流状态</span><select data-shipment-status><option>未发货</option><option>已发货</option><option>运输中</option><option>派送中</option><option>已签收</option><option>异常</option></select></label><button class="customer-multi-remove" type="button" data-remove-shipment aria-label="删除物流单号">×</button>`;
+  row.innerHTML = `<label class="shipment-field"><span>运单号</span><input data-shipment-number placeholder="例如 91 8833 5262"></label><label class="shipment-field"><span>承运商</span><select data-shipment-carrier><option value="auto">自动识别</option><option value="DHL">DHL</option><option value="FedEx">FedEx</option><option value="UPS">UPS</option></select></label><label class="shipment-field"><span>物流状态</span><select data-shipment-status><option>未发货</option><option>已发货</option><option>运输中</option><option>派送中</option><option>已签收</option><option>异常</option></select></label><button class="customer-multi-remove" type="button" data-remove-shipment aria-label="删除运单号">×</button>`;
   editor.append(row);
   const number = row.querySelector('[data-shipment-number]');
   number.value = cleanTracking(shipment.trackingNumber || '');
@@ -25633,7 +25634,7 @@ function rejectBadShipmentRows(form) {
   syncShipmentRowHints(form);
   const bad = shipmentRowProblems(form).find(item => (item.problem && !item.kept) || item.duplicateOf);
   if (!bad) return false;
-  if (bad.problem && !bad.kept) toast(`第 ${bad.index + 1} 批物流单号：${bad.problem}。改正或删掉这一行后再保存`, { tone:'error' });
+  if (bad.problem && !bad.kept) toast(`第 ${bad.index + 1} 批运单号：${bad.problem}。改正或删掉这一行后再保存`, { tone:'error' });
   else toast(`第 ${bad.index + 1} 批单号和第 ${bad.duplicateOf} 批重复，删掉重复的一行或改正单号后再保存`);
   const input = bad.row.querySelector('[data-shipment-number]');
   input?.scrollIntoView?.({ block:'center' });
@@ -25880,7 +25881,7 @@ function openOrderTrackingNumberFirst(id) {
     field?.focus();
     field?.select();
   });
-  toast('请先补充物流单号');
+  toast('请先补充运单号');
 }
 function closeOrder({ cleanupTemp = true } = {}) {
   if (document.getElementById('orderForm')?.dataset.saving) return;
@@ -25935,7 +25936,7 @@ function nextOrderNum() {
 function orderNumOwner(num, selfId = '') {
   const text = normalizeOrderNum(num);
   if (!text) return null;
-  const buckets = [['orders', ''], ['trashOrders', '回收站里'], ['deletedOrders', '已删除订单里']];
+  const buckets = [['orders', ''], ['trashOrders', '垃圾箱里'], ['deletedOrders', '已删除订单里']];
   for (const [key, where] of buckets) {
     const hit = (state[key] || []).find(o => o.id !== selfId && normalizeOrderNum(o.num) === text);
     if (hit) return { order:hit, where };
@@ -26108,7 +26109,7 @@ function syncOrderStageHint(form) {
     // 只是「按收款放到某阶段」这一句：订单弹窗右栏的预览已经写着，样式里宽屏不再重复显示。
     hint.classList.toggle('is-plain', moved && !preview.byTracking && !preview.kept);
     const text = !moved ? '' : preview.kept ? `这张单现在在「${stageDef(preview.stage).name}」，保存后留在那里`
-      : `保存后会按${preview.byTracking ? '物流单号' : '收款'}自动放到「${stageDef(preview.stage).name}」`;
+      : `保存后会按${preview.byTracking ? '运单号' : '收款'}自动放到「${stageDef(preview.stage).name}」`;
     // 已有订单第一次填单号：样品单号可以点「只记单号」留在原阶段。
     const keep = moved && preview.byTracking && preview.firstTracking;
     hint.textContent = text;
@@ -26292,7 +26293,7 @@ async function confirmOrderPaymentOverflow(data = {}) {
   const type = data.orderType || '定金订单';
   const over = [];
   const paid = Number(data.paidAmount || 0);
-  if ((type === '定金订单' || data.fullPaymentStatus === '部分') && paid > amount) over.push({ field:'paidAmount', label:'已付款', value:paid });
+  if ((type === '定金订单' || data.fullPaymentStatus === '部分') && paid > amount) over.push({ field:'paidAmount', label:'已收', value:paid });
   const deposit = Number(data.depositAmount || 0);
   if (type === '定金订单' && deposit > amount) over.push({ field:'depositAmount', label:'定金', value:deposit });
   if (!over.length) return true;
@@ -26319,7 +26320,7 @@ function orderStageSaveNote(order, selectedStage, existing = null) {
   if (normalizeStage(order.stage) === normalizeStage(selectedStage)) return '';
   // 阶段没动、只是表单里选着的是打开时的旧阶段（弹窗开着时物流更新把单移到了已完成）：没有「按收款放到」这回事。
   if (existing && !existing.isDraft && normalizeStage(existing.stage) === normalizeStage(order.stage)) return '';
-  return `，已按${normalizeStage(order.stage) === 'shipment' && cleanTracking(order.trackingNumber) ? '物流单号' : '收款'}放到「${stageDef(order.stage).name}」`;
+  return `，已按${normalizeStage(order.stage) === 'shipment' && cleanTracking(order.trackingNumber) ? '运单号' : '收款'}放到「${stageDef(order.stage).name}」`;
 }
 async function saveCombinedCustomerOrder() {
   const customerForm = document.getElementById('combinedCustomerForm');
@@ -26603,7 +26604,7 @@ function undoOrderChange(id, { before, after, version, logText, doneText }) {
   const paidRestored = order.paidAmount !== paidBefore;
   bumpOrderUndoVersion(id);
   order.updated = nowText();
-  order.logs = [{ time:nowText(), text:`${logText(order)}${paidRestored ? `，已付款恢复为 ${money(order.paidAmount, order.currency || 'USD')}` : ''}` }, ...(order.logs || [])];
+  order.logs = [{ time:nowText(), text:`${logText(order)}${paidRestored ? `，已收恢复为 ${money(order.paidAmount, order.currency || 'USD')}` : ''}` }, ...(order.logs || [])];
   render();
   refreshOpenOrderDetail(id);
   toast(doneText(order, label), { group:orderToastGroup(id) });
@@ -26853,7 +26854,7 @@ function restoreOrder(id) {
 function purgeOrder(id) {
   state.deletedOrders = (state.deletedOrders || []).filter(o => o.id !== id);
   render();
-  toast('订单已彻底删除');
+  toast('订单已永久删除');
 }
 async function clearDemoOrders() {
   const demoCount = [...(state.orders || []), ...(state.trashOrders || []), ...(state.deletedOrders || [])].filter(isDemoOrder).length;
@@ -26937,7 +26938,7 @@ async function clearDemoCustomers() {
   render();
   toast('示例客户已清除', { group:'customer-change', undo:() => {
     if (version !== customerUndoVersion || Object.keys(removed).some(name => Object.hasOwn(state.customers || {}, name)) || !canSubmitStoredData()) {
-      toast('客户资料之后又改动过，这条撤销已失效', { tone:'warn' });
+      toast('客户档案之后又改动过，这条撤销已失效', { tone:'warn' });
       return;
     }
     Object.assign(state.customers, removed);
@@ -26952,10 +26953,10 @@ async function clearDemoCustomers() {
 // #region Export, import and replacing all data
 // 表格的 23 列。key 是记在本机的列名（不存中文表头，以后改表头不会让记住的选择失效）。
 const exportCsvColumns = [
-  ['num', '订单号'], ['client', '客户'], ['country', '国家'], ['createdAt', '创建日期'], ['orderMonth', '订单月份'], ['amount', '金额'],
-  ['paid', '已付款'], ['currency', '币种'], ['productType', '产品类型'], ['paymentChannel', '收款方式'], ['orderType', '订单类型'], ['draft', '草稿'],
-  ['urgent', '加急订单'], ['customerRequiredDate', '客户要求收到日期'], ['latestShipDate', '最晚发出日期'], ['stage', '阶段'], ['tracking', '物流单号'],
-  ['logisticsSummary', '物流汇总'], ['firstShippedAt', '首批发货日'], ['attachments', '附件数量'], ['orderDetail', '订单详情'], ['note', '备注'], ['updated', '更新时间']
+  ['num', '订单号'], ['client', '客户'], ['country', '国家'], ['createdAt', '创建日期'], ['orderMonth', '订单月份'], ['amount', '订单金额'],
+  ['paid', '已收'], ['currency', '币种'], ['productType', '产品类型'], ['paymentChannel', '收款方式'], ['orderType', '订单类型'], ['draft', '草稿'],
+  ['urgent', '加急订单'], ['customerRequiredDate', '客户要求到货日'], ['latestShipDate', '最晚发货日'], ['stage', '阶段'], ['tracking', '运单号'],
+  ['logisticsSummary', '物流汇总'], ['firstShippedAt', '首批发货日'], ['attachments', '附件数量'], ['orderDetail', '订单详情'], ['note', '订单备注'], ['updated', '更新时间']
 ].map(([key, label]) => ({ key, label }));
 // 「只留常用」留下的列。
 const exportCommonColumns = ['num', 'client', 'country', 'createdAt', 'amount', 'paid', 'currency', 'productType', 'stage', 'tracking', 'orderDetail', 'note'];
@@ -27195,7 +27196,7 @@ function parseImportedMoney(value) {
   if (!/^-?\d+(\.\d+)?$/.test(text)) return null;
   return Number(text);
 }
-const importMoneyFields = [['amount', '金额'], ['paidAmount', '已付款'], ['depositAmount', '定金'], ['paidBeforeSettle', '收齐前已付']];
+const importMoneyFields = [['amount', '订单金额'], ['paidAmount', '已收'], ['depositAmount', '定金'], ['paidBeforeSettle', '收齐前已付']];
 const importFileMaxBytes = 15 * 1024 * 1024;
 // 导入文件 → 规范好的数据 + 预览要说的话。导入的文件一律当作用户自己的数据：不再往里补示例订单 / 示例客户
 // （以前 {"orders":[]} 会变成 14 张示例订单，旧格式文件会加回 14 位示例客户）。
@@ -27512,7 +27513,7 @@ async function previewImportDataFile(file) {
     if (missing?.count) notes.push(`${missing.count} 个附件文件在本机找不到（订单 ${missing.nums.slice(0, 5).join('、')}${missing.nums.length > 5 ? ' 等' : ''}），导入后这些图片打不开；备份照常进行。`);
     // 不像运单号的单号（网址、没有数字……）照原样导入，不删不改（自己的旧备份要原样恢复），只在预览里点出来。
     const oddTracking = data.orders.filter(order => normalizeOrderShipments(order).some(item => trackingNumberProblem(item.trackingNumber)));
-    if (oddTracking.length) notes.push(`注意：有 ${oddTracking.length} 张订单的物流单号不像正常单号（${oddTracking.slice(0, 5).map(o => o.num || o.id).join('、')}${oddTracking.length > 5 ? ' 等' : ''}），照原样导入，导入后建议到订单里改正。`);
+    if (oddTracking.length) notes.push(`注意：有 ${oddTracking.length} 张订单的运单号不像正常单号（${oddTracking.slice(0, 5).map(o => o.num || o.id).join('、')}${oddTracking.length > 5 ? ' 等' : ''}），照原样导入，导入后建议到订单里改正。`);
     if (similar.length) notes.push(`注意：有 ${similar.length} 组订单号只差大小写、全角或空格（${similar.slice(0, 3).map(list => list.map(o => o.num).join(' / ')).join('；')}${similar.length > 3 ? ' 等' : ''}），导入后建议改掉其中一个。`);
     let mode = await importPreviewChoose({ plan, data, mergeOnly, conflictFile, mergeDiff, replaceDiff, removedTotal, notes });
     if (mode === 'replace' && removedTotal) {
@@ -27858,7 +27859,7 @@ async function macOpenDataFolder(btn) {
 function runDataHealthCheck() {
   const allOrders = [...(state.orders || []), ...(state.trashOrders || []), ...(state.deletedOrders || [])];
   // 按规范化后的号分组：k26110701 和 K26110701 也算重复。每组写清楚号码、客户、在哪（订单 / 回收站 / 已删除）。
-  const where = order => (state.trashOrders || []).includes(order) ? '回收站' : (state.deletedOrders || []).includes(order) ? '已删除' : '订单';
+  const where = order => (state.trashOrders || []).includes(order) ? '垃圾箱' : (state.deletedOrders || []).includes(order) ? '已删除' : '订单';
   const clientText = order => clientDisplayName(order.client) || '未填客户';
   const duplicateNums = similarOrderNumGroups(allOrders)
     .map(list => list.map(order => `${order.num}（${clientText(order)} · ${where(order)}）`).join(' / '));
@@ -33535,7 +33536,7 @@ document.getElementById('logisticsIncludeDone')?.addEventListener('change', e =>
 function handleTrackingActionClick(e) {
   const copyBtn = e.target.closest('[data-copy-tracking]');
   if (copyBtn) {
-    copyText(copyBtn.dataset.copyTracking, '物流单号已复制');
+    copyText(copyBtn.dataset.copyTracking, '运单号已复制');
     return true;
   }
   const refreshBtn = e.target.closest('[data-refresh-recent-tracking]');
@@ -33580,7 +33581,7 @@ document.getElementById('logisticsList')?.addEventListener('click', e => {
   if (copyBtn) {
     e.preventDefault();
     e.stopPropagation();
-    copyText(copyBtn.dataset.copyTracking, '物流单号已复制');
+    copyText(copyBtn.dataset.copyTracking, '运单号已复制');
     return;
   }
   const refreshBtn = e.target.closest('[data-refresh-logistics]');
@@ -33637,7 +33638,7 @@ document.getElementById('priceHistoryList')?.addEventListener('click', e => {
   if (copyBtn) {
     e.preventDefault();
     e.stopPropagation();
-    copyText(copyBtn.dataset.copyTracking, '物流单号已复制');
+    copyText(copyBtn.dataset.copyTracking, '运单号已复制');
     return;
   }
   if (refreshBtn) {
@@ -34537,7 +34538,7 @@ function addSettingItem(inputId, key, fallback, message) {
 }
 document.getElementById('settingsAddTagBtn').addEventListener('click', () => addSettingItem('settingsTagInput', 'customerTags', defaultCustomerTags, '客户标签已添加'));
 document.getElementById('settingsAddLevelBtn').addEventListener('click', () => addSettingItem('settingsLevelInput', 'customerLevels', defaultCustomerLevels, '客户等级已添加'));
-document.getElementById('settingsAddPaymentBtn').addEventListener('click', () => addSettingItem('settingsPaymentInput', 'paymentMethods', defaultPaymentMethods, '付款方式已添加'));
+document.getElementById('settingsAddPaymentBtn').addEventListener('click', () => addSettingItem('settingsPaymentInput', 'paymentMethods', defaultPaymentMethods, '收款方式已添加'));
 document.querySelectorAll('#settingsTagInput,#settingsLevelInput,#settingsPaymentInput').forEach(input => {
   input.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || isImeKeyEvent(e)) return;
@@ -36678,9 +36679,9 @@ function uiCustomerSections() {
   const contactPanel = prefBlock?.querySelector('.customer-contact-preference-panel');
   const multi = kind => grid.querySelector(`.customer-multi-field[data-customer-multi-kind="${kind}"]`);
   const secs = [
-    section('粘贴客户信息识别', '客户名、国家、电话、联系人、邮箱、地址、付款方式、标签可以整段粘贴', [paste], 'order-paste-section'),
+    section('粘贴客户信息识别', '客户名、国家、电话、联系人、邮箱、地址、常用收款方式、标签可以整段粘贴', [paste], 'order-paste-section'),
     section('基本资料', '联系人、电话、邮箱、地址都可以加多条', [field('name'), field('country'), multi('contacts'), multi('phones'), multi('emails'), multi('addresses')]),
-    section('收款与等级', '默认币种、付款方式、付款账号和客户等级', [tradeGrid], 'customer-pay-section'),
+    section('收款与等级', '默认币种、常用收款方式、付款账号和客户等级', [tradeGrid], 'customer-pay-section'),
     section('联系方式', '主要联系方式显示在客户列表和订单详情，可选方式用来提醒你还能从哪里找到客户', [contactPanel], 'customer-reach-section'),
     section('跟进', '复购提醒和客户标签', [field('repurchaseCycle'), field('tags')]),
     section('备注', '偏好、付款习惯和每笔订单都要遵守的要求', [field('note'), field('permanentNote')])
@@ -36907,7 +36908,7 @@ async function uiCloseOrderGuarded() {
 async function uiCloseCustomerGuarded() {
   const form = document.getElementById('customerForm');
   if (uiFormBusy(form)) return;
-  if (form?.classList.contains('customer-edit-mode') && uiFormUnsaved(form) && !await uiConfirmDiscard(form, '关闭客户资料')) return;
+  if (form?.classList.contains('customer-edit-mode') && uiFormUnsaved(form) && !await uiConfirmDiscard(form, '关闭客户档案')) return;
   closeCustomerModal();
 }
 async function uiCancelCustomerEditGuarded() {
@@ -37089,7 +37090,7 @@ function quickMarkPaidFull(id) {
   const moved = stage === 'quote';
   if (moved) order.stage = 'production';
   order.updated = nowText();
-  order.logs = [{ time:nowText(), text:`${what}：已付款 ${money(previousPaid, order.currency || 'USD')} → ${money(amount, order.currency || 'USD')}${moved ? `，阶段从 ${stageDef(stage).name} 进入生产中` : ''}` }, ...(order.logs || [])];
+  order.logs = [{ time:nowText(), text:`${what}：已收 ${money(previousPaid, order.currency || 'USD')} → ${money(amount, order.currency || 'USD')}${moved ? `，阶段从 ${stageDef(stage).name} 进入生产中` : ''}` }, ...(order.logs || [])];
   const version = bumpOrderUndoVersion(id);
   const after = paidFullSnapshot(order);
   render();
@@ -37328,7 +37329,7 @@ function uiDashboardKpis() {
   if (paymentSub) {
     // 订单上没有尾款到期日，不说「逾期」：只数已确认订单里「下单超过 30 天还有欠款」的（不含报价单，不看最后修改时间）。
     const aged = dueOrders.filter(o => orderDueAged(o)).length;
-    paymentSub.innerHTML = statSubHtml(dueOrders.length ? ['历史累计', `待收 ${dueOrders.length} 笔`, aged ? `下单超 ${dueAgeAlertDays} 天未收清 ${aged}` : ''] : ['历史累计', '没有待收款']);
+    paymentSub.innerHTML = statSubHtml(dueOrders.length ? ['历史累计', `待收 ${dueOrders.length} 笔`, aged ? `下单超 ${dueAgeAlertDays} 天未收齐 ${aged}` : ''] : ['历史累计', '没有待收款']);
     paymentSub.title = aged ? `已确认的订单（生产中 / 待发货 / 已发货 / 已完成）里，下单已超过 ${dueAgeAlertDays} 天、还有欠款的有 ${aged} 笔。订单上没有尾款到期日，这不是付款逾期。` : statSubTitle(paymentSub);
   }
   const tasksSub = document.getElementById('statTasksSub');
@@ -37766,7 +37767,7 @@ document.addEventListener('keydown', e => {
 // 抽屉物流页：复制 / 官网 / 更新某一批，补一批运单号。
 document.getElementById('orderDetailBody')?.addEventListener('click', async e => {
   const copyBtn = e.target.closest('[data-detail-ship-copy]');
-  if (copyBtn) { copyText(copyBtn.dataset.detailShipCopy, '物流单号已复制'); return; }
+  if (copyBtn) { copyText(copyBtn.dataset.detailShipCopy, '运单号已复制'); return; }
   const officialBtn = e.target.closest('[data-detail-ship-official]');
   if (officialBtn) { openOfficialTracking(officialBtn.dataset.detailShipOfficial, officialBtn.dataset.carrier); return; }
   const refreshBtn = e.target.closest('[data-detail-ship-refresh]');
@@ -37819,7 +37820,7 @@ function uiDetailLiveSummary(body) {
   if (total) total.textContent = money(amount, currency);
   if (paidEl) paidEl.textContent = money(paid, currency);
   if (dueEl) {
-    dueEl.textContent = due > 0 ? money(due, currency) : '已收全款';
+    dueEl.textContent = due > 0 ? money(due, currency) : '已收齐';
     dueEl.classList.toggle('value-balance', due > 0);
     dueEl.classList.toggle('value-paid', !(due > 0));
   }

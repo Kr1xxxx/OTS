@@ -127,6 +127,10 @@ const waManifest = JSON.parse(fs.readFileSync(path.join(root, 'chrome-extension/
 const waMainScripts = waManifest.content_scripts.find(entry => entry.world === 'MAIN').js;
 assert.ok(waMainScripts.indexOf('wa-config.js') === 0 && waMainScripts.includes('vendor/wppconnect-wa.js'), 'wa-config.js must load before WA-JS');
 
+// 界面上的字照 docs/glossary.md：换掉的旧叫法不许再出现在页面、服务端和 Mac 外壳的文字里（注释不查）。
+const wordingProblems = require('./helpers/wording-check').checkWording(root);
+assert.deepEqual(wordingProblems, [], `旧叫法（见 docs/glossary.md）：\n${wordingProblems.join('\n')}`);
+
 // Notes waiting for the next release must be short enough for the update dialog; a bad one would
 // otherwise only fail on main, in the release workflow.
 const noteProblems = require('./prepare-release').checkPendingNotes(root);

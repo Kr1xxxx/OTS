@@ -186,7 +186,7 @@ async function main() {
     assert.equal(await setNote(B, 'o3', 'B 版 o3'), false);
     await confirmOpen(B);
     assert.equal(await B.locator('#confirmTitle').innerText(), '两个窗口改了同一处');
-    assert.match(await B.locator('#confirmMessage').innerText(), /订单 K3 · 备注：那边「A 版 o3」\/ 你的「B 版 o3」/);
+    assert.match(await B.locator('#confirmMessage').innerText(), /订单 K3 · 订单备注：那边「A 版 o3」\/ 你的「B 版 o3」/);
     assert.equal(await B.locator('#confirmOkBtn').innerText(), '用那边的');
     assert.equal(await B.locator('#confirmAltBtn').innerText(), '用我的');
     await h.click(B, '#confirmAltBtn', '用我的');

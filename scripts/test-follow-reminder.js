@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 // 待办的「完成」之后什么时候再提醒（时间用 page.clock 固定在 2026-11-07 10:00 上海时间，再往后拨）：
 // - 跟进：假发 3 天、睫毛 7 天没动静就提醒；「已跟进」后按同一个周期再提醒，不是一张单只提醒一次。
 // - 收款：「已催款」后 3 天还没收齐再提醒；改备注（最后更新时间变了）不会让它提前冒出来；收到一笔钱立刻按新欠款提醒。
-// - 最晚发出日期 / 加急：点完成后改了日期就重新提醒，不再永久静音。
+// - 最晚发货日 / 加急：点完成后改了日期就重新提醒，不再永久静音。
 // - 旧数据里的 true 记录：对得上当前版本的换成新记录，对不上的死键清掉。
 // - 已发货 / 已完成不提醒跟进（还欠钱的照样催款）；铃铛里不放任何待办。
 const TZ = 'Asia/Shanghai';
@@ -118,9 +118,9 @@ const at = (date, time = '10:00') => new Date(`${date}T${time}:00+08:00`).getTim
     assert.equal(paymentTask.reason, '待收款 $200 USD');
     assert.match(paymentTask.detail, /下单 1 天/, '收款提醒显示账龄（按下单日）');
 
-    // 4. 最晚发出日期：完成后改日期会重新提醒。
+    // 4. 最晚发货日：完成后改日期会重新提醒。
     await edit('late', { latestShipDate:day(1) });
-    assert.deepEqual(await ids('ship'), ['ship-late'], '最晚发出日期改了：旧的完成记录不再挡住');
+    assert.deepEqual(await ids('ship'), ['ship-late'], '最晚发货日改了：旧的完成记录不再挡住');
     await done('ship-late');
     assert.deepEqual(await ids('ship'), []);
     await travel(day(5));
@@ -132,7 +132,7 @@ const at = (date, time = '10:00') => new Date(`${date}T${time}:00+08:00`).getTim
     assert.deepEqual(await ids('ship'), ['ship-late'], '新日期到了 3 天窗口：重新提醒');
     await travel(day(33));
     const overdue = await page.evaluate(() => buildTaskItems().find(t => t.id === 'ship-late'));
-    assert.equal(overdue.reason, `超过最晚发出日期 2 天（${day(31)}）`);
+    assert.equal(overdue.reason, `超过最晚发货日 2 天（${day(31)}）`);
     await travel(day(0));
 
     // 5. 加急：完成后客户改了要求日期就重新提醒。

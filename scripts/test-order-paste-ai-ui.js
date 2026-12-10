@@ -217,10 +217,10 @@ async function launch() {
     assert.equal(step.filled, true);
     assert.match(step.message, /订单类型：定金订单 → 全款订单/);
     assert.match(step.message, /收款方式：Paypal → Zelle/);
-    assert.match(step.message, /付款状态：部分已付 → 已付/);
+    assert.match(step.message, /收款状态：部分收到 → 已收齐/);
     assert.match(step.message, /这张单已收 \S*240/);
-    assert.match(step.message, /改成全款订单、付款状态「已付」后，保存时已收按订单金额记成 \S*800/);
-    assert.doesNotMatch(step.message, /付款状态显示「部分已付」/, 'the notice describes the status after the change');
+    assert.match(step.message, /改成全款订单、收款状态「已收齐」后，保存时已收按订单金额记成 \S*800/);
+    assert.doesNotMatch(step.message, /收款状态显示「部分收到」/, 'the notice describes the status after the change');
     assert.match(step.message, /只补空字段/);
     // 字段对照（确认框里正文下面那一块）只列有冲突的字段，用中文名。
     assert.doesNotMatch(step.message.split('\n\n')[1], /创建日期|币种|阶段|stage|orderType|paymentChannel/);
@@ -309,7 +309,7 @@ async function launch() {
     await runAi(newCustomerText, aiNew);
     const newCard = await resultsText();
     assert.match(newCard, /Ana Torres\s*新客户\s*没找到这个客户，保存时一起建档\s*确认客户和订单/);
-    for (const pill of ['订单类型：定金订单 · 定金 30%', '已付款：204', '阶段：生产中（按收款）']) assert.ok(newCard.includes(pill), `new customer card misses ${pill}:\n${newCard}`);
+    for (const pill of ['订单类型：定金订单 · 定金 30%', '已收：204', '阶段：生产中（按收款）']) assert.ok(newCard.includes(pill), `new customer card misses ${pill}:\n${newCard}`);
     // 有新客户这张卡时，「识别到可填字段」收成一行。
     assert.match(newCard, /只把这几项填进右边\s*填入 →/);
     assert.doesNotMatch(newCard, /识别到可填字段/);
@@ -375,7 +375,7 @@ async function launch() {
     await runAi(german, { client:'Anna Schmidt', country:'Germany', amount:'1.280,50', currency:'EUR', orderType:'定金订单', depositPercent:30, paidAmount:'384,15', paymentChannel:'TT', productType:'假发' });
     const germanAi = await resultsText();
     assert.match(germanAi, /Anna Schmidt\s*新客户/);
-    assert.match(germanAi, /已付款：384\.15/);
+    assert.match(germanAi, /已收：384\.15/);
     assert.match(germanAi, /阶段：生产中（按收款）/);
     assert.doesNotMatch(germanAi, /Zwischensumme/);
     await closeOrderModal();

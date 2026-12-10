@@ -159,8 +159,8 @@ async function main() {
   await expect4xx('tracking times huge', '/api/tracking-settings', { method: 'POST', body: { autoRunTimes: 'x'.repeat(900000) } }, 400);
   await expect4xx('tracking times bad', '/api/tracking-settings', { method: 'POST', body: { autoRunTimes: '9点' } }, 400, /09:00,18:00/);
   await expect4xx('tracking status object', '/api/tracking-settings', { method: 'POST', body: { lastStatus: { a: 1 } } }, 400, /lastStatus 必须是文字/);
-  await expect4xx('track number too long', `/api/track?number=${'1'.repeat(8000)}&carrier=DHL`, {}, 400, /物流单号太长/);
-  await expect4xx('track number long after cleanup', `/api/track?number=${'1'.repeat(60)}&carrier=DHL`, {}, 400, /物流单号太长/);
+  await expect4xx('track number too long', `/api/track?number=${'1'.repeat(8000)}&carrier=DHL`, {}, 400, /运单号太长/);
+  await expect4xx('track number long after cleanup', `/api/track?number=${'1'.repeat(60)}&carrier=DHL`, {}, 400, /运单号太长/);
   await expect4xx('track carrier unknown', '/api/track?number=1234567890&carrier=%3Cb%3Ex%3C%2Fb%3E', {}, 400, /承运商/);
   assert.equal(dhlHits, 1, 'rejected lookups never reach DHL');
   const goodTimes = await api('/api/tracking-settings', { method: 'POST', body: { autoRunTimes: '08:30,17:45' } });

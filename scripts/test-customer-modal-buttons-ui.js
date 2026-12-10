@@ -3,7 +3,7 @@
 // - 编辑时头部只剩「＋ 新建订单」和关闭，保存只在右下角，整个弹窗只有它一个实心紫色按钮；
 // - 粘贴区和订单弹窗同名、同顺序：清空 · AI 识别 · 识别，「识别」和订单弹窗的一样是淡紫色；
 // - 底部「取消」：编辑已有客户时回到只读（改了没保存先问），新建客户时关掉弹窗；
-// - 只读时头部是「＋ 新建订单」「编辑资料」「⋯」，「删除客户」不再常驻（「⋯」菜单本身见 test-customer-merge-delete-ui.js）；
+// - 只读时头部是「＋ 新建订单」「编辑档案」「⋯」，「删除客户」不再常驻（「⋯」菜单本身见 test-customer-merge-delete-ui.js）；
 // - 「一起确认客户和订单」：头部只有标题和关闭，「取消」「保存客户和订单」在底部按钮栏，窗口矮时按钮栏也看得见。
 const assert = require('node:assert/strict');
 const { launchBrowser, openBoard, base, day, h } = require('./helpers/board-page');
@@ -35,10 +35,10 @@ const paint = (page, selector) => page.locator(selector).first().evaluate(el => 
       const mode = () => page.evaluate(() => document.getElementById('customerForm').classList.contains('customer-view-mode') ? 'view' : 'edit');
       const settleModal = async () => { await page.waitForFunction(() => document.getElementById('customerModal').classList.contains('open')); await h.settle(page, '#customerModal .modal'); };
 
-      // ---- 只读：「＋ 新建订单」「编辑资料」「⋯」和关闭，没有常驻的「删除客户」，底部按钮栏不显示 ----
+      // ---- 只读：「＋ 新建订单」「编辑档案」「⋯」和关闭，没有常驻的「删除客户」，底部按钮栏不显示 ----
       await page.evaluate(() => openCustomerModal('Button Buyer'));
       await settleModal();
-      assert.deepEqual(await visibleButtons(page, '#customerModal .modal-head-actions'), ['＋ 新建订单', '编辑资料', '更多操作', '关闭'], `${theme}: 只读头部`);
+      assert.deepEqual(await visibleButtons(page, '#customerModal .modal-head-actions'), ['＋ 新建订单', '编辑档案', '更多操作', '关闭'], `${theme}: 只读头部`);
       assert.equal(await page.locator('#customerModal .modal-head-actions .btn-danger').count(), 0, '头部没有红色按钮');
       assert.equal(await page.locator('#customerModal .customer-modal-foot').isVisible(), false, '只读时没有底部按钮栏');
       assert.equal(await page.locator('#customerMoreBtn').getAttribute('aria-haspopup'), 'menu');

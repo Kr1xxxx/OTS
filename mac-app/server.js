@@ -478,11 +478,11 @@ function writeStateToDatabase(rawPayload, { migration = false, baseRevision, sav
         if (desiredOrderIds.has(id)) throw httpError(422, `duplicate order id: ${id}`);
         const num = String(order?.num || '');
         if (num && desiredNums.has(num)) {
-          throw httpError(422, `订单号 ${num} 重复：两张订单用了同一个订单号（含回收站和已删除），请改掉其中一个`, { publicDetails:{ duplicateNum:num } });
+          throw httpError(422, `订单号 ${num} 重复：两张订单用了同一个订单号（含垃圾箱和已删除订单），请改掉其中一个`, { publicDetails:{ duplicateNum:num } });
         }
         if (num) desiredNums.set(num, id);
         orderMoneyValue(order, 'amount', '金额');
-        orderMoneyValue(order, 'paidAmount', '已付款');
+        orderMoneyValue(order, 'paidAmount', '已收');
         desiredOrderIds.add(id);
         desiredOrders.push({ bucket, order, position, id });
       });
@@ -512,7 +512,7 @@ function writeStateToDatabase(rawPayload, { migration = false, baseRevision, sav
           String(order.orderMonth || ''),
           String(order.stage || ''),
           orderMoneyValue(order, 'amount', '金额'),
-          orderMoneyValue(order, 'paidAmount', '已付款'),
+          orderMoneyValue(order, 'paidAmount', '已收'),
           String(order.currency || 'USD'),
           String(order.trackingNumber || ''),
           String(order.carrier || ''),
@@ -1986,10 +1986,10 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/track') {
       const rawNumber = String(url.searchParams.get('number') || '');
       // 运单号最长也就三十来位：超长的不发给承运商；承运商只认这三家，不把调用方写的任意文字原样回显。
-      if (rawNumber.length > 80) throw httpError(400, '物流单号太长');
+      if (rawNumber.length > 80) throw httpError(400, '运单号太长');
       const number = cleanTracking(rawNumber);
-      if (!number) return send(res, 400, JSON.stringify({ ok: false, message: '缺少物流单号' }));
-      if (number.length > 40) throw httpError(400, '物流单号太长');
+      if (!number) return send(res, 400, JSON.stringify({ ok: false, message: '缺少运单号' }));
+      if (number.length > 40) throw httpError(400, '运单号太长');
       const requestedCarrier = String(url.searchParams.get('carrier') || '').trim();
       const knownCarrier = { dhl: 'DHL', fedex: 'FedEx', ups: 'UPS' }[requestedCarrier.toLowerCase()];
       if (requestedCarrier && !knownCarrier) throw httpError(400, '承运商只支持 DHL、FedEx、UPS');

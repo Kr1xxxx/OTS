@@ -70,7 +70,7 @@ const { freePortSync } = require('./helpers/free-port');
     let file = await lastExport();
     assert.equal(file.name, 'trade-orders-all.csv');
     // 列按表格里的固定顺序排（不按点的先后），公式防护照旧。
-    assert.equal(csvHeader(file.text), '"订单号","金额","备注"');
+    assert.equal(csvHeader(file.text), '"订单号","订单金额","订单备注"');
     assert.match(file.text, /"K101","500","'=SUM\(A1\)"/);
     assert.equal(file.text.trim().split('\n').length, 5);
     // 不传列时还是 23 列（其他调用 exportCsv 的地方不变）。

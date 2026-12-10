@@ -6896,7 +6896,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
             </div>
             <select class="inline-select" id="customerSort" aria-label="客户排序">
               <option value="recent">最近更新</option>
-              <option value="sales">成交金额</option>
+              <option value="sales">成交额</option>
               <option value="due">待收款</option>
               <option value="orders">订单数量</option>
               <option value="name">客户名称</option>
@@ -7079,7 +7079,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
               <div class="tag-manager-add"><input id="settingsLevelInput" placeholder="例如 VIP客户"><button class="btn" id="settingsAddLevelBtn" type="button">添加等级</button></div>
               <div class="settings-list" id="settingsLevelList"></div>
               <form id="levelRuleForm" novalidate>
-                <div class="muted" style="margin:10px 0 8px">自动判断的门槛（累计成交 USD）可以改：按你的客户规模填，保存后客户列表会按新规则重新分级。</div>
+                <div class="muted" style="margin:10px 0 8px">自动判断的门槛（累计成交额 USD）可以改：按你的客户规模填，保存后客户列表会按新规则重新分级。</div>
                 <div class="level-rule-table" id="levelRuleTable"></div>
                 <div class="level-rule-foot"><button class="btn" type="button" id="levelRuleResetBtn">恢复默认</button><button class="btn btn-primary" type="submit">保存等级规则</button></div>
               </form>
@@ -18931,7 +18931,7 @@ function renderLevelRuleTable() {
   const fmt = n => Number(n).toLocaleString('en-US');
   const input = key => `<div class="level-rule-input">≥ <input type="number" name="${key}" min="1" step="1" inputmode="numeric" value="${rules[key]}" aria-label="${key} 级门槛"><small>USD</small></div>`;
   table.innerHTML = `
-    <div class="level-rule-row head"><div>等级</div><div>区分条件 · 累计成交 USD</div><div>释义</div></div>
+    <div class="level-rule-row head"><div>等级</div><div>区分条件 · 累计成交额 USD</div><div>释义</div></div>
     <div class="level-rule-row"><div class="level-rule-name">A级钻石客户</div>${input('A')}<div>成交额累计不少于 ${fmt(rules.A)}</div></div>
     <div class="level-rule-row"><div class="level-rule-name">B级翡翠客户</div>${input('B')}<div>成交额累计 ${fmt(rules.B)}－${fmt(rules.A)}</div></div>
     <div class="level-rule-row"><div class="level-rule-name">C级白金客户</div>${input('C')}<div>多次成交，累计 ${fmt(rules.C)}－${fmt(rules.B)}</div></div>
@@ -20220,7 +20220,7 @@ function renderOrderDetail(order, source = 'active') {
     <div class="order-detail-panel" data-detail-tab="customer" hidden>
       <section class="detail-section">
         <div class="order-detail-customer-stats">
-          <div class="order-detail-customer-stat"><span title="这位客户所有正式订单的金额（含报价单），折算 USD">累计下单</span><strong>${usdStat(customer.total)}</strong></div>
+          <div class="order-detail-customer-stat"><span title="这位客户生产中起的订单金额合计（不含草稿和报价单），折算 USD">成交额</span><strong>${usdStat(customer.total)}</strong></div>
           <div class="order-detail-customer-stat"><span>订单数量</span><strong>${customer.orderCount} 单</strong></div>
           <div class="order-detail-customer-stat"><span>客户待收</span><strong class="${customer.due > 0 ? 'customer-due-amount' : ''}">${usdStat(customer.due)}</strong></div>
         </div>
@@ -23914,13 +23914,15 @@ async function deleteCustomerProfile(name = '') {
 function customerWorkspaceRecord(client = {}) {
   const name = client.client || '';
   const orders = state.orders.filter(o => o.client === name && !o.isDraft && orderAmountValue(o) > 0);
-  const total = usdTotal(orders);
+  // 成交额只算生产中起的单（isRevenueOrder），和订单额、客户等级同一个口径；报价单不算。
+  // 订单数、已收、待收照旧按全部正式订单（含报价单）：待收和工作台「待收款」保持一致（用户 2026-11-17 定的不动）。
+  const deals = customerDealOrders(orders);
+  const total = usdTotal(deals);
   const paid = usdPaidTotal(orders);
   const sortedOrders = orders.slice().sort((a, b) => parseDate(b.updated || b.createdAt) - parseDate(a.updated || a.createdAt));
   const latestOrder = sortedOrders[0];
   const profile = state.customers?.[name] || {};
-  const deals = customerDealOrders(orders);
-  const level = !profile.level || profile.level === '自动判断' ? autoCustomerLevel(usdTotal(deals), deals.length, usdPaidTotal(deals)) : profile.level;
+  const level = !profile.level || profile.level === '自动判断' ? autoCustomerLevel(total, deals.length, usdPaidTotal(deals)) : profile.level;
   const latestSource = latestOrder || client;
   const latestOrderDate = latestOrder ? normalizeDate(latestOrder.createdAt || latestOrder.updated) : '-';
   const tags = normalizeTags(profile.tags || profile.tag || level);
@@ -23948,7 +23950,7 @@ function renderCustomerWorkspaceSummary(customers = []) {
   el.innerHTML = `
     <div class="customer-summary-item"><span>客户数</span><strong>${customers.length}</strong><small>当前筛选结果</small></div>
     <div class="customer-summary-item"><span>订单数</span><strong>${orderCount}</strong><small>人均 ${customers.length ? (orderCount / customers.length).toFixed(1) : '0'} 单</small></div>
-    <div class="customer-summary-item"><span>成交 USD</span><strong class="summary-money">${summaryMoney(total, 'USD')}</strong><small title="全部币种折算 USD">已收 ${summaryMoney(paid, 'USD')}</small></div>
+    <div class="customer-summary-item"><span>成交额 USD</span><strong class="summary-money">${summaryMoney(total, 'USD')}</strong><small title="全部币种折算 USD">已收 ${summaryMoney(paid, 'USD')}</small></div>
     <div class="customer-summary-item"><span>待收</span><strong class="summary-money ${due > 0 ? 'customer-due-amount' : ''}">${summaryMoney(due, 'USD')}</strong><small>${dueCustomers ? `${dueCustomers} 个客户` : '没有待收款'}</small></div>
     <div class="customer-summary-item"><span>待跟进</span><strong>${followups}</strong><small>${followups ? '复购日期已到' : '暂无到期提醒'}</small></div>
   `;
@@ -23980,8 +23982,9 @@ function renderCustomers() {
   const groupDefs = [
     { id:'all', name:'全部客户', test: () => true },
     ...levelGroups,
-    { id:'paid', name:'已收齐客户', test: c => c.total > 0 && c.paid >= c.total },
-    { id:'unpaid', name:'待收款客户', test: c => c.total > 0 && c.paid < c.total }
+    // 和列表里那一格同一个判断：待收 > 0 就是待收款（含报价单的待收）；有成交、没有待收才算已收齐。
+    { id:'paid', name:'已收齐客户', test: c => c.total > 0 && !(c.due > 0) },
+    { id:'unpaid', name:'待收款客户', test: c => c.due > 0 }
   ];
   if (!groupDefs.some(g => g.id === customerGroupFilter)) customerGroupFilter = 'all';
   const groupEl = document.getElementById('customerGroups');
@@ -24012,7 +24015,7 @@ function renderCustomers() {
   });
   renderCustomerWorkspaceSummary(customers);
   el.innerHTML = `
-    <div class="customer-row head"><div>客户与联系</div><div>地区与地址</div><div>客户属性</div><div>订单动态</div><div>成交与收款</div><div>复购 / 更新</div></div>
+    <div class="customer-row head"><div>客户与联系</div><div>地区与地址</div><div>客户属性</div><div>订单动态</div><div>成交额与收款</div><div>复购 / 更新</div></div>
     ${customers.map(c => {
       const contact = cleanContactValue(c.contact || '', c.address || '');
       const otherTags = c.tags.filter(tag => tag !== c.level);
@@ -24066,7 +24069,7 @@ function renderCustomerProfileMetrics(name = '') {
   const repurchase = record.repurchaseCycle ? `${record.repurchaseCycle} 天` : '';
   el.innerHTML = `
     <div class="customer-metric-card"><span>订单数</span><strong>${record.orderCount}</strong><small>${record.orderCount > 1 ? '复购客户' : record.orderCount ? '首单客户' : '暂无订单'}</small></div>
-    <div class="customer-metric-card"><span>总成交</span><strong class="summary-money">${summaryMoney(record.total, 'USD')}</strong><small>全部币种折算 USD</small></div>
+    <div class="customer-metric-card"><span>成交额</span><strong class="summary-money">${summaryMoney(record.total, 'USD')}</strong><small>全部币种折算 USD</small></div>
     <div class="customer-metric-card"><span>已收款</span><strong class="summary-money">${summaryMoney(record.paid, 'USD')}</strong><small>${record.total ? `${Math.round(record.paid / record.total * 100)}% 已收` : '暂无收款'}</small></div>
     <div class="customer-metric-card"><span>待收款</span><strong class="summary-money ${record.due > 0 ? 'customer-due-amount' : ''}">${summaryMoney(record.due, 'USD')}</strong><small>${record.due > 0 ? '需要跟进' : '暂无待收'}</small></div>
     <div class="customer-metric-card${record.repurchaseCycle ? '' : ' is-wide'}"><span>最近订单</span><strong>${escapeAttr(record.latestOrder?.num || '暂无')}</strong><small>${escapeAttr(record.latestOrder ? `${stageDef(record.latestOrder.stage).name} · ${record.latestOrderDate}` : '还没有订单')}</small></div>

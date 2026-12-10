@@ -10,16 +10,17 @@ The interface styles in trade-order-system.html (`ots-ui-v2`) port design tokens
 - Evil Buttons (https://github.com/radiumcoders/evil-buttons), Apache-2.0: hold-to-confirm and morph-status button behavior.
 - Calends (https://github.com/imetn/calends), MIT License, Copyright (c) 2026 Calends contributors: the layout of the renewals calendar page (month grid with day totals and stacked icons, picked-day cards, month report with the change against last month and six monthly bars, the month's charge list grouped by day, the year view of twelve small months) and the smaller cents in large amounts.
 
-The brand marks on the renewals page (the `#b-…` symbols in trade-order-system.html) are SVG paths taken unchanged from:
+The brand marks on the renewals page (the `#b-…` symbols in trade-order-system.html) are SVG paths from the sources below. Since 2026-12-10 every path is rewritten by SVGO with fewer decimals (one, or two where one would change how the mark looks at 48 px); the shapes are otherwise unchanged except where noted.
 
-- Simple Icons 16.39.0 (https://simpleicons.org, https://github.com/simple-icons/simple-icons), CC0 1.0 Universal; brand colours from its data file.
-- Lobe Icons, package @lobehub/icons-static-svg 1.107.0 (https://github.com/lobehub/lobe-icons), MIT License, Copyright (c) LobeHub: the marks of OpenAI, Claude, Gemini, DeepSeek, Kimi, Qwen, Doubao, Zhipu, Midjourney, Grok, Perplexity, Cursor, Windsurf, Trae, GitHub Copilot, Poe, OpenRouter, Suno, Kling, Manus, ElevenLabs, Runway, Alibaba Cloud, Tencent Cloud, Volcengine, AWS and Azure.
+- Simple Icons 16.39.0 and 16.40.0 (https://simpleicons.org, https://github.com/simple-icons/simple-icons), CC0 1.0 Universal; brand colours from its data file. Some marks are no longer in the current release and come from earlier releases under the same CC0 licence: Amazon, Canva, Slack, Walmart and the Woo mark from 14.15.0, LinkedIn from 12.4.0 and Zapier from 8.15.0. The Walmart mark is the spark cut out of that release's Walmart logo.
+- Lobe Icons, package @lobehub/icons-static-svg 1.107.0 (https://github.com/lobehub/lobe-icons), MIT License, Copyright (c) LobeHub: the marks of OpenAI, Claude, Gemini, DeepSeek, Kimi, Qwen, Doubao, Zhipu, Midjourney, Grok, Perplexity, Cursor, Windsurf, Trae, GitHub Copilot, Poe, OpenRouter, Suno, Kling, Manus, ElevenLabs, Runway, Alibaba Cloud, Tencent Cloud, Volcengine, AWS, Azure, Adobe, CapCut, Microsoft, Microsoft Copilot, Meta AI, Mistral, Wenxin (文心一言), Yuanbao (腾讯元宝), MiniMax, Hailuo (海螺), Jimeng (即梦), Vidu, Sora, Luma, Pika, Ideogram, Stability AI, FLUX, Krea, Recraft, Monica, NotebookLM, Dify, Coze, Lovable, Replit and v0.
+- Ant Design Icons (https://github.com/ant-design/ant-design-icons, via @iconify-json/ant-design), MIT License, Copyright (c) Ant UED: the DingTalk (钉钉) mark, scaled from its 1024 grid to 24.
 
 The marks themselves are trademarks of their owners and are shown only to name the service the user pays for; they imply no endorsement. Icons the user uploads stay in the local database and are never part of the repository.
 
 No source files from any of these projects are bundled. The Geist and Inter font names appear in the font stack but the fonts are not bundled; macOS system fonts are used when they are not installed.
 
-Calends and Lobe Icons are used under the MIT License:
+Calends, Lobe Icons and Ant Design Icons are used under the MIT License:
 
 > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 >

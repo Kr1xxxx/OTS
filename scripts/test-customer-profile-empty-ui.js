@@ -55,7 +55,7 @@ const visibleText = page => page.locator('#customerDetailView').innerText();
     assert.equal(await page.locator('#customerDetailPermanentNote').isHidden(), true);
     assert.equal(await page.locator('#customerDetailNote').isHidden(), true);
     const cards = await page.locator('#customerProfileMetrics .customer-metric-card').evaluateAll(els => els.map(el => ({ label:el.querySelector('span').textContent, width:Math.round(el.getBoundingClientRect().width) })));
-    assert.deepEqual(cards.map(card => card.label), ['订单数', '总成交', '已收款', '待收款', '最近订单']);
+    assert.deepEqual(cards.map(card => card.label), ['订单数', '成交额', '已收款', '待收款', '最近订单']);
     assert.ok(cards[4].width > cards[0].width * 1.8, `最近订单 spans two columns: ${JSON.stringify(cards)}`);
     // 去填写 opens the edit form, like 编辑资料.
     await page.locator('#customerDetailInfoGrid [data-customer-fill-missing]').click();

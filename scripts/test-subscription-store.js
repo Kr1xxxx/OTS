@@ -281,6 +281,30 @@ function storeTests() {
   assert.equal(createSubscriptionStore(v128).list().items.find(entry => entry.id === 'manual-0001').renewedThrough, '2021-03-01');
   v128.close();
 
+  // V3.216 and older tables refuse any currency but CNY and USD in a CHECK: the table is copied once into one that
+  // also takes TRY (Turkish lira, 土耳其区 App Store), keeping every row, column and the columns added later.
+  const v216 = new DatabaseSync(':memory:');
+  createSubscriptionStore(v216);
+  const oldSql = v216.prepare("SELECT sql FROM sqlite_master WHERE name = 'subscriptions'").get().sql;
+  v216.exec('DROP TABLE subscriptions');
+  v216.exec(oldSql.replace("'CNY','USD','TRY'", "'CNY','USD'"));
+  assert.match(v216.prepare("SELECT sql FROM sqlite_master WHERE name = 'subscriptions'").get().sql, /IN \('CNY','USD'\)\)/);
+  v216.prepare(`INSERT INTO subscriptions(id, name, amount, currency, cycle_months, start_date, category, status, created_at, updated_at, payment_method, icon_image)
+    VALUES('keep-00001', 'Old one', 12, 'USD', 1, '2024-01-10', '软件', 'active', 'x', 'x', 'PayPal', '')`).run();
+  assert.throws(() => v216.prepare("UPDATE subscriptions SET currency = 'TRY'").run(), /CHECK/, 'the old table refuses TRY');
+  const widenedStore = createSubscriptionStore(v216);
+  const kept = widenedStore.list().items;
+  assert.deepEqual(kept.map(entry => [entry.id, entry.currency, entry.paymentMethod]), [['keep-00001', 'USD', 'PayPal']], 'rows survive the copy');
+  const lira = widenedStore.save({ ...sample, id:undefined, name:'YouTube Premium', amount:'104.99', currency:'TRY', paymentMethod:'App Store 土耳其区' }).item;
+  assert.deepEqual([lira.currency, lira.amount, lira.paymentMethod], ['TRY', 104.99, 'App Store 土耳其区']);
+  assert.deepEqual(v216.prepare("SELECT name FROM sqlite_master WHERE name LIKE 'subscriptions%' AND type = 'table'").all().map(entry => entry.name), ['subscriptions'], 'no copy left behind');
+  createSubscriptionStore(v216);
+  assert.equal(createSubscriptionStore(v216).list().items.length, 2, 'opening again changes nothing');
+  assert.ok(widenedStore.list().defaultPaymentMethods.includes('App Store 土耳其区'));
+  assert.deepEqual(widenedStore.setWallet({ method:'App Store 土耳其区', balance:'250', currency:'TRY', asOf:'2026-03-02' }).wallets['App Store 土耳其区'],
+    { balance:250, currency:'TRY', asOf:'2026-03-02' }, 'a lira balance');
+  v216.close();
+
   // A restored backup brings its own rows, which never went through save(): dates and the color are checked
   // again when read, so markup in them cannot reach the page (it runs with the API token) and bad dates read as empty.
   const fromBackup = new DatabaseSync(':memory:');

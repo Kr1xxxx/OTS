@@ -7,10 +7,11 @@ const { html, extractFunction } = require('./helpers/page-source');
 const context = vm.createContext({});
 vm.runInContext(html.match(/const subscriptionRemindDays = [^;]+;/)[0].replace('const ', 'var '), context);
 vm.runInContext(html.match(/const subscriptionFuturePeriods = [^;]+;/)[0].replace('const ', 'var '), context);
+vm.runInContext(html.match(/const subscriptionFallbackTryCnyRate = [^;]+;/)[0].replace('const ', 'var '), context);
 [
   'subscriptionLocalDate', 'subscriptionDayNumber', 'subscriptionDateFromDay', 'subscriptionAddMonths',
   'subscriptionCycle', 'subscriptionChargeDate', 'subscriptionCycleEvery', 'subscriptionCycleLabel', 'subscriptionChargeIndex', 'subscriptionSchedule', 'subscriptionSummary', 'subscriptionCompare', 'subscriptionWhen', 'subscriptionRemindWindow',
-  'subscriptionInitial', 'subscriptionDayAfter', 'subscriptionPriceChanges', 'subscriptionPriceAt', 'subscriptionToCny', 'subscriptionStopBound', 'subscriptionCharges',
+  'subscriptionInitial', 'subscriptionDayAfter', 'subscriptionPriceChanges', 'subscriptionPriceAt', 'subscriptionCnyPer', 'subscriptionToCny', 'subscriptionStopBound', 'subscriptionCharges',
   'subscriptionMonthShift', 'subscriptionMonthEnd', 'subscriptionStopPreset', 'subscriptionWithPrice',
   'subscriptionPricer', 'subscriptionTerms', 'subscriptionFirstStart', 'subscriptionManualTracked', 'subscriptionPaidMark', 'subscriptionChargeState', 'subscriptionTermCount', 'subscriptionTermEnd', 'subscriptionTermTotals', 'subscriptionTermOffset',
   'subscriptionDefaultRemindWindow', 'subscriptionWhenDate', 'subscriptionPeriods'
@@ -305,5 +306,21 @@ context.subscriptionLocalDate = () => '2026-04-10';
 assert.equal(call('subscriptionWhenDate', plannedStop), '04-30');
 assert.equal(call('subscriptionWhenDate', { nextCharge:'2027-01-05' }), '2027-01-05');
 context.subscriptionLocalDate = realLocalDate;
+
+// Turkish lira (土耳其区 App Store): converted with its own rate next to the dollar's; a lone number is still the
+// dollar rate, and a missing lira rate falls back to the page's estimate instead of counting the lira as yuan.
+const rates = { USD:7, TRY:0.12 };
+assert.equal(call('subscriptionToCny', { currency:'TRY' }, 500, rates), 60);
+assert.equal(call('subscriptionToCny', { currency:'USD' }, 10, rates), 70);
+assert.equal(call('subscriptionToCny', { currency:'CNY' }, 10, rates), 10);
+assert.equal(call('subscriptionToCny', { currency:'USD' }, 10, 7.5), 75, 'a number is the dollar rate');
+assert.equal(call('subscriptionCnyPer', 'TRY', { USD:7 }), context.subscriptionFallbackTryCnyRate, 'no lira rate yet: the estimate');
+const lira = item({ name:'YouTube Premium', amount:104.99, currency:'TRY', cycleMonths:1, startDate:'2026-01-10', paymentMethod:'App Store 土耳其区' });
+const liraShot = call('subscriptionSchedule', lira, '2026-03-20', { USD:7, TRY:0.125 });
+assert.equal(liraShot.charges, 3);
+assert.equal(Math.round(liraShot.cycleCny * 100) / 100, 13.12, 'TRY is converted with the lira rate');
+assert.equal(Math.round(liraShot.spentCny * 100) / 100, 39.37);
+const liraSwitched = { ...lira, terms:[{ startDate:'2026-01-10', until:'2026-02-10', amount:3, currency:'USD', cycleUnit:'month', cycleCount:1, category:'其他' }] };
+assert.deepEqual(JSON.parse(JSON.stringify(call('subscriptionTermTotals', liraSwitched, { USD:7, TRY:0.125 }))), { charges:1, spentCny:21, byCurrency:{ USD:3 } }, 'an earlier dollar term keeps the dollar rate');
 
 console.log('Subscription schedule test passed: custom day/month cycles, month ends, leap years, today, cancellation, local date, 30-day window, status pills, initials, ordering, earlier settings, manual renewal confirmation and reminder windows.');

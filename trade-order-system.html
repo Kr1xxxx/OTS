@@ -3859,6 +3859,9 @@ html[data-theme] .subs-grp-h { grid-column:1 / -1; margin:0 0 -4px; padding-left
 html[data-theme] .subs-grp-h small { margin-left:6px; color:var(--a-muted); font:400 12px var(--a-sans); }
 /* hidden 要真的藏住：基础层的 .subs-field { display:flex } 会盖掉它（编辑已有项时「下次扣费日」曾照样显示） */
 html[data-theme] .subs-field[hidden] { display:none; }
+/* 金额后的币种有三个（CNY / USD / TRY）：放不下时换到金额框下面一行，金额框不被挤窄 */
+html[data-theme] .subs-dep { display:flex; flex-wrap:wrap; }
+html[data-theme] .subs-dep .subs-cur { flex:1 1 140px; }
 /* 开关和旁边的输入框一样高，放在半行里时两边对齐 */
 html[data-theme] .subs-grp .subs-renew { min-height:44px; }
 
@@ -8070,7 +8073,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
               <label for="subscriptionAmount">金额<em class="subs-req">*</em></label>
               <div class="subs-dep">
                 <div class="subs-cur"><span class="subs-cur-sym" id="subscriptionCurrencySymbol">¥</span><input class="subs-input" id="subscriptionAmount" name="subAmount" inputmode="decimal" placeholder="0.00" autocomplete="off"></div>
-                <div class="subs-seg" role="group" aria-label="币种" data-sub-segment="currency"><span class="subs-glide" aria-hidden="true"></span><button type="button" data-value="CNY" aria-pressed="false">CNY</button><button type="button" data-value="USD" aria-pressed="false">USD</button></div>
+                <div class="subs-seg" role="group" aria-label="币种" data-sub-segment="currency"><span class="subs-glide" aria-hidden="true"></span><button type="button" data-value="CNY" aria-pressed="false">CNY</button><button type="button" data-value="USD" aria-pressed="false">USD</button><button type="button" data-value="TRY" aria-pressed="false">TRY</button></div>
               </div>
               <div class="subs-hint" id="subscriptionAmountHint"></div>
             </div>
@@ -8222,7 +8225,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           <label for="subscriptionWalletAmount">现在的余额</label>
           <div class="subs-dep">
             <div class="subs-cur"><span class="subs-cur-sym" id="subscriptionWalletSymbol">¥</span><input class="subs-input" id="subscriptionWalletAmount" name="walletAmount" inputmode="decimal" placeholder="0.00" autocomplete="off"></div>
-            <div class="subs-seg" role="group" aria-label="币种" data-wallet-currency><span class="subs-glide" aria-hidden="true"></span><button type="button" data-value="CNY" aria-pressed="true">CNY</button><button type="button" data-value="USD" aria-pressed="false">USD</button></div>
+            <div class="subs-seg" role="group" aria-label="币种" data-wallet-currency><span class="subs-glide" aria-hidden="true"></span><button type="button" data-value="CNY" aria-pressed="true">CNY</button><button type="button" data-value="USD" aria-pressed="false">USD</button><button type="button" data-value="TRY" aria-pressed="false">TRY</button></div>
           </div>
         </div>
         <div class="subs-field">
@@ -11991,7 +11994,7 @@ function calendarEventsInRange(from, to) {
     subscriptionState.items.forEach(item => {
       // A manual renewal that is due but not yet confirmed still shows on its date (unpaid:true); a charge under
       // earlier settings shows that term's currency, type and payment method.
-      subscriptionCharges(item, from, to, subscriptionState.usdCnyRate, { unpaid:true }).forEach(charge => {
+      subscriptionCharges(item, from, to, subscriptionRates(), { unpaid:true }).forEach(charge => {
         // 只有还没续的那几笔写「需要手动续费」：已确认续过的、提前续好的、历史设置下的，照自动续费写付款方式。
         const toRenew = item.autoRenew === false && !subscriptionChargePaid(charge);
         events.push({ date:charge.date, type:'subscription', tone:'subscription', subId:item.id, ...named(item.name, '续费'), sub:[subscriptionMoney(charge.amount, charge.currency), charge.term.category, toRenew ? '需要手动续费' : charge.term.paymentMethod].filter(Boolean).join(' · ') });
@@ -27980,8 +27983,8 @@ const subscriptionColors = [
 ];
 const subscriptionHoldMs = 1500;
 const subscriptionState = {
-  loaded:false, loading:false, error:'', items:[], usdCnyRate:7.1,
-  defaultPaymentMethods:['支付宝', '微信支付', '银行卡', '信用卡', 'PayPal', 'Apple Pay'], customCycles:[], customPaymentMethods:[], customCategories:[], wallets:{}
+  loaded:false, loading:false, error:'', items:[], usdCnyRate:7.1, tryRate:null,
+  defaultPaymentMethods:['支付宝', '微信支付', '银行卡', '信用卡', 'PayPal', 'Apple Pay', 'App Store 土耳其区'], customCycles:[], customPaymentMethods:[], customCategories:[], wallets:{}
 };
 // #endregion
 // #region Renewals: data and schedule, pages, analysis, history, editor
@@ -28107,8 +28110,45 @@ function subscriptionPricer(item) {
 function subscriptionPriceAt(item, dateText) {
   return subscriptionPricer(item)(dateText);
 }
+// 续费页的币种：人民币、美元（汇率在本月卡底下自己填）、土耳其里拉（土耳其区 App Store；汇率每天从中国银行
+// 现汇买入价取，取不到用欧洲央行参考汇率，见 mac-app/try-cny-rate.js）。
+const subscriptionCurrencyDefs = { CNY:{ symbol:'¥', name:'人民币' }, USD:{ symbol:'$', name:'美元' }, TRY:{ symbol:'₺', name:'土耳其里拉' } };
+const subscriptionCurrencyCodes = Object.keys(subscriptionCurrencyDefs);
+// 一次都没取到里拉汇率（第一次打开就没网）时先按这个数估，本月卡底下写明是估的。
+const subscriptionFallbackTryCnyRate = 0.12;
+function subscriptionSymbol(currency) {
+  return (subscriptionCurrencyDefs[currency] || subscriptionCurrencyDefs.CNY).symbol;
+}
+// rate 是每种外币折多少人民币：{ USD, TRY }；只给一个数时是美元汇率（老写法）。
+function subscriptionCnyPer(currency, rate) {
+  if (currency !== 'USD' && currency !== 'TRY') return 1;
+  const value = Number(rate && typeof rate === 'object' ? rate[currency] : currency === 'USD' ? rate : subscriptionFallbackTryCnyRate);
+  return Number.isFinite(value) && value > 0 ? value : (currency === 'TRY' ? subscriptionFallbackTryCnyRate : 1);
+}
+function subscriptionRates() {
+  return { USD:subscriptionState.usdCnyRate, TRY:subscriptionState.tryRate?.rate || subscriptionFallbackTryCnyRate };
+}
 function subscriptionToCny(item, amount, rate) {
-  return item.currency === 'USD' ? amount * rate : amount;
+  return amount * subscriptionCnyPer(item.currency, rate);
+}
+// 有里拉的项（或里拉余额）才在本月卡和历史页底下写里拉按多少折算、是哪天哪家的价；没取到时写明是估的。
+function subscriptionUsesTry() {
+  const { items = [], wallets = {} } = subscriptionState;
+  return items.some(item => item.currency === 'TRY' || (item.terms || []).some(term => term.currency === 'TRY'))
+    || Object.values(wallets || {}).some(wallet => wallet?.currency === 'TRY');
+}
+function subscriptionTryRateNote() {
+  if (!subscriptionUsesTry()) return '';
+  const info = subscriptionState.tryRate;
+  if (!info?.rate) return ` · 里拉暂按 ${subscriptionFallbackTryCnyRate} 估算（汇率还没取到）`;
+  const source = info.source === 'boc' ? '中行' : info.source === 'ecb' ? '欧洲央行' : '';
+  const day = escapeAttr(String(info.publishedAt || '').slice(5, 10));
+  return ` · 里拉按 ${info.rate} 折算${source || day ? `（${[source, day].filter(Boolean).join(' ')}）` : ''}`;
+}
+// 付款方式看得出币种的：土耳其区 App Store 扣里拉，PayPal 多半是美元余额。
+function subscriptionMethodCurrency(method) {
+  const text = String(method || '');
+  return /土耳其|turkey|türkiye|turkiye/i.test(text) ? 'TRY' : /paypal/i.test(text) ? 'USD' : '';
 }
 // 历史设置：改了周期、币种、付款方式、类型或从下一期起改价时，旧设置连同它覆盖的日期一起留在 terms 里，
 // 已经发生的扣费按当时的价格和周期算，不再按现在的设置倒推。
@@ -28275,7 +28315,7 @@ function subscriptionNumber(value) {
   return Number(value || 0).toLocaleString('zh-CN', { minimumFractionDigits:2, maximumFractionDigits:2 });
 }
 function subscriptionMoney(value, currency = 'CNY') {
-  return `${currency === 'USD' ? '$' : '¥'}${subscriptionNumber(value)}`;
+  return `${subscriptionSymbol(currency)}${subscriptionNumber(value)}`;
 }
 function subscriptionCycleEvery(item) {
   const { unit, count } = subscriptionCycle(item);
@@ -28413,7 +28453,7 @@ const subscriptionBrandList = [
   ['applemusic','Apple Music','#fa243c',0,["apple music"]],
   ['appletv','Apple TV','#000000',0,["apple tv"]],
   ['icloud','iCloud','#3693f3',0,["icloud"]],
-  ['apple','Apple','#000000',0,["apple one","apple developer","苹果开发者","apple"]],
+  ['apple','Apple','#000000',0,["apple one","apple developer","苹果开发者","app store","apple"]],
   ['google','Google','#4285f4',0,["google workspace","google"]],
   ['googleplay','Google Play','#414141',0,["google play"]],
   ['bilibili','哔哩哔哩','#00a1d6',0,["bilibili","哔哩","b站"]],
@@ -28518,7 +28558,7 @@ async function subscriptionRequest(resource, body) {
     && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
   const validCycle = (unit, count) => Number.isInteger(count) && count >= 1
     && (unit === 'day' ? count <= 3650 : unit === 'month' && count <= 120);
-  const segment = item => item && date(item.startDate) && ['CNY', 'USD'].includes(item.currency)
+  const segment = item => item && date(item.startDate) && subscriptionCurrencyCodes.includes(item.currency)
     && Number.isFinite(item.amount) && item.amount > 0 && typeof item.category === 'string'
     && validCycle(item.cycleUnit ?? 'month', item.cycleCount ?? item.cycleMonths)
     && (item.cycleAnchorDay == null || (Number.isInteger(item.cycleAnchorDay) && item.cycleAnchorDay >= 0 && item.cycleAnchorDay <= 31))
@@ -28533,7 +28573,7 @@ async function subscriptionRequest(resource, body) {
   const validRate = Number.isFinite(data.usdCnyRate) && data.usdCnyRate > 0;
   // 付款方式余额：{ 付款方式: { balance, currency, asOf } }；旧服务器没有这一项。
   const validWallets = () => data.wallets == null || (typeof data.wallets === 'object' && !Array.isArray(data.wallets)
-    && Object.values(data.wallets).every(wallet => wallet && Number.isFinite(wallet.balance) && ['CNY', 'USD'].includes(wallet.currency) && date(wallet.asOf)
+    && Object.values(data.wallets).every(wallet => wallet && Number.isFinite(wallet.balance) && subscriptionCurrencyCodes.includes(wallet.currency) && date(wallet.asOf)
       && (wallet.settled == null || (Array.isArray(wallet.settled) && wallet.settled.every(key => typeof key === 'string')))));
   const valid = resource === '/api/subscriptions' ? Array.isArray(data.items) && data.items.every(validItem) && validRate && validOptions() && validWallets()
     : resource.endsWith('/options') ? validOptions() : resource.endsWith('/rate') ? validRate
@@ -28557,6 +28597,38 @@ function applySubscriptionData(data) {
   });
   setSubscriptionReadError('');
   if (Array.isArray(data.defaultPaymentMethods)) subscriptionState.defaultPaymentMethods = data.defaultPaymentMethods;
+  refreshSubscriptionTryRate();
+}
+// 里拉汇率：有里拉的项（或正在填一项里拉的）才去取，一天取一次（服务端也只一天问一次银行）；没取到半小时后再试。
+// 取到的数变了就重画续费页、详情和编辑预览。
+let subscriptionTryRatePending = null;
+let subscriptionTryRateTriedAt = 0;
+function refreshSubscriptionTryRate({ needed = false } = {}) {
+  if (subscriptionTryRatePending || (!needed && !subscriptionUsesTry())) return subscriptionTryRatePending;
+  const have = subscriptionState.tryRate;
+  if (have?.rate && have.checkedDay === subscriptionLocalDate()) return null;
+  if (!have?.rate && Date.now() - subscriptionTryRateTriedAt < 30 * 60000) return null;
+  subscriptionTryRateTriedAt = Date.now();
+  subscriptionTryRatePending = (async () => {
+    try {
+      const response = await apiFetch('/api/try-cny-rate', { cache:'no-store' });
+      const data = await response.json();
+      if (!response.ok || !data.ok || !(Number(data.rate) > 0)) throw new Error(data.message || `HTTP ${response.status}`);
+      const before = subscriptionState.tryRate?.rate;
+      subscriptionState.tryRate = { rate:Number(data.rate), source:String(data.source || ''), publishedAt:String(data.publishedAt || ''), checkedDay:subscriptionLocalDate() };
+      if (before === subscriptionState.tryRate.rate) return;
+      const page = document.querySelector('.page.active')?.id?.replace('page-', '');
+      if (subscriptionPages.includes(page)) renderSubscriptionArea();
+      if (subscriptionDetailId) renderSubscriptionDetail();
+      if (subscriptionDraft) renderSubscriptionPreview();
+      if (typeof uiRenderNotifs === 'function') uiRenderNotifs();
+    } catch (_) {
+      // 没取到：先按上次取到的（或估的数）算，底下那句写着；半小时后再试。
+    } finally {
+      subscriptionTryRatePending = null;
+    }
+  })();
+  return subscriptionTryRatePending;
 }
 let subscriptionReminderRetry = { timer:0, tries:0 };
 async function refreshSubscriptionReminders() {
@@ -28621,7 +28693,7 @@ function subscriptionReminderTier(item, schedule) {
 function subscriptionReminders(today = subscriptionLocalDate()) {
   // One bell item per renewal date and step, so marking it read does not hide the next step or cycle.
   if (!subscriptionState.loaded) return [];
-  const rate = subscriptionState.usdCnyRate;
+  const rate = subscriptionRates();
   const short = date => date.slice(0, 4) === today.slice(0, 4) ? date.slice(5) : date;
   return subscriptionState.items.flatMap(item => {
     const schedule = subscriptionSchedule(item, today, rate);
@@ -28767,7 +28839,7 @@ function subscriptionShortDate(dateText) {
 function subscriptionRowHtml({ item, schedule }, enterIndex) {
   const when = subscriptionWhen(schedule, item);
   // The ≈¥ part stays visible on narrow screens, where the cycle label is hidden.
-  const converted = item.currency === 'USD' ? `<span class="subs-amt-cny"> · ≈${subscriptionMoney(schedule.cycleCny)}</span>` : '';
+  const converted = item.currency !== 'CNY' ? `<span class="subs-amt-cny"> · ≈${subscriptionMoney(schedule.cycleCny)}</span>` : '';
   const classes = ['subs-row', schedule.state === 'active' ? '' : 'off', schedule.state === 'expired' ? 'is-ended' : '', enterIndex >= 0 ? 'subs-enter' : ''].filter(Boolean).join(' ');
   const date = subscriptionWhenDate(schedule);
   const meta = subscriptionMetaText(item, schedule);
@@ -28804,7 +28876,7 @@ function renderSubscriptionList(rows, entering) {
 // 金额的小数缩小写：¥1,834.13 → ¥1,834<small>.13</small>（大字金额用；照 Calends 的写法）。
 function subscriptionMoneyHtml(value, currency = 'CNY') {
   const [whole, cents] = subscriptionNumber(value).split('.');
-  return `<span class="subs-cur">${currency === 'USD' ? '$' : '¥'}</span>${whole}<small>.${cents}</small>`;
+  return `<span class="subs-cur">${subscriptionSymbol(currency)}</span>${whole}<small>.${cents}</small>`;
 }
 function subscriptionWeekday(dateText) {
   return `周${subscriptionWeekdays[new Date(`${dateText}T00:00:00`).getDay()]}`;
@@ -28833,7 +28905,7 @@ function subscriptionWalletRun(method, wallet, items, today, rate) {
   const asOf = wallet.asOf < today ? wallet.asOf : today;
   const from = subscriptionDateFromDay(subscriptionDayNumber(asOf) + 1);
   const horizon = subscriptionAddMonths(today, 12);
-  const inWallet = charge => charge.currency === wallet.currency ? charge.amount : wallet.currency === 'CNY' ? charge.cny : charge.cny / rate;
+  const inWallet = charge => charge.currency === wallet.currency ? charge.amount : charge.cny / subscriptionCnyPer(wallet.currency, rate);
   const settled = new Set(wallet.settled || []);
   const charges = subscriptionChargesBetween(items, from, horizon, rate, today)
     .filter(charge => subscriptionChargeMethod(charge) === method && !settled.has(`${charge.item.id}|${charge.date}`));
@@ -28916,8 +28988,8 @@ function subscriptionNextHtml(next, upcomingDates, summary, today, runs = new Ma
   const verb = item.autoRenew === false ? '到期' : '扣费';
   const days = subscriptionDayNumber(date) - subscriptionDayNumber(today);
   const method = subscriptionChargeMethod({ item, term:item });
-  // 金额和列表行一样：美元项大字写美元、小字写 ≈¥；人民币项只有一行。
-  const usd = item.currency === 'USD';
+  // 金额和列表行一样：外币项（美元、里拉）大字写原币、小字写 ≈¥；人民币项只有一行。
+  const usd = item.currency !== 'CNY';
   // 这一笔要从记了余额的付款方式扣、而且正好是不够扣的那一笔：票据上直接说。
   const run = runs.get(method);
   const short = run?.shortfall && run.shortfall.item.id === item.id && run.shortfall.date === date;
@@ -28951,7 +29023,7 @@ function subscriptionNextHtml(next, upcomingDates, summary, today, runs = new Ma
     </div>
     <div class="subs-fan">${tickets}<button class="subs-tk front" type="button" data-subs-go-detail="${escapeAttr(item.id)}" aria-label="打开 ${escapeAttr(item.name)}">
       ${subscriptionIconHtml(item, true)}<b class="subs-tk-n">${escapeAttr(item.name)}</b><span class="subs-tk-d">${escapeAttr([subscriptionCycleLabel(item), method].filter(Boolean).join(' · '))}</span>
-      <i class="subs-tk-cut" aria-hidden="true"></i><span class="subs-tk-p">${usd ? subscriptionMoneyHtml(schedule.cycleAmount, 'USD') : subscriptionMoneyHtml(schedule.cycleCny)}</span>${short ? `<span class="subs-tk-u warn">${escapeAttr(run.method)}余额不够</span>` : usd ? `<span class="subs-tk-u">≈${subscriptionMoney(schedule.cycleCny)}</span>` : ''}</button></div>
+      <i class="subs-tk-cut" aria-hidden="true"></i><span class="subs-tk-p">${usd ? subscriptionMoneyHtml(schedule.cycleAmount, item.currency) : subscriptionMoneyHtml(schedule.cycleCny)}</span>${short ? `<span class="subs-tk-u warn">${escapeAttr(run.method)}余额不够</span>` : usd ? `<span class="subs-tk-u">≈${subscriptionMoney(schedule.cycleCny)}</span>` : ''}</button></div>
     <div class="subs-ruler" aria-hidden="true">${ruler.join('')}</div>
   </section>`;
 }
@@ -29032,8 +29104,8 @@ function subscriptionMonthCardHtml(charges, summary, rate, runs = new Map(), tod
   }
   const paidShare = total ? Math.min(78, Math.max(22, paid / total * 100)) : 0;
   const rateHtml = subscriptionRateEditing
-    ? `<input class="subs-rate-input" id="subsRateInput" inputmode="decimal" value="${escapeAttr(rate)}" aria-label="1 美元折合多少人民币">`
-    : `<button class="subs-rate" id="subsRateBtn" type="button" title="修改续费页的美元汇率">${escapeAttr(rate)}</button>`;
+    ? `<input class="subs-rate-input" id="subsRateInput" inputmode="decimal" value="${escapeAttr(subscriptionCnyPer('USD', rate))}" aria-label="1 美元折合多少人民币">`
+    : `<button class="subs-rate" id="subsRateBtn" type="button" title="修改续费页的美元汇率">${escapeAttr(subscriptionCnyPer('USD', rate))}</button>`;
   const split = total
     ? `<div class="subs-split"><div class="paid" style="width:${paidShare}%"><span>已扣</span><b>${subscriptionMoney(paid)}</b></div><div class="due"><span>待扣</span><b>${subscriptionMoney(total - paid)}</b></div></div>`
     : '<div class="subs-split none">这个月没有扣费</div>';
@@ -29058,7 +29130,7 @@ function subscriptionMonthCardHtml(charges, summary, rate, runs = new Map(), tod
   return `<section class="subs-month">
     <div class="subs-month-h"><div><span class="subs-month-lb">${Number(monthKey.slice(5))}月</span><span class="subs-month-big">¥<b class="subs-wheel" id="subsMonthTotal" role="img"></b></span></div><small>${charges.length} 笔</small></div>
     ${split}${methodHtml}
-    <span class="subs-month-f" id="subsHeroYear">${summary.active} 项续费中${summary.cancelled ? ` · ${summary.cancelled} 项不再续费` : ''} · 每月约 ${subscriptionMoney(summary.monthlyCny)} · 一年约 ¥${Math.round(summary.yearlyCny).toLocaleString('zh-CN')} · 美元按 ${rateHtml} 折算</span>
+    <span class="subs-month-f" id="subsHeroYear">${summary.active} 项续费中${summary.cancelled ? ` · ${summary.cancelled} 项不再续费` : ''} · 每月约 ${subscriptionMoney(summary.monthlyCny)} · 一年约 ¥${Math.round(summary.yearlyCny).toLocaleString('zh-CN')} · 美元按 ${rateHtml} 折算${subscriptionTryRateNote()}</span>
   </section>`;
 }
 function renderSubscriptionHero(summary, rate, roll) {
@@ -29114,7 +29186,8 @@ function renderSubscriptionsPage({ entering = false } = {}) {
     delete subscriptionGlideRects.filter;
     subscriptionRateEditing = false;
   }
-  const { items, usdCnyRate:rate } = subscriptionState;
+  const { items } = subscriptionState;
+  const rate = subscriptionRates();
   const today = subscriptionLocalDate();
   const list = document.getElementById('subsList');
   const meta = document.getElementById('subsMeta');
@@ -29599,7 +29672,8 @@ function renderSubscriptionAnalysisPage({ entering = false } = {}) {
       : '<div class="subs-sk subs-an-sk"></div><div class="subs-sk subs-an-sk tall"></div>';
     return;
   }
-  const { items, usdCnyRate:rate } = subscriptionState;
+  const { items } = subscriptionState;
+  const rate = subscriptionRates();
   if (!items.length) {
     box.innerHTML = subscriptionEmptyHtml('还没有续费项可以分析', '先在续费列表里记下几项，这里会按月汇总花费和占比。', 'go-list', '去续费列表');
     return;
@@ -29711,7 +29785,7 @@ function subscriptionHistoryRowHtml(event, enterIndex) {
   }
   // Type, cycle and payment method as they were for that charge (earlier settings keep theirs).
   const meta = [event.index === 0 ? '首次扣费' : `第 ${event.index + 1} 次扣费`, term.category, subscriptionCycleLabel(term), term.paymentMethod].filter(Boolean).join(' · ');
-  const converted = event.currency === 'USD' ? `<small>≈${subscriptionMoney(event.cny)}</small>` : '';
+  const converted = event.currency !== 'CNY' ? `<small>≈${subscriptionMoney(event.cny)}</small>` : '';
   return `<button class="subs-h-row${enter}" ${attrs}>${when}${subscriptionIconHtml(item)}
     <span class="subs-h-n"><b>${escapeAttr(item.name)}</b><small>${escapeAttr(meta)}</small></span>
     <span class="subs-h-v"><b>${subscriptionMoney(event.amount, event.currency)}</b>${converted}</span></button>`;
@@ -29749,7 +29823,8 @@ function renderSubscriptionHistoryFilter(events) {
 }
 let subscriptionHistoryOnScreen = new Set();
 function subscriptionHistoryView() {
-  const { items, usdCnyRate:rate } = subscriptionState;
+  const { items } = subscriptionState;
+  const rate = subscriptionRates();
   const today = subscriptionLocalDate();
   const all = subscriptionHistoryEvents(items, today, rate);
   const query = normalizeSearchText(subscriptionHistoryQuery);
@@ -29776,7 +29851,7 @@ function subscriptionHistoryFootHtml(groups, rate) {
   const next = groups[Math.min(groups.length, subscriptionHistoryMonths + 12) - 1];
   const more = groups.length > subscriptionHistoryMonths && next
     ? `<button class="subs-btn sm" type="button" data-subs-history-more>再看更早（到 ${subscriptionMonthLabel(next.key, true)}）</button>` : '';
-  return `<div class="subs-h-foot">${more}<span>已经发生的扣费按当时的价格、周期和付款方式记（改设置时可以选「从下一期起」）；手动续费的项点了「已续费」才记一笔；美元按 ${escapeAttr(rate)} 折算。</span></div>`;
+  return `<div class="subs-h-foot">${more}<span>已经发生的扣费按当时的价格、周期和付款方式记（改设置时可以选「从下一期起」）；手动续费的项点了「已续费」才记一笔；美元按 ${escapeAttr(subscriptionCnyPer('USD', rate))} 折算${subscriptionTryRateNote()}。</span></div>`;
 }
 function renderSubscriptionHistoryPage({ entering = false, more = false } = {}) {
   const box = document.getElementById('subsHistory');
@@ -29847,7 +29922,7 @@ function exportSubscriptionHistoryCsv() {
   };
   const rows = [['日期', '名称', '服务商', '类型', '付款方式', '金额', '币种', '折合人民币', '汇率', '第几次扣费', '扣费周期']]
     .concat(charges.map(event => [event.date, event.item.name, event.item.provider || '', event.term.category, event.term.paymentMethod || '', event.amount.toFixed(2), event.currency,
-      event.cny.toFixed(2), event.currency === 'USD' ? rate : 1, event.index + 1, subscriptionCycleLabel(event.term)]));
+      event.cny.toFixed(2), subscriptionCnyPer(event.currency, rate), event.index + 1, subscriptionCycleLabel(event.term)]));
   download(`续费扣费记录-${subscriptionLocalDate()}.csv`, `\uFEFF${rows.map(row => row.map(cell).join(',')).join('\n')}\n`);
 }
 // 续费「日历」子页：月历每天写合计和叠放的图标，点一天看当天每一笔；右边本月合计、较上月、近 6 个月和本月全部扣费；
@@ -29867,7 +29942,7 @@ function subscriptionCalSum(list) {
   return list.reduce((sum, charge) => sum + charge.cny, 0);
 }
 function subscriptionCalChargeAmount(charge) {
-  return charge.currency === 'USD' ? `$${subscriptionNumber(charge.amount)}` : subscriptionMoney(charge.amount);
+  return subscriptionMoney(charge.amount, charge.currency);
 }
 function subscriptionCalDayCard(charge) {
   // The period this charge pays for: from its date to the day before the next one (a daily item covers its own day).
@@ -29877,7 +29952,7 @@ function subscriptionCalDayCard(charge) {
   const period = until > charge.date ? `${subscriptionShortDate(charge.date)} – ${subscriptionShortDate(until)}` : subscriptionShortDate(charge.date);
   // A manual renewal due and not confirmed is not a charge here (same as 分析), so an unpaid one is always ahead.
   const state = charge.paid ? '已扣' : '预计';
-  const converted = charge.currency === 'USD' ? ` · ≈${subscriptionMoney(charge.cny)}` : '';
+  const converted = charge.currency !== 'CNY' ? ` · ≈${subscriptionMoney(charge.cny)}` : '';
   return `<button class="subs-cal-dc" type="button" data-subs-go-detail="${escapeAttr(item.id)}" style="--c:${escapeAttr(item.color)}">
     ${subscriptionIconHtml(item)}
     <span class="subs-cal-dc-m"><b>${escapeAttr(item.name)}</b><small>${escapeAttr([term.paymentMethod || item.paymentMethod, subscriptionCycleLabel(term)].filter(Boolean).join(' · '))}</small></span>
@@ -29924,7 +29999,7 @@ function subscriptionCalMonthHtml(items, monthKey, today, rate) {
   const tag = key => key > thisMonth ? '<small>预计</small>' : '';
   const listHtml = monthCharges.length ? [...new Set(monthCharges.map(charge => charge.date))].map(date => `<section class="subs-cal-g">
       <h4 class="${date === today ? 'today' : ''}" aria-label="${escapeAttr(`${subscriptionShortDate(date)} ${subscriptionWeekday(date)}`)}"><span>${Number(date.slice(8))}</span></h4>
-      ${byDay.get(date).map(charge => `<button class="subs-cal-r" type="button" data-subs-go-detail="${escapeAttr(charge.item.id)}" title="${escapeAttr(charge.currency === 'USD' ? `≈${subscriptionMoney(charge.cny)}` : '')}">${subscriptionIconHtml(charge.item)}<span class="subs-cal-r-n">${escapeAttr(charge.item.name)}</span>${charge.paid ? '<span class="subs-cal-paid">已扣</span>' : ''}<b>${subscriptionMoneyHtml(charge.amount, charge.currency)}</b></button>`).join('')}
+      ${byDay.get(date).map(charge => `<button class="subs-cal-r" type="button" data-subs-go-detail="${escapeAttr(charge.item.id)}" title="${escapeAttr(charge.currency !== 'CNY' ? `≈${subscriptionMoney(charge.cny)}` : '')}">${subscriptionIconHtml(charge.item)}<span class="subs-cal-r-n">${escapeAttr(charge.item.name)}</span>${charge.paid ? '<span class="subs-cal-paid">已扣</span>' : ''}<b>${subscriptionMoneyHtml(charge.amount, charge.currency)}</b></button>`).join('')}
     </section>`).join('') : '<div class="subs-cal-none">这个月没有扣费</div>';
   return `<div class="subs-cal">
     <div class="subs-cal-l">
@@ -29985,7 +30060,8 @@ function renderSubscriptionCalendarPage({ entering = false } = {}) {
       : '<div class="subs-sk subs-an-sk tall"></div>';
     return;
   }
-  const { items, usdCnyRate:rate } = subscriptionState;
+  const { items } = subscriptionState;
+  const rate = subscriptionRates();
   if (!items.length) {
     box.innerHTML = subscriptionEmptyHtml('还没有续费项', '先在续费列表里记下几项，这里会按天排出每一笔扣费。', 'go-list', '去续费列表');
     return;
@@ -30186,7 +30262,7 @@ function subscriptionPeriodsHtml(item, schedule) {
   const hidden = subscriptionPeriodsAll ? 0 : Math.max(0, past.length - 3);
   const shown = periods.slice(hidden);
   const mixed = new Set(periods.map(period => period.currency)).size > 1;
-  const rate = subscriptionState.usdCnyRate;
+  const rate = subscriptionRates();
   const total = list => mixed
     ? `≈${subscriptionMoney(list.reduce((sum, period) => sum + subscriptionToCny(period, period.amount, rate), 0))}`
     : subscriptionMoney(list.reduce((sum, period) => sum + period.amount, 0), item.currency);
@@ -30261,7 +30337,7 @@ function renderSubscriptionDetail({ entering = false } = {}) {
   const item = findSubscription(subscriptionDetailId);
   if (!item) return;
   endSubscriptionHold({ quiet:true });
-  const rate = subscriptionState.usdCnyRate;
+  const rate = subscriptionRates();
   const schedule = subscriptionSchedule(item, subscriptionLocalDate(), rate);
   const active = schedule.state === 'active';
   const manual = item.autoRenew === false;
@@ -30290,7 +30366,7 @@ function renderSubscriptionDetail({ entering = false } = {}) {
       const run = subscriptionWalletRun(item.paymentMethod, wallet, subscriptionState.items, subscriptionLocalDate(), rate);
       return `${item.paymentMethod} · 余额 ${subscriptionMoney(run.current, wallet.currency)}，${subscriptionWalletStatus(run, subscriptionLocalDate()).text}`;
     })()],
-    ['币种', item.currency === 'USD' ? `美元 · 1 USD = ${rate} CNY` : '人民币']
+    ['币种', item.currency === 'CNY' ? '人民币' : `${subscriptionCurrencyDefs[item.currency].name} · 1 ${item.currency} = ${subscriptionCnyPer(item.currency, rate)} CNY`]
   ];
   const toggle = {
     active:schedule.overdue ? ['toggle', '不再续费', `按 ${schedule.nextCharge} 到期处理`, '不再续'] : ['toggle', '停止续费', '到期后不再扣费', '停止'],
@@ -30305,7 +30381,7 @@ function renderSubscriptionDetail({ entering = false } = {}) {
   const providerAction = !manual && !active && schedule.providerCharge && !item.extra?.providerCancelledOn
     ? `<button class="subs-act" type="button" data-sub-action="provider-cancelled"><span><b>已在服务商取消</b><small>${schedule.providerCharge} 服务商还会扣费，关掉自动续费后点这里，提醒就不再出现</small></span><span class="subs-pill line">确认</span></button>` : '';
   const spentText = schedule.mixedCurrency ? subscriptionMoney(schedule.spentCny) : subscriptionMoney(schedule.spent, item.currency);
-  const spentAbout = item.currency === 'USD' && !schedule.mixedCurrency ? subscriptionMoney(schedule.spentCny) : '';
+  const spentAbout = item.currency !== 'CNY' && !schedule.mixedCurrency ? subscriptionMoney(schedule.spentCny) : '';
   const name = escapeAttr(item.name);
   // Deleting also removes the record's past charges from 历史 and every total: say how many.
   const deleteNote = schedule.charges
@@ -30378,7 +30454,7 @@ function endSubscriptionHold({ quiet = false } = {}) {
 async function deleteSubscription(id) {
   const item = findSubscription(id);
   if (!item || subscriptionBusy) return;
-  const charges = subscriptionSchedule(item, subscriptionLocalDate(), subscriptionState.usdCnyRate).charges;
+  const charges = subscriptionSchedule(item, subscriptionLocalDate(), subscriptionRates()).charges;
   subscriptionBusy = true;
   let deleted;
   try {
@@ -30466,7 +30542,7 @@ async function toggleSubscriptionStatus() {
   const item = findSubscription(subscriptionDetailId);
   if (!item || subscriptionBusy) return;
   const today = subscriptionLocalDate();
-  const schedule = subscriptionSchedule(item, today, subscriptionState.usdCnyRate);
+  const schedule = subscriptionSchedule(item, today, subscriptionRates());
   const stopping = schedule.state === 'active';
   let extra = item.extra || {};
   if (stopping && item.autoRenew !== false) {
@@ -30500,7 +30576,7 @@ async function toggleSubscriptionStatus() {
     const undo = () => undoSubscriptionChange(item, saved);
     const manual = saved.autoRenew === false;
     if (saved.status === 'cancelled') subscriptionToast(`${saved.name} 已停止续费，${saved.endsOn} 到期后不再${manual ? '续费' : '扣费'}`, undo);
-    else subscriptionToast(`${saved.name} 已恢复续费，下次${manual ? '到期' : '扣费'} ${subscriptionSchedule(saved, today, subscriptionState.usdCnyRate).nextCharge}${manual ? '（手动续费）' : ''}`, undo);
+    else subscriptionToast(`${saved.name} 已恢复续费，下次${manual ? '到期' : '扣费'} ${subscriptionSchedule(saved, today, subscriptionRates()).nextCharge}${manual ? '（手动续费）' : ''}`, undo);
   } catch (error) {
     if (!subscriptionConflictRecovered(error, item.id)) subscriptionToast(`操作失败：${error.message}`);
   } finally {
@@ -30534,10 +30610,10 @@ function markSubscriptionRenewed() {
   // 已续费: the due (or overdue) manual renewal is paid; the item rolls on to its next date.
   const item = findSubscription(subscriptionDetailId);
   if (!item || subscriptionBusy) return;
-  const schedule = subscriptionSchedule(item, subscriptionLocalDate(), subscriptionState.usdCnyRate);
+  const schedule = subscriptionSchedule(item, subscriptionLocalDate(), subscriptionRates());
   if (!schedule.nextCharge) return;
   saveSubscriptionChange(item, { ...item, renewedThrough:schedule.nextCharge }, saved => {
-    const after = subscriptionSchedule(saved, subscriptionLocalDate(), subscriptionState.usdCnyRate);
+    const after = subscriptionSchedule(saved, subscriptionLocalDate(), subscriptionRates());
     return `${saved.name} 已续费 ${subscriptionMoney(schedule.cycleAmount, saved.currency)}，下次到期 ${after.nextCharge || after.paidThrough}`;
   });
 }
@@ -30567,7 +30643,7 @@ function openSubscriptionPriceEditor(date) {
   form.elements.priceAmount.value = startAmount;
   document.getElementById('subscriptionPriceTitle').textContent = `修改第 ${index + 1} 期价格`;
   document.getElementById('subscriptionPriceSub').textContent = `${item.name} · ${subscriptionPeriodRange(period)} · ${past ? '已发生' : '未来'}`;
-  document.getElementById('subscriptionPriceSymbol').textContent = item.currency === 'USD' ? '$' : '¥';
+  document.getElementById('subscriptionPriceSymbol').textContent = subscriptionSymbol(item.currency);
   document.getElementById('subscriptionPriceReset').hidden = !changes.length;
   form.querySelector('.subs-field').classList.remove('err');
   showSubscriptionPriceError('');
@@ -30694,10 +30770,10 @@ function openSubscriptionWallet(method) {
   if (!method || !subscriptionState.loaded) return;
   const wallet = subscriptionState.wallets?.[method] || null;
   const today = subscriptionLocalDate();
-  const run = wallet && subscriptionWalletRun(method, wallet, subscriptionState.items, today, subscriptionState.usdCnyRate);
+  const run = wallet && subscriptionWalletRun(method, wallet, subscriptionState.items, today, subscriptionRates());
   const amount = run ? String(Math.round(run.current * 100) / 100) : '';
-  // PayPal 这类多半是美元余额；记过的按记的。
-  const currency = wallet?.currency || (/paypal/i.test(method) ? 'USD' : 'CNY');
+  // PayPal 这类多半是美元余额、土耳其区 App Store 是里拉；记过的按记的。
+  const currency = wallet?.currency || subscriptionMethodCurrency(method) || 'CNY';
   subscriptionWalletDraft = { method, base:wallet, currency, cleanAmount:amount, cleanAsOf:today, cleanCurrency:currency };
   const form = document.getElementById('subscriptionWalletForm');
   form.elements.walletAmount.value = amount;
@@ -30726,7 +30802,7 @@ function syncSubscriptionWallet() {
   const group = document.querySelector('#subscriptionWalletForm [data-wallet-currency]');
   group.querySelectorAll('[data-value]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.value === draft.currency)));
   placeSubscriptionGlide(group, 'wallet-currency');
-  document.getElementById('subscriptionWalletSymbol').textContent = draft.currency === 'USD' ? '$' : '¥';
+  document.getElementById('subscriptionWalletSymbol').textContent = subscriptionSymbol(draft.currency);
   const { parsed, asOf, validDate } = subscriptionWalletFormValues();
   const hint = document.getElementById('subscriptionWalletHint');
   const box = document.getElementById('subscriptionWalletRun');
@@ -30737,7 +30813,7 @@ function syncSubscriptionWallet() {
     return;
   }
   const money = value => value < -0.005 ? `−${subscriptionMoney(-value, draft.currency)}` : subscriptionMoney(Math.abs(value) < 0.005 ? 0 : value, draft.currency);
-  const run = subscriptionWalletRun(draft.method, { balance:parsed.value, currency:draft.currency, asOf, settled:subscriptionWalletSettled(draft.method, asOf) }, subscriptionState.items, today, subscriptionState.usdCnyRate);
+  const run = subscriptionWalletRun(draft.method, { balance:parsed.value, currency:draft.currency, asOf, settled:subscriptionWalletSettled(draft.method, asOf) }, subscriptionState.items, today, subscriptionRates());
   // 校准日以后已经扣过的从余额里减；今天校准的，今天那几笔算已经扣在这个数里了。
   const early = run.earlyPaid.length ? `提前续好的 ${run.earlyPaid.map(charge => `${charge.item.name}（${money(charge.inWallet)}）`).join('、')}也已从余额里减掉` : '';
   hint.textContent = [run.asOf < today || early
@@ -30754,7 +30830,7 @@ function syncSubscriptionWallet() {
 // 按今天记余额：已经提前续好、扣费日还没到的那几期算在填的数里（钱已经付了）。
 function subscriptionWalletSettled(method, asOf, today = subscriptionLocalDate()) {
   if (asOf !== today) return [];
-  return subscriptionChargesBetween(subscriptionState.items, subscriptionDateFromDay(subscriptionDayNumber(today) + 1), subscriptionAddMonths(today, 12), subscriptionState.usdCnyRate, today)
+  return subscriptionChargesBetween(subscriptionState.items, subscriptionDateFromDay(subscriptionDayNumber(today) + 1), subscriptionAddMonths(today, 12), subscriptionRates(), today)
     .filter(charge => charge.paid && subscriptionChargeMethod(charge) === method).map(charge => `${charge.item.id}|${charge.date}`);
 }
 function subscriptionWalletDirty() {
@@ -30830,6 +30906,7 @@ document.getElementById('subscriptionWalletModal').addEventListener('click', eve
   const currency = event.target.closest('[data-wallet-currency] [data-value]');
   if (currency && subscriptionWalletDraft) {
     subscriptionWalletDraft.currency = currency.dataset.value;
+    if (currency.dataset.value === 'TRY') refreshSubscriptionTryRate({ needed:true });
     syncSubscriptionWallet();
   }
 });
@@ -30865,7 +30942,7 @@ let subscriptionEditorBase = null;
 function openSubscriptionEditor(id = '', { resubscribe = false, origin = '' } = {}) {
   const existing = findSubscription(id);
   const today = subscriptionLocalDate();
-  const schedule = existing && subscriptionSchedule(existing, today, subscriptionState.usdCnyRate);
+  const schedule = existing && subscriptionSchedule(existing, today, subscriptionRates());
   // 金额 shows today's price (the one the list shows), not the first period's: a later price change is kept apart.
   subscriptionDraft = existing ? {
     ...existing, ...subscriptionCycleFields(existing), paymentMethod:existing.paymentMethod || '', provider:existing.provider || '', autoRenew:existing.autoRenew !== false,
@@ -30881,7 +30958,7 @@ function openSubscriptionEditor(id = '', { resubscribe = false, origin = '' } = 
   // Re-subscribing starts a fresh billing cycle from today as a NEW record: the expired one stays as it is,
   // so its past charges keep counting in 历史 / 累计已付 / 分析. The price starts at the last recurring price paid.
   if (existing && resubscribe) {
-    const paid = schedule.charges - subscriptionTermTotals(existing, subscriptionState.usdCnyRate).charges;
+    const paid = schedule.charges - subscriptionTermTotals(existing, subscriptionRates()).charges;
     const lastCharge = subscriptionChargeDate(existing, Math.max(0, paid - 1));
     const recurring = subscriptionPriceChanges(existing).filter(change => !change.once);
     Object.assign(subscriptionDraft, {
@@ -30989,7 +31066,7 @@ function syncSubscriptionEditorControls() {
     button.setAttribute('aria-pressed', String(button.dataset.subColor === subscriptionDraft.color));
   });
   subscriptionRoving(document.getElementById('subscriptionColors'), '[data-sub-color]');
-  document.getElementById('subscriptionCurrencySymbol').textContent = subscriptionDraft.currency === 'USD' ? '$' : '¥';
+  document.getElementById('subscriptionCurrencySymbol').textContent = subscriptionSymbol(subscriptionDraft.currency);
   const draftRemind = { ...subscriptionDraft, extra:{} };
   const remindDays = subscriptionRemindWindow({ ...subscriptionDraft, extra:{ remindDays:subscriptionDraft.remindDays === '' ? undefined : Number(subscriptionDraft.remindDays) } });
   document.getElementById('subscriptionAutoRenewText').innerHTML = subscriptionDraft.autoRenew
@@ -31289,11 +31366,11 @@ document.getElementById('subscriptionIconFile').addEventListener('change', async
 function renderSubscriptionPreview() {
   const draft = subscriptionDraft;
   if (!draft) return;
-  const rate = subscriptionState.usdCnyRate;
+  const rate = subscriptionRates();
   const parsed = subscriptionDraftAmount(draft);
   const amount = parsed.value;
   const hasAmount = !parsed.error;
-  const cny = draft.currency === 'USD' ? amount * rate : amount;
+  const cny = subscriptionToCny(draft, amount, rate);
   const logo = document.getElementById('subscriptionPreviewLogo');
   const parts = subscriptionIconParts({ ...draft, provider:draft.provider.trim() });
   const logoKey = `${parts.cls}|${parts.inner}`;
@@ -31312,7 +31389,7 @@ function renderSubscriptionPreview() {
   document.getElementById('subscriptionPreviewName').textContent = draft.name.trim() || '名称';
   document.getElementById('subscriptionPreviewCat').innerHTML = subscriptionTypeHtml(draft.category) + subscriptionMetaText({ ...draft, provider:draft.provider.trim(), note:draft.note.trim() }, { state:'active' });
   document.getElementById('subscriptionPreviewPrice').textContent = hasAmount ? subscriptionMoney(amount, draft.currency) : '—';
-  document.getElementById('subscriptionPreviewCycle').textContent = subscriptionCycleLabel(draft) + (hasAmount && draft.currency === 'USD' ? ` · ≈${subscriptionMoney(cny)}` : '');
+  document.getElementById('subscriptionPreviewCycle').textContent = subscriptionCycleLabel(draft) + (hasAmount && draft.currency !== 'CNY' ? ` · ≈${subscriptionMoney(cny)}` : '');
   const when = document.getElementById('subscriptionPreviewWhen');
   const validStart = /^\d{4}-\d{2}-\d{2}$/.test(draft.startDate || '');
   const original = subscriptionEditorBase;
@@ -31342,7 +31419,7 @@ function renderSubscriptionPreview() {
     }
   }
   document.getElementById('subscriptionAmountHint').textContent = !hasAmount ? ''
-    : [draft.currency === 'USD' ? `≈${subscriptionMoney(cny)}（1 USD = ${rate} CNY）` : '', isMonthly ? '' : `月均 ${subscriptionMoney(monthly)}`, effect].filter(Boolean).join(' · ');
+    : [draft.currency !== 'CNY' ? `≈${subscriptionMoney(cny)}（1 ${draft.currency} = ${subscriptionCnyPer(draft.currency, rate)} CNY）` : '', isMonthly ? '' : `月均 ${subscriptionMoney(monthly)}`, effect].filter(Boolean).join(' · ');
   const terms = subscriptionTerms(draft);
   document.getElementById('subscriptionStartHint').textContent = terms.length
     ? `现在的设置从这天起；之前 ${terms.length} 段旧设置到 ${terms[terms.length - 1].until} 为止，保持不变` : '';
@@ -31408,7 +31485,7 @@ function subscriptionRemapPriceChanges(before, after) {
 }
 // 已经发生的扣费：保存前比一比改前改后，不一样就先问。
 function subscriptionPastCharges(item, today) {
-  return subscriptionCharges(item, subscriptionFirstStart(item), today, subscriptionState.usdCnyRate, { today });
+  return subscriptionCharges(item, subscriptionFirstStart(item), today, subscriptionRates(), { today });
 }
 function subscriptionPastSummary(item, today) {
   const list = subscriptionPastCharges(item, today);
@@ -31480,7 +31557,7 @@ async function subscriptionPlanEdit(old, payload, today) {
   const before = subscriptionPastSummary(old, today);
   const after = subscriptionPastSummary(corrected, today);
   if (before.signature === after.signature) return corrected;
-  const schedule = subscriptionSchedule(old, today, subscriptionState.usdCnyRate);
+  const schedule = subscriptionSchedule(old, today, subscriptionRates());
   const effective = schedule.renewsOn;
   const fields = subscriptionChangedTermFields(old, payload);
   const canSplit = payload.startDate === old.startDate && schedule.state !== 'expired' && effective > old.startDate
@@ -31550,11 +31627,11 @@ async function saveSubscriptionDraft(event) {
     // Adding the same thing twice doubles 每月 and 一年约: ask (names compared without case and spaces).
     const key = text => String(text || '').toLowerCase().replace(/\s+/g, '');
     const twin = subscriptionState.items.find(item => key(item.name) === key(payload.name)
-      && subscriptionSchedule(item, today, subscriptionState.usdCnyRate).state !== 'expired');
+      && subscriptionSchedule(item, today, subscriptionRates()).state !== 'expired');
     if (twin) {
       const answer = await appConfirm({
         title:'已经有同名的续费项', sub:payload.name,
-        message:`已有一项 ${twin.name}（${subscriptionCycleLabel(twin)} ${subscriptionMoney(subscriptionSchedule(twin, today, subscriptionState.usdCnyRate).cycleAmount, twin.currency)}）还在续费。再添加一项，每月和一年的花费会算两次。`,
+        message:`已有一项 ${twin.name}（${subscriptionCycleLabel(twin)} ${subscriptionMoney(subscriptionSchedule(twin, today, subscriptionRates()).cycleAmount, twin.currency)}）还在续费。再添加一项，每月和一年的花费会算两次。`,
         confirmText:'仍要添加', cancelText:'继续编辑'
       });
       if (!answer.confirmed || subscriptionDraft !== draft) return;
@@ -31944,9 +32021,15 @@ document.getElementById('subscriptionEditForm').addEventListener('click', event 
   } else if (choice && kindName === 'payment') {
     // Payment method is optional: pressing the selected one again clears it.
     subscriptionDraft.paymentMethod = subscriptionDraft.paymentMethod === choice.dataset.optValue ? '' : choice.dataset.optValue;
+    // 新加的一项选了土耳其区 App Store、币种还是默认的人民币：换成里拉，少点一下。
+    if (!subscriptionDraft.id && subscriptionDraft.currency === 'CNY' && subscriptionMethodCurrency(subscriptionDraft.paymentMethod) === 'TRY') {
+      subscriptionDraft.currency = 'TRY';
+      refreshSubscriptionTryRate({ needed:true });
+    }
   } else if (option) {
     const key = option.closest('[data-sub-segment]').dataset.subSegment;
     subscriptionDraft[key] = option.dataset.value;
+    if (key === 'currency' && option.dataset.value === 'TRY') refreshSubscriptionTryRate({ needed:true });
   } else if (swatch) {
     subscriptionDraft.color = swatch.dataset.subColor;
   } else return;

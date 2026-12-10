@@ -44,8 +44,10 @@ async function openApp(browser, store, viewport, errors) {
   });
   await page.goto('http://127.0.0.1:47999/trade-order-system.html#subscriptions');
   await page.locator('#subsHero .subs-tk.front').waitFor();
-  // 票据弹入（subsPop）和挪位（transform 过渡）都停稳再量。
-  await page.waitForFunction(() => [...document.querySelectorAll('#subsHero .subs-tk')].every(ticket => ticket.getAnimations().every(animation => animation.playState === 'finished')));
+  // 票据弹入（subsPop）、挪位（transform 过渡）和整页入场都停稳再量。
+  // Every finite animation of the page, not only the tickets': the page's own entry (page-enter, a rise of the whole
+  // hero) moves the tickets too, and a box read during its last frames is off by a fraction of a pixel (macOS CI).
+  await page.waitForFunction(() => document.getAnimations().every(animation => animation.playState !== 'running' || animation.effect?.getTiming().iterations === Infinity));
   return { context, page };
 }
 

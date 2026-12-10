@@ -17,6 +17,10 @@ Krix（仓库主人）是残障人士，每一次点击、每一步手动操作�
 - **只有必须他本人做的才找他**：账号、密钥、登录授权；删除数据、文件、客户、订单前的确认；改外观和业务规则的选择（见文末「Ask the owner first」）。找他时一次说完，给最少的步骤和能直接点开的链接，选择题用选项卡片，不让他打字。
 - 不确定一件事他能不能自己做、要不要他做时，按「Claude 来做」处理。
 
+## Words on screen
+
+The words the app shows follow `docs/glossary.md` (钱进来叫收款，钱出去叫付款). A new feature that needs a new word adds it to that table first. `npm run check` fails on the retired names marked ✗ there (`scripts/helpers/wording-check.js`); a regex that reads customers' own wording or an AI prompt may keep one with a 「用词检查放过」 comment on that line or the line above.
+
 ## Finding code in the page
 
 `grep -n '^// #region' trade-order-system.html` lists the sections of the main script, about fifty, with their line numbers. Read the section, not the file. New code goes into the section it belongs to; a new section gets its own `// #region Name` and `// #endregion` lines (`npm run check` fails when they do not pair up).

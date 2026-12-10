@@ -129,18 +129,18 @@ const contrast = page => page.evaluate(() => {
     assert.equal(await page.evaluate(() => buildTaskItems().some(t => t.id === 'follow-b1')), true, '全量里还有 b1 的跟进（日历等用）');
     assert.equal(await page.locator('#statTasks').innerText(), '5');
     const sub = await page.locator('#statTasksSub').innerText();
-    assert.equal(sub, '收款 2 · 跟进 1 · 发货期限 1 · 复购 1 · 另有 1 件即将到期');
-    const subTotal = (sub.match(/(收款|跟进|加急|发货期限|物流异常|复购) (\d+)/g) || []).reduce((n, part) => n + Number(part.split(' ')[1]), 0);
+    assert.equal(sub, '收款 2 · 跟进 1 · 最晚发货日 1 · 复购 1 · 另有 1 件即将到期');
+    const subTotal = (sub.match(/(收款|跟进|加急|最晚发货日|物流异常|复购) (\d+)/g) || []).reduce((n, part) => n + Number(part.split(' ')[1]), 0);
     assert.equal(subTotal, 5, '副标题各类加起来等于卡片上的数');
     assert.equal(await page.locator('#taskInboxFilters [data-task-filter="all"] .c').innerText(), '6');
     assert.equal(await page.locator('#taskInboxFilters [data-task-filter="follow"] .c').innerText(), '1', '同时有收款和跟进的单只算在收款里');
     // 报价单过了最晚发出日期：是「超过最晚发出日期」的发货提醒，不是收款逾期。
-    assert.match(await page.locator('#taskList .task[data-task-id="ship-q3"]').innerText(), /超过最晚发出日期 2 天（2026-11-05）/);
+    assert.match(await page.locator('#taskList .task[data-task-id="ship-q3"]').innerText(), /超过最晚发货日 2 天（2026-11-05）/);
     const rows = await rowIds(page);
     assert.equal(rows.at(-1), 'ship-l1', '将来的待办排在最后');
     assert.equal(await page.locator('#taskList .task-group-head').innerText(), '即将到期 · 1');
     const shipRow = page.locator('#taskList .task[data-task-id="ship-l1"]');
-    assert.match(await shipRow.innerText(), /最晚发出日期 2026-11-09/);
+    assert.match(await shipRow.innerText(), /最晚发货日 2026-11-09/);
     assert.equal(await shipRow.locator('.task-icon.tone-orange').count(), 1, '最晚发出日期不再用物流异常的红色警告图标');
     // 行标题用客户显示名；收款行写账龄，不再重复金额。
     const payRow = page.locator('#taskList .task[data-task-id="payment-b1"]');
@@ -222,7 +222,7 @@ const contrast = page => page.evaluate(() => {
 
     // 5. 待收款卡的副标题：不再有「逾期」，报价单过发货期限不算（「待收 N 笔」是否含报价单是待定口径，照旧）；金额页「下单超 30 天未收」按下单日算。
     const paymentSub = await page.locator('#statPaymentSub').innerText();
-    assert.equal(paymentSub, '历史累计 · 待收 4 笔 · 下单超 30 天未收清 1', `待收款副标题：${paymentSub}`);
+    assert.equal(paymentSub, '历史累计 · 待收 4 笔 · 下单超 30 天未收齐 1', `待收款副标题：${paymentSub}`);
     await clickIn(page, '.nav-item[data-page="amount"]');
     await page.waitForFunction(() => document.getElementById('page-amount')?.classList.contains('active'));
     const reportLabel = await page.locator('#reportOverdue').evaluate(el => el.closest('.report-stat').innerText.replace(/\s+/g, ' '));
@@ -231,7 +231,7 @@ const contrast = page => page.evaluate(() => {
     // 「下单超 30 天未收」数全部订单、不跟时间范围：默认「本月」下也和工作台待收款卡同一个数（B1 是 9 月的单，$700，1 笔）。
     // 以前按区间过滤，默认「本月」永远是 $0，工作台同时写着「下单超 30 天未收清 1」。
     assert.equal(await page.locator('#chartRange').inputValue(), 'this', '金额页默认停在「本月」');
-    const dashboardAged = Number(paymentSub.match(/下单超 30 天未收清 (\d+)/)[1]);
+    const dashboardAged = Number(paymentSub.match(/下单超 30 天未收齐 (\d+)/)[1]);
     assert.deepEqual(await page.evaluate(() => ({
       amount:document.getElementById('reportOverdue').textContent,
       sub:document.getElementById('reportOverdueSub').textContent,
@@ -280,7 +280,7 @@ const contrast = page => page.evaluate(() => {
     // 色块先写事项、再写客户名（格子窄时截的是客户名）；逾期几天不写在格子里（会把客户名挤掉），在悬停提示里。
     assert.ok(cal.today.includes('follow|跟进 Quiet Lead'), `今天的格子里没有过期的跟进：${cal.today}`);
     assert.match(await page.locator(`#calendarGrid .calendar-day[data-calendar-date="2026-11-07"] .calendar-event.follow`, { hasText:'Quiet Lead' }).first().getAttribute('title'), /跟进 · 逾期 \d+ 天/, '逾期天数在悬停提示里');
-    assert.ok(cal.ship.some(item => item.startsWith('repurchase|最晚发出 Ship Soon')), `最晚发出日期应是交期色：${cal.ship}`);
+    assert.ok(cal.ship.some(item => item.startsWith('repurchase|最晚发货 Ship Soon')), `最晚发出日期应是交期色：${cal.ship}`);
     assert.equal(cal.ship.filter(item => item.includes('Ship Soon')).length, 1, `同一张单同一天的发货提醒和交期只出一块：${cal.ship}`);
     assert.match(cal.legend, /跟进/);
 

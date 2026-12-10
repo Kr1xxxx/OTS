@@ -216,8 +216,8 @@ const fixture = {
     assert.match(preview.message, /新增 1 张[\s\S]*更新 1 张[\s\S]*新客户 1 位/, preview.message);
     assert.match(preview.message, /现在 4 张 → 替换后 2 张订单[\s\S]*删除 3 张订单[\s\S]*删除 3 位客户/, preview.message);
     assert.doesNotMatch(preview.message, /K26090101/, 'the removed orders are listed only after choosing 替换全部');
-    assert.match(preview.message, /K26110101 金额「1,200」→ 1200/);
-    assert.match(preview.message, /K26100901 金额「\$500」→ 500/);
+    assert.match(preview.message, /K26110101 订单金额「1,200」→ 1200/);
+    assert.match(preview.message, /K26100901 订单金额「\$500」→ 500/);
     assert.equal(preview.go, '合并导入');
     assert.equal(preview.danger, false);
     await mergeFocused();

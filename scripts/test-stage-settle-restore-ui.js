@@ -95,7 +95,7 @@ const noSettleLog = order => assert(!order.logs.some(log => /视为已收齐|按
       await page.waitForFunction(() => state.orders.find(o => o.id === 's2').stage === 'balance');
       s2 = await h.order(page, 's2');
       assert.equal(s2.paidAmount, 1000, '旧单退回待发货已收不变');
-      assert.doesNotMatch(s2.logs[0].text, /已付款恢复/);
+      assert.doesNotMatch(s2.logs[0].text, /已收恢复/);
       // 抽屉阶段条：旧的已完成单点回生产中，已收也不变。
       await h.openDrawer(page, 's3', 'info');
       await h.click(page, '#detailStageBar [data-detail-stage="production"]', 'stage bar production');
@@ -167,7 +167,7 @@ const noSettleLog = order => assert(!order.logs.some(log => /视为已收齐|按
       await openEdit(page, 'e5');
       await field(page, 'trackingNumber').click();
       await page.keyboard.type('1Z999AA10123456784');
-      await page.waitForFunction(() => /按物流单号自动放到「已发货」/.test(document.querySelector('#orderForm [data-stage-hint]')?.textContent || ''));
+      await page.waitForFunction(() => /按运单号自动放到「已发货」/.test(document.querySelector('#orderForm [data-stage-hint]')?.textContent || ''));
       assert.doesNotMatch(await stageHint(page), /收齐/);
       await saveModal(page);
       const e5 = await h.order(page, 'e5');

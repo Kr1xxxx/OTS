@@ -141,11 +141,11 @@ const PASTE_FORCE_KEYS = ['createdAt', 'currency', 'paymentChannel', 'productTyp
     assert.equal(await value('paidAmount'), '300');
     await typeInto('paidAmount', '1500');
     assert.equal(await value('paidAmount'), '1500', 'over-amount paid is not rewritten while typing');
-    assert.equal(await fieldHint('paidAmount'), '已付款超过订单金额 $1,000 USD');
+    assert.equal(await fieldHint('paidAmount'), '已收超过订单金额 $1,000 USD');
     await clickSave();
     await page.waitForFunction(() => document.getElementById('confirmModal').classList.contains('open'));
-    assert.equal(await page.locator('#confirmTitle').innerText(), '已付款超过订单金额');
-    assert.match(await page.locator('#confirmMessage').innerText(), /已付款填的是 \$1,500 USD。继续保存会按订单金额记为 \$1,000 USD/);
+    assert.equal(await page.locator('#confirmTitle').innerText(), '已收超过订单金额');
+    assert.match(await page.locator('#confirmMessage').innerText(), /已收填的是 \$1,500 USD。继续保存会按订单金额记为 \$1,000 USD/);
     assert.equal(await page.locator('#confirmCancelBtn').innerText(), '回去修改');
     await page.locator('#confirmCancelBtn').click();
     await page.waitForFunction(() => !document.getElementById('confirmModal').classList.contains('open'));
@@ -222,7 +222,7 @@ const PASTE_FORCE_KEYS = ['createdAt', 'currency', 'paymentChannel', 'productTyp
     await page.locator('#orderForm [data-binary-value="全款订单"]').click();
     await page.waitForFunction(() => document.getElementById('confirmModal').classList.contains('open'));
     assert.equal(await page.locator('#confirmTitle').innerText(), '改成全款订单？');
-    assert.match(await page.locator('#confirmMessage').innerText(), /已收 \$300 USD.*已收金额保留.*部分已付.*阶段改为「生产中」/);
+    assert.match(await page.locator('#confirmMessage').innerText(), /已收 \$300 USD.*已收金额保留.*部分收到.*阶段改为「生产中」/);
     await page.locator('#confirmCancelBtn').click();
     await page.waitForFunction(() => !document.getElementById('confirmModal').classList.contains('open'));
     assert.equal(await value('orderType'), '定金订单', '「不改」 keeps the order type');

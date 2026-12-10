@@ -52,8 +52,8 @@ const zedChat = 'New buyer: Zed Wigs Ltd, Leeds UK, zed@zedwigs.example\n10 bund
     assert.deepEqual([list[0].title, list[0].tag], ['Zed Wigs Ltd', '新客户']);
     assert.equal(list[0].pills, 0, 'fields are a two-column list, not pills');
     assert.ok(list[0].rows.includes('金额：900 USD'), `currency goes with the amount: ${list[0].rows}`);
-    assert.ok(list[0].rows.includes('订单类型：全款订单 · 未付'), `payment status goes with the order type: ${list[0].rows}`);
-    assert.ok(!list[0].rows.some(row => /^(客户|币种|付款状态)：/.test(row)), `no row repeats the title or a merged field: ${list[0].rows}`);
+    assert.ok(list[0].rows.includes('订单类型：全款订单 · 未收'), `payment status goes with the order type: ${list[0].rows}`);
+    assert.ok(!list[0].rows.some(row => /^(客户|币种|收款状态)：/.test(row)), `no row repeats the title or a merged field: ${list[0].rows}`);
     assert.equal(list[1].line, '只把这几项填进右边 填入 →', 'the second card is one line when the new-customer card is there');
     // The main button sits right under the title, inside the visible part of the left rail.
     const reach = await page.evaluate(() => {
@@ -121,7 +121,7 @@ const zedChat = 'New buyer: Zed Wigs Ltd, Leeds UK, zed@zedwigs.example\n10 bund
     });
     assert.equal(layout.numInHead, true, 'order number next to the column title');
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#combinedOrderForm [data-order-more]')].filter(chip => !chip.hidden).map(chip => chip.textContent.trim())),
-      ['交期要求（含加急）', '物流信息', '备注'], 'the attachment section is open because it has one; the rest stay folded like in 新建订单');
+      ['交期要求（含加急）', '物流信息', '订单备注'], 'the attachment section is open because it has one; the rest stay folded like in 新建订单');
     assert.equal(await page.locator('#combinedOrderForm [name="sendFeishuNotification"]').getAttribute('role'), 'switch');
     assert.match(await page.locator('#combinedAttachmentList').innerText(), /PI 草稿/);
     // One more link in the combined dialog itself.
@@ -209,7 +209,7 @@ const zedChat = 'New buyer: Zed Wigs Ltd, Leeds UK, zed@zedwigs.example\n10 bund
     await page.evaluate(() => setPage('deleted'));
     await page.waitForSelector('.deleted-amount');
     const amounts = await page.evaluate(() => [...document.querySelectorAll('.deleted-amount')].map(el => el.textContent.replace(/\s+/g, ' ').trim()));
-    assert.ok(amounts.some(text => /800/.test(text) && /已付 \$300/.test(text)), `a paid deleted order still shows 已付: ${amounts}`);
+    assert.ok(amounts.some(text => /800/.test(text) && /已收 \$300/.test(text)), `a paid deleted order still shows 已收: ${amounts}`);
     assert.ok(amounts.some(text => /500/.test(text) && !/已付/.test(text)), `an unpaid one does not: ${amounts}`);
 
     // ---- 5. board menu title ----

@@ -111,7 +111,7 @@ const saved = page => page.waitForFunction(() => { const s = window.pendingSaveS
 
     assert.match(await page.evaluate(id => orderSearchText(state.orders.find(o => o.id === id)), created.id), /镊子 × 2/, '搜索能搜到订单详情里的字');
     const csv = await page.evaluate(() => { let text = ''; window.download = (_name, content) => { text = content; }; exportCsv('all'); return text; });
-    assert.match(csv, /"附件数量","订单详情","备注"/);
+    assert.match(csv, /"附件数量","订单详情","订单备注"/);
     assert.match(csv, /"C 卷 0\.07 × 100 盒\nD 卷 0\.05 × 60 盒"/);
 
     // ===== 4. 编辑已有订单：带出订单详情，分区全部展开，复制 / 删除在右栏 =====

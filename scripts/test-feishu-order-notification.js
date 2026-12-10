@@ -90,7 +90,7 @@ async function main() {
   ]) assert.match(markdown, new RegExp(escapeRegExp(expected)), `missing markdown field: ${expected}`);
   assert.match(markdown, /\*\*订单详情：\*\* Body Wave 22 inch × 2\n\u3000\u3000Straight 18 inch × 1\n/, '订单详情一行一项，第二行起缩进');
   assert.ok(
-    markdown.indexOf('**付款方式：**') < markdown.indexOf('**订单详情：**') && markdown.indexOf('**订单详情：**') < markdown.indexOf('**订单备注：**'),
+    markdown.indexOf('**收款方式：**') < markdown.indexOf('**订单详情：**') && markdown.indexOf('**订单详情：**') < markdown.indexOf('**订单备注：**'),
     '订单详情在付款方式和订单备注之间'
   );
   for (const forbidden of ['新订单通知', '保存时间', '客户信息', '订单信息', '订单图片', '订单状态', '假发', 'DHL', 'must-not-use@example.net']) {

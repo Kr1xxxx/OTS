@@ -81,7 +81,7 @@ const orders = [
     }
     assert.equal(await page.locator('#taskInboxFilters [data-task-filter="all"]').getAttribute('aria-label'), '全部，5 条');
     assert.equal(await page.locator('#taskInboxFilters [data-task-filter="all"]').evaluate(el => el.classList.contains('is-empty')), false);
-    assert.equal(await page.locator('#statTasksSub').innerText(), '收款 1 · 发货期限 2 · 可以发货 1 · 补运单号 1');
+    assert.equal(await page.locator('#statTasksSub').innerText(), '收款 1 · 最晚发货日 2 · 可以发货 1 · 补运单号 1');
     const m1Row = page.locator('#taskList .task[data-task-id="ship-m1"]');
     assert.match(await m1Row.locator('.task-sub').innerText(), / · 另有 加急、跟进$/);
     assert.match(await page.locator('#taskList .task[data-task-id="ready-r1"]').innerText(), /尾款已收齐，可以发货了[\s\S]*T-r1 · 待发货 · 另有 跟进/);
@@ -92,7 +92,7 @@ const orders = [
     assert.equal(d6.date, day(-1), '提醒日 = 要求收到日期往前 7 天');
     // 日历：提醒日过了、要求收到日期还没到，不写「逾期」；过了要求收到日期才写。
     const d6Cal = await page.evaluate(() => calendarEventsInRange('2026-11-07', '2026-11-07').find(e => e.taskId === 'ship-d6'));
-    assert.equal(d6Cal.label, 'Client D6 发货期限');
+    assert.equal(d6Cal.label, 'Client D6 最晚发货日');
     assert.equal(d6Cal.tone, 'repurchase');
     assert.deepEqual(await page.evaluate(() => ['ready', 'tracking', 'ship', 'logistics'].map(type => taskDetailTab({ type }))), ['logistics', 'logistics', 'logistics', 'logistics']);
 
@@ -145,11 +145,11 @@ const orders = [
     await edit('d6', { latestShipDate:day(20) });
     assert.equal((await all()).includes('ship-d6'), false);
     await edit('d6', { latestShipDate:day(2) });
-    assert.equal(await page.evaluate(() => buildTaskItems().find(t => t.id === 'ship-d6')?.reason), `最晚发出日期 ${day(2)}`);
+    assert.equal(await page.evaluate(() => buildTaskItems().find(t => t.id === 'ship-d6')?.reason), `最晚发货日 ${day(2)}`);
     // 过了要求收到日期还没发。
     await edit('d15', { customerRequiredDate:day(-3) });
-    assert.equal(await page.evaluate(() => buildTaskItems().find(t => t.id === 'ship-d15')?.reason), '已过客户要求收到日期 3 天（11-04）');
-    assert.match((await page.evaluate(() => calendarEventsInRange('2026-11-07', '2026-11-07').find(e => e.taskId === 'ship-d15'))).label, /发货期限 · 逾期 3 天$/);
+    assert.equal(await page.evaluate(() => buildTaskItems().find(t => t.id === 'ship-d15')?.reason), '已过客户要求到货日 3 天（11-04）');
+    assert.match((await page.evaluate(() => calendarEventsInRange('2026-11-07', '2026-11-07').find(e => e.taskId === 'ship-d15'))).label, /最晚发货日 · 逾期 3 天$/);
 
     // 一单一条选哪条：今天该处理的先于以后才到期的。待发货有欠款的加急单（要求收到日期在 20 天后）显示今天的收款，加急收在「另有」里。
     await edit('b1', { urgentOrder:true, customerRequiredDate:day(20), latestShipDate:day(15) });

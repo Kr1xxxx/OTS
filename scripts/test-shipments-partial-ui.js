@@ -261,7 +261,7 @@ async function launch() {
     await page.getByRole('button', { name:'保存订单' }).click();
     await page.waitForFunction(() => state.orders.find(o => o.id === 'e1').stage === 'shipment');
     await modalSaved();
-    await waitToast('已按物流单号放到「已发货」');
+    await waitToast('已按运单号放到「已发货」');
     const e1 = await order('e1');
     assert.equal(e1.shipments[0].status, '已发货', '包裹状态跟着进已发货');
     assert.equal(e1.shipments[0].shippedAt, today);
@@ -323,7 +323,7 @@ async function launch() {
 
     // ===== 07 P2：CSV 带物流列 =====
     const csv = await page.evaluate(() => { let text = ''; window.download = (_name, content) => { text = content; }; exportCsv('all'); return text; });
-    assert.match(csv, /"物流单号","物流汇总","首批发货日"/);
+    assert.match(csv, /"运单号","物流汇总","首批发货日"/);
     assert.match(csv, /DHL 1234567890（已签收）；FedEx 123456789012（运输中）；DHL 2222222222（异常）/);
     assert.match(csv, /异常 1\/3 批/);
 

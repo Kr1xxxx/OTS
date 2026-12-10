@@ -197,8 +197,8 @@ const risks = page => page.evaluate(() => buildTaskItems().filter(task => String
     assert.match(kpis[0], /^运输中 6 /, '运输中只数进行中订单的包裹，拼箱算一个：1234567890、123456789012、5555555555、UPS 在途、4444444444、UPS 12 位');
     assert.match(kpis[1], /^异常 1 /);
     assert.match(kpis[2], /^近 7 天签收 1 /, '40 天前签收的不再一直算');
-    assert.match(kpis[3], /^待补单号 1 /, '已发货却没单号的才是该补的');
-    assert.equal(await text(page, '[data-nav-count="logistics"]'), '8', '侧栏：还有包裹在途 / 异常 / 待补单号的进行中订单');
+    assert.match(kpis[3], /^待补运单号 1 /, '已发货却没单号的才是该补的');
+    assert.equal(await text(page, '[data-nav-count="logistics"]'), '8', '侧栏：还有包裹在途 / 异常 / 待补运单号的进行中订单');
     assert.equal(await text(page, '#logisticsCount'), '9 个包裹 · 8 张订单');
     const listText = await text(page, '#logisticsList');
     assert.doesNotMatch(listText, /Done Long Ago|Done Ups|Draft Holder/, '已完成和草稿默认不在列表里');
@@ -210,7 +210,7 @@ const risks = page => page.evaluate(() => buildTaskItems().filter(task => String
     // P2-8：颜色和文字同一个天数（3 天 → 橙色）。
     assert.match(await text(page, `${shipRow('1234567890')} .delivery-timing`), /^在途 3天10小时$/);
     assert.equal(await page.locator(`${shipRow('1234567890')} .delivery-timing`).getAttribute('class'), 'delivery-timing warn');
-    // P2-7：✅ / ❌ 不在状态胶囊里；没单号的行不写 DHL、有「补单号」；UPS 行没有「更新」。
+    // P2-7：✅ / ❌ 不在状态胶囊里；没单号的行不写 DHL、有「补运单号」；UPS 行没有「更新」。
     assert.equal(await text(page, `${shipRow('1234567890')} .ship-pill`), '运输中', '右上角只写状态，承运商在单号前面');
     assert.match(await text(page, `${shipRow('1234567890')} .ship-check`), /昨天 08:00 查过 ✓/);
     const noNumber = page.locator('#logisticsList .ship-row', { hasText:'No Number Yet' });

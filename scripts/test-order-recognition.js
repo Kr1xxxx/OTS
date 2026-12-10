@@ -861,14 +861,16 @@ for (const address of ['27 Sample Crescent Floor 2', 'Sample Rd.', 'Unit 1208', 
   assert.equal(context.pasteStageHint({ amount:680, orderType:'定金订单' }), '报价（聊天没提付款）');
   assert.equal(context.pasteStageHint({ amount:680 }, '定金订单'), '报价（聊天没提付款）');
   assert.equal(context.pasteStageHint({ amount:680, paymentMentioned:true }, '定金订单'), '报价（聊天没写付了多少）');
-  assert.equal(context.pasteStageHint({ trackingNumber:'1234567890' }), '已发货（有物流单号）');
+  assert.equal(context.pasteStageHint({ trackingNumber:'1234567890' }), '已发货（有运单号）');
   const fromAi = context.orderFieldsFromCombinedPaste('', { name:'Ana' }, { amount:680, currency:'USD', orderType:'定金订单', paidAmount:204, depositAmount:204, stage:'production' });
   assert.equal(fromAi.stage, undefined, 'The AI stage is never written; saving decides it');
   assert.equal(fromAi.depositPercent, undefined);
   assert.equal(fromAi.paidAmount, 204);
   assert.equal(context.pasteOrderFieldLabel('depositPercent'), '定金比例');
   assert.equal(context.pasteOrderFieldText('stage', 'balance'), '待发货');
-  assert.equal(context.pasteOrderFieldText('fullPaymentStatus', '部分'), '部分已付');
+  assert.equal(context.pasteOrderFieldText('fullPaymentStatus', '部分'), '部分收到');
+  assert.equal(context.pasteOrderFieldText('fullPaymentStatus', '已付'), '已收齐');
+  assert.equal(context.pasteOrderFieldText('fullPaymentStatus', '未付'), '未收');
   context.stageDef = realStageDef;
 }
 

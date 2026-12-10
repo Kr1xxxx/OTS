@@ -46,7 +46,7 @@ const openProfile = async (page, name) => {
     // 头部：客户名 + 编号 + 只读说明 + 标签，原来重复的大卡片不再出现。
     assert.equal(await page.locator('#customerModalTitle').innerText(), 'Vanessa Kroon');
     assert.match(await page.locator('#customerModalSub').innerText(), /^C\d+/);
-    assert.equal(await page.locator('#customerModalState').innerText(), '客户完整档案 · 只读');
+    assert.equal(await page.locator('#customerModalState').innerText(), '客户档案 · 只读');
     assert.match(await page.locator('#customerModalDesc').innerText(), /C级白金客户[\s\S]*批发/);
     assert.equal(await page.locator('#customerDetailHero').count(), 0);
 

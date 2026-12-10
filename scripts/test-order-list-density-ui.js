@@ -5,7 +5,7 @@ const { freePortSync } = require('./helpers/free-port');
 const { pageWithPrefs } = require('../mac-app/ui-prefs');
 
 // 订单列表的行距：「紧凑」（默认，每行最多两层字，1440×920 一屏 10 行）和「宽松」（V3.180 的排法）。
-// 两种共用一份行模板。国家并进客户格，没到发货阶段的单物流格不写「未填写运单」，已发货 / 已完成没单号的写「待补单号」。
+// 两种共用一份行模板。国家并进客户格，没到发货阶段的单物流格不写「未填运单号」，已发货 / 已完成没单号的写「待补运单号」。
 // 选择是界面偏好 ots-order-list-density-v1：本机存储加本机服务那份（serverPrefKeys），本机存储被清掉后还在。
 
 const key = 'ots-order-list-density-v1';
@@ -88,9 +88,9 @@ async function quickPaid(page, id, expectedPaid) {
     assert.equal(await rowOf(page, 'o2').locator('.col-customer .order-table-sub').innerText(), '🌐 其他 Other', 'an empty country is read as 其他 (shown as before), never 未填写');
     const logistics = async id => (await rowOf(page, id).locator('.order-table-logistics strong').innerText()).trim();
     assert.equal(await logistics('o2'), '', 'a quote has no shipping yet: the cell stays empty');
-    assert.equal(await logistics('o3'), '待补单号', 'shipped without a tracking number');
-    assert.equal(await logistics('o4'), '待补单号', 'done without a tracking number');
-    assert.equal(await logistics('o5'), '运输中 · 未填运单', 'a status of its own stays as it was');
+    assert.equal(await logistics('o3'), '待补运单号', 'shipped without a tracking number');
+    assert.equal(await logistics('o4'), '待补运单号', 'done without a tracking number');
+    assert.equal(await logistics('o5'), '运输中 · 未填运单号', 'a status of its own stays as it was');
     assert.equal(await logistics('o6'), '运输中');
     assert.ok(!(await page.locator('#orderTableBody').innerText()).includes('未填写运单'), 'no row says 未填写运单');
     assert.equal(await page.locator('#orderTableBody .order-table-logistics.missing').count(), 2);
@@ -107,7 +107,7 @@ async function quickPaid(page, id, expectedPaid) {
     assert.equal(comfortable.stageTops, 2, '加急 under the stage');
     assert.equal(comfortable.actionTops, 2, 'the two buttons stacked');
     assert.deepEqual(comfortable.cutNames, [], 'customer names are not cut at 1440');
-    assert.equal(await logistics('o3'), '待补单号');
+    assert.equal(await logistics('o3'), '待补运单号');
     await quickPaid(page, 'o9', 1000);
 
     // 5. 刷新后还是宽松。
@@ -143,6 +143,6 @@ async function quickPaid(page, id, expectedPaid) {
 
     assert.deepEqual(errors, []);
     assert.deepEqual(dialogs, []);
-    console.log('Order list density passed: compact by default (10 rows of at most 56px at 1440×920), comfortable keeps the old rows, the choice survives a reload and a cleared local storage, country in the customer cell, 待补单号 only for shipped orders, 收齐 keeps the row in both.');
+    console.log('Order list density passed: compact by default (10 rows of at most 56px at 1440×920), comfortable keeps the old rows, the choice survives a reload and a cleared local storage, country in the customer cell, 待补运单号 only for shipped orders, 收齐 keeps the row in both.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

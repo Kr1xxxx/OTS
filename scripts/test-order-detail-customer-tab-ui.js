@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 订单详情抽屉：订单的归订单，客户的归客户（页面第二轮 PR-A）。
 // 1. 六个页签：订单信息 / 收款 / 物流 / 附件 / 客户 / 记录；
-// 2. 「客户」页签：三个累计数（从「收款」搬来）、客户资料（没填的行不列）、客户备注（有才出）、历史订单（从「记录」搬来）；
+// 2. 「客户」页签：三个累计数（从「收款」搬来）、客户档案（没填的行不列）、客户备注（有才出）、历史订单（从「记录」搬来）；
 // 3. 「订单信息」只留订单字段；客户设了永久备注时它是第一块，没设就不出；只读订单没写备注时不写「暂无备注」；
 // 4. 「记录」最上面是飞书群通知，下面是订单时间线；
 // 5. 「物流」没有「交期」；只有一批时不写汇总行；发货 / 更新哪个空就不写哪个；
@@ -52,7 +52,7 @@ const placeholders = /未填写|未设置|暂无/;
 
     // ---- 2. 资料只填了联系人的客户 ----
     const sparseInfo = await panel('info').innerText();
-    assert.doesNotMatch(sparseInfo, /客户资料|客户永久备注|客户备注|飞书群通知/, `订单信息只留订单字段：${sparseInfo}`);
+    assert.doesNotMatch(sparseInfo, /客户档案|客户永久备注|客户备注|飞书群通知/, `订单信息只留订单字段：${sparseInfo}`);
     assert.equal(await panel('info').locator('[data-detail-permanent-note]').count(), 0, 'no permanent note set: no section');
     await showTab('customer');
     const sparse = await panel('customer').innerText();
@@ -67,7 +67,7 @@ const placeholders = /未填写|未设置|暂无/;
     // ---- 5. 物流：一批，没有交期，没有重复的汇总，空的更新时间不写 ----
     await showTab('logistics');
     const logi = await panel('logistics').innerText();
-    assert.doesNotMatch(logi, /交期|首批发出|客户要求收到/, `物流页没有交期：${logi}`);
+    assert.doesNotMatch(logi, /交期|首批发出|客户要求到货/, `物流页没有交期：${logi}`);
     assert.equal(await panel('logistics').locator('.detail-ship-summary').count(), 0, 'one shipment: no summary line');
     assert.equal(await panel('logistics').locator('.detail-ship-meta').innerText(), `发货 ${day(3)}`, 'an empty update time is left out');
     assert.match(logi, /物流 · 1 批/);
@@ -113,7 +113,7 @@ const placeholders = /未填写|未设置|暂无/;
     // ---- 5c. 已发货没填单号：发货日期写在空白卡标题里；没发货的不写日期 ----
     await open('n1', 'logistics');
     assert.equal(await panel('logistics').locator('.detail-ship-row').count(), 0);
-    assert.equal(await panel('logistics').locator('.detail-ship-empty strong').innerText(), `已发货 ${day(5)} · 还没填物流单号`);
+    assert.equal(await panel('logistics').locator('.detail-ship-empty strong').innerText(), `已发货 ${day(5)} · 还没填运单号`);
     await open('n2', 'logistics');
     assert.equal(await panel('logistics').locator('.detail-ship-empty strong').innerText(), '还没发货');
 

@@ -87,7 +87,7 @@ function buildOrderNotificationMarkdown({ order, customer }, imageKeys = [], ski
     `**收货地址：** ${escapeLarkMarkdown(customer.address)}`,
     '',
     `**订单金额：** ${escapeLarkMarkdown(orderNotificationAmount(order))}`,
-    `**付款方式：** ${escapeLarkMarkdown(order.paymentChannel)}`,
+    `**收款方式：** ${escapeLarkMarkdown(order.paymentChannel)}`,
     `**订单详情：** ${escapeLarkMarkdown(orderNotificationDetail(order))}`,
     `**订单备注：** ${escapeLarkMarkdown(order.note)}`
   ];

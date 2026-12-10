@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// 数据与目标 › 平台费用 / 公司成本：按月平分和每月固定的算法、侧栏二级菜单、四张数字卡、每个月多少的表（每月合计在第一行，
-// 每笔写出从几月到几月）、按月填的格子、记一笔 / 改 / 删 / 撤销、年份切换、导出。
+// 数据与目标 › 平台费用 / 公司成本：按月平分和每月固定的算法、侧栏二级菜单、四张数字卡、每个月多少的表（柱子在表头上，
+// 每月合计在第一行，同类两笔以上带小计、能收起，每笔一行起止；公司成本带占全部和底下的平台费用、全部开支）、按月填的格子、
+// 记一笔 / 改 / 删 / 撤销、年份切换、导出。
 // 接口用真的存储模块（内存里的 SQLite）接住，页面看到的就是服务端会回的。
 const assert = require('node:assert/strict');
 const { DatabaseSync } = require('node:sqlite');
@@ -112,28 +113,50 @@ async function capture(page, name) {
     const stats = scope => scope.locator('.cost-stat').allInnerTexts().then(list => list.map(squash));
     await page.waitForFunction(() => /66,500/.test(document.querySelector('[data-cost-book="platform"] .cost-stats').textContent));
     assert.deepEqual(await stats(root), [
-      '今年合计 ¥66,500 1–12 月 · 含 12 月已摊的年费',
+      '今年合计 ¥66,500 1–12 月 · 含 12 月已按月平分的年费',
       '本月 11 月 ¥5,483 年费 ¥5,483 · 广告 ¥0',
       '每月平均 ¥5,553 1–10 月，整月才算',
-      '年费还没摊完 ¥25,450 摊到以后月份 · 最后到 2027 年 5 月'
+      '以后月份的年费 ¥25,450 按月平分到以后的月份 · 最后到 2027 年 5 月'
     ]);
     assert.equal(await root.locator('.cost-year-title').innerText(), '2026 年');
-    // 表：第一行每月合计；三笔年费各一行，写出从几月到几月、每月多少；广告费一行。
+    // 表：表头上面一排叠色柱；第一行每月合计；基础会员两笔，先一行小计再缩进列两笔（名称不带类别）；顶级展位只有一笔，照旧一行；广告费一行。
+    // 每笔一行小字：年费写真实起止日和总额。
     const rows = scope => scope.locator('.cost-table tbody tr');
     const rowText = (scope, index) => rows(scope).nth(index).innerText().then(squash);
     const totals = scope => scope.locator('.cost-table tr.cost-total').innerText().then(squash);
     assert.equal(await totals(root), '每月合计 ¥8,683 ¥2,483 ¥2,483 ¥2,483 ¥2,483 ¥5,483 ¥5,483 ¥5,483 ¥5,483 ¥14,983 ¥5,483 ¥5,483 ¥66,500');
-    assert.equal(await rowText(root, 1), '基础会员 · 出口通 2025 年 3 月 – 2026 年 2 月 · 12 个月 每月 ¥2,483 · 总额 ¥29,800 ¥2,483 ¥2,483 ¥4,967');
-    assert.equal(await rows(root).nth(1).locator('td.on.s').count(), 0, 'started last year: no rounded start in this year');
-    assert.equal(await rows(root).nth(1).locator('td.on.e').count(), 1);
-    assert.equal(await rows(root).nth(2).locator('td.on').count(), 10);
-    assert.equal(await rows(root).nth(2).locator('td.on.s').count(), 1);
-    assert.equal(await rows(root).nth(2).locator('td.on.e').count(), 0, 'goes on into next year: no rounded end');
-    assert.equal(await rows(root).nth(2).locator('td.on').first().getAttribute('title'), '基础会员 · 出口通 · 2026 年 3 月：¥2,483（第 1 / 12 个月）');
-    assert.match(await rowText(root, 3), /^顶级展位 · human hair wigs 2026 年 6 月 – 2027 年 5 月 · 12 个月 每月 ¥3,000 · 总额 ¥36,000 /);
-    assert.equal(await root.locator('.cost-col').count(), 12);
-    assert.equal(await root.locator('.cost-col').nth(9).getAttribute('aria-label'), '10 月 ¥14,983：基础会员 ¥2,483、顶级展位 ¥3,000、广告费 ¥9,500');
-    assert.equal(await root.locator('.cost-col em').nth(9).innerText(), '¥14,983', 'bar tops show the exact month total');
+    assert.equal(await rowText(root, 1), `基础会员 2 笔 ${Array(12).fill('¥2,483').join(' ')} ¥29,800`);
+    assert.equal(await rows(root).nth(1).locator('[data-cost-fold="base"]').getAttribute('aria-expanded'), 'true');
+    assert.equal(await rowText(root, 2), '出口通 2025-03-15 至 2026-03-14 · 总额 ¥29,800 ¥2,483 ¥2,483 ¥4,967');
+    assert.equal(await rows(root).nth(2).locator('td.on.s').count(), 0, 'started last year: no rounded start in this year');
+    assert.equal(await rows(root).nth(2).locator('td.on.e').count(), 1);
+    assert.equal(await rows(root).nth(3).locator('td.on').count(), 10);
+    assert.equal(await rows(root).nth(3).locator('td.on.s').count(), 1);
+    assert.equal(await rows(root).nth(3).locator('td.on.e').count(), 0, 'goes on into next year: no rounded end');
+    assert.equal(await rows(root).nth(3).locator('td.on').first().getAttribute('title'), '基础会员 · 出口通 · 2026 年 3 月：¥2,483（第 1 / 12 个月）');
+    assert.equal(await rows(root).nth(3).locator('[data-cost-edit]').getAttribute('title'), '基础会员 · 出口通\n2026-03-15 至 2027-03-14\n2026 年 3 月 – 2027 年 2 月 · 12 个月\n每月 ¥2,483 · 总额 ¥29,800');
+    assert.match(await rowText(root, 4), /^顶级展位 · human hair wigs 2026-06-01 至 2027-05-31 · 总额 ¥36,000 /);
+    assert.equal(await rows(root).nth(4).getAttribute('class'), 'cost-single');
+    assert.equal(await rowText(root, 5), `广告费 · 直通车 ¥6,200 ${Array(8).fill('—').join(' ')} ¥9,500 — ¥15,700`, 'no second line under the month rows');
+    assert.match(await rows(root).nth(5).locator('.cost-name').getAttribute('title'), /^每月的直通车消耗/);
+    // 柱子在表头里，12 根；柱顶不写数，没有图例和单独的图。
+    assert.equal(await root.locator('.cost-table thead .cost-stack').count(), 12);
+    assert.equal(await root.locator('.cost-stack').nth(9).getAttribute('aria-label'), '10 月 ¥14,983：基础会员 ¥2,483、顶级展位 ¥3,000、广告费 ¥9,500');
+    assert.equal(squash(await root.locator('.cost-corner').innerText()), '每个月多少 最高 10 月 ¥14,983');
+    assert.equal(await root.locator('.cost-panel').count(), 1, 'one panel: the bars sit on the table');
+    // 收起基础会员：两笔不见了，小计还在；刷新后还记得；再点展开。
+    await root.locator('[data-cost-fold="base"]').click();
+    await root.locator('[data-cost-fold="base"][aria-expanded="false"]').waitFor();
+    assert.equal(await root.locator('tr.cost-sub').count(), 0);
+    assert.ok(await root.locator('[data-cost-fold="base"]').evaluate(el => document.activeElement === el), 'focus stays on the fold button');
+    await page.reload();
+    await page.waitForFunction(() => window.pendingSaveStatus?.().loaded);
+    await root.locator('[data-cost-fold="base"]').waitFor();
+    assert.equal(await root.locator('[data-cost-fold="base"]').getAttribute('aria-expanded'), 'false', 'folded categories are remembered');
+    assert.equal(await root.locator('tr.cost-sub').count(), 0);
+    await root.locator('[data-cost-fold="base"]').click();
+    await root.locator('tr.cost-sub').nth(1).waitFor();
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('ots-cost-fold-v1'))), {});
     assert.equal(await root.locator('[data-cost-month="ad|2026-12"]').count(), 0, 'December has not come yet');
     await capture(page, 'platform');
 
@@ -277,27 +300,24 @@ async function capture(page, name) {
       '每月平均 ¥16,800 1–10 月，整月才算',
       '以后已排定 ¥30,000 固定和预付 · 最后到 2027 年 6 月'
     ]);
-    assert.equal(await rowText(firm, 1), '工资社保 · 业务 2 人 2026 年 1 月 – 2026 年 12 月 · 12 个月 每月 ¥16,000 · 共 ¥192,000 ¥16,000 ¥16,000 ¥16,000 ¥16,000 ¥16,000 ¥16,000 ¥16,000 ¥16,000 ¥16,000 ¥16,000 ¥16,000 ¥16,000 ¥192,000');
-    assert.match(await rowText(firm, 2), /^房租物业 · 办公室 2026 年 7 月 – 2027 年 6 月 · 12 个月 每月 ¥2,000 · 总额 ¥24,000 /);
+    // 占全部 = 公司成本 + 平台费用（这页之前的操作后是 ¥64,300）。
+    assert.equal(await rowText(firm, 1), `工资社保 · 业务 2 人 2026 年 1 月 – 2026 年 12 月 · 每月固定 ${Array(12).fill('¥16,000').join(' ')} ¥192,000 71.3%`);
+    assert.match(await rowText(firm, 2), /^房租物业 · 办公室 2026-07-01 至 2027-06-30 · 总额 ¥24,000 .* ¥12,000 4\.5%$/);
     assert.deepEqual(await firm.locator('.cost-table tbody tr .cost-name b').allInnerTexts().then(list => list.slice(2)), ['水电网络', '办公杂费', '交通差旅', '其他零星']);
     assert.equal(await firm.locator('[data-cost-month="utility|2026-11"]').innerText(), '¥820');
-    // 另一个看法：按类别汇总。没花过的类别不列；下面是公司成本合计、平台费用（这页之前的操作后是 ¥64,300）、全部开支。
-    const overview = await firm.locator('.cost-sum-table tbody tr').allInnerTexts().then(list => list.map(squash));
-    assert.deepEqual(overview, [
-      '工资社保 ¥192,000 71.3% ¥16,000 ¥16,000',
-      '房租物业 ¥12,000 4.5% ¥800 ¥2,000',
-      '水电网络 ¥820 0.3% ¥0 ¥820',
-      '公司成本合计 ¥204,820 76.1% ¥16,800 ¥18,820',
-      '平台费用› ¥64,300 23.9% ¥4,803 ¥9,783',
-      '全部开支 ¥269,120 100.0% ¥21,603 ¥28,603'
-    ]);
+    // 按类别汇总并进了表：第一行叫公司成本合计，按月填的也有占全部；底下接平台费用和全部开支，每个月都有。
+    assert.equal(await totals(firm), '公司成本合计 ¥16,000 ¥16,000 ¥16,000 ¥16,000 ¥16,000 ¥16,000 ¥18,000 ¥18,000 ¥18,000 ¥18,000 ¥18,820 ¥18,000 ¥204,820 76.1%');
+    assert.match(await firm.locator('tr', { hasText:'水电网络' }).innerText().then(squash), / ¥820 0\.3%$/);
+    assert.equal(await firm.locator('tr.cost-side').innerText().then(squash), '平台费用› ¥8,683 ¥2,483 ¥2,483 ¥2,483 ¥2,483 ¥5,483 ¥5,483 ¥5,483 ¥6,483 ¥6,483 ¥9,783 ¥6,483 ¥64,300 23.9%');
+    assert.match(await firm.locator('tr.cost-all').innerText().then(squash), /^全部开支 公司成本 \+ 平台费用，不含续费页 ¥24,683 .* ¥28,603 ¥24,483 ¥269,120 100\.0%$/);
+    assert.equal(await firm.locator('.cost-overview, .cost-sum-table').count(), 0);
     await capture(page, 'company');
 
     // 记一笔每月固定的：默认从这个月 1 号到明年这个月底；换类别、预览写出每月多少和合计。
     await firm.locator('[data-cost-action="add"]').click();
     await modal.locator('#costName').waitFor({ state:'visible' });
     assert.equal(await page.locator('#costModalTitle').innerText(), '记一笔公司成本');
-    assert.deepEqual(await modal.locator('[data-cost-mode] [data-value]').allInnerTexts(), ['每月固定', '预付分摊', '某月一笔']);
+    assert.deepEqual(await modal.locator('[data-cost-mode] [data-value]').allInnerTexts(), ['每月固定', '预付平分', '某月一笔']);
     assert.deepEqual(await modal.locator('[data-cost-kind] [data-value]').allInnerTexts(), ['工资社保', '房租物业', '软件服务', '其他固定']);
     assert.deepEqual([await modal.locator('#costStart').inputValue(), await modal.locator('#costEnd').inputValue()], ['2026-11-01', '2027-10-31']);
     assert.equal(await modal.locator('[data-cost-paid]').isVisible(), false, 'fixed monthly has no payment day');
@@ -334,13 +354,13 @@ async function capture(page, name) {
     assert.equal(await firm.locator('[data-cost-month="office|2026-11"]').innerText(), '¥450');
     // 平台费用那边不受影响。
     assert.equal(store.list().months.platform.ad['2026-11'], 3300);
-    // 汇总里的「平台费用」点一下就到平台费用那页。
+    // 表底下的「平台费用」点一下就到平台费用那页。
     await firm.locator('[data-cost-goto="platform"]').click();
     await page.waitForFunction(() => location.hash === '#platform');
     assert.ok(await page.locator('#navInsights [data-page="platform"]').evaluate(el => el.classList.contains('active')));
 
     assert.deepEqual(errors, []);
-    console.log('Costs UI test passed: monthly split and fixed monthly, sidebar sub-menu, cards, totals row, month spans, month cells, add/edit/delete/undo, years, export, company costs and their overview.');
+    console.log('Costs UI test passed: monthly split and fixed monthly, sidebar sub-menu, cards, totals row, month spans, month cells, add/edit/delete/undo, years, export, company costs with the platform fees and everything at the bottom, folded categories.');
   } finally {
     await browser.close();
   }

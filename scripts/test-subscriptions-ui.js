@@ -366,6 +366,14 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     await cycleOpts.locator('[data-opt-value="month:12"]').click();
     // Custom payment method, added with Enter.
     const paymentOpts = modal.locator('[data-sub-opts="payment"]');
+    // Stripe is built in (no ×); typing 「stripe」 as a custom method picks it instead of adding a second one.
+    assert.equal(await paymentOpts.locator('[data-opt-value="Stripe"]').count(), 1);
+    assert.equal(await paymentOpts.locator('[data-opt-remove="Stripe"]').count(), 0);
+    await paymentOpts.locator('[data-opt-add="payment"]').click();
+    await modal.locator('[name="subPaymentCustom"]').fill('stripe');
+    await modal.locator('[name="subPaymentCustom"]').press('Enter');
+    await paymentOpts.locator('[data-opt-value="Stripe"][aria-pressed="true"]').waitFor();
+    assert.deepEqual(store.list().customPaymentMethods, []);
     await paymentOpts.locator('[data-opt-add="payment"]').click();
     await modal.locator('[name="subPaymentCustom"]').fill('招行信用卡');
     await modal.locator('[name="subPaymentCustom"]').press('Enter');

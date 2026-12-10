@@ -78,6 +78,9 @@ const near = (hex, rgb, label) => {
       }
       return route.fulfill({ json:{ ok:true } });
     });
+    // WebKit under Playwright also routes the page's own blob: addresses (the uploaded logo it is about to shrink);
+    // the catch-all above would answer with JSON and the picture would fail to load (「这张图片读不出来」).
+    await page.route(url => !/^https?:$/.test(url.protocol), route => route.continue());
     await page.goto('http://127.0.0.1:47999/trade-order-system.html#subscriptions');
     const rows = page.locator('#subsList .subs-row');
     await rows.first().waitFor();

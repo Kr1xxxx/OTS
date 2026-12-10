@@ -745,11 +745,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         }
         let server = resources.appendingPathComponent("server.js")
         guard FileManager.default.fileExists(atPath: server.path) else {
-            showError("未找到本地数据服务文件。")
+            showError("未找到软件后台的文件。")
             return
         }
         guard let node = findNode() else {
-            showError("未找到内置 Node.js，无法启动本地数据服务。")
+            showError("未找到内置 Node.js，无法启动软件后台。")
             return
         }
 
@@ -800,7 +800,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         DispatchQueue.main.async { [weak self] in
             guard let self, !self.shouldStopServer() else { return }
             let detail = diagnostic.isEmpty ? lastFailure : "\(lastFailure)\n\n\(diagnostic)"
-            self.showError("本地数据服务启动失败：\(detail)")
+            self.showError("软件后台启动失败：\(detail)")
         }
     }
 
@@ -867,7 +867,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             DispatchQueue.main.async { [weak self] in
                 guard let self, !self.shouldStopServer() else { return }
                 let detail = diagnostic.isEmpty ? "" : "\n\n\(diagnostic)"
-                self.showError("本地数据服务反复意外退出（状态 \(status)），已停止自动重启。\(detail)")
+                self.showError("软件后台反复意外退出（状态 \(status)），已停止自动重启。\(detail)")
             }
             return
         }

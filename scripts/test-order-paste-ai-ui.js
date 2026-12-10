@@ -104,7 +104,9 @@ async function launch() {
       clone.remove();
       return text;
     });
-    const aiBtn = page.locator('#pasteAssistAiBtn');
+    // 只有一个「识别」：AI 识别开着（这个测试默认开着）走 AI，关着走本机规则。
+    const aiBtn = page.locator('#pasteAssistAnalyzeBtn');
+    const setAi = enabled => page.evaluate(enabled => safeStorage.setItem(aiSettingsKey, JSON.stringify({ ...getAiSettings(), enabled })), enabled);
     const confirmOpen = () => page.evaluate(() => document.getElementById('confirmModal').classList.contains('open'));
     const savedOrder = idOrNum => page.evaluate(key => {
       const o = state.orders.find(item => item.id === key || item.num === key);
@@ -131,9 +133,11 @@ async function launch() {
       await page.waitForFunction(() => { const s = window.pendingSaveStatus(); return !s.pending && !s.saving; });
     };
     const runLocal = async text => {
+      await setAi('否');
       await page.locator('#pasteAssistInput').fill(text);
       await page.locator('#pasteAssistAnalyzeBtn').click();
       await results.locator('[data-paste-source="local"]').waitFor();
+      await setAi('是');
     };
     const runAi = async (text, fields) => {
       ai = { fields };
@@ -428,14 +432,13 @@ async function launch() {
     assert.equal(await results.locator('[data-paste-fill-extracted], [data-paste-run-ai]').count(), 0);
     assert.equal(await aiBtn.isDisabled(), true);
     assert.equal(await aiBtn.getAttribute('aria-busy'), 'true');
-    assert.equal(await page.locator('#pasteAssistAnalyzeBtn').isDisabled(), true);
     await page.evaluate(() => runAiPasteAnalysis());
     assert.equal(aiBodies.length, requestsBefore + 1, 'a second AI click while waiting sends no new request');
     await results.locator('[data-paste-ai-cancel]').click();
     await results.locator('[data-paste-source="local"]').waitFor();
     assert.match(await resultsText(), /已取消 AI 识别，下面是本地规则的结果/);
     assert.equal(await aiBtn.isEnabled(), true);
-    assert.equal(await aiBtn.innerText(), 'AI 识别');
+    assert.equal(await aiBtn.innerText(), '识别');
     release();
     await handled;
     await page.evaluate(() => new Promise(requestAnimationFrame));
@@ -460,7 +463,7 @@ async function launch() {
     await closeOrderModal();
     await openNew();
     assert.equal(await aiBtn.isEnabled(), true);
-    assert.equal(await aiBtn.innerText(), 'AI 识别');
+    assert.equal(await aiBtn.innerText(), '识别');
     release();
     await handled;
     await page.evaluate(() => new Promise(requestAnimationFrame));
@@ -485,16 +488,22 @@ async function launch() {
     await results.locator('[data-paste-show-local]').click();
     await results.locator('[data-paste-source="local"]').waitFor();
     assert.match(await resultsText(), /金额：450/);
-    // AI 没打开：不发请求，提示去设置。
+    // AI 没打开：「识别」走本机规则，不发请求；本机什么也没认出时卡片上的「AI 识别」点了提示去设置。
     requestsBefore = aiBodies.length;
-    await page.evaluate(() => safeStorage.setItem(aiSettingsKey, JSON.stringify({ ...getAiSettings(), enabled:'否' })));
+    await setAi('否');
     await page.locator('#pasteAssistInput').fill('total 470');
     await aiBtn.click();
+    await results.locator('[data-paste-source="local"]').waitFor();
+    assert.match(await resultsText(), /金额：470/);
+    assert.equal(aiBodies.length, requestsBefore, 'AI off: the one button does not call AI');
+    await page.locator('#pasteAssistInput').fill('ok');
+    await aiBtn.click();
+    await results.locator('[data-paste-run-ai]').click();
     await results.locator('.paste-error-card').waitFor();
-    assert.match(await resultsText(), /AI 识别没有打开/);
+    assert.match(await resultsText(), /AI 识别没有开启/);
     assert.equal(await results.locator('[data-ai-open-settings]').count(), 1);
     assert.equal(aiBodies.length, requestsBefore);
-    await page.evaluate(() => safeStorage.setItem(aiSettingsKey, JSON.stringify({ ...getAiSettings(), enabled:'是' })));
+    await setAi('是');
     await closeOrderModal();
 
     // 发给 AI 的只有原文，不再夹带本地规则的猜测；也不再让 AI 给阶段。

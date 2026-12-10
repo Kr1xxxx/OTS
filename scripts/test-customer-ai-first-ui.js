@@ -62,9 +62,14 @@ const address = '123 Sample Rd, Sample Road 123, PR2 2LE, Preston, England, Unit
       assert.match(await page.locator('#customerPasteResults').innerText(),/本地/,`${invalid} AI fields must fall back`);
       assert.doesNotMatch(await page.locator('#customerPasteResults').innerText(),/\[object Object\]/);
     }
+    // 只有一个「识别」：AI 识别关掉时它走本机规则，不发 AI 请求；再打开又走 AI。
     const before=requests;
-    await page.locator('#customerPasteAiBtn').click();
-    assert.equal(requests,before,'local button must work without an AI call');
+    const setAi=enabled=>page.evaluate(enabled=>safeStorage.setItem(aiSettingsKey,JSON.stringify({...getAiSettings(),enabled})),enabled);
+    await setAi('否');
+    await page.locator('#customerPasteAnalyzeBtn').click();
+    await page.waitForFunction(()=>/本地|Alex Example/.test(document.getElementById('customerPasteResults').innerText));
+    assert.equal(requests,before,'with AI off the one button recognizes locally without an AI call');
+    await setAi('是');
     mode='success';
     await page.locator('#customerPasteAnalyzeBtn').click();
     await page.waitForFunction(()=>!document.getElementById('customerPasteAnalyzeBtn').disabled);

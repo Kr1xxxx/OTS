@@ -53,7 +53,7 @@ async function capture(page, name) {
             : pathname.endsWith('/save') ? store.save(body) : pathname.endsWith('/delete') ? store.remove(body) : store.setMonth(body);
           return route.fulfill({ json:result });
         } catch (error) {
-          return route.fulfill({ status:error.status || 500, json:{ ok:false, message:error.message } });
+          return route.fulfill({ status:error.status || 500, json:{ ...error.publicDetails, ok:false, message:error.message } });
         }
       }
       return route.fulfill({ json:{ ok:true } });
@@ -75,7 +75,9 @@ async function capture(page, name) {
       costSpread({ amount:8000, per:'month', startsOn:'2026-03-15', endsOn:'2026-12-31' }),
       costSpread({ amount:1000, startsOn:'2026-03-15', endsOn:'2027-03-15' }),
       costSpread({ amount:1200, startsOn:'2026-01-01', endsOn:'2027-01-01' }),
-      costSpread({ amount:100, startsOn:'2026-01-31', endsOn:'2026-02-28' })
+      costSpread({ amount:100, startsOn:'2026-01-31', endsOn:'2026-02-28' }),
+      [costSpread({ amount:100, per:'month', startsOn:'2026-11-15', endsOn:'' }, '2027-12'), costSpread({ amount:100, per:'month', startsOn:'2026-11-15', endsOn:'' }),
+        costSpread({ amount:100, per:'month', startsOn:'2026-11-15', endsOn:'' }, '2026-10'), costSpread({ amount:100, startsOn:'2026-11-15', endsOn:'' }, '2027-12')]
     ]);
     assert.deepEqual(Object.keys(spread[0]), ['2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02']);
     assert.deepEqual(Object.values(spread[0]), [...Array(11).fill(248333), 248337]);
@@ -93,6 +95,9 @@ async function capture(page, name) {
     assert.equal(Object.keys(spread[10]).length, 12, 'the 15th to the 15th a year later is twelve months');
     assert.deepEqual([Object.keys(spread[11]).length, Object.keys(spread[11]).pop()], [12, '2026-12'], 'the 1st to the 1st a year later is twelve months');
     assert.deepEqual(spread[12], { '2026-01':10000 }, 'one month from the 31st ends on the last day of February');
+    // 每月固定不填结束日：从开始那个月起每月一份，算到给的那个月为止（含）；年费没有结束日什么都不算。
+    assert.deepEqual([Object.keys(spread[13][0]).length, Object.keys(spread[13][0])[0], Object.keys(spread[13][0]).pop(), spread[13][0]['2027-06']], [14, '2026-11', '2027-12', 10000]);
+    assert.deepEqual(spread[13].slice(1), [{}, {}, {}]);
 
     // 入口：侧栏「数据与目标」点开后有二级菜单，五项；平台费用在第四项，侧栏和二级菜单都亮着。
     assert.equal(await page.locator('#navInsights').evaluate(el => el.classList.contains('open')), false, 'closed outside 数据与目标');
@@ -160,49 +165,89 @@ async function capture(page, name) {
     assert.equal(await root.locator('[data-cost-month="ad|2026-12"]').count(), 0, 'December has not come yet');
     await capture(page, 'platform');
 
-    // 广告费格子：点开填数回车存；Esc 不存；清空 = 删这个月。
+    // 广告费格子：点开填数回车存；Esc 不存；清空 = 删这个月。正在填的那一行名称下面写怎么走，不再有浮着的黑框。
+    const focused = locator => locator.evaluate(el => document.activeElement === el);
     await root.locator('[data-cost-month="ad|2026-11"]').click();
     const input = root.locator('[data-cost-month-input="ad|2026-11"]');
     await input.waitFor();
-    assert.ok(await input.evaluate(el => document.activeElement === el));
+    assert.ok(await focused(input));
+    assert.equal(await root.locator('.cost-edit-hint').innerText(), '回车存好，跳到下一个月 · Esc 取消');
+    assert.equal(await root.locator('.cost-tip').count(), 0);
     await capture(page, 'month-edit');
     // 填到一半时别处重画了页面（保存、同步都会）：格子还开着，打的字还在，没有存半截数。
     await input.fill('31');
     await page.evaluate(() => render());
     assert.equal(await root.locator('[data-cost-month-input="ad|2026-11"]').inputValue(), '31');
-    assert.ok(await root.locator('[data-cost-month-input="ad|2026-11"]').evaluate(el => document.activeElement === el));
+    assert.ok(await focused(root.locator('[data-cost-month-input="ad|2026-11"]')));
     assert.equal(store.list().months.platform.ad['2026-11'], undefined);
+    // 11 月是今天所在月，后面没有能填的月份：回车只存，焦点回到这一格的按钮（原来落到 body 上）。
     await input.fill('3,100');
     await input.press('Enter');
     await root.locator('[data-cost-month="ad|2026-11"]', { hasText:'¥3,100' }).waitFor();
     assert.equal(store.list().months.platform.ad['2026-11'], 3100);
+    assert.ok(await focused(root.locator('[data-cost-month="ad|2026-11"]')), 'Enter at the last month leaves focus on the cell');
     assert.match(await totals(root), /¥8,583 ¥5,483 ¥69,600$/);
+    // 填的不是数字：回车留在格子里，这一行下面写红字，不弹提示；再回车还是留着；点别处 = 放弃，恢复原来的数，不再提示。
+    await root.locator('[data-cost-month="ad|2026-11"]').click();
+    await input.fill('abc');
+    await input.press('Enter');
+    await root.locator('.cost-edit-hint.err').waitFor();
+    assert.equal(await root.locator('.cost-edit-hint').innerText(), '只填数字，例如 1299.00');
+    assert.ok(await input.evaluate(el => el.classList.contains('err') && document.activeElement === el && el.value === 'abc'));
+    await input.press('Enter');
+    assert.ok(await focused(input));
+    await root.locator('.cost-year-title').click();
+    await root.locator('[data-cost-month="ad|2026-11"]', { hasText:'¥3,100' }).waitFor();
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('#toast').evaluate(el => /没存/.test(el.textContent)), false, 'no toast for a wrong number');
+    assert.equal(store.list().months.platform.ad['2026-11'], 3100);
+    // 两个窗口改同一个月：打开这一格以后别处改成了 4,000，这里再存就不覆盖，读回 4,000 并说清楚。
+    await root.locator('[data-cost-month="ad|2026-11"]').click();
+    store.setMonth({ book:'platform', kind:'ad', month:'2026-11', amount:4000 });
+    await input.fill('5000');
+    await input.press('Enter');
+    await root.locator('[data-cost-month="ad|2026-11"]', { hasText:'¥4,000' }).waitFor();
+    assert.match(await page.locator('#toast').innerText(), /11 月广告费在别处改过，现在是 ¥4,000，这次没存/);
+    assert.equal(store.list().months.platform.ad['2026-11'], 4000);
+    await root.locator('[data-cost-month="ad|2026-11"]').click();
+    await input.fill('3100');
+    await input.press('Enter');
+    await root.locator('[data-cost-month="ad|2026-11"]', { hasText:'¥3,100' }).waitFor();
     await root.locator('[data-cost-month="ad|2026-10"]').click();
     await root.locator('[data-cost-month-input="ad|2026-10"]').fill('1');
     await root.locator('[data-cost-month-input="ad|2026-10"]').press('Escape');
     await root.locator('[data-cost-month="ad|2026-10"]', { hasText:'¥9,500' }).waitFor();
     assert.equal(store.list().months.platform.ad['2026-10'], 9500);
+    assert.ok(await focused(root.locator('[data-cost-month="ad|2026-10"]')), 'Escape goes back to the cell');
     // 填着一格直接点下一格：前一格存好，点的那一格打开（存的时候表重画，那一下点击本来落空）。
     await root.locator('[data-cost-month="ad|2026-09"]').click();
     await root.locator('[data-cost-month-input="ad|2026-09"]').fill('700');
     await root.locator('[data-cost-month="ad|2026-08"]').click();
     await root.locator('[data-cost-month-input="ad|2026-08"]').waitFor();
     assert.equal(store.list().months.platform.ad['2026-09'], 700);
-    assert.ok(await root.locator('[data-cost-month-input="ad|2026-08"]').evaluate(el => document.activeElement === el));
+    assert.ok(await focused(root.locator('[data-cost-month-input="ad|2026-08"]')));
     // 没改数也一样接着开下一格。
     await root.locator('[data-cost-month="ad|2026-07"]').click();
     await root.locator('[data-cost-month-input="ad|2026-07"]').waitFor();
     await root.locator('[data-cost-month-input="ad|2026-07"]').press('Escape');
+    // 回车存好跳到同一行下一个月；Shift + Tab 回上一个月，Tab 往下一个月，都先存好这一格。
     await root.locator('[data-cost-month="ad|2026-09"]').click();
     await root.locator('[data-cost-month-input="ad|2026-09"]').fill('');
     await root.locator('[data-cost-month-input="ad|2026-09"]').press('Enter');
     await root.locator('[data-cost-month="ad|2026-09"].empty').waitFor();
-    assert.equal(await root.locator('[data-cost-month-input]').count(), 0, 'Enter closes the cell and opens no other');
-    await root.locator('[data-cost-month="ad|2026-10"]').click();
+    assert.ok(await focused(root.locator('[data-cost-month-input="ad|2026-10"]')), 'Enter opens the next month');
+    assert.equal(await root.locator('[data-cost-month-input="ad|2026-10"]').inputValue(), '9500');
+    await root.locator('[data-cost-month-input="ad|2026-10"]').press('Shift+Tab');
+    assert.ok(await focused(root.locator('[data-cost-month-input="ad|2026-09"]')), 'Shift+Tab goes back a month');
+    await root.locator('[data-cost-month-input="ad|2026-09"]').press('Tab');
     await root.locator('[data-cost-month-input="ad|2026-10"]').fill('');
-    await root.locator('[data-cost-month-input="ad|2026-10"]').press('Enter');
+    await root.locator('[data-cost-month-input="ad|2026-10"]').press('Tab');
     await root.locator('[data-cost-month="ad|2026-10"].empty').waitFor();
+    assert.ok(await focused(root.locator('[data-cost-month-input="ad|2026-11"]')), 'Tab saves and opens the next month');
+    await root.locator('[data-cost-month-input="ad|2026-11"]').press('Escape');
+    assert.equal(store.list().months.platform.ad['2026-09'], undefined);
     assert.equal(store.list().months.platform.ad['2026-10'], undefined);
+    assert.equal(store.list().months.platform.ad['2026-11'], 3100);
 
     // 记一笔顶级展位：开始日改了，结束日跟着保持一年；下面写出从几月到几月、每月多少。
     await root.locator('[data-cost-action="add"]').click();
@@ -211,8 +256,26 @@ async function capture(page, name) {
     assert.equal(await page.locator('#costModalTitle').innerText(), '记一笔平台费用');
     assert.equal(await modal.locator('[data-cost-kind]').isVisible(), false, 'platform modes need no category');
     assert.equal(await modal.locator('#costEnd').inputValue(), '2027-11-19');
+    // 名称下面一排点一下就填：基础会员是出口通、金品诚企；顶级展位列用过的关键词。有这一排时不再写灰字提示。
+    assert.deepEqual(await modal.locator('[data-cost-names] button').allInnerTexts(), ['出口通', '金品诚企']);
+    assert.equal(await modal.locator('#costNameHint').isVisible(), false);
+    await modal.locator('[data-cost-names] button', { hasText:'金品诚企' }).click();
+    assert.equal(await modal.locator('#costName').inputValue(), '金品诚企');
+    assert.equal(await modal.locator('[data-cost-names] .subs-opt.on').innerText(), '金品诚企');
+    await modal.locator('#costName').fill('');
+    // 只切了分段、别的没动：关掉不问放弃。
+    await modal.locator('[data-cost-mode] [data-value="top"]').click();
+    assert.deepEqual(await modal.locator('[data-cost-names] button').allInnerTexts(), ['human hair wigs']);
+    await modal.locator('.subs-mh [data-cost-action="close"]').click();
+    await modal.waitFor({ state:'hidden' });
+    assert.equal(await page.locator('#confirmModal').evaluate(el => el.classList.contains('open')), false, 'switching a tab alone is not an unsaved change');
+    await root.locator('[data-cost-action="add"]').click();
+    await modal.locator('#costName').waitFor({ state:'visible' });
     await modal.locator('[data-cost-mode] [data-value="top"]').click();
     await modal.locator('#costName').fill('eyelash extensions');
+    // 平分到最后一个月的零头不到 1 元：只写「每月」。
+    await modal.locator('#costAmount').fill('28000');
+    assert.match(squash(await modal.locator('#costPreview p').innerText()), /：每月 ¥2,333$/);
     await modal.locator('#costAmount').fill('24000');
     await modal.locator('#costStart').click();
     await modal.locator('#costStart').fill('2026-09-10');
@@ -301,7 +364,8 @@ async function capture(page, name) {
       '以后已排定 ¥30,000 固定和预付 · 最后到 2027 年 6 月'
     ]);
     // 占全部 = 公司成本 + 平台费用（这页之前的操作后是 ¥64,300）。
-    assert.equal(await rowText(firm, 1), `工资社保 · 业务 2 人 2026 年 1 月 – 2026 年 12 月 · 每月固定 ${Array(12).fill('¥16,000').join(' ')} ¥192,000 71.3%`);
+    // 12-31 结束、今天 11-20：还有 41 天，那半句标黄。
+    assert.equal(await rowText(firm, 1), `工资社保 · 业务 2 人 2026-12-31 为止 · 还有 41 天 · 每月固定 ${Array(12).fill('¥16,000').join(' ')} ¥192,000 71.3%`);
     assert.match(await rowText(firm, 2), /^房租物业 · 办公室 2026-07-01 至 2027-06-30 · 总额 ¥24,000 .* ¥12,000 4\.5%$/);
     assert.deepEqual(await firm.locator('.cost-table tbody tr .cost-name b').allInnerTexts().then(list => list.slice(2)), ['水电网络', '办公杂费', '交通差旅', '其他零星']);
     assert.equal(await firm.locator('[data-cost-month="utility|2026-11"]').innerText(), '¥820');
@@ -319,12 +383,19 @@ async function capture(page, name) {
     assert.equal(await page.locator('#costModalTitle').innerText(), '记一笔公司成本');
     assert.deepEqual(await modal.locator('[data-cost-mode] [data-value]').allInnerTexts(), ['每月固定', '预付平分', '某月一笔']);
     assert.deepEqual(await modal.locator('[data-cost-kind] [data-value]').allInnerTexts(), ['工资社保', '房租物业', '软件服务', '其他固定']);
-    assert.deepEqual([await modal.locator('#costStart').inputValue(), await modal.locator('#costEnd').inputValue()], ['2026-11-01', '2027-10-31']);
+    // 每月固定的结束日可选，新建时留空。
+    assert.deepEqual([await modal.locator('#costStart').inputValue(), await modal.locator('#costEnd').inputValue()], ['2026-11-01', '']);
+    assert.equal(squash(await page.locator('#costEndLabel').innerText()), '到哪天为止可选');
+    assert.equal(await modal.locator('#costEnd').getAttribute('placeholder'), '不填就一直算');
     assert.equal(await modal.locator('[data-cost-paid]').isVisible(), false, 'fixed monthly has no payment day');
     assert.equal(squash(await page.locator('#costAmountLabel').innerText()), '每月金额*');
     await modal.locator('[data-cost-kind] [data-value="service"]').click();
     await modal.locator('#costName').fill('企业邮箱');
     await modal.locator('#costAmount').fill('300');
+    assert.equal(squash(await modal.locator('#costPreview p').innerText()), '2026 年 11 月起，每月 ¥300，一直算下去。涨了或停了，回来填上结束日。');
+    assert.equal(await modal.locator('.cost-strip').count(), 0);
+    await modal.locator('[data-cost-length] [data-months="12"]').click();
+    assert.equal(await modal.locator('#costEnd').inputValue(), '2027-10-31');
     assert.equal(squash(await modal.locator('#costPreview p').innerText()), '2026 年 11 月 – 2027 年 10 月，共 12 个月：每月 ¥300，合计 ¥3,600');
     await capture(page, 'company-editor');
     await modal.locator('#costSave').click();
@@ -354,13 +425,74 @@ async function capture(page, name) {
     assert.equal(await firm.locator('[data-cost-month="office|2026-11"]').innerText(), '¥450');
     // 平台费用那边不受影响。
     assert.equal(store.list().months.platform.ad['2026-11'], 3300);
+    assert.equal(await firm.locator('tr', { hasText:'业务 2 人' }).locator('.cost-due').innerText(), '2026-12-31 为止 · 还有 41 天');
+
+    // 续一年：改一笔的弹窗里点，变成新的一笔，类别、名称、金额照上一笔，开始日接在它结束的第二天。
+    await firm.locator('[data-cost-edit]', { hasText:'业务 2 人' }).click();
+    await modal.locator('#costRenew').waitFor({ state:'visible' });
+    await modal.locator('#costRenew').click();
+    await page.waitForFunction(() => document.getElementById('costModalTitle').textContent.startsWith('续一年'));
+    assert.equal(await page.locator('#costModalTitle').innerText(), '续一年：工资社保 · 业务 2 人');
+    assert.equal(await page.locator('#costModalSub').innerText(), '名称、金额照上一期带过来了；价格变了改一下再保存');
+    assert.deepEqual(await Promise.all(['#costName', '#costAmount', '#costStart', '#costEnd'].map(sel => modal.locator(sel).inputValue())), ['业务 2 人', '16000', '2027-01-01', '2027-12-31']);
+    assert.equal(await modal.locator('[data-cost-mode] [aria-pressed="true"]').innerText(), '每月固定');
+    assert.equal(await modal.locator('[data-cost-kind] [aria-pressed="true"]').innerText(), '工资社保');
+    assert.equal(await modal.locator('#costRenew').isVisible(), false);
+    await page.waitForFunction(() => document.activeElement?.id === 'costAmount' && document.activeElement.selectionEnd - document.activeElement.selectionStart === 5);
+    await capture(page, 'renew');
+    await modal.locator('#costAmount').fill('17000');
+    await modal.locator('#costSave').click();
+    await modal.waitFor({ state:'hidden' });
+    const renewed = store.list().items.filter(item => item.name === '业务 2 人');
+    assert.deepEqual(renewed.map(item => [item.amount, item.startsOn, item.endsOn]), [[16000, '2026-01-01', '2026-12-31'], [17000, '2027-01-01', '2027-12-31']], 'the old one is untouched');
+    // 存好跳到新的一笔所在的 2027 年。回 2026 年：续过的不再标黄；再点一次续一年：已经续过了，打开那一笔。
+    assert.equal(await firm.locator('.cost-year-title').innerText(), '2027 年');
+    await firm.locator('[data-cost-year="-1"]').click();
+    await firm.locator('tr', { hasText:'业务 2 人' }).locator('.cost-name small').filter({ hasText:'2026 年 1 月 – 2026 年 12 月 · 每月固定' }).waitFor();
+    assert.equal(await firm.locator('.cost-due').count(), 0);
+    await firm.locator('[data-cost-edit]', { hasText:'业务 2 人' }).click();
+    await modal.locator('#costRenew').click();
+    await page.waitForFunction(() => document.getElementById('costStart').value === '2027-01-01');
+    assert.equal(await page.locator('#costModalTitle').innerText(), '改一笔公司成本');
+    assert.match(await page.locator('#toast').innerText(), /已经续过了/);
+    await page.evaluate(() => closeCostEditor());
+
+    // 每月固定不填结束日：从开始那个月起一直算，今年画到 12 月不收口，明年每个月都有；以后已排定不算它。
+    await firm.locator('[data-cost-action="add"]').click();
+    await modal.locator('#costName').fill('跟单 1 人');
+    await modal.locator('#costAmount').fill('6500');
+    await modal.locator('#costSave').click();
+    await modal.waitFor({ state:'hidden' });
+    const follow = store.list().items.find(item => item.name === '跟单 1 人');
+    assert.deepEqual([follow.per, follow.startsOn, follow.endsOn], ['month', '2026-11-01', '']);
+    const followRow = firm.locator('tr', { hasText:'跟单 1 人' });
+    await followRow.waitFor();
+    assert.equal(squash(await followRow.locator('.cost-name small').innerText()), '2026 年 11 月起 · 每月固定');
+    assert.deepEqual([await followRow.locator('td.on').count(), await followRow.locator('td.on.e').count()], [2, 0]);
+    assert.equal(await firm.locator('[data-cost-fold="salary"]').innerText().then(squash), '工资社保 2 笔');
+    // 12 月以后：房租 ¥30,000 + 企业邮箱 ¥300 × 11 + 续的一年工资 ¥17,000 × 12；没有结束日的跟单不算进去。
+    assert.equal((await stats(firm))[3], '以后已排定 ¥237,300 固定和预付 · 最后到 2027 年 12 月', 'an open end adds nothing to what is scheduled');
+    await firm.locator('[data-cost-year="1"]').click();
+    assert.equal(await firm.locator('tr', { hasText:'跟单 1 人' }).locator('td.on').count(), 12);
+    assert.equal(await firm.locator('[data-cost-year="1"]').isDisabled(), true, 'no end does not open endless years');
+    // 填上结束日：回到按起止算。
+    await firm.locator('[data-cost-edit]', { hasText:'跟单 1 人' }).click();
+    await modal.locator('#costEnd').click();
+    await modal.locator('#costEnd').fill('2027-03-31');
+    await modal.locator('#costName').click();
+    await modal.locator('#costSave').click();
+    await modal.waitFor({ state:'hidden' });
+    await firm.locator('tr', { hasText:'跟单 1 人' }).locator('td.on.e').waitFor();
+    assert.equal(await firm.locator('tr', { hasText:'跟单 1 人' }).locator('td.on').count(), 3);
+    await firm.locator('[data-cost-year="-1"]').click();
+
     // 表底下的「平台费用」点一下就到平台费用那页。
     await firm.locator('[data-cost-goto="platform"]').click();
     await page.waitForFunction(() => location.hash === '#platform');
     assert.ok(await page.locator('#navInsights [data-page="platform"]').evaluate(el => el.classList.contains('active')));
 
     assert.deepEqual(errors, []);
-    console.log('Costs UI test passed: monthly split and fixed monthly, sidebar sub-menu, cards, totals row, month spans, month cells, add/edit/delete/undo, years, export, company costs with the platform fees and everything at the bottom, folded categories.');
+    console.log('Costs UI test passed: monthly split and fixed monthly, sidebar sub-menu, cards, totals row, month spans, month cells, add/edit/delete/undo, years, export, company costs with the platform fees and everything at the bottom, folded categories, due dates and renewing, open-ended fixed costs, Enter/Tab through month cells, wrong numbers, a month changed elsewhere, name chips.');
   } finally {
     await browser.close();
   }

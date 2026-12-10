@@ -5912,9 +5912,11 @@ html[data-theme] .cost-month-cell { width:100%; min-height:24px; padding:0; bord
 html[data-theme] .cost-month-cell:hover { color:var(--accent); }
 html[data-theme] .cost-month-cell.empty { color:var(--gray-400, var(--gray-500)); }
 html[data-theme] .cost-table td.editing { padding:4px; }
+html[data-theme] .cost-month-input.err { border-color:var(--s-red); box-shadow:0 0 0 4px color-mix(in oklab, var(--s-red) 16%, transparent); }
+html[data-theme] .cost-edit-hint { display:block; margin-top:3px; color:var(--accent); font:500 11.5px/1.2 var(--sans); white-space:normal; }
+html[data-theme] .cost-edit-hint.err { color:var(--s-red); }
+html[data-theme] .cost-table .cost-due { color:var(--s-amber); font-weight:600; }
 html[data-theme] .cost-month-input { width:100%; height:30px; padding:0 7px; border:1.5px solid var(--accent); border-radius:9px; background:var(--surface-bg); color:var(--gray-900); font:600 12.5px/1 var(--sans); text-align:right; font-variant-numeric:tabular-nums; box-shadow:0 0 0 4px color-mix(in oklab, var(--accent) 16%, transparent); outline:0; }
-html[data-theme] .cost-tip { position:absolute; right:0; bottom:calc(100% + 6px); z-index:5; width:220px; padding:9px 11px; border-radius:12px; background:var(--gray-900); color:var(--surface-bg); font:500 11.5px/1.45 var(--sans); text-align:left; white-space:normal; box-shadow:0 10px 30px -10px oklch(0% 0 0 / .4); pointer-events:none; }
-html[data-theme] .cost-table tr.editing-row { z-index:3; }
 /* 表头上面一排叠色柱：每根站在那个月的数字正上方，柱顶不写数（正下方的合计就是），左上角是标题和最高的月份。 */
 html[data-theme] .cost-table tr.cost-bars td { height:128px; padding:0 8px; border-top:0; vertical-align:bottom; }
 html[data-theme] .cost-table tr.cost-bars td.cost-corner { padding-left:0; vertical-align:top; white-space:normal; text-align:left; }
@@ -5955,6 +5957,8 @@ html[data-theme] .cost-sum-go span { margin-left:4px; color:var(--gray-400, var(
 html[data-theme] .cost-sum-go:hover { color:var(--accent); }
 html[data-theme] .cost-kind { align-self:flex-start; }
 html[data-theme] .subs-field .subs-opts[data-cost-length] { margin-top:4px; }
+html[data-theme] .cost-modal .subs-opts[data-cost-names] { margin-top:8px; }
+html[data-theme] .cost-modal .subs-opts[data-cost-names][hidden] { display:none; }
 html[data-theme] .cost-preview { padding:12px 14px; border-radius:16px; background:var(--surface-soft); }
 html[data-theme] .cost-preview p { margin:0; color:var(--gray-700, var(--gray-800)); font-size:12.5px; line-height:1.45; }
 html[data-theme] .cost-preview p b { color:var(--gray-900); }
@@ -8186,7 +8190,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
       <div class="subs-seg cost-kind" role="group" aria-label="怎么记" data-cost-mode></div>
       <div class="subs-seg cost-kind" role="group" aria-label="类别" data-cost-kind></div>
       <div class="subs-fields" data-cost-item-fields>
-        <div class="subs-field full"><label for="costName">名称<em class="subs-req">*</em></label><input class="subs-input" id="costName" name="costName" maxlength="60" autocomplete="off" spellcheck="false"><div class="subs-hint" id="costNameHint"></div></div>
+        <div class="subs-field full"><label for="costName">名称<em class="subs-req">*</em></label><input class="subs-input" id="costName" name="costName" maxlength="60" autocomplete="off" spellcheck="false"><div class="subs-opts cost-names" role="group" aria-label="用过的名称" data-cost-names hidden></div><div class="subs-hint" id="costNameHint"></div></div>
         <div class="subs-field" data-cost-amount><label for="costAmount" id="costAmountLabel">金额</label><div class="subs-cur"><span class="subs-cur-sym">¥</span><input class="subs-input" id="costAmount" name="costAmount" inputmode="decimal" placeholder="0.00" autocomplete="off"></div></div>
         <div class="subs-field" data-cost-paid><label for="costPaid">付款日<small class="subs-opt-note">可选</small></label><input class="subs-input" id="costPaid" name="costPaid" type="text" data-date-input autocomplete="off" spellcheck="false" placeholder="选择日期" min="2000-01-01"><div class="subs-hint">只用来记录，不影响按月平分</div></div>
         <div class="subs-field"><label for="costStart" id="costStartLabel">计费开始<em class="subs-req">*</em></label><input class="subs-input" id="costStart" name="costStart" type="text" data-date-input data-date-required autocomplete="off" spellcheck="false" placeholder="选择日期" min="2000-01-01"></div>
@@ -8204,6 +8208,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
       <button class="subs-btn ghost cost-delete" type="button" data-cost-action="delete" id="costDelete" hidden>删除</button>
       <span class="subs-ferr" id="costError" role="alert"></span>
       <span class="subs-df-sp"></span>
+      <button class="subs-btn" type="button" data-cost-action="renew" id="costRenew" hidden>续一年</button>
       <button class="subs-btn" type="button" data-cost-action="close">取消</button>
       <button class="subs-btn primary" id="costSave" type="submit" form="costForm"><span class="lbl">保存</span></button>
     </footer>
@@ -31992,7 +31997,7 @@ const costBooks = {
       { key:'top', label:'顶级展位', per:'total', kinds:['top'] },
       { key:'ad', label:'广告费', month:true, kinds:['ad'] }
     ],
-    monthRows:{ ad:{ name:'广告费 · 直通车', about:'每月的直通车消耗，点格子直接填。月没过完可以先填到今天的，月底再改成整月的数；清空就删掉。', tip:'的直通车消耗。月没过完可以先填到今天的，月底再改成整月的数；清空就删掉。回车保存，Esc 取消。' } },
+    monthRows:{ ad:{ name:'广告费 · 直通车', about:'每月的直通车消耗，点格子直接填。月没过完可以先填到今天的，月底再改成整月的数；清空就删掉。' } },
     itemsShort:'年费', monthsShort:'广告', ahead:'已按月平分的年费',
     left:{ label:'以后月份的年费', sub:'按月平分到以后的月份', none:'记下的年费都平分完了' },
     empty:'还没有年费。点右上角「记一笔」记基础会员或顶级展位的年费，广告费在下面这一行直接填。',
@@ -32011,10 +32016,10 @@ const costBooks = {
       { key:'once', label:'某月一笔', month:true, kinds:['utility', 'office', 'travel', 'misc'] }
     ],
     monthRows:{
-      utility:{ name:'水电网络', about:'水电、网络、电话费，按月填，点格子直接填', tip:'的水电、网络、电话费。' },
-      office:{ name:'办公杂费', about:'办公用品、快递、杂项，按月填，点格子直接填', tip:'的办公用品、快递、杂项。' },
-      travel:{ name:'交通差旅', about:'交通、出差、招待，按月填，点格子直接填', tip:'的交通、出差、招待。' },
-      misc:{ name:'其他零星', about:'别的零星开支，例如奖金、维修，按月填，点格子直接填', tip:'别的零星开支，例如奖金、维修。' }
+      utility:{ name:'水电网络', about:'水电、网络、电话费，按月填，点格子直接填' },
+      office:{ name:'办公杂费', about:'办公用品、快递、杂项，按月填，点格子直接填' },
+      travel:{ name:'交通差旅', about:'交通、出差、招待，按月填，点格子直接填' },
+      misc:{ name:'其他零星', about:'别的零星开支，例如奖金、维修，按月填，点格子直接填' }
     },
     itemsShort:'固定和预付', monthsShort:'零星', ahead:'已排定的固定开支和预付',
     left:{ label:'以后已排定', sub:'固定和预付', none:'以后还没有排定的' },
@@ -32036,6 +32041,15 @@ let costMonthEditing = '';
 let costTableRedrawing = false;
 // 填着一格时直接点另一格：按下时记住那一格，前一格存好后打开它（存的时候表会重画，那一下点击落不到格子上）。
 let costMonthNext = '';
+// 打开这一格时它的数（元，没有是 0）：存的时候带给本地服务，别的窗口先改过就不覆盖。填的不是数字时，这一行下面写出错在哪。
+let costMonthBase = 0;
+let costMonthError = '';
+function setCostMonthEditing(book, ref = '') {
+  const [kind, key] = ref.split('|');
+  costMonthEditing = ref ? `${book}|${ref}` : '';
+  costMonthBase = ref ? costState.months[book]?.[kind]?.[key] || 0 : 0;
+  costMonthError = '';
+}
 function costMonthKey(year, month) { return `${year}-${String(month).padStart(2, '0')}`; }
 function costKindLabel(book, kind) { return costBooks[book].items[kind] || costBooks[book].months[kind] || kind; }
 function costMonthText(key) { return `${key.slice(0, 4)} 年 ${Number(key.slice(5))} 月`; }
@@ -32043,14 +32057,17 @@ function costMonthText(key) { return `${key.slice(0, 4)} 年 ${Number(key.slice(
 // （2026-03-15 到 2027-03-14 = 3 月到次年 2 月共 12 份；2026-03-15 到 2026-12-31 = 3 月到 12 月共 10 份，12 月不能漏）。
 // 也就是这段时间有几个月就算几份，不足一个月的尾巴算一份。per = 'total' 按分平分，除不尽的零头放进最后一个月，加起来正好是原价；
 // per = 'month' 每个月都是这个数。
-function costSpread(item) {
+// 每月固定的可以不填结束日（costOpen）：从开始那个月起每月一份，一直到 until（'2026-12'，含）；不给 until 就一份都不算。
+function costOpen(item) { return item?.per === 'month' && !item.endsOn; }
+function costSpread(item, until = '') {
   const start = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(item?.startsOn || ''));
   const end = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(item?.endsOn || ''));
   const amount = Math.round(Number(item?.amount) * 100);
-  if (!start || !end || !(amount > 0)) return {};
+  const open = costOpen(item) && /^\d{4}-\d{2}$/.test(until);
+  if (!start || !(end || open) || !(amount > 0)) return {};
   const [sy, sm, sd] = [Number(start[1]), Number(start[2]), Number(start[3])];
-  let count = (Number(end[1]) - sy) * 12 + Number(end[2]) - sm + 1;
-  if (Number(end[3]) <= sd && count > 1) count -= 1;
+  let count = open ? (Number(until.slice(0, 4)) - sy) * 12 + Number(until.slice(5)) - sm + 1 : (Number(end[1]) - sy) * 12 + Number(end[2]) - sm + 1;
+  if (!open && Number(end[3]) <= sd && count > 1) count -= 1;
   if (count < 1) return {};
   const monthly = item.per === 'month';
   const share = monthly ? amount : Math.floor(amount / count);
@@ -32079,7 +32096,7 @@ function costMoney(cents, { short = false } = {}) {
 function costYearData(book, year, items = costState.items, months = costState.months[book] || {}) {
   const def = costBooks[book];
   const keys = Array.from({ length:12 }, (_, index) => costMonthKey(year, index + 1));
-  const rows = items.filter(item => item.book === book).map(item => ({ item, spread:costSpread(item) })).filter(row => keys.some(key => row.spread[key]));
+  const rows = items.filter(item => item.book === book).map(item => ({ item, spread:costSpread(item, keys[11]) })).filter(row => keys.some(key => row.spread[key]));
   const byKind = {};
   Object.keys(def.items).forEach(kind => {
     byKind[kind] = keys.map(key => rows.filter(row => row.item.kind === kind).reduce((sum, row) => sum + (row.spread[key] || 0), 0));
@@ -32091,8 +32108,9 @@ function costYearData(book, year, items = costState.items, months = costState.mo
 function costYearRange(book) {
   const thisYear = Number(datePickerToday().slice(0, 4));
   const years = [thisYear, thisYear + 1];
+  // 没有结束日的一直算下去，只拿它开始的那一年（往后本来就看到明年）。
   costState.items.filter(item => item.book === book).forEach(item => {
-    years.push(Number(item.startsOn.slice(0, 4)), Number(Object.keys(costSpread(item)).pop()?.slice(0, 4) || thisYear));
+    years.push(Number(item.startsOn.slice(0, 4)), Number(Object.keys(costSpread(item)).pop()?.slice(0, 4) || item.startsOn.slice(0, 4)));
   });
   Object.values(costState.months[book] || {}).forEach(entries => Object.keys(entries).forEach(key => years.push(Number(key.slice(0, 4)))));
   return { min:Math.min(...years), max:Math.max(...years) };
@@ -32126,7 +32144,7 @@ function applyCostData(data) {
   const date = value => Boolean(datePickerParts(value));
   costState.items = (Array.isArray(data?.items) ? data.items : []).filter(item => item && costBooks[item.book]?.items[item.kind]
     && ['total', 'month'].includes(item.per) && typeof item.id === 'string' && typeof item.name === 'string' && Number.isFinite(item.amount) && item.amount > 0
-    && date(item.startsOn) && date(item.endsOn) && item.endsOn >= item.startsOn && typeof item.updatedAt === 'string');
+    && date(item.startsOn) && (costOpen(item) && item.endsOn === '' || date(item.endsOn) && item.endsOn >= item.startsOn) && typeof item.updatedAt === 'string');
   applyCostMonths(data?.months);
   costState.loaded = true;
   costState.error = '';
@@ -32185,7 +32203,7 @@ function renderCostPage(book, { entering = false } = {}) {
   const sum = list => list.reduce((total, value) => total + value, 0);
   const current = year === thisYear;
   const nowIndex = current ? thisMonth - 1 : -1;
-  // 第四张卡：已经记下、但算到以后月份的（今年看这个月以后，别的年份看那年 12 月以后）。
+  // 第四张卡：已经记下、但算到以后月份的（今年看这个月以后，别的年份看那年 12 月以后）。没有结束日的不算，否则没有尽头。
   const after = current ? costMonthKey(year, thisMonth) : costMonthKey(year, 12);
   let left = 0;
   let lastKey = '';
@@ -32207,14 +32225,36 @@ function renderCostPage(book, { entering = false } = {}) {
     `<div class="cost-stat"><span data-sticker="${sticker}">${escapeAttr(label)}</span><b>${escapeAttr(value)}</b><small>${escapeAttr(sub)}</small></div>`).join('');
   renderCostTable(root, book, data, { year, nowIndex, today });
 }
-// 一笔在表里的一行小字，和名称上悬停看到的全部：起止、几个月、每月多少、一共多少。
-function costItemLines(item) {
+// 两个日子差几天（'2026-12-09' → '2027-01-19' = 41）。
+function costDaysBetween(from, to) {
+  const at = iso => { const parts = datePickerParts(iso); return parts ? Date.UTC(parts.year, parts.month, parts.day) : NaN; };
+  return Math.round((at(to) - at(from)) / 86400000);
+}
+function costDayAfter(iso) {
+  const parts = datePickerParts(iso);
+  return parts ? datePickerIso(parts.year, parts.month, parts.day + 1) : '';
+}
+// 快到期：结束日在今天起 60 天内，而且还没续（同一本账、同类别、同名称没有一笔从它结束以后开始）。只在表里这一行上写，不进铃铛。
+function costDueDays(item, today = datePickerToday()) {
+  if (!item.endsOn) return -1;
+  const days = costDaysBetween(today, item.endsOn);
+  if (!(days >= 0 && days <= 60)) return -1;
+  const renewed = costState.items.some(other => other.id !== item.id && other.book === item.book && other.kind === item.kind && other.name === item.name && other.startsOn > item.endsOn);
+  return renewed ? -1 : days;
+}
+// 一笔在表里的一行小字（HTML，快到期的那半句标黄），和名称上悬停看到的全部：起止、几个月、每月多少、一共多少。
+function costItemLines(item, today = datePickerToday()) {
+  const open = costOpen(item);
   const keys = Object.keys(costSpread(item));
-  const span = keys.length ? `${costMonthText(keys[0])} – ${costMonthText(keys[keys.length - 1])}` : '';
-  const line = item.per === 'month' ? `${span} · 每月固定` : `${item.startsOn} 至 ${item.endsOn} · 总额 ${costMoney(item.amount * 100)}`;
-  const each = item.per === 'month' ? `每月 ${costMoney(item.amount * 100)} · 共 ${costMoney(item.amount * 100 * keys.length)}`
-    : `每月 ${costMoney(Math.floor(item.amount * 100 / Math.max(keys.length, 1)))} · 总额 ${costMoney(item.amount * 100)}`;
-  const about = [`${item.startsOn} 至 ${item.endsOn}`, `${span} · ${keys.length} 个月`, each];
+  const span = open ? `${costMonthText(item.startsOn.slice(0, 7))}起` : keys.length ? `${costMonthText(keys[0])} – ${costMonthText(keys[keys.length - 1])}` : '';
+  const due = costDueDays(item, today);
+  const dueText = due < 0 ? '' : due === 0 ? `今天${item.per === 'month' ? '为止' : '到期'}` : `${item.endsOn} ${item.per === 'month' ? '为止' : '到期'} · 还有 ${due} 天`;
+  const lead = dueText ? `<span class="cost-due">${escapeAttr(dueText)}</span>` : escapeAttr(item.per === 'month' ? span : `${item.startsOn} 至 ${item.endsOn}`);
+  const line = `${lead} · ${item.per === 'month' ? '每月固定' : `总额 ${escapeAttr(costMoney(item.amount * 100))}`}`;
+  const each = open ? `每月 ${costMoney(item.amount * 100)} · 没有结束日，一直算`
+    : item.per === 'month' ? `每月 ${costMoney(item.amount * 100)} · 共 ${costMoney(item.amount * 100 * keys.length)}`
+      : `每月 ${costMoney(Math.floor(item.amount * 100 / Math.max(keys.length, 1)))} · 总额 ${costMoney(item.amount * 100)}`;
+  const about = open ? [`${item.startsOn} 起`, span, each] : [`${item.startsOn} 至 ${item.endsOn}`, `${span} · ${keys.length} 个月`, each];
   return { line, about };
 }
 // 收起的类别（点类别小计那一行的名称）：{ 'company|salary':true }，记在这台机器上，默认都展开。
@@ -32269,13 +32309,15 @@ function renderCostTable(root, book, data, { year, nowIndex, today }) {
       const value = spread[key];
       if (!value) return `<td class="${now(index).trim()}"></td>`;
       // 头尾圆角只画在真正开始和结束的那个月：跨年的一笔在年头年尾是平的，看得出还接着。
-      const band = ` on cost-k-${item.kind}${key === keys[0] ? ' s' : ''}${key === keys[keys.length - 1] ? ' e' : ''}`;
-      return `<td class="${band.trim()}${now(index)}" title="${escapeAttr(`${label} · ${costMonthText(key)}：${costMoney(value)}（第 ${keys.indexOf(key) + 1} / ${keys.length} 个月）`)}">${costMoney(value)}</td>`;
+      // 没有结束日的一直画到年底，不收口。
+      const open = costOpen(item);
+      const band = ` on cost-k-${item.kind}${key === keys[0] && key.slice(0, 7) === item.startsOn.slice(0, 7) ? ' s' : ''}${!open && key === keys[keys.length - 1] ? ' e' : ''}`;
+      return `<td class="${band.trim()}${now(index)}" title="${escapeAttr(`${label} · ${costMonthText(key)}：${costMoney(value)}（第 ${keys.indexOf(key) + 1}${open ? '' : ` / ${keys.length}`} 个月）`)}">${costMoney(value)}</td>`;
     }).join('');
-    const { line, about } = costItemLines(item);
+    const { line, about } = costItemLines(item, today);
     const total = data.months.reduce((sumOf, key) => sumOf + (spread[key] || 0), 0);
     const name = single ? `<i class="cost-dot cost-k-${item.kind}"></i>${escapeAttr(label)}` : escapeAttr(item.name);
-    return `<tr class="${single ? 'cost-single' : 'cost-sub'}"><td><button class="cost-name" type="button" data-cost-edit="${escapeAttr(item.id)}" title="${escapeAttr([label, ...about].join('\n'))}"><b>${name}</b><small>${escapeAttr(line)}</small></button></td>${cells}<td class="sum">${costMoney(total)}</td>${single ? share(total) : blankShare}</tr>`;
+    return `<tr class="${single ? 'cost-single' : 'cost-sub'}"><td><button class="cost-name" type="button" data-cost-edit="${escapeAttr(item.id)}" title="${escapeAttr([label, ...about].join('\n'))}"><b>${name}</b><small>${line}</small></button></td>${cells}<td class="sum">${costMoney(total)}</td>${single ? share(total) : blankShare}</tr>`;
   };
   // 按类别排：一类两笔以上先一行小计再列各笔，一笔的照旧一行。类里按开始日。
   const folds = costFolds();
@@ -32293,12 +32335,15 @@ function renderCostTable(root, book, data, { year, nowIndex, today }) {
     const cells = data.months.map((key, index) => {
       const value = values[index];
       if (editing && editing[1] === kind && editing[2] === key) {
-        return `<td class="editing${now(index)}"><input class="cost-month-input" data-cost-month-input="${kind}|${key}" inputmode="decimal" autocomplete="off" aria-label="${index + 1} 月${escapeAttr(row.name)}" value="${value ? String(value / 100) : ''}"><div class="cost-tip">${index + 1} 月${escapeAttr(row.tip)}${row.tip.includes('回车') ? '' : '清空就删掉。回车保存，Esc 取消。'}</div></td>`;
+        return `<td class="editing${now(index)}"><input class="cost-month-input${costMonthError ? ' err' : ''}" data-cost-month-input="${kind}|${key}" inputmode="decimal" autocomplete="off" aria-label="${index + 1} 月${escapeAttr(row.name)}" aria-describedby="costMonthHint-${book}"${costMonthError ? ' aria-invalid="true"' : ''} value="${value ? String(value / 100) : ''}"></td>`;
       }
       if (key > thisMonthKey) return `<td class="${now(index).trim()}"></td>`;
       return `<td class="${now(index).trim()}"><button class="cost-month-cell${value ? '' : ' empty'}" type="button" data-cost-month="${kind}|${key}" aria-label="${escapeAttr(`${index + 1} 月${row.name} ${value ? costMoney(value) : '还没填'}，点一下修改`)}"${costState.loaded ? '' : ' disabled'}>${value ? costMoney(value) : '—'}</button></td>`;
     }).join('');
-    return `<tr class="${editing && editing[1] === kind && editing[2].startsWith(String(year)) ? 'editing-row' : ''}"><td><span class="cost-name" title="${escapeAttr(row.about)}"><b><i class="cost-dot cost-k-${kind}"></i>${escapeAttr(row.name)}</b></span></td>${cells}<td class="sum">${costMoney(sum(values))}</td>${share(sum(values))}</tr>`;
+    // 正在填的那一行：名称下面一行小字说怎么走；填的不是数字就换成红字的错。
+    const hint = editing && editing[1] === kind && editing[2].startsWith(String(year))
+      ? `<small class="cost-edit-hint${costMonthError ? ' err' : ''}" id="costMonthHint-${book}"${costMonthError ? ' role="alert"' : ''}>${escapeAttr(costMonthError || '回车存好，跳到下一个月 · Esc 取消')}</small>` : '';
+    return `<tr><td><span class="cost-name" title="${escapeAttr(row.about)}"><b><i class="cost-dot cost-k-${kind}"></i>${escapeAttr(row.name)}</b>${hint}</span></td>${cells}<td class="sum">${costMoney(sum(values))}</td>${share(sum(values))}</tr>`;
   }).join('');
   const empty = data.rows.length ? '' : `<tr class="cost-empty-row"><td colspan="${company ? 15 : 14}">${year} 年${escapeAttr(def.empty)}</td></tr>`;
   const totals = `<tr class="cost-total"><td>${company ? '公司成本合计' : '每月合计'}</td>${numCells(data.total)}<td>${costMoney(sum(data.total))}</td>${share(sum(data.total))}</tr>`;
@@ -32325,48 +32370,77 @@ function renderCostTable(root, book, data, { year, nowIndex, today }) {
 }
 function editCostMonth(book, ref) {
   if (!costState.loaded || costBusy) return;
-  costMonthEditing = `${book}|${ref}`;
+  setCostMonthEditing(book, ref);
   renderCostPage(book);
 }
-async function saveCostMonth(book, input) {
+// 同一行的下一个 / 上一个月：不跨年，也不到今天所在月以后。
+function costMonthStep(book, ref, step) {
+  const [kind, key] = ref.split('|');
+  const date = new Date(Number(key.slice(0, 4)), Number(key.slice(5)) - 1 + step, 1);
+  const next = costMonthKey(date.getFullYear(), date.getMonth() + 1);
+  return next.slice(0, 4) === key.slice(0, 4) && next <= datePickerToday().slice(0, 7) ? `${kind}|${next}` : '';
+}
+function focusCostMonthCell(book, ref) {
+  costRoot(book)?.querySelector(`[data-cost-month="${ref}"]`)?.focus({ preventScroll:true });
+}
+// 存这一格。回车 / Tab 存好接着打开 costMonthNext（同一行下一个月，或者刚点的那一格）；没有下一格时焦点回到这一格的按钮。
+// 填的不是数字：回车留在格子里写出错；点别处或 Tab 走开 = 放弃这一格，恢复原来的数，不再提示。
+async function saveCostMonth(book, input, { leaving = false } = {}) {
   const [kind, key] = input.dataset.costMonthInput.split('|');
-  if (costMonthEditing !== `${book}|${kind}|${key}`) return;
+  const ref = `${kind}|${key}`;
+  if (costMonthEditing !== `${book}|${ref}`) return;
   const text = input.value.trim();
   const parsed = text ? subscriptionParseAmount(text, { allowZero:true }) : { value:0, error:'' };
   const label = costKindLabel(book, kind);
+  const next = costMonthNext;
+  costMonthNext = '';
   if (parsed.error) {
-    toast(`${label}没存：${parsed.error}`, { tone:'error' });
-    input.focus();
+    if (leaving) {
+      setCostMonthEditing(book, next);
+      renderCostPage(book);
+      if (!next && input.dataset.focusBack) focusCostMonthCell(book, ref);
+      return;
+    }
+    costMonthError = '只填数字，例如 1299.00';
+    renderCostPage(book);
     return;
   }
   const before = costState.months[book]?.[kind]?.[key] || 0;
-  const next = costMonthNext;
-  costMonthNext = '';
-  costMonthEditing = '';
+  const base = costMonthBase;
+  setCostMonthEditing(book);
   let saved = true;
   if (Math.round(before * 100) !== Math.round(parsed.value * 100)) {
     costBusy = true;
     try {
-      const result = await costRequest('/api/costs/month', { book, kind, month:key, amount:parsed.value || 0 });
+      const result = await costRequest('/api/costs/month', { book, kind, month:key, amount:parsed.value || 0, base });
       applyCostMonths(result.months);
       toast(parsed.value ? `${Number(key.slice(5))} 月${label}记为 ${costMoney(parsed.value * 100)}` : `${Number(key.slice(5))} 月${label}已清空`);
     } catch (error) {
       saved = false;
-      toast(`${label}没存：${error.message || '本地服务没有响应'}`, { tone:'error' });
+      toast(costMonthConflictText(book, kind, key, error) || `${label}没存：${error.message || '本地服务没有响应'}`, { tone:'error' });
     } finally {
       costBusy = false;
     }
   }
-  // 别处没在填（期间没开别的格子）才接着打开刚点的那一格。
-  if (saved && next && !costMonthEditing && costState.loaded) costMonthEditing = `${book}|${next}`;
+  // 别处没在填（期间没开别的格子）才接着打开下一格。
+  const opening = saved && next && !costMonthEditing && costState.loaded;
+  if (opening) setCostMonthEditing(book, next);
   renderCostPage(book);
+  if (!opening && !costMonthEditing && input.dataset.focusBack) focusCostMonthCell(book, ref);
+}
+// 两个窗口改同一个月：本地服务回 409 和那里现在的数。读回最新的，告诉人这次没存。
+function costMonthConflictText(book, kind, key, error) {
+  if (error.status !== 409 || !error.data?.months) return '';
+  applyCostMonths(error.data.months);
+  const current = Number(error.data.current) || 0;
+  return `${Number(key.slice(5))} 月${costKindLabel(book, kind)}在别处改过，现在是 ${current ? costMoney(current * 100) : '空的'}，这次没存`;
 }
 function cancelCostMonth(book) {
   if (!costMonthEditing) return;
   const ref = costMonthEditing.split('|').slice(1).join('|');
-  costMonthEditing = '';
+  setCostMonthEditing(book);
   renderCostPage(book);
-  costRoot(book)?.querySelector(`[data-cost-month="${ref}"]`)?.focus({ preventScroll:true });
+  focusCostMonthCell(book, ref);
 }
 // 记一笔 / 改一笔。draft 里存账本、记法、类别；clean 是打开时的样子：改过再关要先问。
 function costMode(draft = costDraft) { return costBooks[draft?.book]?.modes.find(mode => mode.key === draft.mode) || null; }
@@ -32382,23 +32456,25 @@ function costFormValues() {
 function costDirty() {
   return Boolean(costDraft) && document.getElementById('costModal').classList.contains('open') && JSON.stringify(costFormValues()) !== costDraft.clean;
 }
-function openCostEditor(book, id = '') {
+// renewFrom：「续一年」——新的一笔，账本、记法、类别、名称、金额照上一笔，开始日接在它结束的第二天，一年。
+function openCostEditor(book, id = '', { renewFrom = null } = {}) {
   if (!costState.loaded) return;
   const def = costBooks[book];
   const item = id ? costState.items.find(entry => entry.id === id && entry.book === book) : null;
   if (id && !item) return;
+  const from = item || renewFrom;
   const form = document.getElementById('costForm');
   const today = datePickerToday();
-  const mode = item ? def.modes.find(entry => !entry.month && entry.per === item.per && entry.kinds.includes(item.kind)) : def.modes[0];
-  costDraft = { book, id:item?.id || '', mode:mode.key, kind:item?.kind || mode.kinds[0], clean:'' };
-  form.querySelector('[data-cost-mode]').innerHTML = `<span class="subs-glide" aria-hidden="true"></span>${def.modes.map(entry => `<button type="button" data-value="${entry.key}" aria-pressed="false"${item && entry.month ? ' hidden' : ''}>${entry.label}</button>`).join('')}`;
-  form.elements.costName.value = item?.name || '';
-  form.elements.costAmount.value = item ? String(item.amount) : '';
+  const mode = from ? def.modes.find(entry => !entry.month && entry.per === from.per && entry.kinds.includes(from.kind)) : def.modes[0];
+  costDraft = { book, id:item?.id || '', mode:mode.key, kind:from?.kind || mode.kinds[0], renew:Boolean(renewFrom), monthBase:0, clean:'' };
+  form.querySelector('[data-cost-mode]').innerHTML = `<span class="subs-glide" aria-hidden="true"></span>${def.modes.map(entry => `<button type="button" data-value="${entry.key}" aria-pressed="false"${from && entry.month ? ' hidden' : ''}>${entry.label}</button>`).join('')}`;
+  form.elements.costName.value = from?.name || '';
+  form.elements.costAmount.value = from ? String(from.amount) : '';
   form.elements.costPaid.value = item?.paidOn || '';
-  // 每月固定的新一笔从这个月 1 号算起，年费从今天。
-  const start = item?.startsOn || (mode.per === 'month' ? `${today.slice(0, 7)}-01` : today);
+  // 每月固定的新一笔从这个月 1 号算起、结束日留空（一直算）；年费从今天起一年。
+  const start = item?.startsOn || (renewFrom ? costDayAfter(renewFrom.endsOn) : mode.per === 'month' ? `${today.slice(0, 7)}-01` : today);
   form.elements.costStart.value = start;
-  form.elements.costEnd.value = item?.endsOn || costEndAfter(start, 12);
+  form.elements.costEnd.value = item ? item.endsOn : renewFrom || mode.per !== 'month' ? costEndAfter(start, 12) : '';
   // 按月填的只能记今天所在月和以前的月份：列今年和去年。
   const months = [];
   for (let back = 0; back < 24; back += 1) {
@@ -32412,8 +32488,9 @@ function openCostEditor(book, id = '') {
   enhanceBinarySelects(select.closest('.subs-field'));
   enhanceAppSelect(select);
   form.elements.costMonthAmount.value = '';
-  document.getElementById('costModalTitle').textContent = `${item ? '改' : '记'}一笔${def.title}`;
+  document.getElementById('costModalTitle').textContent = renewFrom ? `续一年：${costKindLabel(book, renewFrom.kind)} · ${renewFrom.name}` : `${item ? '改' : '记'}一笔${def.title}`;
   document.getElementById('costDelete').hidden = !item;
+  document.getElementById('costRenew').hidden = !item?.endsOn;
   form.querySelectorAll('.subs-field.err').forEach(field => field.classList.remove('err'));
   showCostError('');
   setModalOpenState('costModal', true);
@@ -32421,13 +32498,39 @@ function openCostEditor(book, id = '') {
   costDraft.clean = JSON.stringify(costFormValues());
   setTimeout(() => {
     if (!document.getElementById('costModal').classList.contains('open') || form.contains(document.activeElement)) return;
-    (item ? form.elements.costAmount : form.elements.costName).focus({ preventScroll:true });
+    const field = from ? form.elements.costAmount : form.elements.costName;
+    field.focus({ preventScroll:true });
+    if (renewFrom) field.select();
   }, 60);
+}
+// 改一笔时点「续一年」：没保存的改动先问；同类别同名称已经有一笔从那一天开始，就不再新建，打开那一笔。
+async function renewCost() {
+  const item = costDraft?.id ? costState.items.find(entry => entry.id === costDraft.id) : null;
+  if (!item?.endsOn || costBusy) return;
+  const modal = document.getElementById('costModal');
+  if (costDirty() && !await uiConfirmDiscard(modal, `这笔${costBooks[item.book].title}`)) return;
+  const start = costDayAfter(item.endsOn);
+  const done = costState.items.find(entry => entry.book === item.book && entry.kind === item.kind && entry.name === item.name && entry.startsOn === start);
+  if (done) {
+    toast('已经续过了');
+    return openCostEditor(item.book, done.id);
+  }
+  openCostEditor(item.book, '', { renewFrom:item });
+}
+// 名称下面一排点一下就填进去的：基础会员只有出口通、金品诚企两种；别的列这本账这一类用过的，最近改过的在前，最多 6 个。
+function costNameChoices(book, kind) {
+  if (book === 'platform' && kind === 'base') return ['出口通', '金品诚企'];
+  const names = [];
+  costState.items.filter(item => item.book === book && item.kind === kind).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))
+    .forEach(item => { if (!names.includes(item.name) && names.length < 6) names.push(item.name); });
+  return names;
 }
 function costFillMonthAmount() {
   const form = document.getElementById('costForm');
   const value = costState.months[costDraft?.book]?.[costDraft?.kind]?.[form.elements.costMonth.value];
   form.elements.costMonthAmount.value = value ? String(value) : '';
+  // 存的时候带上这个数：别的窗口先改过这个月就不覆盖。
+  if (costDraft) costDraft.monthBase = value || 0;
 }
 function syncCostEditor({ jump = false } = {}) {
   if (!costDraft) return;
@@ -32457,14 +32560,29 @@ function syncCostEditor({ jump = false } = {}) {
   // 每月固定的没有付款日：金额占一整行，起止日排在同一行。
   form.querySelector('[data-cost-amount]').classList.toggle('full', mode.per === 'month');
   form.elements.costName.placeholder = def.namePlaceholder(costDraft.kind);
-  document.getElementById('costNameHint').textContent = def.nameHint;
+  const names = mode.month ? [] : costNameChoices(costDraft.book, costDraft.kind);
+  const chips = form.querySelector('[data-cost-names]');
+  const chipKey = `${costDraft.book}|${costDraft.kind}|${names.join('\n')}`;
+  if (chips.dataset.for !== chipKey) {
+    chips.dataset.for = chipKey;
+    chips.innerHTML = names.map(name => `<span class="subs-opt"><button type="button" data-cost-name="${escapeAttr(name)}">${escapeAttr(name)}</button></span>`).join('');
+  }
+  chips.hidden = !names.length;
+  chips.querySelectorAll('[data-cost-name]').forEach(button => button.parentElement.classList.toggle('on', button.dataset.costName === form.elements.costName.value.trim()));
+  const nameHint = document.getElementById('costNameHint');
+  nameHint.textContent = def.nameHint;
+  nameHint.hidden = Boolean(names.length);
   document.getElementById('costAmountLabel').innerHTML = `${mode.per === 'month' ? '每月金额' : costDraft.book === 'company' ? '总金额' : '金额'}<em class="subs-req">*</em>`;
   document.getElementById('costStartLabel').innerHTML = `${mode.per === 'month' ? '从哪天开始' : '计费开始'}<em class="subs-req">*</em>`;
-  document.getElementById('costEndLabel').innerHTML = `${mode.per === 'month' ? '到哪天为止' : '计费结束'}<em class="subs-req">*</em>`;
+  // 每月固定的结束日可以不填：不填就一直算，涨了或停了再回来填。
+  document.getElementById('costEndLabel').innerHTML = mode.per === 'month' ? '到哪天为止<small class="subs-opt-note">可选</small>' : '计费结束<em class="subs-req">*</em>';
+  form.elements.costEnd.placeholder = mode.per === 'month' ? '不填就一直算' : '选择日期';
+  form.elements.costEnd.toggleAttribute('data-date-required', mode.per !== 'month');
   document.getElementById('costMonthAmountLabel').innerHTML = `${def.monthAmountLabel}<em class="subs-req">*</em>`;
   document.getElementById('costMonthHint').textContent = def.monthHint;
-  document.getElementById('costModalSub').textContent = mode.month ? `记这个月实际花掉的${costKindLabel(costDraft.book, costDraft.kind)}`
-    : mode.per === 'month' ? '每个月都算这么多，从开始那个月到结束那个月' : '总额按月平分到计费的每个月';
+  document.getElementById('costModalSub').textContent = costDraft.renew ? '名称、金额照上一期带过来了；价格变了改一下再保存'
+    : mode.month ? `记这个月实际花掉的${costKindLabel(costDraft.book, costDraft.kind)}`
+      : mode.per === 'month' ? '每个月都算这么多，从开始那个月算起；不填结束日就一直算' : '总额按月平分到计费的每个月';
   const values = costFormValues();
   // 「一年 / 半年 / 一季」：结束日正好是开始日往后这么久的，那一片亮着。
   form.querySelectorAll('[data-cost-length] [data-months]').forEach(button => {
@@ -32475,6 +32593,10 @@ function syncCostEditor({ jump = false } = {}) {
 function renderCostPreview(values, mode) {
   const el = document.getElementById('costPreview');
   const amount = subscriptionParseAmount(values.amount);
+  if (mode.per === 'month' && !values.endsOn && !amount.error && datePickerParts(values.startsOn)) {
+    el.innerHTML = `<p><b>${costMonthText(values.startsOn.slice(0, 7))}起</b>，每月 <b>${costMoney(Math.round(amount.value * 100))}</b>，一直算下去。涨了或停了，回来填上结束日。</p>`;
+    return;
+  }
   const valid = !amount.error && datePickerParts(values.startsOn) && datePickerParts(values.endsOn) && values.endsOn >= values.startsOn;
   if (!valid) {
     el.innerHTML = `<p>填好金额和起止日，这里显示从几月到几月、每月多少。</p>`;
@@ -32486,7 +32608,7 @@ function renderCostPreview(values, mode) {
   const last = spread[keys[keys.length - 1]];
   const span = `<b>${costMonthText(keys[0])} – ${costMonthText(keys[keys.length - 1])}</b>，共 <b>${keys.length} 个月</b>`;
   const text = mode.per === 'month' ? `${span}：每月 <b>${costMoney(first)}</b>，合计 ${costMoney(first * keys.length)}`
-    : `按月平分到 ${span}：${keys.length > 1 && last !== first ? `每月 <b>${costMoney(first)}</b>，最后一个月 ${costMoney(last)}` : `每月 <b>${costMoney(first)}</b>`}`;
+    : `按月平分到 ${span}：${keys.length > 1 && Math.round(last / 100) !== Math.round(first / 100) ? `每月 <b>${costMoney(first)}</b>，最后一个月 ${costMoney(last)}` : `每月 <b>${costMoney(first)}</b>`}`;
   const strip = keys.length <= 24 ? `<div class="cost-strip cost-k-${costDraft.kind}">${keys.map(key => `<div><i></i>${Number(key.slice(5))}月<br>${(spread[key] / 100000).toFixed(1)}k</div>`).join('')}</div>` : '';
   el.innerHTML = `<p>${text}</p>${strip}`;
 }
@@ -32524,13 +32646,16 @@ async function saveCost() {
     const label = costKindLabel(book, values.kind);
     costBusy = true;
     try {
-      const result = await costRequest('/api/costs/month', { book, kind:values.kind, month:values.month, amount:parsed.value });
+      const result = await costRequest('/api/costs/month', { book, kind:values.kind, month:values.month, amount:parsed.value, base:costDraft.monthBase });
       applyCostMonths(result.months);
       costState.year[book] = Number(values.month.slice(0, 4));
       closeCostEditor();
       toast(parsed.value ? `${Number(values.month.slice(5))} 月${label}记为 ${costMoney(parsed.value * 100)}` : `${Number(values.month.slice(5))} 月${label}已清空`);
     } catch (error) {
-      showCostError(error.message || '本地服务没有响应');
+      const conflict = costMonthConflictText(book, values.kind, values.month, error);
+      // 读回来的是最新的：再点保存就是看过之后有意覆盖。
+      if (conflict && costDraft) costDraft.monthBase = costState.months[book]?.[values.kind]?.[values.month] || 0;
+      showCostError(conflict || error.message || '本地服务没有响应');
     } finally {
       costBusy = false;
     }
@@ -32540,8 +32665,9 @@ async function saveCost() {
   const amount = subscriptionParseAmount(values.amount);
   if (amount.error) return costFieldError(form.elements.costAmount, amount.error);
   if (!datePickerParts(values.startsOn)) return costFieldError(form.elements.costStart, '请选开始日');
-  if (!datePickerParts(values.endsOn)) return costFieldError(form.elements.costEnd, '请选结束日');
-  if (values.endsOn < values.startsOn) return costFieldError(form.elements.costEnd, '结束不能早于开始');
+  const open = mode.per === 'month' && !values.endsOn;
+  if (!open && !datePickerParts(values.endsOn)) return costFieldError(form.elements.costEnd, '请选结束日');
+  if (!open && values.endsOn < values.startsOn) return costFieldError(form.elements.costEnd, '结束不能早于开始');
   if (mode.per !== 'month' && values.paidOn && !datePickerParts(values.paidOn)) return costFieldError(form.elements.costPaid, '付款日不对');
   const previous = costDraft.id ? costState.items.find(entry => entry.id === costDraft.id) : null;
   const item = { ...(previous ? { id:previous.id } : {}), kind:values.kind, per:mode.per, name:values.name, amount:amount.value, startsOn:values.startsOn, endsOn:values.endsOn, paidOn:mode.per === 'month' ? '' : values.paidOn, note:previous?.note || '' };
@@ -32550,7 +32676,8 @@ async function saveCost() {
     const result = await costRequest('/api/costs/save', { book, item, ...(previous ? { baseUpdatedAt:previous.updatedAt } : {}) });
     upsertCostItem(result.item);
     closeCostEditor();
-    if (!Object.keys(costSpread(result.item)).some(key => key.startsWith(String(costState.year[book])))) costState.year[book] = Number(result.item.startsOn.slice(0, 4));
+    const seen = costOpen(result.item) ? Number(result.item.startsOn.slice(0, 4)) <= costState.year[book] : Object.keys(costSpread(result.item)).some(key => key.startsWith(String(costState.year[book])));
+    if (!seen) costState.year[book] = Number(result.item.startsOn.slice(0, 4));
     toast(`${previous ? '已改好' : '已记下'}：${costKindLabel(book, result.item.kind)} · ${result.item.name}`);
   } catch (error) {
     // 409 / 404：别的窗口改过或删了，读一遍最新的再让人决定。
@@ -32607,7 +32734,7 @@ function exportCosts(book) {
   rows.push(['全年', ...kinds.map(kind => yuan(sum(data.byKind[kind]))), yuan(sum(data.total))]);
   rows.push([]);
   rows.push(['明细', '记法', '开始', '结束', '金额', `${year} 年里的`]);
-  data.rows.forEach(({ item, spread }) => rows.push([`${costKindLabel(book, item.kind)} · ${item.name}`, item.per === 'month' ? '每月固定' : '按月平分', item.startsOn, item.endsOn, item.amount.toFixed(2), yuan(data.months.reduce((total, key) => total + (spread[key] || 0), 0))]));
+  data.rows.forEach(({ item, spread }) => rows.push([`${costKindLabel(book, item.kind)} · ${item.name}`, item.per === 'month' ? '每月固定' : '按月平分', item.startsOn, item.endsOn || '一直算', item.amount.toFixed(2), yuan(data.months.reduce((total, key) => total + (spread[key] || 0), 0))]));
   const cell = value => /[",\n]/.test(String(value)) ? `"${String(value).replace(/"/g, '""')}"` : String(value);
   download(`${def.title}-${year}.csv`, `\ufeff${rows.map(row => row.map(cell).join(',')).join('\r\n')}\r\n`);
 }
@@ -32616,7 +32743,7 @@ document.querySelectorAll('.cost-page[data-cost-book]').forEach(root => {
   root.addEventListener('click', event => {
     const year = event.target.closest('[data-cost-year]');
     if (year) {
-      costMonthEditing = '';
+      setCostMonthEditing(book);
       costState.year[book] += Number(year.dataset.costYear);
       return renderCostPage(book);
     }
@@ -32638,12 +32765,18 @@ document.querySelectorAll('.cost-page[data-cost-book]').forEach(root => {
   root.addEventListener('keydown', event => {
     const input = event.target.closest('[data-cost-month-input]');
     if (!input || isImeKeyEvent(event)) return;
-    if (event.key === 'Enter') { event.preventDefault(); costMonthNext = ''; saveCostMonth(book, input); }
+    // 回车、Tab：存好跳到同一行下一个月；Shift + Tab 回上一个月；到头了就只存，焦点回到这一格。
+    if (event.key === 'Enter' || event.key === 'Tab') {
+      event.preventDefault();
+      costMonthNext = costMonthStep(book, input.dataset.costMonthInput, event.key === 'Tab' && event.shiftKey ? -1 : 1);
+      input.dataset.focusBack = '1';
+      saveCostMonth(book, input, { leaving:event.key === 'Tab' });
+    }
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancelCostMonth(book); }
   });
   root.addEventListener('focusout', event => {
     const input = event.target.closest('[data-cost-month-input]');
-    if (input && !costTableRedrawing && costMonthEditing === `${book}|${input.dataset.costMonthInput}`) saveCostMonth(book, input);
+    if (input && !input.dataset.focusBack && !costTableRedrawing && costMonthEditing === `${book}|${input.dataset.costMonthInput}`) saveCostMonth(book, input, { leaving:true });
   });
 });
 document.getElementById('costModal').addEventListener('click', event => {
@@ -32651,31 +32784,49 @@ document.getElementById('costModal').addEventListener('click', event => {
   const action = event.target.closest('[data-cost-action]')?.dataset.costAction;
   if (action === 'close') return closeCostEditorGuarded();
   if (action === 'delete') return deleteCost();
+  if (action === 'renew') return renewCost();
+  const name = event.target.closest('[data-cost-names] [data-cost-name]');
+  if (name) {
+    const input = document.getElementById('costForm').elements.costName;
+    input.value = name.dataset.costName;
+    input.dispatchEvent(new Event('input', { bubbles:true }));
+    return;
+  }
+  // 只切了分段（怎么记、类别）、别的没动：切完重新记一次「打开时的样子」，关掉不问放弃。
   const mode = event.target.closest('[data-cost-mode] [data-value]');
   if (mode && costDraft) {
+    const untouched = !costDirty();
     const before = costMode();
     costDraft.mode = mode.dataset.value;
     const after = costMode();
-    // 从年费换到每月固定（或反过来）：没动过的开始日跟着换成这个月 1 号 / 今天，结束日保持一年。
+    // 从年费换到每月固定（或反过来）：没动过的开始日跟着换成这个月 1 号 / 今天；年费结束日一年，每月固定的结束日留空。
     const form = document.getElementById('costForm');
-    if (!costDraft.id && !after.month && before.per !== after.per && form.elements.costStart.value.trim() === (before.per === 'month' ? `${datePickerToday().slice(0, 7)}-01` : datePickerToday())) {
-      const start = after.per === 'month' ? `${datePickerToday().slice(0, 7)}-01` : datePickerToday();
-      form.elements.costStart.value = start;
-      form.elements.costEnd.value = costEndAfter(start, 12);
+    const start = form.elements.costStart.value.trim();
+    if (!costDraft.id && !after.month && before.per !== after.per) {
+      const startDefault = per => per === 'month' ? `${datePickerToday().slice(0, 7)}-01` : datePickerToday();
+      const endUntouched = before.per === 'month' ? !form.elements.costEnd.value.trim() : form.elements.costEnd.value.trim() === costEndAfter(start, 12);
+      const nextStart = start === startDefault(before.per) ? startDefault(after.per) : start;
+      form.elements.costStart.value = nextStart;
+      if (endUntouched) form.elements.costEnd.value = after.per === 'month' ? '' : costEndAfter(nextStart, 12);
     }
     if (after.month && !after.kinds.includes(costDraft.kind)) {
       costDraft.kind = after.kinds[0];
       costFillMonthAmount();
     }
     showCostError('');
-    return syncCostEditor();
+    syncCostEditor();
+    if (untouched) costDraft.clean = JSON.stringify(costFormValues());
+    return;
   }
   const kind = event.target.closest('[data-cost-kind] [data-value]');
   if (kind && costDraft) {
+    const untouched = !costDirty();
     costDraft.kind = kind.dataset.value;
     if (costMode().month) costFillMonthAmount();
     showCostError('');
-    return syncCostEditor();
+    syncCostEditor();
+    if (untouched) costDraft.clean = JSON.stringify(costFormValues());
+    return;
   }
   const length = event.target.closest('[data-cost-length] [data-months]');
   if (length) {

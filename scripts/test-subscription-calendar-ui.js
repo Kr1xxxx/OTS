@@ -64,10 +64,12 @@ const now = new Date('2026-03-18T10:00:00+08:00');
     assert.equal(await day25.getAttribute('aria-label'), '3月25日 周三，2 笔 ¥90.00');
     assert.equal(await box.locator('[data-subs-cal-day="2026-03-18"] .subs-cal-d').innerText(), '18\n¥142');
 
-    // Today is picked on arrival: its charge with the period it pays for, paid, and the yuan amount.
+    // Today is picked on arrival: its charge with the period it pays for and the yuan amount. Not confirmed yet in the list
+    // (已扣费), so it says 今天扣费 and its icon has no green check.
     assert.equal(await box.locator('.subs-cal-cell.sel').getAttribute('data-subs-cal-day'), '2026-03-18');
     assert.equal(await box.locator('.subs-cal-dh').innerText(), '3月18日 周三\n今天');
-    assert.deepEqual(await box.locator('.subs-cal-dc').allInnerTexts(), ['ChatGPT Plus\n信用卡 · 月付\n3月18日 – 4月17日\n$20.00\n已扣 · ≈¥142.00']);
+    assert.deepEqual(await box.locator('.subs-cal-dc').allInnerTexts(), ['ChatGPT Plus\n信用卡 · 月付\n3月18日 – 4月17日\n$20.00\n今天扣费 · ≈¥142.00']);
+    assert.equal(await box.locator('[data-subs-cal-day="2026-03-18"] .subs-cal-ok').count(), 0);
     // Another day: both charges still to come; clicking the picked day again clears the pick.
     await day25.click();
     assert.equal(await box.locator('.subs-cal-dh').innerText(), '3月25日 周三\n7 天后');

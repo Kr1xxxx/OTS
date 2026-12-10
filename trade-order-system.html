@@ -4036,6 +4036,18 @@ html[data-theme] .subs-stub { grid-column:5; grid-row:1 / 3; align-self:stretch;
 html[data-theme] .subs-stub > .subs-amt { display:flex; flex-direction:column; align-items:flex-end; gap:2px; max-width:100%; line-height:1.25; }
 html[data-theme] .subs-stub > .subs-amt small { overflow:hidden; max-width:100%; text-overflow:ellipsis; }
 html[data-theme] .subs-list .subs-row { grid-template-rows:24px 22px; row-gap:2px; align-content:center; }
+/* 今天扣费 / 今天到期的行：倒计时左边一个「已扣费 / 已续费」（倒计时还和别的行对齐），点了记下这一笔（6 秒内可撤销），倒计时变绿 */
+html[data-theme] .subs-list .subs-row.has-done { grid-template-columns:auto minmax(0,1fr) auto auto auto var(--stub); }
+html[data-theme] .subs-list .subs-row.has-done > .subs-name { grid-column:2 / 5; }
+html[data-theme] .subs-list .subs-row.has-done > .subs-row-done { grid-column:3; grid-row:2; justify-self:end; }
+html[data-theme] .subs-list .subs-row.has-done > .subs-pill { grid-column:4; }
+html[data-theme] .subs-list .subs-row.has-done > .subs-row-edit { grid-column:5; }
+html[data-theme] .subs-list .subs-row.has-done > .subs-stub { grid-column:6; }
+html[data-theme] .subs-row-done { display:inline-flex; align-items:center; gap:4px; height:22px; margin-right:-4px; padding:0 10px 0 8px; border:1px solid color-mix(in oklab, var(--a-green) 40%, transparent); border-radius:9999px; background:var(--a-green-bg); color:var(--a-green); font:inherit; font-size:12px; font-weight:600; line-height:1; white-space:nowrap; cursor:pointer; outline:none; transition:background .16s, transform .12s; }
+html[data-theme] .subs-row-done:hover { background:color-mix(in oklab, var(--a-green) 22%, transparent); }
+html[data-theme] .subs-row-done:active { transform:scale(.95); }
+html[data-theme] .subs-row-done:focus-visible { box-shadow:0 0 0 3px var(--a-accent-tint); }
+html[data-theme] .subs-row-done .subs-i { width:13px; height:13px; stroke-width:2; }
 @media (max-width: 1380px) {
   /* 存根变窄，倒计时只写「N天后扣费」，日期在悬停提示里 */
   html[data-theme] .subs-list .subs-row { --stub:150px; column-gap:10px; }
@@ -4073,6 +4085,9 @@ html[data-theme] .subs-cal-ics > span:not(.subs-cal-more) { position:relative; z
 html[data-theme] .subs-cal-ics .subs-ic { width:36px; height:36px; border-radius:10px; font-size:12.5px; box-shadow:0 0 0 2.5px #fff, 0 3px 8px 2px rgba(0,0,0,.2); transition:transform .3s var(--a-spring); }
 html[data-theme] .subs-cal-cell:hover .subs-cal-ics .subs-ic { transform:translateY(-2px); }
 html[data-theme] .subs-cal-cell.gone .subs-cal-ics .subs-ic { opacity:.7; filter:saturate(.5); }
+/* 日历上完成了的那一笔（已扣 / 已续费）：图标右上角一个绿底白勾 */
+html[data-theme] .subs-cal-ics .subs-cal-ok { position:absolute; top:-6px; right:-6px; z-index:1; display:grid; place-items:center; width:18px; height:18px; border-radius:50%; background:var(--a-green); color:#fff; box-shadow:0 0 0 2px var(--a-card); pointer-events:none; }
+html[data-theme] .subs-cal-ics .subs-cal-ok .subs-i { width:11px; height:11px; stroke-width:2.6; }
 html[data-theme] .subs-cal-ics > .subs-cal-more { position:relative; z-index:6; display:inline-grid; place-items:center; height:22px; margin-left:6px; padding:0 6px; border-radius:11px; background:var(--a-panel); color:var(--a-muted); font-size:11px; }
 html[data-theme] .subs-cal-dh { display:flex; align-items:baseline; gap:10px; padding:4px 4px 0; }
 html[data-theme] .subs-cal-dh b { color:var(--a-ink); font:600 15px var(--a-display); }
@@ -4182,6 +4197,9 @@ html[data-theme] #subscriptionDrawerBody { container:subs-detail / inline-size; 
   html[data-theme] .subs-list .subs-row > .subs-meta { grid-column:2 / 4; }
   html[data-theme] .subs-list .subs-row > .subs-pill { grid-column:2 / 4; grid-row:3; justify-self:start; }
   html[data-theme] .subs-list .subs-row > .subs-ic, html[data-theme] .subs-list .subs-row-edit, html[data-theme] .subs-stub { grid-row:1 / 4; }
+  html[data-theme] .subs-list .subs-row.has-done > .subs-meta { grid-column:2 / 5; }
+  html[data-theme] .subs-list .subs-row.has-done > .subs-pill { grid-column:2 / 5; }
+  html[data-theme] .subs-list .subs-row.has-done > .subs-row-done { grid-column:2 / 5; grid-row:3; justify-self:end; }
 }
 /* 客户管理：顶部五张数字卡，分组和列表分成两张卡，行按原型（头像、国旗国家、等级胶囊、待收琥珀） */
 html[data-theme] #page-customers.active { display:flex; flex-direction:column; gap:20px; }
@@ -28443,6 +28461,8 @@ function subscriptionWhen(schedule, item = {}) {
   }
   const verb = item.autoRenew === false ? '到期' : '扣费';
   const days = schedule.daysLeft;
+  // 今天这一笔用户在列表上点过「已扣费 / 已续费」：变绿（手动续费记了「已续费到」的已经顺延到下一期，列表行另外写）。
+  if (days === 0 && item.extra?.confirmedCharge === schedule.nextCharge) return { cls:'green', text:`今天已${item.autoRenew === false ? '续费' : '扣费'}` };
   if (schedule.overdue) return { cls:'red solid', text:`已过期 ${-days} 天` };
   const window = subscriptionRemindWindow(item);
   // Daily and every-2-or-3-days items are charged all the time: no alarm color, just how often.
@@ -28873,7 +28893,8 @@ function subscriptionReminders(today = subscriptionLocalDate()) {
     const manual = item.autoRenew === false;
     const window = subscriptionRemindWindow(item);
     const reminders = [];
-    if (schedule.state === 'active' && window >= 0 && schedule.daysLeft <= window) {
+    // 今天这一笔在列表上确认过（已扣费 / 已续费）就不再提醒。
+    if (schedule.state === 'active' && window >= 0 && schedule.daysLeft <= window && !(schedule.daysLeft === 0 && item.extra?.confirmedCharge === schedule.nextCharge)) {
       const when = subscriptionWhen(schedule, item).text;
       reminders.push({
         id:`renew-${item.id}-${schedule.nextCharge}-${subscriptionReminderTier(item, schedule)}`, kind:schedule.overdue ? 'error' : 'info', tone:'warn',
@@ -29009,12 +29030,32 @@ function subscriptionShortDate(dateText) {
   const [year, month, day] = dateText.split('-').map(Number);
   return `${year === new Date().getFullYear() ? '' : `${year}年`}${month}月${day}日`;
 }
+// 今天扣费 / 今天到期的这一笔，用户在列表上点「已扣费」「已续费」确认过：extra.confirmedCharge 记那一天。
+// 手动续费记了「已续费到」的，确认时也把这一期记成已续费（和详情里的「已续费」一样）。
+function subscriptionConfirmedToday(item, today = subscriptionLocalDate()) {
+  return item.extra?.confirmedCharge === today && (!subscriptionManualTracked(item) || item.renewedThrough >= today);
+}
+// 列表行上能一键确认的：今天扣费的自动续费、今天到期的手动续费；每天都扣的、已经确认过的不算。
+function subscriptionConfirmable(item, schedule, today = subscriptionLocalDate()) {
+  if (schedule.state !== 'active' || schedule.daysLeft !== 0 || schedule.nextCharge !== today) return false;
+  if (subscriptionDefaultRemindWindow(item) < 0 && subscriptionRemindWindow(item) < 0) return false;
+  return !subscriptionConfirmedToday(item, today);
+}
 function subscriptionRowHtml({ item, schedule }, enterIndex) {
-  const when = subscriptionWhen(schedule, item);
+  const today = subscriptionLocalDate();
+  const manual = item.autoRenew === false;
+  // 确认过的那一天倒计时写「今天已扣费 / 今天已续费」（绿），日期写今天；手动续费已经顺延，悬停写下次到期。
+  const done = schedule.state === 'active' && subscriptionConfirmedToday(item, today);
+  const when = done ? { cls:'green', text:`今天已${manual ? '续费' : '扣费'}` } : subscriptionWhen(schedule, item);
+  const confirmable = subscriptionConfirmable(item, schedule, today);
   // The ≈¥ part stays visible on narrow screens, where the cycle label is hidden.
   const converted = item.currency !== 'CNY' ? `<span class="subs-amt-cny"> · ≈${subscriptionMoney(schedule.cycleCny)}</span>` : '';
-  const classes = ['subs-row', schedule.state === 'active' ? '' : 'off', schedule.state === 'expired' ? 'is-ended' : '', enterIndex >= 0 ? 'subs-enter' : ''].filter(Boolean).join(' ');
-  const date = subscriptionWhenDate(schedule);
+  const classes = ['subs-row', schedule.state === 'active' ? '' : 'off', schedule.state === 'expired' ? 'is-ended' : '', confirmable ? 'has-done' : '', enterIndex >= 0 ? 'subs-enter' : ''].filter(Boolean).join(' ');
+  const date = done ? subscriptionWhenDate({ nextCharge:today }) : subscriptionWhenDate(schedule);
+  const pillTitle = done && schedule.nextCharge !== today ? `${today} 已续费，下次${manual ? '到期' : '扣费'} ${schedule.nextCharge}` : (schedule.nextCharge || schedule.paidThrough);
+  const doneWord = manual ? '已续费' : '已扣费';
+  const doneButton = confirmable
+    ? `<button class="subs-row-done" type="button" data-sub-done="${escapeAttr(item.id)}" aria-label="${escapeAttr(item.name)} 今天${doneWord}" title="${manual ? '已经续好了：记下这一期，到期日顺延到下一期' : '已经扣费成功：记下来，不再提醒'}">${subscriptionIcon('check')}${doneWord}</button>` : '';
   const meta = subscriptionMetaText(item, schedule);
   // A ticket in two lines: the name over type/provider/payment with the countdown at its right end;
   // past the perforation, the stub holds the price over cycle and ≈¥. The meta is cut first; its title has it whole.
@@ -29022,8 +29063,8 @@ function subscriptionRowHtml({ item, schedule }, enterIndex) {
     ${subscriptionIconHtml(item)}
     <b class="subs-name" title="${escapeAttr(item.name)}">${escapeAttr(item.name)}</b>
     <span class="subs-meta" title="${escapeAttr(item.category)}${meta}">${subscriptionTypeHtml(item.category)}${meta}</span>
-    <span class="subs-pill ${when.cls}" title="${escapeAttr(schedule.nextCharge || schedule.paidThrough)}">${date ? `<span class="subs-pill-d">${escapeAttr(date)}</span> ` : ''}${escapeAttr(when.text)}</span>
-    <button class="subs-btn icon ghost subs-row-edit" type="button" data-sub-edit="${escapeAttr(item.id)}" aria-label="编辑 ${escapeAttr(item.name)}" title="编辑">${subscriptionIcon('edit')}</button>
+    <span class="subs-pill ${when.cls}" title="${escapeAttr(pillTitle)}">${date ? `<span class="subs-pill-d">${escapeAttr(date)}</span> ` : ''}${escapeAttr(when.text)}</span>
+    ${doneButton}<button class="subs-btn icon ghost subs-row-edit" type="button" data-sub-edit="${escapeAttr(item.id)}" aria-label="编辑 ${escapeAttr(item.name)}" title="编辑">${subscriptionIcon('edit')}</button>
     <span class="subs-stub">
       <span class="subs-amt"><b>${subscriptionMoney(schedule.cycleAmount, item.currency)}</b><small><span class="subs-amt-cyc">${subscriptionCycleLabel(item)}</span>${converted}</small></span>
     </span>
@@ -30117,14 +30158,20 @@ function subscriptionCalSum(list) {
 function subscriptionCalChargeAmount(charge) {
   return subscriptionMoney(charge.amount, charge.currency);
 }
-function subscriptionCalDayCard(charge) {
+// 日历上打绿勾的「完成了」的一笔：已付的，但今天这一笔要用户确认过（列表上点了「已扣费 / 已续费」）才算，
+// 自动扣费今天还没确认的照旧算已付（口径不变），只是不打勾。
+function subscriptionCalChargeDone(charge, today = subscriptionLocalDate()) {
+  if (!charge.paid) return false;
+  return charge.date !== today || charge.term !== charge.item || subscriptionManualTracked(charge.item) || charge.item.extra?.confirmedCharge === today;
+}
+function subscriptionCalDayCard(charge, today = subscriptionLocalDate()) {
   // The period this charge pays for: from its date to the day before the next one (a daily item covers its own day).
   const { item, term } = charge;
   const nextDate = subscriptionChargeDate(term, subscriptionChargeIndex(term, charge.date) + 1);
   const until = subscriptionDateFromDay(subscriptionDayNumber(nextDate) - 1);
   const period = until > charge.date ? `${subscriptionShortDate(charge.date)} – ${subscriptionShortDate(until)}` : subscriptionShortDate(charge.date);
   // A manual renewal due and not confirmed is not a charge here (same as 分析), so an unpaid one is always ahead.
-  const state = charge.paid ? '已扣' : '预计';
+  const state = !charge.paid ? '预计' : subscriptionCalChargeDone(charge, today) ? '已扣' : '今天扣费';
   const converted = charge.currency !== 'CNY' ? ` · ≈${subscriptionMoney(charge.cny)}` : '';
   return `<button class="subs-cal-dc" type="button" data-subs-go-detail="${escapeAttr(item.id)}" style="--c:${escapeAttr(item.color)}">
     ${subscriptionIconHtml(item)}
@@ -30148,12 +30195,12 @@ function subscriptionCalMonthHtml(items, monthKey, today, rate) {
     const label = `${subscriptionShortDate(date)} ${subscriptionWeekday(date)}${list.length ? `，${list.length} 笔 ${subscriptionMoney(sum)}` : ''}`;
     return `<button class="${cls}" type="button" data-subs-cal-day="${date}" aria-pressed="${date === pick}" aria-label="${escapeAttr(label)}"${list.length ? ` title="${escapeAttr(list.map(charge => `${charge.item.name}  ${subscriptionCalChargeAmount(charge)}`).join('\n'))}"` : ''}>
       <span class="subs-cal-d"><b>${Number(date.slice(8))}</b>${list.length ? `<small>¥${Math.round(sum).toLocaleString('zh-CN')}</small>` : ''}</span>
-      <span class="subs-cal-ics">${shown.map((charge, index) => `<span style="--i:${index}">${subscriptionIconHtml(charge.item)}</span>`).join('')}${list.length > shown.length ? `<span class="subs-cal-more">+${list.length - shown.length}</span>` : ''}</span>
+      <span class="subs-cal-ics">${shown.map((charge, index) => `<span style="--i:${index}"${subscriptionCalChargeDone(charge, today) ? ' class="done"' : ''}>${subscriptionIconHtml(charge.item)}${subscriptionCalChargeDone(charge, today) ? `<span class="subs-cal-ok" title="已扣">${subscriptionIcon('check')}</span>` : ''}</span>`).join('')}${list.length > shown.length ? `<span class="subs-cal-more">+${list.length - shown.length}</span>` : ''}</span>
     </button>`;
   }).join('');
   const pickList = pick ? byDay.get(pick) || [] : [];
   const pickHtml = !pick ? '<div class="subs-cal-none">点日历上的一天，看当天扣了哪几项</div>'
-    : `<div class="subs-cal-dh"><b>${escapeAttr(subscriptionShortDate(pick))} ${subscriptionWeekday(pick)}</b><span>${subscriptionDaysWord(subscriptionDayNumber(pick) - subscriptionDayNumber(today))}</span></div>${pickList.length ? pickList.map(charge => subscriptionCalDayCard(charge)).join('') : '<div class="subs-cal-none">这天没有扣费</div>'}`;
+    : `<div class="subs-cal-dh"><b>${escapeAttr(subscriptionShortDate(pick))} ${subscriptionWeekday(pick)}</b><span>${subscriptionDaysWord(subscriptionDayNumber(pick) - subscriptionDayNumber(today))}</span></div>${pickList.length ? pickList.map(charge => subscriptionCalDayCard(charge, today)).join('') : '<div class="subs-cal-none">这天没有扣费</div>'}`;
   // Month report: this month, the change against last month (same wording as 分析), last and next month, six bars.
   const monthTotal = (key, list = subscriptionChargesBetween(items, `${key}-01`, subscriptionMonthEnd(key), rate, today)) => ({ total:subscriptionCalSum(list), paid:subscriptionCalSum(list.filter(charge => charge.paid)) });
   const current = monthTotal(monthKey, monthCharges);
@@ -30788,6 +30835,23 @@ function markSubscriptionRenewed() {
   saveSubscriptionChange(item, { ...item, renewedThrough:schedule.nextCharge }, saved => {
     const after = subscriptionSchedule(saved, subscriptionLocalDate(), subscriptionRates());
     return `${saved.name} 已续费 ${subscriptionMoney(schedule.cycleAmount, saved.currency)}，下次到期 ${after.nextCharge || after.paidThrough}`;
+  });
+}
+// 列表行上的「已扣费 / 已续费」：今天这一笔成功了。记在 extra.confirmedCharge，倒计时变绿、铃铛不再提醒；
+// 手动续费记了「已续费到」的同时把这一期记成已续费、顺延到下一期（和详情「已续费」同一个口径）。6 秒内可撤销。
+function confirmSubscriptionCharge(id) {
+  const item = findSubscription(id);
+  if (!item || subscriptionBusy) return;
+  const today = subscriptionLocalDate();
+  const schedule = subscriptionSchedule(item, today, subscriptionRates());
+  if (!subscriptionConfirmable(item, schedule, today)) return;
+  const tracked = subscriptionManualTracked(item);
+  const next = { ...item, ...(tracked ? { renewedThrough:today } : {}), extra:{ ...(item.extra || {}), confirmedCharge:today } };
+  saveSubscriptionChange(item, next, saved => {
+    const manual = saved.autoRenew === false;
+    const after = subscriptionSchedule(saved, today, subscriptionRates());
+    const nextDate = tracked ? (after.nextCharge || after.paidThrough) : subscriptionChargeDate(saved, subscriptionChargeIndex(saved, today) + 1);
+    return `${saved.name} 今天已${manual ? '续费' : '扣费'} ${subscriptionMoney(schedule.cycleAmount, saved.currency)}，下次${manual ? '到期' : '扣费'} ${nextDate}`;
   });
 }
 function markSubscriptionProviderCancelled() {
@@ -31976,6 +32040,11 @@ document.getElementById('subsHero').addEventListener('focusout', event => {
 });
 document.querySelectorAll('[data-sub-refresh-error] button').forEach(button => button.addEventListener('click', loadSubscriptions));
 document.getElementById('subsList').addEventListener('click', event => {
+  const done = event.target.closest('[data-sub-done]');
+  if (done) {
+    confirmSubscriptionCharge(done.dataset.subDone);
+    return;
+  }
   const edit = event.target.closest('[data-sub-edit]');
   if (edit) {
     openSubscriptionEditor(edit.dataset.subEdit, { origin:'list' });

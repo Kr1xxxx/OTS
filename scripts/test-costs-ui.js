@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 数据与目标 › 平台费用 / 公司成本：按月平分和每月固定的算法、侧栏二级菜单、四张数字卡、每个月多少的表（柱子在表头上，
+// 费用 › 平台费用 / 公司成本：按月平分和每月固定的算法、侧栏二级菜单、四张数字卡、每个月多少的表（柱子在表头上，
 // 每月合计在第一行，同类两笔以上带小计、能收起，每笔一行起止；公司成本带占全部和底下的平台费用、全部开支）、按月填的格子、
 // 记一笔 / 改 / 删 / 撤销、年份切换、导出。
 // 接口用真的存储模块（内存里的 SQLite）接住，页面看到的就是服务端会回的。
@@ -99,19 +99,24 @@ async function capture(page, name) {
     assert.deepEqual([Object.keys(spread[13][0]).length, Object.keys(spread[13][0])[0], Object.keys(spread[13][0]).pop(), spread[13][0]['2027-06']], [14, '2026-11', '2027-12', 10000]);
     assert.deepEqual(spread[13].slice(1), [{}, {}, {}]);
 
-    // 入口：侧栏「数据与目标」点开后有二级菜单，五项；平台费用在第四项，侧栏和二级菜单都亮着。
-    assert.equal(await page.locator('#navInsights').evaluate(el => el.classList.contains('open')), false, 'closed outside 数据与目标');
+    // 入口：侧栏一级「费用」（在数据与目标和续费之间），点它进平台费用，二级菜单两项；「数据与目标」只剩三项，不亮。
+    assert.equal(await page.locator('#navCosts').evaluate(el => el.classList.contains('open')), false, 'closed outside 费用');
+    assert.deepEqual(await page.locator('.sidebar .nav-item[data-nav-group]').evaluateAll(list => list.map(el => el.dataset.navGroup)), ['insights', 'costs', 'subs']);
     await page.locator('.nav-item[data-page="amount"]').click();
     await page.waitForFunction(() => document.getElementById('navInsights').classList.contains('open'));
-    assert.deepEqual(await page.locator('#navInsights .nav-sub-item').allInnerTexts(), ['金额统计', '经营分析', '业绩目标', '平台费用', '公司成本']);
-    await page.locator('#navInsights [data-page="platform"]').click();
+    assert.deepEqual(await page.locator('#navInsights .nav-sub-item').allInnerTexts(), ['金额统计', '经营分析', '业绩目标']);
+    assert.equal(await page.locator('#navCosts').evaluate(el => el.classList.contains('open')), false);
+    await page.locator('.nav-item[data-nav-group="costs"]').click();
     const root = page.locator('.cost-page[data-cost-book="platform"]');
     await root.locator('.cost-table').waitFor();
     assert.equal(new URL(page.url()).hash, '#platform');
-    assert.equal(await page.locator('.page-title').innerText(), '数据与目标');
-    assert.ok(await page.locator('.nav-item[data-nav-group="insights"]').evaluate(el => el.classList.contains('active')));
-    assert.ok(await page.locator('#navInsights [data-page="platform"]').evaluate(el => el.classList.contains('active')));
-    assert.ok(await page.locator('#navInsights').evaluate(el => el.classList.contains('open')));
+    assert.equal(await page.locator('.page-title').innerText(), '费用');
+    assert.deepEqual(await page.locator('#navCosts .nav-sub-item').allInnerTexts(), ['平台费用', '公司成本']);
+    assert.ok(await page.locator('.nav-item[data-nav-group="costs"]').evaluate(el => el.classList.contains('active')));
+    assert.equal(await page.locator('.nav-item[data-nav-group="insights"]').evaluate(el => el.classList.contains('active')), false);
+    assert.equal(await page.locator('#navInsights').evaluate(el => el.classList.contains('open')), false);
+    assert.ok(await page.locator('#navCosts [data-page="platform"]').evaluate(el => el.classList.contains('active')));
+    assert.ok(await page.locator('#navCosts').evaluate(el => el.classList.contains('open')));
     assert.ok(await page.locator('#page-platform .insights-tabs [data-page="platform"]').evaluate(el => el.classList.contains('active')));
     assert.equal(await page.locator('#page-platform .insights-tabs').isVisible(), false, 'wide windows go through the sub-menu, no tabs on top');
 
@@ -352,7 +357,7 @@ async function capture(page, name) {
     assert.equal(lines[11], '2026-11,2483.33,4000.00,3300.00,9783.33');
 
     // 公司成本：二级菜单最后一项。工资每月固定 16,000，房租预付 24,000 从 7 月起按月平分，水电按月填。
-    await page.locator('#navInsights [data-page="company"]').click();
+    await page.locator('#navCosts [data-page="company"]').click();
     const firm = page.locator('.cost-page[data-cost-book="company"]');
     await firm.locator('.cost-table').waitFor();
     await page.waitForFunction(() => /18,820/.test(document.querySelector('[data-cost-book="company"] .cost-stats').textContent));
@@ -489,7 +494,8 @@ async function capture(page, name) {
     // 表底下的「平台费用」点一下就到平台费用那页。
     await firm.locator('[data-cost-goto="platform"]').click();
     await page.waitForFunction(() => location.hash === '#platform');
-    assert.ok(await page.locator('#navInsights [data-page="platform"]').evaluate(el => el.classList.contains('active')));
+    assert.ok(await page.locator('#navCosts [data-page="platform"]').evaluate(el => el.classList.contains('active')));
+    assert.ok(await page.locator('.nav-item[data-nav-group="costs"]').evaluate(el => el.classList.contains('active')));
 
     assert.deepEqual(errors, []);
     console.log('Costs UI test passed: monthly split and fixed monthly, sidebar sub-menu, cards, totals row, month spans, month cells, add/edit/delete/undo, years, export, company costs with the platform fees and everything at the bottom, folded categories, due dates and renewing, open-ended fixed costs, Enter/Tab through month cells, wrong numbers, a month changed elsewhere, name chips.');

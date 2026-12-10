@@ -3323,7 +3323,7 @@ html[data-theme] .insights-tabs { width:max-content; max-width:100%; grid-auto-c
 html[data-theme] .insights-tabs .segment-option { padding:0 18px; }
 /* 窄屏为底部导航隐藏了所有 .nav-text，页签里的字也一起没了：页签的字始终显示。 */
 @media (max-width: 820px) { html[data-theme] .insights-tabs .segment-option .nav-text { display:inline !important; } }
-/* 宽窗口里数据与目标的五页从侧栏的二级菜单进，页顶不再放这排页签（用户 2026-12-09）；窄窗口没有二级菜单，页签还在。 */
+/* 宽窗口里数据与目标的三页、费用的两页从侧栏的二级菜单进，页顶不再放这排页签（用户 2026-12-09）；窄窗口没有二级菜单，页签还在。 */
 @media (min-width: 821px) { html[data-theme] .insights-tabs { display:none; } }
 html[data-theme] .target-history-fill.empty { background:transparent; }
 html[data-theme] :is(.target-setup, .rate-status-card) { border-color:var(--surface-border); box-shadow:none; }
@@ -5872,7 +5872,7 @@ html[data-theme][data-skin="day"] .task-icon .ui-icon { display:none; }
 html[data-theme][data-skin="day"] .task-icon .task-sticker { display:block; font-size:24px; line-height:1; transform:rotate(-6deg);
   filter:drop-shadow(1.3px 0 0 #fff) drop-shadow(-1.3px 0 0 #fff) drop-shadow(0 1.3px 0 #fff) drop-shadow(0 -1.3px 0 #fff) drop-shadow(0 1.5px 2px oklch(0% 0 0 / .25)); }
 html[data-theme][data-skin="day"] .task { border-radius:18px; }
-/* 数据与目标 › 平台费用 / 公司成本：年份切换、四张数字卡、每月叠色柱、每个月多少的表；「记一笔」弹窗借续费弹窗的样子（subs-scope）。
+/* 费用 › 平台费用 / 公司成本：年份切换、四张数字卡、每月叠色柱、每个月多少的表；「记一笔」弹窗借续费弹窗的样子（subs-scope）。
    每一类费用一个颜色，深浅色各一套。平台：基础会员蓝、顶级展位青、广告费橙。
    公司：固定的（工资、房租、软件、其他固定）用冷色，按月填的零星（水电、办公、差旅、其他零星）用暖色。 */
 html[data-theme] { --cost-base:oklch(58% .14 255); --cost-top:oklch(64% .11 180); --cost-ad:oklch(70% .14 60);
@@ -6475,6 +6475,11 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           <button class="nav-sub-item" type="button" data-page="amount">金额统计</button>
           <button class="nav-sub-item" type="button" data-page="analysis">经营分析</button>
           <button class="nav-sub-item" type="button" data-page="targets">业绩目标</button>
+        </div>
+      </div>
+      <button class="nav-item" data-page="platform" data-nav-group="costs" data-mobile-label="费用" aria-controls="navCosts"><svg class="nav-icon ui-icon" aria-hidden="true"><use href="#i-cash"/></svg><span class="nav-text">费用</span><svg class="nav-sub-chev ui-icon" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <div class="nav-sub" id="navCosts" role="group" aria-label="费用">
+        <div class="nav-sub-inner">
           <button class="nav-sub-item" type="button" data-page="platform">平台费用</button>
           <button class="nav-sub-item" type="button" data-page="company">公司成本</button>
         </div>
@@ -6793,8 +6798,6 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
         <button class="segment-option" type="button" role="tab" data-page="amount"><span class="nav-text">金额统计</span></button>
         <button class="segment-option" type="button" role="tab" data-page="analysis"><span class="nav-text">经营分析</span></button>
         <button class="segment-option" type="button" role="tab" data-page="targets"><span class="nav-text">业绩目标</span></button>
-        <button class="segment-option" type="button" role="tab" data-page="platform"><span class="nav-text">平台费用</span></button>
-        <button class="segment-option" type="button" role="tab" data-page="company"><span class="nav-text">公司成本</span></button>
       </div>
       <section class="amount-report" id="amount-report">
         <div class="amount-filter-row">
@@ -6850,8 +6853,6 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
         <button class="segment-option" type="button" role="tab" data-page="amount"><span class="nav-text">金额统计</span></button>
         <button class="segment-option" type="button" role="tab" data-page="analysis"><span class="nav-text">经营分析</span></button>
         <button class="segment-option" type="button" role="tab" data-page="targets"><span class="nav-text">业绩目标</span></button>
-        <button class="segment-option" type="button" role="tab" data-page="platform"><span class="nav-text">平台费用</span></button>
-        <button class="segment-option" type="button" role="tab" data-page="company"><span class="nav-text">公司成本</span></button>
       </div>
       <section class="analysis-page" id="analysisSection">
         <div class="business-toolbar">
@@ -6898,8 +6899,6 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
         <button class="segment-option" type="button" role="tab" data-page="amount"><span class="nav-text">金额统计</span></button>
         <button class="segment-option" type="button" role="tab" data-page="analysis"><span class="nav-text">经营分析</span></button>
         <button class="segment-option" type="button" role="tab" data-page="targets"><span class="nav-text">业绩目标</span></button>
-        <button class="segment-option" type="button" role="tab" data-page="platform"><span class="nav-text">平台费用</span></button>
-        <button class="segment-option" type="button" role="tab" data-page="company"><span class="nav-text">公司成本</span></button>
       </div>
       <section class="target-page">
         <div class="target-layout">
@@ -6937,10 +6936,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
     </section>
 
     <section class="page" id="page-platform">
-      <div class="segment-control insights-tabs" role="tablist" aria-label="数据与目标">
-        <button class="segment-option" type="button" role="tab" data-page="amount"><span class="nav-text">金额统计</span></button>
-        <button class="segment-option" type="button" role="tab" data-page="analysis"><span class="nav-text">经营分析</span></button>
-        <button class="segment-option" type="button" role="tab" data-page="targets"><span class="nav-text">业绩目标</span></button>
+      <div class="segment-control insights-tabs" role="tablist" aria-label="费用">
         <button class="segment-option" type="button" role="tab" data-page="platform"><span class="nav-text">平台费用</span></button>
         <button class="segment-option" type="button" role="tab" data-page="company"><span class="nav-text">公司成本</span></button>
       </div>
@@ -6948,10 +6944,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
     </section>
 
     <section class="page" id="page-company">
-      <div class="segment-control insights-tabs" role="tablist" aria-label="数据与目标">
-        <button class="segment-option" type="button" role="tab" data-page="amount"><span class="nav-text">金额统计</span></button>
-        <button class="segment-option" type="button" role="tab" data-page="analysis"><span class="nav-text">经营分析</span></button>
-        <button class="segment-option" type="button" role="tab" data-page="targets"><span class="nav-text">业绩目标</span></button>
+      <div class="segment-control insights-tabs" role="tablist" aria-label="费用">
         <button class="segment-option" type="button" role="tab" data-page="platform"><span class="nav-text">平台费用</span></button>
         <button class="segment-option" type="button" role="tab" data-page="company"><span class="nav-text">公司成本</span></button>
       </div>
@@ -18081,7 +18074,7 @@ const globalSearchPageDefs = [
   { page:'amount', title:'数据与目标', icon:'⌁', keywords:'sj shuju data stats 金额统计 收款 销售 统计 美元 人民币 汇率 报表 趋势' },
   { page:'analysis', title:'经营分析', icon:'⌁', keywords:'jyfx jingying fenxi analysis 经营分析 环比 上月 产品贡献 客户贡献 新客户 老客户 待收' },
   { page:'targets', title:'业绩目标', icon:'◎', keywords:'yjmb yeji mubiao targets goals 目标 完成率 销售' },
-  { page:'platform', title:'平台费用', icon:'⌁', keywords:'ptfy pingtai feiyong alfy ali alibaba 阿里巴巴 阿里费用 国际站 基础会员 出口通 金品诚企 顶级展位 顶展 广告费 直通车 p4p 年费 分摊' },
+  { page:'platform', title:'平台费用', icon:'⌁', keywords:'ptfy pingtai feiyong fy 费用 alfy ali alibaba 阿里巴巴 阿里费用 国际站 基础会员 出口通 金品诚企 顶级展位 顶展 广告费 直通车 p4p 年费 分摊' },
   { page:'company', title:'公司成本', icon:'⌁', keywords:'gscb gongsi chengben yunying feiyong 公司运营费用 运营成本 开支 工资 社保 房租 物业 水电 网络 办公 差旅 软件 分摊' },
   { page:'subscriptions', title:'续费', icon:'↻', keywords:'xf xufei subscriptions renewals 订阅 VPS 扣费 会员 软件 服务器 域名' },
   { page:'subs-calendar', title:'续费日历', icon:'↻', keywords:'xfrl xufei rili subscription calendar 续费日历 扣费日历' },
@@ -32424,7 +32417,7 @@ window.addEventListener('resize', debounce(() => {
 }, 80));
 // #endregion
 // #region Costs: platform fees and company costs, spread by month, pages, editor
-// 数据与目标 › 平台费用（阿里巴巴国际站：基础会员、顶级展位年付，广告费每月）和 › 公司成本（工资、房租这类每月固定的，预付的，水电办公这类零星的）。
+// 费用 › 平台费用（阿里巴巴国际站：基础会员、顶级展位年付，广告费每月）和 › 公司成本（工资、房租这类每月固定的，预付的，水电办公这类零星的）。
 // 两本账（book）用同一套：一笔一行带计费起止日，per = 'total' 总额按月平分到每个月，per = 'month' 每月固定这么多；
 // 另有几类按月直接填实际数（平台的广告费记当月消耗，公司的零星开支）。
 // 数据在本地服务自己的两张表里（mac-app/cost-store.js），不进 state：工作台、报表、搜索、导出导入都看不到。金额都是人民币，按分算。
@@ -33759,7 +33752,7 @@ function setPage(page) {
   const changed = current !== target;
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === `page-${target}`));
   document.querySelectorAll('[data-page]').forEach(btn => btn.classList.toggle('active', btn.dataset.page === target));
-  const names = { dashboard:'工作台', 'order-list':'订单', 'search-results':'搜索结果', logistics:'物流', amount:'数据与目标', targets:'数据与目标', calendar:'日历', analysis:'数据与目标', platform:'数据与目标', company:'数据与目标', customers:'客户', deleted:'已删除订单', subscriptions:'续费', 'subs-calendar':'续费日历', 'subs-analysis':'续费分析', 'subs-history':'续费历史', settings:'设置' };
+  const names = { dashboard:'工作台', 'order-list':'订单', 'search-results':'搜索结果', logistics:'物流', amount:'数据与目标', targets:'数据与目标', calendar:'日历', analysis:'数据与目标', platform:'费用', company:'费用', customers:'客户', deleted:'已删除订单', subscriptions:'续费', 'subs-calendar':'续费日历', 'subs-analysis':'续费分析', 'subs-history':'续费历史', settings:'设置' };
   document.querySelector('.page-title').textContent = names[target] || '工作台';
   const activeNav = document.querySelector(`.nav-item[data-page="${target}"]`);
   if (activeNav && window.matchMedia('(max-width: 820px)').matches) {
@@ -36189,10 +36182,13 @@ function uiNavCounts() {
 }
 function uiAfterPageChange(changed) {
   const page = document.querySelector('.page.active');
-  const inInsights = ['page-amount', 'page-targets', 'page-analysis', 'page-platform', 'page-company'].includes(page?.id);
+  const inInsights = ['page-amount', 'page-targets', 'page-analysis'].includes(page?.id);
   document.querySelector('.nav-item[data-nav-group="insights"]')?.classList.toggle('active', inInsights);
-  // 数据与目标的二级菜单（金额统计 … 公司成本）只在这五页展开，和续费的一样。
+  // 数据与目标（金额统计 / 经营分析 / 业绩目标）和费用（平台费用 / 公司成本）的二级菜单只在自己那几页展开，和续费的一样。
   document.getElementById('navInsights')?.classList.toggle('open', inInsights);
+  const inCosts = ['page-platform', 'page-company'].includes(page?.id);
+  document.querySelector('.nav-item[data-nav-group="costs"]')?.classList.toggle('active', inCosts);
+  document.getElementById('navCosts')?.classList.toggle('open', inCosts);
   // 已删除订单不单独占导航，从订单列表右上角进入，导航仍亮在「订单列表」。
   if (page?.id === 'page-deleted') document.querySelector('.nav-item[data-page="order-list"]')?.classList.add('active');
   uiNavGlide(!changed);

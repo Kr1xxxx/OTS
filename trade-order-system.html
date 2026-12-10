@@ -5871,32 +5871,18 @@ html[data-theme] .cost-stat > span { display:block; color:var(--gray-600); font:
 html[data-theme] .cost-stat > b { display:block; margin:8px 0 6px; color:var(--gray-900); font:700 min(32px, 7.5vw)/1.05 var(--sans); letter-spacing:-.02em; font-variant-numeric:tabular-nums; white-space:nowrap; }
 html[data-theme] .cost-stat > small { display:block; color:var(--gray-500); font:500 12px/1.4 var(--sans); }
 html[data-theme] .cost-panel { padding:20px 22px; }
-html[data-theme] .cost-head { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 10px; margin-bottom:14px; }
-html[data-theme] .cost-legend { display:flex; gap:14px; color:var(--gray-600); font:500 12.5px/1 var(--sans); }
-html[data-theme] .cost-legend i, html[data-theme] .cost-dot { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:3px; vertical-align:-1px; }
+html[data-theme] .cost-dot { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:3px; vertical-align:-1px; }
 html[data-theme] .cost-k-base { --cost-k:var(--cost-base); } html[data-theme] .cost-k-top { --cost-k:var(--cost-top); } html[data-theme] .cost-k-ad { --cost-k:var(--cost-ad); }
 html[data-theme] .cost-k-salary { --cost-k:var(--cost-salary); } html[data-theme] .cost-k-rent { --cost-k:var(--cost-rent); } html[data-theme] .cost-k-service { --cost-k:var(--cost-service); }
 html[data-theme] .cost-k-other { --cost-k:var(--cost-other); } html[data-theme] .cost-k-utility { --cost-k:var(--cost-utility); } html[data-theme] .cost-k-office { --cost-k:var(--cost-office); }
 html[data-theme] .cost-k-travel { --cost-k:var(--cost-travel); } html[data-theme] .cost-k-misc { --cost-k:var(--cost-misc); }
-html[data-theme] :is(.cost-legend i, .cost-dot, .cost-col i) { background:var(--cost-k); }
-/* 柱状图：HTML 画，左边三条刻度线，每月一根三色叠起来的柱，柱顶写合计。 */
-html[data-theme] .cost-plot { position:relative; display:grid; grid-template-columns:repeat(12, minmax(0, 1fr)); gap:0 clamp(6px, 1.2vw, 16px); height:210px; margin-left:48px; }
-html[data-theme] .cost-axis { position:absolute; left:0; right:0; border-top:1px dashed var(--hairline); }
-html[data-theme] .cost-axis span { position:absolute; left:-48px; top:-7px; width:40px; color:var(--gray-500); font:500 11px/1 var(--sans); text-align:right; font-variant-numeric:tabular-nums; }
-html[data-theme] .cost-col { position:relative; z-index:1; display:flex; flex-direction:column-reverse; height:100%; }
-html[data-theme] .cost-col i { display:block; width:100%; max-width:34px; margin:0 auto; }
-html[data-theme] .cost-col i:first-child { border-radius:0 0 4px 4px; }
-html[data-theme] .cost-col i:last-of-type { border-radius:6px 6px 0 0; }
-html[data-theme] .cost-col i:only-of-type { border-radius:6px 6px 4px 4px; }
-html[data-theme] .cost-col em { position:absolute; left:50%; transform:translateX(-50%); color:var(--gray-600); font:600 11px/1 var(--sans); font-style:normal; white-space:nowrap; font-variant-numeric:tabular-nums; }
-html[data-theme] .cost-xl { display:grid; grid-template-columns:repeat(12, minmax(0, 1fr)); gap:0 clamp(6px, 1.2vw, 16px); margin:8px 0 0 48px; color:var(--gray-500); font:500 12px/1 var(--sans); text-align:center; }
-html[data-theme] .cost-xl .now { color:var(--gray-900); font-weight:700; }
-html[data-theme] .cost-none { display:grid; place-items:center; height:120px; color:var(--gray-500); font-size:13px; }
-/* 摊到每个月的表：名称列固定宽，窗口窄了整张表横着滚。 */
+html[data-theme] :is(.cost-dot, .cost-stack i) { background:var(--cost-k); }
+/* 每个月多少的表：名称列固定宽，窗口窄了整张表横着滚。 */
 html[data-theme] .cost-scroll { overflow-x:auto; }
 html[data-theme] .cost-table { width:100%; min-width:1120px; border-collapse:separate; border-spacing:0; table-layout:fixed; color:var(--gray-800); font:500 12.5px/1.2 var(--sans); font-variant-numeric:tabular-nums; }
-html[data-theme] .cost-table col.cost-c-name { width:252px; }
+html[data-theme] .cost-table col.cost-c-name { width:266px; }
 html[data-theme] .cost-table col.cost-c-sum { width:92px; }
+html[data-theme] .cost-table col.cost-c-share { width:66px; }
 html[data-theme] .cost-table th { padding:0 8px 10px; color:var(--gray-500); font:600 12px/1 var(--sans); text-align:right; }
 html[data-theme] .cost-table th.now { color:var(--accent); }
 html[data-theme] .cost-table :is(th, td):first-child { padding-left:4px; text-align:left; }
@@ -5919,7 +5905,6 @@ html[data-theme] .cost-table tr.cost-total td:first-child { border-radius:12px 0
 html[data-theme] .cost-table tr.cost-total td:last-child { border-radius:0 12px 12px 0; }
 html[data-theme] .cost-table tr.cost-total td.now { background:color-mix(in oklab, var(--accent) 12%, var(--surface-soft)); }
 html[data-theme] .cost-table tr.cost-total + tr td { border-top:0; }
-html[data-theme] .cost-name small + small { margin-top:2px; }
 html[data-theme] .cost-table .cost-empty-row td { padding:18px 4px; color:var(--gray-500); font-size:13px; text-align:left; white-space:normal; }
 html[data-theme] .cost-month-cell { width:100%; min-height:24px; padding:0; border:0; border-radius:8px; background:none; color:inherit; font:inherit; text-align:right; cursor:pointer; }
 html[data-theme] .cost-month-cell:hover { color:var(--accent); }
@@ -5928,28 +5913,44 @@ html[data-theme] .cost-table td.editing { padding:4px; }
 html[data-theme] .cost-month-input { width:100%; height:30px; padding:0 7px; border:1.5px solid var(--accent); border-radius:9px; background:var(--surface-bg); color:var(--gray-900); font:600 12.5px/1 var(--sans); text-align:right; font-variant-numeric:tabular-nums; box-shadow:0 0 0 4px color-mix(in oklab, var(--accent) 16%, transparent); outline:0; }
 html[data-theme] .cost-tip { position:absolute; right:0; bottom:calc(100% + 6px); z-index:5; width:220px; padding:9px 11px; border-radius:12px; background:var(--gray-900); color:var(--surface-bg); font:500 11.5px/1.45 var(--sans); text-align:left; white-space:normal; box-shadow:0 10px 30px -10px oklch(0% 0 0 / .4); pointer-events:none; }
 html[data-theme] .cost-table tr.editing-row { z-index:3; }
+/* 表头上面一排叠色柱：每根站在那个月的数字正上方，柱顶不写数（正下方的合计就是），左上角是标题和最高的月份。 */
+html[data-theme] .cost-table tr.cost-bars td { height:128px; padding:0 8px; border-top:0; vertical-align:bottom; }
+html[data-theme] .cost-table tr.cost-bars td.cost-corner { padding-left:0; vertical-align:top; white-space:normal; text-align:left; }
+html[data-theme] .cost-corner .section-title { margin-bottom:6px; }
+html[data-theme] .cost-corner small { display:block; color:var(--gray-500); font:500 12px/1.45 var(--sans); }
+html[data-theme] .cost-stack { display:flex; flex-direction:column-reverse; width:30px; height:118px; margin:0 10px 0 auto; }
+html[data-theme] .cost-stack i { display:block; width:100%; }
+html[data-theme] .cost-stack i:first-child { border-radius:0 0 3px 3px; }
+html[data-theme] .cost-stack i:last-child { border-radius:6px 6px 0 0; }
+html[data-theme] .cost-stack i:only-child { border-radius:6px 6px 3px 3px; }
+html[data-theme] .cost-table tr.cost-bars + tr th { padding-top:9px; border-top:1px solid var(--hairline); }
+/* 一类两笔以上：一行类别小计（点名称收起 / 展开），下面缩进列各笔。 */
+html[data-theme] .cost-table tr.cost-group td { color:var(--gray-900); font-weight:600; }
+html[data-theme] .cost-fold { display:inline-flex; align-items:center; max-width:100%; padding:0; border:0; background:none; color:var(--gray-900); font:600 13px/1.3 var(--sans); cursor:pointer; }
+html[data-theme] .cost-fold:hover { color:var(--accent); }
+html[data-theme] .cost-count { margin-left:6px; color:var(--gray-500); font:500 11.5px/1 var(--sans); }
+html[data-theme] .cost-fold-i { width:12px; height:12px; margin-left:6px; color:var(--gray-500); fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; transform:rotate(90deg); transition:transform .18s var(--ease-out, ease); }
+html[data-theme] .cost-group.folded .cost-fold-i { transform:none; }
+html[data-theme] .cost-table tr.cost-sub td { border-top:0; padding-top:5px; padding-bottom:5px; }
+html[data-theme] .cost-table tr.cost-sub td:first-child { padding-left:24px; }
+html[data-theme] .cost-table tr.cost-sub .cost-name b { font-weight:500; }
+html[data-theme] .cost-table tr.cost-sub td.on::before { inset:4px 0; }
+html[data-theme] .cost-table tr.cost-sub td.sum { color:var(--gray-600); font-weight:500; }
+/* 公司成本：占全部开支（公司成本 + 平台费用）多少；底下接平台费用和全部开支。 */
+html[data-theme] .cost-table td.cost-share { color:var(--gray-500); }
+html[data-theme] .cost-table tr.cost-total td.cost-share { color:var(--gray-900); }
+html[data-theme] .cost-table tr.cost-side td { color:var(--gray-600); }
+html[data-theme] .cost-table tr.cost-all td { border-top:0; background:var(--surface-soft); color:var(--gray-900); font:700 13.5px/1.2 var(--sans); }
+html[data-theme] .cost-table tr.cost-all td:first-child { border-radius:12px 0 0 12px; }
+html[data-theme] .cost-table tr.cost-all td:last-child { border-radius:0 12px 12px 0; color:var(--gray-900); }
+html[data-theme] .cost-table tr.cost-all td.now { background:color-mix(in oklab, var(--accent) 12%, var(--surface-soft)); }
+html[data-theme] .cost-table tr.cost-all small { display:block; margin-top:3px; color:var(--gray-500); font:500 11.5px/1.2 var(--sans); }
 /* 记一笔弹窗：比续费的小弹窗宽一点，下面是摊到哪几个月的小条。 */
 html[data-theme] .cost-modal { width:min(580px, calc(100% - 48px)); }
 html[data-theme] .cost-modal :is(.subs-fields, .subs-field, .subs-seg)[hidden] { display:none; }
-/* 公司成本 › 按类别汇总：每类一行，横条是占全部开支（公司成本 + 平台费用）的比例。 */
-html[data-theme] .cost-sum-table { width:100%; border-collapse:collapse; color:var(--gray-800); font:500 13px/1.2 var(--sans); font-variant-numeric:tabular-nums; }
-html[data-theme] .cost-sum-table th { padding:0 10px 10px; color:var(--gray-500); font:600 12px/1 var(--sans); text-align:left; }
-html[data-theme] .cost-sum-table td { padding:9px 10px; border-top:1px solid var(--hairline); white-space:nowrap; }
-html[data-theme] .cost-sum-table :is(th, td):first-child { width:22%; padding-left:4px; }
-html[data-theme] .cost-sum-table .num { width:13%; text-align:right; }
-html[data-theme] .cost-sum-table .pct { width:64px; color:var(--gray-500); }
-html[data-theme] .cost-sum-bar { height:8px; border-radius:99px; background:var(--surface-soft); overflow:hidden; }
-html[data-theme] .cost-sum-bar i { display:block; height:100%; border-radius:99px; background:var(--cost-k, var(--gray-500)); }
-html[data-theme] .cost-sum-table tr.sub td { border-top:1.5px solid var(--surface-border); color:var(--gray-900); font-weight:700; }
-html[data-theme] .cost-sum-table tr.side td { color:var(--gray-600); }
-html[data-theme] .cost-sum-table tr.all td { border-top:1.5px solid var(--surface-border); background:var(--surface-soft); color:var(--gray-900); font:700 14px/1.2 var(--sans); }
-html[data-theme] .cost-sum-table tr.all td:first-child { border-radius:12px 0 0 12px; }
-html[data-theme] .cost-sum-table tr.all td:last-child { border-radius:0 12px 12px 0; }
-html[data-theme] .cost-sum-table tr.all .cost-sum-bar i { background:var(--gray-800); }
 html[data-theme] .cost-sum-go { padding:0; border:0; background:none; color:inherit; font:inherit; cursor:pointer; }
 html[data-theme] .cost-sum-go span { margin-left:4px; color:var(--gray-400, var(--gray-500)); }
 html[data-theme] .cost-sum-go:hover { color:var(--accent); }
-html[data-theme] .cost-sum-empty { color:var(--gray-500); }
 html[data-theme] .cost-kind { align-self:flex-start; }
 html[data-theme] .subs-field .subs-opts[data-cost-length] { margin-top:4px; }
 html[data-theme] .cost-preview { padding:12px 14px; border-radius:16px; background:var(--surface-soft); }
@@ -8185,7 +8186,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
       <div class="subs-fields" data-cost-item-fields>
         <div class="subs-field full"><label for="costName">名称<em class="subs-req">*</em></label><input class="subs-input" id="costName" name="costName" maxlength="60" autocomplete="off" spellcheck="false"><div class="subs-hint" id="costNameHint"></div></div>
         <div class="subs-field" data-cost-amount><label for="costAmount" id="costAmountLabel">金额</label><div class="subs-cur"><span class="subs-cur-sym">¥</span><input class="subs-input" id="costAmount" name="costAmount" inputmode="decimal" placeholder="0.00" autocomplete="off"></div></div>
-        <div class="subs-field" data-cost-paid><label for="costPaid">付款日<small class="subs-opt-note">可选</small></label><input class="subs-input" id="costPaid" name="costPaid" type="text" data-date-input autocomplete="off" spellcheck="false" placeholder="选择日期" min="2000-01-01"><div class="subs-hint">只用来记录，不影响分摊</div></div>
+        <div class="subs-field" data-cost-paid><label for="costPaid">付款日<small class="subs-opt-note">可选</small></label><input class="subs-input" id="costPaid" name="costPaid" type="text" data-date-input autocomplete="off" spellcheck="false" placeholder="选择日期" min="2000-01-01"><div class="subs-hint">只用来记录，不影响按月平分</div></div>
         <div class="subs-field"><label for="costStart" id="costStartLabel">计费开始<em class="subs-req">*</em></label><input class="subs-input" id="costStart" name="costStart" type="text" data-date-input data-date-required autocomplete="off" spellcheck="false" placeholder="选择日期" min="2000-01-01"></div>
         <div class="subs-field"><label for="costEnd" id="costEndLabel">计费结束<em class="subs-req">*</em></label><input class="subs-input" id="costEnd" name="costEnd" type="text" data-date-input data-date-required autocomplete="off" spellcheck="false" placeholder="选择日期" min="2000-01-01">
           <div class="subs-opts" role="group" aria-label="多久" data-cost-length><span class="subs-opt"><button type="button" data-months="12">一年</button></span><span class="subs-opt"><button type="button" data-months="6">半年</button></span><span class="subs-opt"><button type="button" data-months="3">一季</button></span></div></div>
@@ -31988,15 +31989,13 @@ const costBooks = {
       { key:'top', label:'顶级展位', per:'total', kinds:['top'] },
       { key:'ad', label:'广告费', month:true, kinds:['ad'] }
     ],
-    monthRows:{ ad:{ name:'广告费 · 直通车', sub:'每月消耗，点格子填', tip:'的直通车消耗。月没过完可以先填到今天的，月底再改成整月的数；清空就是删掉。回车保存，Esc 取消。' } },
-    itemsShort:'年费', monthsShort:'广告', ahead:'已摊的年费',
-    left:{ label:'年费还没摊完', sub:'摊到以后月份', none:'记下的年费都摊完了' },
-    chartMeta:'年费按月平分到每个月，广告费记当月消耗',
-    tableMeta:'每月合计在最上面；每笔年费一行，有底色的格子是它摊到的月份；广告费点格子直接填',
-    empty:'还没有摊到这一年的年费。点右上角「记一笔」记基础会员或顶级展位的年费，广告费在下面这一行直接填。',
+    monthRows:{ ad:{ name:'广告费 · 直通车', about:'每月的直通车消耗，点格子直接填。月没过完可以先填到今天的，月底再改成整月的数；清空就删掉。', tip:'的直通车消耗。月没过完可以先填到今天的，月底再改成整月的数；清空就删掉。回车保存，Esc 取消。' } },
+    itemsShort:'年费', monthsShort:'广告', ahead:'已按月平分的年费',
+    left:{ label:'以后月份的年费', sub:'按月平分到以后的月份', none:'记下的年费都平分完了' },
+    empty:'还没有年费。点右上角「记一笔」记基础会员或顶级展位的年费，广告费在下面这一行直接填。',
     namePlaceholder:kind => kind === 'top' ? '关键词，例如 human hair wigs' : '出口通 / 金品诚企',
     nameHint:'基础会员写出口通 / 金品诚企，顶级展位写关键词',
-    monthHint:'在直通车后台的报表里看这个月的消耗。月没过完可以先填到今天的，月底再改成整月的数；填 0 就是删掉这个月。',
+    monthHint:'在直通车后台的报表里看这个月的消耗。月没过完可以先填到今天的，月底再改成整月的数；清空就删掉。',
     monthAmountLabel:'当月消耗'
   },
   company:{
@@ -32005,23 +32004,21 @@ const costBooks = {
     months:{ utility:'水电网络', office:'办公杂费', travel:'交通差旅', misc:'其他零星' },
     modes:[
       { key:'fixed', label:'每月固定', per:'month', kinds:['salary', 'rent', 'service', 'other'] },
-      { key:'prepaid', label:'预付分摊', per:'total', kinds:['salary', 'rent', 'service', 'other'] },
+      { key:'prepaid', label:'预付平分', per:'total', kinds:['salary', 'rent', 'service', 'other'] },
       { key:'once', label:'某月一笔', month:true, kinds:['utility', 'office', 'travel', 'misc'] }
     ],
     monthRows:{
-      utility:{ name:'水电网络', sub:'按月填，点格子填', tip:'的水电、网络、电话费。' },
-      office:{ name:'办公杂费', sub:'按月填，点格子填', tip:'的办公用品、快递、杂项。' },
-      travel:{ name:'交通差旅', sub:'按月填，点格子填', tip:'的交通、出差、招待。' },
-      misc:{ name:'其他零星', sub:'按月填，点格子填', tip:'别的零星开支，例如奖金、维修。' }
+      utility:{ name:'水电网络', about:'水电、网络、电话费，按月填，点格子直接填', tip:'的水电、网络、电话费。' },
+      office:{ name:'办公杂费', about:'办公用品、快递、杂项，按月填，点格子直接填', tip:'的办公用品、快递、杂项。' },
+      travel:{ name:'交通差旅', about:'交通、出差、招待，按月填，点格子直接填', tip:'的交通、出差、招待。' },
+      misc:{ name:'其他零星', about:'别的零星开支，例如奖金、维修，按月填，点格子直接填', tip:'别的零星开支，例如奖金、维修。' }
     },
     itemsShort:'固定和预付', monthsShort:'零星', ahead:'已排定的固定开支和预付',
     left:{ label:'以后已排定', sub:'固定和预付', none:'以后还没有排定的' },
-    chartMeta:'每月固定的记在每个月，预付的按月平分，零星的记当月',
-    tableMeta:'每月合计在最上面；每笔固定开支或预付一行，有底色的格子是它算到的月份；零星开支点格子直接填',
-    empty:'还没有算到这一年的固定开支。点右上角「记一笔」记工资、房租这类每月固定的，或预付的房租、软件年费；零星开支在下面几行直接填。',
+    empty:'还没有固定开支。点右上角「记一笔」记工资、房租这类每月固定的，或预付的房租、软件年费；零星开支在下面几行直接填。',
     namePlaceholder:kind => ({ salary:'例如 业务 2 人 + 跟单 1 人', rent:'例如 办公室 / 仓库', service:'例如 企业邮箱 / ERP', other:'例如 代账公司' })[kind] || '',
     nameHint:'写清是哪一项，表里按这个名字一行',
-    monthHint:'记这个月实际花掉的。填 0 就是删掉这个月。',
+    monthHint:'记这个月实际花掉的。清空就删掉。',
     monthAmountLabel:'金额'
   }
 };
@@ -32149,7 +32146,6 @@ function costRoot(book) {
   const root = document.querySelector(`.cost-page[data-cost-book="${book}"]`);
   if (root && !root.firstElementChild) {
     const def = costBooks[book];
-    const kinds = { ...def.items, ...def.months };
     root.innerHTML = `<div class="cost-bar">
         <div class="cost-year" role="group" aria-label="切换年份"><button class="cost-year-btn" type="button" data-cost-year="-1" aria-label="上一年">‹</button><span class="cost-year-title" aria-live="polite">-</span><button class="cost-year-btn" type="button" data-cost-year="1" aria-label="下一年">›</button></div>
         <span class="cost-rule">${def.rule}</span><span class="cost-grow"></span>
@@ -32158,17 +32154,7 @@ function costRoot(book) {
       </div>
       <div class="cost-error" role="alert" hidden></div>
       <div class="cost-stats"></div>
-      ${book === 'company' ? `<section class="panel cost-panel">
-        <div class="cost-head"><div class="section-title">按类别汇总</div><div class="section-meta">这一年每一类花了多少、占多少；下面连上平台费用，是公司全部开支</div></div>
-        <div class="cost-overview"></div>
-      </section>` : ''}
       <section class="panel cost-panel">
-        <div class="cost-head"><div class="section-title">每月费用</div><div class="section-meta">${def.chartMeta}</div><span class="cost-grow"></span>
-          <div class="cost-legend" aria-hidden="true">${Object.entries(kinds).map(([kind, label]) => `<span><i class="cost-k-${kind}"></i>${label}</span>`).join('')}</div></div>
-        <div class="cost-chart"></div>
-      </section>
-      <section class="panel cost-panel">
-        <div class="cost-head"><div class="section-title">每个月多少</div><div class="section-meta">${def.tableMeta}</div></div>
         <div class="cost-scroll"></div>
       </section>`;
   }
@@ -32216,74 +32202,64 @@ function renderCostPage(book, { entering = false } = {}) {
   ];
   root.querySelector('.cost-stats').innerHTML = stats.map(([sticker, label, value, sub]) =>
     `<div class="cost-stat"><span data-sticker="${sticker}">${escapeAttr(label)}</span><b>${escapeAttr(value)}</b><small>${escapeAttr(sub)}</small></div>`).join('');
-  if (book === 'company') renderCostOverview(root, { year, data, nowIndex, fullMonths });
-  renderCostChart(root, book, data, nowIndex);
   renderCostTable(root, book, data, { year, nowIndex, today });
 }
-// 公司成本的另一个看法（用户 2026-12-09）：按类别汇总这一年，每类全年、占全部开支多少、每月平均、本月；
-// 下面是公司成本合计，再加上平台费用那一页的数，得出公司全部开支。每月平均和数字卡一样只算过完的整月。
-function renderCostOverview(root, { year, data, nowIndex, fullMonths }) {
-  const el = root.querySelector('.cost-overview');
-  const platform = costYearData('platform', year);
-  const sum = list => list.reduce((total, value) => total + value, 0);
-  const average = list => fullMonths ? costMoney(sum(list.slice(0, fullMonths)) / fullMonths) : '—';
-  const companyTotal = sum(data.total);
-  const all = companyTotal + sum(platform.total);
-  if (!all) {
-    el.innerHTML = '<div class="cost-none">这一年还没有费用</div>';
-    return;
-  }
-  const share = value => `${(value / all * 100).toFixed(1)}%`;
-  const row = ({ kind = '', label, list, cls = '', go = '' }) => {
-    const total = sum(list);
-    const name = go ? `<button class="cost-sum-go" type="button" data-cost-goto="${go}">${escapeAttr(label)}<span aria-hidden="true">›</span></button>` : escapeAttr(label);
-    return `<tr class="${cls}"><td>${kind ? `<i class="cost-dot cost-k-${kind}"></i>` : ''}${name}</td><td class="num">${costMoney(total)}</td>
-      <td><div class="cost-sum-bar${kind ? ` cost-k-${kind}` : ''}" role="img" aria-label="${escapeAttr(`${label} 占全部开支 ${share(total)}`)}"><i style="width:${share(total)}"></i></div></td><td class="num pct">${share(total)}</td>
-      <td class="num">${average(list)}</td>${nowIndex >= 0 ? `<td class="num">${costMoney(list[nowIndex])}</td>` : ''}</tr>`;
-  };
-  // 没花过钱的类别不列，免得一排零。
-  const kinds = Object.keys(data.byKind).filter(kind => sum(data.byKind[kind]));
-  el.innerHTML = `<table class="cost-sum-table"><thead><tr><th scope="col">类别</th><th scope="col" class="num">${year} 年</th><th scope="col" colspan="2">占全部开支</th><th scope="col" class="num">每月平均</th>${nowIndex >= 0 ? `<th scope="col" class="num">本月</th>` : ''}</tr></thead>
-    <tbody>${kinds.map(kind => row({ kind, label:costKindLabel('company', kind), list:data.byKind[kind] })).join('') || `<tr><td colspan="6" class="cost-sum-empty">公司成本这一年还没有记</td></tr>`}
-    ${row({ label:'公司成本合计', list:data.total, cls:'sub' })}
-    ${row({ label:'平台费用', list:platform.total, cls:'side', go:'platform' })}
-    ${row({ label:'全部开支', list:data.total.map((value, index) => value + platform.total[index]), cls:'all' })}</tbody></table>`;
-}
-function renderCostChart(root, book, data, nowIndex) {
-  const el = root.querySelector('.cost-chart');
-  const top = Math.max(...data.total);
-  if (!top) {
-    el.innerHTML = `<div class="cost-none">这一年还没有${costBooks[book].title}</div>`;
-    return;
-  }
-  // 刻度取 5000 元的整数倍（太小的取 1000 元）。
-  const step = top > 500000 ? 500000 : 100000;
-  const max = Math.ceil(top / step) * step;
-  const pct = value => `${(value / max * 100).toFixed(2)}%`;
-  const kinds = Object.keys(data.byKind);
-  const parts = index => kinds.map(kind => [kind, data.byKind[kind][index]]);
-  el.innerHTML = `<div class="cost-plot">${[0, .5, 1].map(f => `<div class="cost-axis" style="bottom:${f * 100}%"><span>${f ? costMoney(max * f, { short:true }) : '0'}</span></div>`).join('')}
-    ${data.months.map((key, index) => {
-      const label = `${index + 1} 月 ${costMoney(data.total[index])}：${parts(index).filter(([, value]) => value).map(([kind, value]) => `${costKindLabel(book, kind)} ${costMoney(value)}`).join('、') || '没有费用'}`;
-      return `<div class="cost-col" role="img" aria-label="${escapeAttr(label)}" title="${escapeAttr(label)}">${parts(index).filter(([, value]) => value).map(([kind, value]) => `<i class="cost-k-${kind}" style="height:${pct(value)}"></i>`).join('')}${data.total[index] ? `<em style="bottom:calc(${pct(data.total[index])} + 6px)">${costMoney(data.total[index])}</em>` : ''}</div>`;
-    }).join('')}</div>
-    <div class="cost-xl" aria-hidden="true">${data.months.map((_, index) => `<span class="${index === nowIndex ? 'now' : ''}">${index + 1}月</span>`).join('')}</div>`;
-}
-// 一笔的说明：从哪个月到哪个月、几个月、每月多少、一共多少。
+// 一笔在表里的一行小字，和名称上悬停看到的全部：起止、几个月、每月多少、一共多少。
 function costItemLines(item) {
   const keys = Object.keys(costSpread(item));
-  const span = keys.length ? `${costMonthText(keys[0])} – ${costMonthText(keys[keys.length - 1])} · ${keys.length} 个月` : '';
+  const span = keys.length ? `${costMonthText(keys[0])} – ${costMonthText(keys[keys.length - 1])}` : '';
+  const line = item.per === 'month' ? `${span} · 每月固定` : `${item.startsOn} 至 ${item.endsOn} · 总额 ${costMoney(item.amount * 100)}`;
   const each = item.per === 'month' ? `每月 ${costMoney(item.amount * 100)} · 共 ${costMoney(item.amount * 100 * keys.length)}`
     : `每月 ${costMoney(Math.floor(item.amount * 100 / Math.max(keys.length, 1)))} · 总额 ${costMoney(item.amount * 100)}`;
-  return [span, each];
+  const about = [`${item.startsOn} 至 ${item.endsOn}`, `${span} · ${keys.length} 个月`, each];
+  return { line, about };
 }
+// 收起的类别（点类别小计那一行的名称）：{ 'company|salary':true }，记在这台机器上，默认都展开。
+const costFoldStoreKey = 'ots-cost-fold-v1';
+function costFolds() {
+  try {
+    const folds = JSON.parse(localStorage.getItem(costFoldStoreKey) || '{}');
+    return folds && typeof folds === 'object' && !Array.isArray(folds) ? folds : {};
+  } catch {
+    return {};
+  }
+}
+function toggleCostFold(book, kind) {
+  const folds = costFolds();
+  const key = `${book}|${kind}`;
+  if (folds[key]) delete folds[key];
+  else folds[key] = true;
+  try { localStorage.setItem(costFoldStoreKey, JSON.stringify(folds)); } catch { /* 存不下也照样收起，只是下次打开又是展开的 */ }
+  renderCostPage(book);
+  costRoot(book)?.querySelector(`[data-cost-fold="${kind}"]`)?.focus({ preventScroll:true });
+}
+// 每个月多少：表头上面一排叠色柱（每月各类叠起来，站在那个月的数字正上方），下面是每月合计、各类（两笔以上带小计，可收起）、按月填的各类。
+// 公司成本多一列「占全部」，底下接平台费用和全部开支（公司成本 + 平台费用，不含续费页）。
 function renderCostTable(root, book, data, { year, nowIndex, today }) {
   const def = costBooks[book];
   const el = root.querySelector('.cost-scroll');
   const now = index => index === nowIndex ? ' now' : '';
   const thisMonthKey = today.slice(0, 7);
   const editing = costMonthEditing.startsWith(`${book}|`) ? costMonthEditing.split('|') : null;
-  const itemRows = data.rows.map(({ item, spread }) => {
+  const sum = list => list.reduce((total, value) => total + value, 0);
+  const company = book === 'company';
+  const platform = company ? costYearData('platform', year) : null;
+  const all = company ? sum(data.total) + sum(platform.total) : 0;
+  const share = value => company ? `<td class="cost-share">${all ? `${(value / all * 100).toFixed(1)}%` : ''}</td>` : '';
+  const blankShare = company ? '<td class="cost-share"></td>' : '';
+  const numCells = list => list.map((value, index) => `<td class="${now(index).trim()}">${value ? costMoney(value) : '—'}</td>`).join('');
+  const kinds = Object.keys(data.byKind);
+  const top = Math.max(...data.total);
+  let bars = '';
+  if (top) {
+    const busiest = data.total.indexOf(top);
+    bars = `<tr class="cost-bars"><td class="cost-corner"><div class="section-title">每个月多少</div><small>最高 ${busiest + 1} 月 ${costMoney(top)}</small></td>${data.months.map((key, index) => {
+      const parts = kinds.filter(kind => data.byKind[kind][index]);
+      const label = `${index + 1} 月 ${costMoney(data.total[index])}：${parts.map(kind => `${costKindLabel(book, kind)} ${costMoney(data.byKind[kind][index])}`).join('、') || '没有费用'}`;
+      return `<td><div class="cost-stack" role="img" aria-label="${escapeAttr(label)}" title="${escapeAttr(label)}">${parts.map(kind => `<i class="cost-k-${kind}" style="height:${(data.byKind[kind][index] / top * 100).toFixed(2)}%"></i>`).join('')}</div></td>`;
+    }).join('')}<td></td>${company ? '<td></td>' : ''}</tr>`;
+  }
+  const itemRow = ({ item, spread }, single) => {
     const keys = Object.keys(spread);
     const label = `${costKindLabel(book, item.kind)} · ${item.name}`;
     const cells = data.months.map((key, index) => {
@@ -32293,8 +32269,20 @@ function renderCostTable(root, book, data, { year, nowIndex, today }) {
       const band = ` on cost-k-${item.kind}${key === keys[0] ? ' s' : ''}${key === keys[keys.length - 1] ? ' e' : ''}`;
       return `<td class="${band.trim()}${now(index)}" title="${escapeAttr(`${label} · ${costMonthText(key)}：${costMoney(value)}（第 ${keys.indexOf(key) + 1} / ${keys.length} 个月）`)}">${costMoney(value)}</td>`;
     }).join('');
-    const [span, each] = costItemLines(item);
-    return `<tr><td><button class="cost-name" type="button" data-cost-edit="${escapeAttr(item.id)}" title="${escapeAttr(`${label}\n${span}\n${each}`)}"><b><i class="cost-dot cost-k-${item.kind}"></i>${escapeAttr(label)}</b><small>${escapeAttr(span)}</small><small>${escapeAttr(each)}</small></button></td>${cells}<td class="sum">${costMoney(data.months.reduce((total, key) => total + (spread[key] || 0), 0))}</td></tr>`;
+    const { line, about } = costItemLines(item);
+    const total = data.months.reduce((sumOf, key) => sumOf + (spread[key] || 0), 0);
+    const name = single ? `<i class="cost-dot cost-k-${item.kind}"></i>${escapeAttr(label)}` : escapeAttr(item.name);
+    return `<tr class="${single ? 'cost-single' : 'cost-sub'}"><td><button class="cost-name" type="button" data-cost-edit="${escapeAttr(item.id)}" title="${escapeAttr([label, ...about].join('\n'))}"><b>${name}</b><small>${escapeAttr(line)}</small></button></td>${cells}<td class="sum">${costMoney(total)}</td>${single ? share(total) : blankShare}</tr>`;
+  };
+  // 按类别排：一类两笔以上先一行小计再列各笔，一笔的照旧一行。类里按开始日。
+  const folds = costFolds();
+  const groups = Object.keys(def.items).map(kind => {
+    const rows = data.rows.filter(row => row.item.kind === kind).sort((a, b) => a.item.startsOn.localeCompare(b.item.startsOn));
+    if (!rows.length) return '';
+    if (rows.length === 1) return itemRow(rows[0], true);
+    const folded = Boolean(folds[`${book}|${kind}`]);
+    const list = data.byKind[kind];
+    return `<tr class="cost-group${folded ? ' folded' : ''}"><td><button class="cost-fold" type="button" data-cost-fold="${kind}" aria-expanded="${!folded}" title="${folded ? '展开' : '收起'}这一类的各笔"><i class="cost-dot cost-k-${kind}"></i>${escapeAttr(costKindLabel(book, kind))}<span class="cost-count">${rows.length} 笔</span><svg class="cost-fold-i" aria-hidden="true"><use href="#i-chev"/></svg></button></td>${numCells(list)}<td class="sum">${costMoney(sum(list))}</td>${share(sum(list))}</tr>${folded ? '' : rows.map(row => itemRow(row, false)).join('')}`;
   }).join('');
   const monthRows = Object.keys(def.months).map(kind => {
     const values = data.byKind[kind];
@@ -32302,23 +32290,25 @@ function renderCostTable(root, book, data, { year, nowIndex, today }) {
     const cells = data.months.map((key, index) => {
       const value = values[index];
       if (editing && editing[1] === kind && editing[2] === key) {
-        return `<td class="editing${now(index)}"><input class="cost-month-input" data-cost-month-input="${kind}|${key}" inputmode="decimal" autocomplete="off" aria-label="${index + 1} 月${escapeAttr(row.name)}" value="${value ? String(value / 100) : ''}"><div class="cost-tip">${index + 1} 月${escapeAttr(row.tip)}${row.tip.includes('回车') ? '' : '清空就是删掉。回车保存，Esc 取消。'}</div></td>`;
+        return `<td class="editing${now(index)}"><input class="cost-month-input" data-cost-month-input="${kind}|${key}" inputmode="decimal" autocomplete="off" aria-label="${index + 1} 月${escapeAttr(row.name)}" value="${value ? String(value / 100) : ''}"><div class="cost-tip">${index + 1} 月${escapeAttr(row.tip)}${row.tip.includes('回车') ? '' : '清空就删掉。回车保存，Esc 取消。'}</div></td>`;
       }
       if (key > thisMonthKey) return `<td class="${now(index).trim()}"></td>`;
       return `<td class="${now(index).trim()}"><button class="cost-month-cell${value ? '' : ' empty'}" type="button" data-cost-month="${kind}|${key}" aria-label="${escapeAttr(`${index + 1} 月${row.name} ${value ? costMoney(value) : '还没填'}，点一下修改`)}"${costState.loaded ? '' : ' disabled'}>${value ? costMoney(value) : '—'}</button></td>`;
     }).join('');
-    return `<tr class="${editing && editing[1] === kind && editing[2].startsWith(String(year)) ? 'editing-row' : ''}"><td><span class="cost-name"><b><i class="cost-dot cost-k-${kind}"></i>${escapeAttr(row.name)}</b><small>${escapeAttr(row.sub)}</small></span></td>${cells}<td class="sum">${costMoney(values.reduce((a, b) => a + b, 0))}</td></tr>`;
+    return `<tr class="${editing && editing[1] === kind && editing[2].startsWith(String(year)) ? 'editing-row' : ''}"><td><span class="cost-name" title="${escapeAttr(row.about)}"><b><i class="cost-dot cost-k-${kind}"></i>${escapeAttr(row.name)}</b></span></td>${cells}<td class="sum">${costMoney(sum(values))}</td>${share(sum(values))}</tr>`;
   }).join('');
-  const empty = data.rows.length ? '' : `<tr class="cost-empty-row"><td colspan="14">${year} 年${escapeAttr(def.empty)}</td></tr>`;
-  const totals = `<tr class="cost-total"><td>每月合计</td>${data.total.map((value, index) => `<td class="${now(index).trim()}">${value ? costMoney(value) : '—'}</td>`).join('')}<td>${costMoney(data.total.reduce((a, b) => a + b, 0))}</td></tr>`;
+  const empty = data.rows.length ? '' : `<tr class="cost-empty-row"><td colspan="${company ? 15 : 14}">${year} 年${escapeAttr(def.empty)}</td></tr>`;
+  const totals = `<tr class="cost-total"><td>${company ? '公司成本合计' : '每月合计'}</td>${numCells(data.total)}<td>${costMoney(sum(data.total))}</td>${share(sum(data.total))}</tr>`;
+  const tail = company ? `<tr class="cost-side"><td><button class="cost-sum-go" type="button" data-cost-goto="platform">平台费用<span aria-hidden="true">›</span></button></td>${numCells(platform.total)}<td class="sum">${costMoney(sum(platform.total))}</td>${share(sum(platform.total))}</tr>
+    <tr class="cost-all"><td>全部开支<small>公司成本 + 平台费用，不含续费页</small></td>${numCells(data.total.map((value, index) => value + platform.total[index]))}<td>${costMoney(all)}</td>${share(all)}</tr>` : '';
   // 别处触发的重画（保存、同步）不打断正在填的格子：记下已经打的字和光标，换好再放回去。
   const typing = editing ? el.querySelector(`[data-cost-month-input="${editing[1]}|${editing[2]}"]`) : null;
   const typed = typing ? { value:typing.value, start:typing.selectionStart, end:typing.selectionEnd } : null;
   costTableRedrawing = true;
   try {
-    el.innerHTML = `<table class="cost-table"><colgroup><col class="cost-c-name">${data.months.map(() => '<col>').join('')}<col class="cost-c-sum"></colgroup>
-    <thead><tr><th scope="col">项目</th>${data.months.map((_, index) => `<th scope="col" class="${now(index).trim()}">${index + 1}月</th>`).join('')}<th scope="col">全年</th></tr></thead>
-    <tbody>${totals}${itemRows}${empty}${monthRows}</tbody></table>`;
+    el.innerHTML = `<table class="cost-table"><colgroup><col class="cost-c-name">${data.months.map(() => '<col>').join('')}<col class="cost-c-sum">${company ? '<col class="cost-c-share">' : ''}</colgroup>
+    <thead>${bars}<tr class="cost-months"><th scope="col">项目</th>${data.months.map((_, index) => `<th scope="col" class="${now(index).trim()}">${index + 1}月</th>`).join('')}<th scope="col">全年</th>${company ? '<th scope="col">占全部</th>' : ''}</tr></thead>
+    <tbody>${totals}${groups}${empty}${monthRows}${tail}</tbody></table>`;
   } finally {
     costTableRedrawing = false;
   }
@@ -32484,7 +32474,7 @@ function renderCostPreview(values, mode) {
   const amount = subscriptionParseAmount(values.amount);
   const valid = !amount.error && datePickerParts(values.startsOn) && datePickerParts(values.endsOn) && values.endsOn >= values.startsOn;
   if (!valid) {
-    el.innerHTML = `<p>填好金额和起止日，这里显示算到哪几个月、每月多少。</p>`;
+    el.innerHTML = `<p>填好金额和起止日，这里显示从几月到几月、每月多少。</p>`;
     return;
   }
   const spread = costSpread({ amount:amount.value, per:mode.per, startsOn:values.startsOn, endsOn:values.endsOn });
@@ -32613,7 +32603,7 @@ function exportCosts(book) {
   data.months.forEach((key, index) => rows.push([key, ...kinds.map(kind => yuan(data.byKind[kind][index])), yuan(data.total[index])]));
   rows.push(['全年', ...kinds.map(kind => yuan(sum(data.byKind[kind]))), yuan(sum(data.total))]);
   rows.push([]);
-  rows.push(['明细', '记法', '开始', '结束', '金额', `算到 ${year} 年`]);
+  rows.push(['明细', '记法', '开始', '结束', '金额', `${year} 年里的`]);
   data.rows.forEach(({ item, spread }) => rows.push([`${costKindLabel(book, item.kind)} · ${item.name}`, item.per === 'month' ? '每月固定' : '按月平分', item.startsOn, item.endsOn, item.amount.toFixed(2), yuan(data.months.reduce((total, key) => total + (spread[key] || 0), 0))]));
   const cell = value => /[",\n]/.test(String(value)) ? `"${String(value).replace(/"/g, '""')}"` : String(value);
   download(`${def.title}-${year}.csv`, `\ufeff${rows.map(row => row.map(cell).join(',')).join('\r\n')}\r\n`);
@@ -32634,6 +32624,8 @@ document.querySelectorAll('.cost-page[data-cost-book]').forEach(root => {
     if (edit) return openCostEditor(book, edit.dataset.costEdit);
     const goto = event.target.closest('[data-cost-goto]');
     if (goto) return setPage(goto.dataset.costGoto);
+    const fold = event.target.closest('[data-cost-fold]');
+    if (fold) return toggleCostFold(book, fold.dataset.costFold);
     const month = event.target.closest('[data-cost-month]');
     if (month) editCostMonth(book, month.dataset.costMonth);
   });

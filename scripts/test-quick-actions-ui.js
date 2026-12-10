@@ -49,7 +49,7 @@ const { html } = require('./helpers/page-source');
     assert.equal(await visible('#orderForm [name="amount"]'),true);
     assert.equal(await visible('#orderForm [name="orderDetail"]'),true,'订单详情 is on the first screen');
     assert.equal(await visible('#orderForm [name="note"]'),false,'备注 is folded for a new order');
-    assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#orderForm [data-order-more]')].filter(el=>el.offsetParent!==null).map(el=>el.textContent.trim())),['附件 / 凭证','交期要求','物流信息','备注']);
+    assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#orderForm [data-order-more]')].filter(el=>el.offsetParent!==null).map(el=>el.textContent.trim())),['附件 / 凭证','交期要求','物流信息','订单备注']);
     await page.locator('#orderForm [data-order-more="note"]').click();
     await page.waitForFunction(()=>document.querySelector('#orderForm [name="note"]').offsetParent!==null);
     assert.equal(await visible('#orderForm [name="customerRequiredDate"]'),false,'opening 备注 leaves 交期 folded');

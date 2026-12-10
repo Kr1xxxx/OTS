@@ -214,6 +214,17 @@ function storeTests() {
   assert.throws(() => store.setOptions({ customCategories:[], customPaymentMethods:['旧窗口的卡'] }), error => error.status === 428);
   assert.deepEqual(store.list().customCategories, ['独立分类']);
 
+  // 「Stripe」 is built in now: one the user had added by hand (any capitals) is not offered twice, and typing it
+  // again does not add it back. The record that uses it keeps its text.
+  assert.ok(store.list().defaultPaymentMethods.includes('Stripe'));
+  db.prepare(`UPDATE subscription_settings SET value = ? WHERE key = 'options'`)
+    .run(JSON.stringify({ customCycles:[], customPaymentMethods:['新卡', 'Stripe', 'stripe '], customCategories:['独立分类'] }));
+  assert.deepEqual(store.list().customPaymentMethods, ['新卡'], 'a hand-added Stripe is not listed next to the built-in one');
+  const stripeRecord = store.save({ ...sample, id:undefined, name:'Stripe 付的', paymentMethod:'stripe' }).item;
+  assert.equal(stripeRecord.paymentMethod, 'stripe');
+  assert.deepEqual(store.setOptions({ customPaymentMethods:['新卡', 'STRIPE'], baseOptions:{ customPaymentMethods:['新卡'] } }).customPaymentMethods, ['新卡']);
+  removeCurrent(stripeRecord.id);
+
   // Payment method balances: one entry per method, cleared with null, guarded by the entry the page last saw.
   assert.deepEqual(store.list().wallets, {});
   const alipay = store.setWallet({ method:'支付宝', balance:'120.456', currency:'CNY', asOf:'2026-03-01' });

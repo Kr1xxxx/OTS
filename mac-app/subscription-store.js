@@ -12,7 +12,11 @@ const legacyCategories = { 工具效率:'软件' };
 const currencies = ['CNY', 'USD', 'TRY'];
 // A billing cycle is a count of days or months; weeks are stored as 7 days and years as 12 months.
 const cycleUnits = { day:3650, month:120 };
-const defaultPaymentMethods = ['支付宝', '微信支付', '银行卡', '信用卡', 'PayPal', 'Apple Pay', 'App Store 土耳其区'];
+const defaultPaymentMethods = ['支付宝', '微信支付', '银行卡', '信用卡', 'PayPal', 'Stripe', 'Apple Pay', 'App Store 土耳其区'];
+// A custom method that is now built in (「Stripe」 typed in by hand before it was one, in any capitals) is
+// not offered a second time; records that use it keep their text.
+const builtInMethodKeys = new Set(defaultPaymentMethods.map(method => method.toLowerCase()));
+function isBuiltInMethod(method) { return typeof method === 'string' && builtInMethodKeys.has(method.trim().toLowerCase()); }
 const maxCustomOptions = 30;
 const statuses = ['active', 'cancelled'];
 // A picture the user chose for a record, already shrunk by the page: small PNG / JPEG / WebP data URLs only,
@@ -336,7 +340,7 @@ function createSubscriptionStore(db) {
     try { saved = JSON.parse(setting('options') || '{}'); } catch (_) {}
     return {
       customCycles:Array.isArray(saved.customCycles) ? saved.customCycles : [],
-      customPaymentMethods:Array.isArray(saved.customPaymentMethods) ? saved.customPaymentMethods : [],
+      customPaymentMethods:Array.isArray(saved.customPaymentMethods) ? saved.customPaymentMethods.filter(method => !isBuiltInMethod(method)) : [],
       customCategories:Array.isArray(saved.customCategories) ? saved.customCategories : []
     };
   };
@@ -458,7 +462,7 @@ function createSubscriptionStore(db) {
       const customPaymentMethods = [];
       methodsIn.forEach(entry => {
         const method = bounded(entry, '付款方式', 40);
-        if (!customPaymentMethods.includes(method) && !defaultPaymentMethods.includes(method)) customPaymentMethods.push(method);
+        if (!customPaymentMethods.includes(method) && !isBuiltInMethod(method)) customPaymentMethods.push(method);
       });
       const customCategories = [];
       categoriesIn.forEach(entry => {

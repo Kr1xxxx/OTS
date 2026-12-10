@@ -28003,7 +28003,7 @@ const subscriptionColors = [
 const subscriptionHoldMs = 1500;
 const subscriptionState = {
   loaded:false, loading:false, error:'', items:[], usdCnyRate:7.1, tryRate:null,
-  defaultPaymentMethods:['支付宝', '微信支付', '银行卡', '信用卡', 'PayPal', 'Apple Pay', 'App Store 土耳其区'], customCycles:[], customPaymentMethods:[], customCategories:[], wallets:{}
+  defaultPaymentMethods:['支付宝', '微信支付', '银行卡', '信用卡', 'PayPal', 'Stripe', 'Apple Pay', 'App Store 土耳其区'], customCycles:[], customPaymentMethods:[], customCategories:[], wallets:{}
 };
 // #endregion
 // #region Renewals: data and schedule, pages, analysis, history, editor
@@ -28164,10 +28164,10 @@ function subscriptionTryRateNote() {
   const day = escapeAttr(String(info.publishedAt || '').slice(5, 10));
   return ` · 里拉按 ${info.rate} 折算${source || day ? `（${[source, day].filter(Boolean).join(' ')}）` : ''}`;
 }
-// 付款方式看得出币种的：土耳其区 App Store 扣里拉，PayPal 多半是美元余额。
+// 付款方式看得出币种的：土耳其区 App Store 扣里拉，PayPal、Stripe 多半是美元余额。
 function subscriptionMethodCurrency(method) {
   const text = String(method || '');
-  return /土耳其|turkey|türkiye|turkiye/i.test(text) ? 'TRY' : /paypal/i.test(text) ? 'USD' : '';
+  return /土耳其|turkey|türkiye|turkiye/i.test(text) ? 'TRY' : /paypal|stripe/i.test(text) ? 'USD' : '';
 }
 // 历史设置：改了周期、币种、付款方式、类型或从下一期起改价时，旧设置连同它覆盖的日期一起留在 terms 里，
 // 已经发生的扣费按当时的价格和周期算，不再按现在的设置倒推。
@@ -30790,7 +30790,7 @@ function openSubscriptionWallet(method) {
   const today = subscriptionLocalDate();
   const run = wallet && subscriptionWalletRun(method, wallet, subscriptionState.items, today, subscriptionRates());
   const amount = run ? String(Math.round(run.current * 100) / 100) : '';
-  // PayPal 这类多半是美元余额、土耳其区 App Store 是里拉；记过的按记的。
+  // PayPal、Stripe 这类多半是美元余额、土耳其区 App Store 是里拉；记过的按记的。
   const currency = wallet?.currency || subscriptionMethodCurrency(method) || 'CNY';
   subscriptionWalletDraft = { method, base:wallet, currency, cleanAmount:amount, cleanAsOf:today, cleanCurrency:currency };
   const form = document.getElementById('subscriptionWalletForm');
@@ -31242,6 +31242,8 @@ async function addSubscriptionOption(kind) {
   } else {
     picked = input.value.trim();
     if (!picked) return fail('请填写付款方式');
+    // 打的是内置的那个（「stripe」小写也算）：直接选内置的，不再多出一个自定义。
+    picked = subscriptionState.defaultPaymentMethods.find(method => method.toLowerCase() === picked.toLowerCase()) || picked;
     const known = [...subscriptionState.defaultPaymentMethods, ...subscriptionState.customPaymentMethods].includes(picked);
     if (!known) { if (!full(subscriptionState.customPaymentMethods)) return false; next = { customPaymentMethods:[...subscriptionState.customPaymentMethods, picked] }; }
   }

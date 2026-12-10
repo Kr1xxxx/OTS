@@ -3492,6 +3492,8 @@ html[data-theme] .page.active.page-enter > * { animation:uiRise .5s var(--ease-o
 html[data-theme] .page.active.page-enter > *:nth-child(2) { animation-delay:.05s; }
 html[data-theme] .page.active.page-enter > *:nth-child(3) { animation-delay:.1s; }
 html[data-theme] .page.active.page-enter > *:nth-child(n+4) { animation-delay:.15s; }
+/* 入场期间页面不当滚动锚点：WebKit 会跟着上浮动画里的元素挪页面，换页后刚滚动就被往上拉二三十像素 */
+html[data-theme] .page.active.page-enter { overflow-anchor:none; }
 
 /* 时钟不跟搜索框一起挤（挤了会截掉最后一个时间、绿点会贴上前一个时间），窄了让搜索框让位，1320 以下整排收起。
    醒着的时钟前面的绿点向外扩 7px 光圈：留 8px 内边距不让 overflow 切掉，上下和右边用负外边距抵消。 */

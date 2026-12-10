@@ -22,6 +22,7 @@ const { createRequestGuard, send, readJsonBody, validateFetchSite, requireJsonCo
 const { createAppSettings, aiSettingLimits, trackingSettingLimits, assertSettingFields, assertAutoRunTimes, maskSecret } = require('./app-settings');
 const { createEcbRates } = require('./ecb-rates');
 const { createUsdCnyRate } = require('./usd-cny-rate');
+const { createTryCnyRate } = require('./try-cny-rate');
 const { backupReasons, parseBackupName, isOtsBackupFile, timestamp, backupsToRotate } = require('./backup-names');
 const { orderBuckets, payloadCounts, diffStateData } = require('./state-diff');
 const { createTinify } = require('./tinify');
@@ -1675,6 +1676,7 @@ const rateRequestText = process.env.TRADE_RATES_OFFLINE === '1'
   : undefined;
 const { queryEcbHistoricalRates } = createEcbRates({ cacheFile:path.join(supportDir, 'exchange-rates-cache.json'), requestText:rateRequestText });
 const { queryUsdCnyRate } = createUsdCnyRate({ cacheFile:path.join(supportDir, 'usd-cny-rate-cache.json'), requestText:rateRequestText });
+const { queryTryCnyRate } = createTryCnyRate({ cacheFile:path.join(supportDir, 'try-cny-rate-cache.json'), requestText:rateRequestText });
 
 async function checkApiStatus(kind) {
   if (kind === 'dhl') return checkDhlApiStatus();
@@ -2062,6 +2064,10 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && url.pathname === '/api/usd-cny-rate') {
       const result = await queryUsdCnyRate();
+      return send(res, 200, JSON.stringify({ ok:true, ...result }));
+    }
+    if (req.method === 'GET' && url.pathname === '/api/try-cny-rate') {
+      const result = await queryTryCnyRate();
       return send(res, 200, JSON.stringify({ ok:true, ...result }));
     }
     return send(res, 404, JSON.stringify({ ok: false, message: 'not found' }));

@@ -119,7 +119,7 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     assert.equal(await page.locator('.page-title').innerText(), '续费');
     assert.equal(await page.locator('.nav-item[data-page="subscriptions"]').getAttribute('class'), 'nav-item active');
     assert.deepEqual(await rows.locator('.subs-name').allInnerTexts(), ['ChatGPT Plus', '阿里云域名', '1Password']);
-    assert.match(await rows.nth(0).innerText(), /^ChatGPT Plus\nAI · 个人账号\n今天扣费\n\$20\.00\n月付 · ≈¥142\.00$/);
+    assert.match(await rows.nth(0).innerText(), /^ChatGPT Plus\nAI · 个人账号\n今天扣费\n已扣费\n\$20\.00\n月付 · ≈¥142\.00$/, 'a charge due today has its 已扣费 button');
     assert.match(await rows.nth(1).innerText(), /阿里云域名[\s\S]*其他[\s\S]*7天后扣费[\s\S]*¥69\.00[\s\S]*年付/);
     assert.deepEqual(await rows.locator('.subs-pill').evaluateAll(pills => pills.map(pill => pill.className)),
       ['subs-pill amber today', 'subs-pill amber', 'subs-pill line'], 'automatic charges are never red: amber when close, today in bold');

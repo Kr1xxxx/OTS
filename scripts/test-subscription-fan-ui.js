@@ -44,8 +44,8 @@ async function openApp(browser, store, viewport, errors) {
   });
   await page.goto('http://127.0.0.1:47999/trade-order-system.html#subscriptions');
   await page.locator('#subsHero .subs-tk.front').waitFor();
-  // 前排票据弹入（subsPop）停稳再量。
-  await page.waitForFunction(() => document.querySelector('#subsHero .subs-tk.front').getAnimations().every(animation => animation.playState === 'finished'));
+  // 票据弹入（subsPop）和挪位（transform 过渡）都停稳再量。
+  await page.waitForFunction(() => [...document.querySelectorAll('#subsHero .subs-tk')].every(ticket => ticket.getAnimations().every(animation => animation.playState === 'finished')));
   return { context, page };
 }
 
@@ -73,16 +73,22 @@ function readFan(page) {
   });
 }
 // 后排票据露在外面、鼠标指得到的一点（票据转过、互相压着，包围盒中心不一定是它自己）。
-function visiblePoint(page, selector) {
-  return page.locator(selector).evaluate(ticket => {
+// Asked again until a point is found (up to 5 s; null after that): the hero is drawn three times while the page loads
+// (subscriptions, then the app data), and on a slow WebKit runner a later drawing could replace or still be moving the
+// tickets when the test asked once (main 18516a8, 2026-12-10: "the leftmost ticket shows somewhere").
+async function visiblePoint(page, selector) {
+  const found = await page.waitForFunction(sel => {
+    const ticket = document.querySelector(sel);
+    if (!ticket || ticket.getAnimations().some(animation => animation.playState === 'running')) return false;
     const box = ticket.getBoundingClientRect();
     for (let y = box.top + 4; y < box.bottom; y += 4) {
       for (let x = box.left + 4; x < box.right; x += 4) {
         if (document.elementFromPoint(x, y) === ticket) return { x, y };
       }
     }
-    return null;
-  });
+    return false;
+  }, selector, { timeout:5000 }).catch(() => null);
+  return found ? found.jsonValue() : null;
 }
 const whenText = page => page.locator('#subsHero .subs-next-when').innerText();
 const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -153,7 +159,7 @@ function checkOrder(fan, message) {
         assert.equal(await page.locator('#subsHero .subs-next-back').count(), 0, 'no way back while the next charge is in front');
         // A ticket brought to the front keeps the rest in date order.
         await page.evaluate(() => [...document.querySelectorAll('#subsHero .subs-tk:not(.front)')].sort((a, b) => b.getBoundingClientRect().x - a.getBoundingClientRect().x)[0].click());
-        await page.waitForFunction(() => document.querySelector('#subsHero .subs-tk.front').getAnimations().every(animation => animation.playState === 'finished'));
+        await page.waitForFunction(() => [...document.querySelectorAll('#subsHero .subs-tk')].every(ticket => ticket.getAnimations().every(animation => animation.playState === 'finished')));
         const picked = await readFan(page);
         assert.equal(picked.behind.length, 8);
         checkOrder(picked, `${where} after a pick`);
@@ -180,7 +186,7 @@ function checkOrder(fan, message) {
         // (and its way back) until the pointer moves; the click blurs the picked ticket, which used to let the one underneath in.
         const pickPoint = await visiblePoint(page, leftSel);
         await page.mouse.click(pickPoint.x, pickPoint.y);
-        await page.waitForFunction(() => document.querySelector('#subsHero .subs-tk.front').getAnimations().every(animation => animation.playState === 'finished'));
+        await page.waitForFunction(() => [...document.querySelectorAll('#subsHero .subs-tk')].every(ticket => ticket.getAnimations().every(animation => animation.playState === 'finished')));
         await page.waitForTimeout(200);
         assert.equal(await page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest('[data-sub-fan]')), pickPoint), true, 'another ticket is under the pointer now');
         assert.match(await whenText(page), /第 \d+ 笔$/, 'the heading stays on the ticket just picked while the pointer rests');

@@ -51,7 +51,7 @@ const fixture = {
       await page.mouse.click(p.x, p.y);
     };
     const results = () => page.locator('#customerPasteResults').innerText();
-    // 粘贴原文，点「AI 识别」，等识别完成。
+    // 粘贴原文，点「识别」，等识别完成。
     const recognize = async (text, answer, { rerunAfterEdits = false } = {}) => {
       aiAnswer = answer;
       await page.locator('#customerPasteInput').click();

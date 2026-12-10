@@ -7286,7 +7286,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
                   <label>API Key</label>
                   <input name="apiKey" type="password" placeholder="只保存在本机，不随数据文件导出">
                 </div>
-                <div class="exchange-note span-2">填写平台提供的模型 ID 和兼容接口地址。用 DeepSeek 官方接口时，Base URL 填 https://api.deepseek.com，模型名称填 deepseek-flash，系统会自动关闭深度思考。Mac App 模式下 API Key 只保存到本机数据目录；聊天内容只在你点击“AI 识别”时发送，识别结果先展示确认，不会直接覆盖表单。</div>
+                <div class="exchange-note span-2">填写平台提供的模型 ID 和兼容接口地址。用 DeepSeek 官方接口时，Base URL 填 https://api.deepseek.com，模型名称填 deepseek-flash，系统会自动关闭深度思考。Mac App 模式下 API Key 只保存到本机数据目录；聊天内容只在开着 AI 识别、你点「识别」时发送，识别结果先展示确认，不会直接覆盖表单。</div>
                 <div class="span-2" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
                   <div class="ai-status-line" id="aiSettingsStatus">尚未测试连接</div>
                   <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -15527,7 +15527,7 @@ function aiFailureDetail(error) {
     return { title:'AI 接口拒绝访问', reason:'这个密钥没有用这个模型的权限，或被平台限制了。请检查设置里的模型名称和 API Key。', settings:true };
   }
   if (status === 413 || /too large|太长/i.test(message)) {
-    return { title:'粘贴内容太长', reason:'AI 一次最多读 20 万字。只粘贴和这笔订单有关的那一段，再点 AI 识别。' };
+    return { title:'粘贴内容太长', reason:'AI 一次最多读 20 万字。只粘贴和这笔订单有关的那一段，再点「识别」。' };
   }
   if (status === 429 || /too many requests|rate limit|quota|额度|\b429\b/i.test(message)) {
     return { title:'请求太频繁或额度用完', reason:'稍等一会儿再试；一直这样请检查 AI 平台的额度。' };
@@ -16058,7 +16058,7 @@ function mergeAiPasteAnalysis(localAnalysis, aiFields, text) {
     aiMissing: ['amount', 'currency'].filter(key => !aiFields[key])
   };
 }
-// 识别中的那一次 AI 请求：{ seq, text, controller, timer }。同一时间只有一个，再点「AI 识别」不会再发一次（也不会重复计费）。
+// 识别中的那一次 AI 请求：{ seq, text, controller, timer }。同一时间只有一个，再点「识别」不会再发一次（也不会重复计费）。
 let aiPasteRunSeq = 0;
 let aiPasteRun = null;
 // 服务器一条消息最多 20 万字，提示词本身约 4000 字：超过就不发请求，直接提示。
@@ -20396,8 +20396,8 @@ function settingsSwitchDescs(form) {
   }
   if (form.id === 'aiSettingsForm') {
     return {
-      enabled: !el.enabled.checked ? ['已关闭：点「AI 识别」不会发给 AI，只能用本地识别', false]
-        : filled(el.apiKey, 'apiKeySaved') ? ['已开启：点「AI 识别」时把粘贴的文字发给下面填的 AI 接口', false]
+      enabled: !el.enabled.checked ? ['已关闭：点「识别」不会发给 AI，只用本地识别', false]
+        : filled(el.apiKey, 'apiKeySaved') ? ['已开启：点「识别」时把粘贴的文字发给下面填的 AI 接口', false]
           : ['已开启，但还没填 API Key，识别会失败', true]
     };
   }

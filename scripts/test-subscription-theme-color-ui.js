@@ -172,7 +172,10 @@ const near = (hex, rgb, label) => {
     assert.equal(await previewColor(), '#0f9d8a');
     // Uploading a logo: the colour follows the picture at once.
     await page.locator('#subscriptionIconFile').setInputFiles({ name:'logo.png', mimeType:'image/png', buffer:logoPng([30, 160, 90]) });
-    await page.waitForFunction(() => document.getElementById('subscriptionColorHint').textContent === '跟着图标的颜色');
+    // Wait for the upload to land (the preview shows the picture, or the editor says why not), then read the colour.
+    await page.waitForFunction(() => document.querySelector('#subscriptionPreviewLogo img') || document.getElementById('subscriptionEditError').textContent);
+    const uploaded = await page.evaluate(() => ({ error:document.getElementById('subscriptionEditError').textContent, hint:document.getElementById('subscriptionColorHint').textContent, cached:[...subscriptionImageColors.values()].map(String) }));
+    assert.equal(uploaded.hint, '跟着图标的颜色', `the uploaded logo gives a colour: ${JSON.stringify(uploaded)}`);
     near(await previewColor(), [30, 160, 90], 'an uploaded logo');
     await saveEditor();
     near(await rowColor('小鸡 VPS'), [30, 160, 90], 'the row after saving an uploaded logo');

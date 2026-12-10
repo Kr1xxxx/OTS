@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 平台费用 / 公司成本的存储（mac-app/cost-store.js）和 /api/costs 接口：校验、两本账、每月固定、增改删、撤销、别处改过、按月填的格子、
-// 恢复的备份里的坏行、第一版阿里费用表的搬家。
+// 恢复的备份里的坏行、第一版阿里费用表的搬家、每月固定不填结束日、两个窗口改同一个月。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -52,6 +52,15 @@ function storeTests() {
   invalid(() => store.save({ book:'company', item:{ ...rent, id:undefined, per:'week' } }), '记法无效');
   invalid(() => store.save({ book:'company', item:{ ...rent, id:undefined, kind:'base' } }), '类型无效');
   assert.throws(() => store.save({ book:'platform', item:{ ...rent, kind:'base', per:'total' } }), error => error.status === 409, 'an id cannot move to another book');
+  // Fixed monthly may leave the end open (stored as ''); a yearly fee or a prepaid one may not.
+  const open = store.save({ book:'company', item:{ kind:'salary', per:'month', name:'跟单 1 人', amount:6500, startsOn:'2024-04-01' } }).item;
+  assert.equal(open.endsOn, '');
+  const reopened = store.save({ book:'company', item:{ ...open, endsOn:'' }, baseUpdatedAt:open.updatedAt }).item;
+  assert.equal(reopened.endsOn, '');
+  assert.equal(store.save({ book:'company', item:{ ...reopened, endsOn:'2024-12-31' }, baseUpdatedAt:reopened.updatedAt }).item.endsOn, '2024-12-31', 'an end can be filled in later');
+  invalid(() => store.save({ book:'company', item:{ kind:'rent', per:'total', name:'仓库', amount:1200, startsOn:'2024-01-01', endsOn:'' } }), '计费结束无效');
+  invalid(() => store.save({ book:'platform', item:{ ...booth, endsOn:undefined } }), '计费结束无效');
+  store.remove({ id:open.id, baseUpdatedAt:store.list().items.find(item => item.id === open.id).updatedAt });
 
   // Edit with the version the page saw; a stale version is a conflict that carries the current row.
   const edited = store.save({ book:'platform', item:{ ...saved, amount:30000 }, baseUpdatedAt:saved.updatedAt }).item;
@@ -85,17 +94,28 @@ function storeTests() {
   invalid(() => store.setMonth({ book:'platform', kind:'ad', month:'2024-13', amount:1 }), '月份无效');
   invalid(() => store.setMonth({ book:'platform', kind:'ad', month:'2024-02', amount:-5 }), '金额无效');
   invalid(() => store.setMonth({ book:'platform', kind:'ad', month:'2099-12', amount:5 }), '还没到这个月');
+  // base = what the page saw when it opened the cell: another window wrote first → 409 with the number there now, nothing written.
+  store.setMonth({ book:'platform', kind:'ad', month:'2024-05', amount:900, base:0 });
+  assert.throws(() => store.setMonth({ book:'platform', kind:'ad', month:'2024-05', amount:950, base:0 }),
+    error => error.status === 409 && error.publicDetails.current === 900 && error.publicDetails.months.platform.ad['2024-05'] === 900);
+  assert.equal(store.list().months.platform.ad['2024-05'], 900);
+  assert.deepEqual(store.setMonth({ book:'platform', kind:'ad', month:'2024-05', amount:'', base:900 }).months.platform.ad, {});
+  assert.throws(() => store.setMonth({ book:'platform', kind:'ad', month:'2024-05', amount:1, base:900 }), error => error.status === 409 && error.publicDetails.current === 0);
+  invalid(() => store.setMonth({ book:'platform', kind:'ad', month:'2024-05', amount:1, base:-1 }), '原来的数无效');
+  invalid(() => store.setMonth({ book:'platform', kind:'ad', month:'2024-05', amount:1, base:'0' }), '原来的数无效');
 
   // A restored backup brings rows that never went through save(): bad ones are left out when read.
   db.prepare(`INSERT INTO cost_items(id, book, kind, per, name, amount, starts_on, ends_on, created_at, updated_at) VALUES
     ('bad-kind-01', 'platform', 'x', 'total', 'a', 1, '2024-01-01', '2024-12-31', 'x', 'x'), ('bad-date-01', 'platform', 'top', 'total', 'a', 1, '2024-01-01', 'soon', 'x', 'x'),
     ('backwards1', 'platform', 'top', 'total', 'a', 1, '2024-05-01', '2024-01-01', 'x', 'x'), ('bad-book-01', 'shop', 'top', 'total', 'a', 1, '2024-01-01', '2024-02-01', 'x', 'x'),
-    ('bad-per-001', 'platform', 'top', 'month', 'a', 1, '2024-01-01', '2024-02-01', 'x', 'x')`).run();
+    ('bad-per-001', 'platform', 'top', 'month', 'a', 1, '2024-01-01', '2024-02-01', 'x', 'x'), ('open-total1', 'company', 'rent', 'total', 'a', 1, '2024-01-01', '', 'x', 'x'),
+    ('open-month1', 'company', 'rent', 'month', 'a', 1, '2024-01-01', '', 'x', 'x')`).run();
   db.prepare("INSERT INTO cost_months(book, kind, month, amount, updated_at) VALUES('platform', 'ad', 'garbage', 5, 'x'), ('shop', 'ad', '2024-01', 5, 'x')").run();
-  assert.equal(store.list().items.length, 3);
+  assert.deepEqual(store.list().items.map(item => item.id).filter(id => id.startsWith('open-')), ['open-month1'], 'an open end is fine only for fixed monthly');
+  assert.equal(store.list().items.length, 4);
   assert.deepEqual(store.list().months.platform.ad, {});
   // Reopening an existing database keeps the rows.
-  assert.equal(createCostStore(db).list().items.length, 3);
+  assert.equal(createCostStore(db).list().items.length, 4);
   db.close();
 
   // The first version (阿里费用) kept its own two tables: opening such a database moves them over and drops them.
@@ -130,7 +150,9 @@ async function serverTests() {
   assert.deepEqual([bad.status, bad.data.message], [400, '金额无效']);
   const stale = await request('/api/costs/save', { method:'POST', body:{ book:'platform', item:{ ...saved.item, amount:1 }, baseUpdatedAt:'2000-01-01T00:00:00.000Z' }, allowError:true });
   assert.equal(stale.status, 409);
-  await request('/api/costs/month', { method:'POST', body:{ book:'platform', kind:'ad', month:'2024-02', amount:4800 } });
+  await request('/api/costs/month', { method:'POST', body:{ book:'platform', kind:'ad', month:'2024-02', amount:4800, base:0 } });
+  const raced = await request('/api/costs/month', { method:'POST', body:{ book:'platform', kind:'ad', month:'2024-02', amount:5000, base:0 }, allowError:true });
+  assert.deepEqual([raced.status, raced.data.current, raced.data.months.platform.ad['2024-02']], [409, 4800, 4800], 'a month changed elsewhere comes back with the number there now');
   await request('/api/costs/save', { method:'POST', body:{ book:'company', item:{ kind:'salary', per:'month', name:'业务 2 人', amount:16000, startsOn:'2024-01-01', endsOn:'2024-12-31' } } });
   const removed = await request('/api/costs/delete', { method:'POST', body:{ id:saved.item.id, baseUpdatedAt:saved.item.updatedAt } });
   assert.equal(removed.deleted, 1);
@@ -177,7 +199,7 @@ async function stopServer() {
 (async () => {
   storeTests();
   await serverTests();
-  console.log('Cost store test passed: validation, two books, fixed monthly, edit and delete versions, undo, month cells, rows from a restored backup, old-table move, token/JSON guards, kept out of order data.');
+  console.log('Cost store test passed: validation, two books, fixed monthly, edit and delete versions, undo, month cells and their base check, open-ended fixed monthly, rows from a restored backup, old-table move, token/JSON guards, kept out of order data.');
 })().catch(error => {
   console.error(`Cost store test failed: ${error.stack || error.message}`);
   process.exitCode = 1;

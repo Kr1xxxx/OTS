@@ -73,9 +73,11 @@ function cleanItem(input, book) {
   const per = input.per === undefined ? 'total' : input.per;
   if (!books[book].pers.includes(per)) fail('记法无效');
   const startsOn = isoDate(input.startsOn, '计费开始');
-  const endsOn = isoDate(input.endsOn, '计费结束');
-  if (endsOn < startsOn) fail('计费结束不能早于开始');
-  if (endsOn >= addYears(startsOn, maxYears)) fail(`计费周期不能超过 ${maxYears} 年`);
+  // 每月固定的可以不填结束日：存成空字符串（列是 NOT NULL），页面从开始那个月起一直算下去。年费、预付必须有结束日。
+  const open = per === 'month' && (input.endsOn === undefined || input.endsOn === null || input.endsOn === '');
+  const endsOn = open ? '' : isoDate(input.endsOn, '计费结束');
+  if (!open && endsOn < startsOn) fail('计费结束不能早于开始');
+  if (!open && endsOn >= addYears(startsOn, maxYears)) fail(`计费周期不能超过 ${maxYears} 年`);
   const paidOn = input.paidOn ? isoDate(input.paidOn, '付款日') : '';
   return {
     id, book, kind:input.kind, per, name:bounded(input.name, '名称', 60), amount:money(input.amount, '金额'),
@@ -86,7 +88,8 @@ function cleanItem(input, book) {
 function fromRow(row) {
   const book = books[row.book];
   if (!book || !book.items.includes(row.kind) || !book.pers.includes(row.per)) return null;
-  if (!validDate(row.starts_on) || !validDate(row.ends_on) || row.ends_on < row.starts_on) return null;
+  const open = row.per === 'month' && row.ends_on === '';
+  if (!validDate(row.starts_on) || (!open && (!validDate(row.ends_on) || row.ends_on < row.starts_on))) return null;
   if (!Number.isFinite(row.amount) || row.amount <= 0 || typeof row.name !== 'string' || !row.name) return null;
   return {
     id:row.id, book:row.book, kind:row.kind, per:row.per, name:row.name, amount:row.amount, startsOn:row.starts_on, endsOn:row.ends_on,
@@ -198,11 +201,22 @@ function createCostStore(db) {
       return { ok:true, deleted:1, item:fromRow(row) };
     }),
     // 某一类一个月的实际数；amount 为空或 0 = 删掉这个月。今天所在月以后的月份还没发生，不收。
+    // base = 页面打开这一格时看到的数（没有就是 0）：库里现在的数和它不一样，说明别的窗口先改过，回 409 和现在的数，不覆盖。
     setMonth:write((input = {}) => {
       const book = bookOf(input.book);
       if (!books[book].months.includes(input.kind)) fail('类型无效');
       const month = monthKey(input.month);
       if (month > localDate().slice(0, 7)) fail('还没到这个月');
+      if (input.base !== undefined) {
+        if (typeof input.base !== 'number' || !Number.isFinite(input.base) || input.base < 0) fail('原来的数无效');
+        const stored = db.prepare('SELECT amount FROM cost_months WHERE book = ? AND kind = ? AND month = ?').get(book, input.kind, month)?.amount || 0;
+        if (Math.round(stored * 100) !== Math.round(input.base * 100)) {
+          const error = new Error('这个月在别处改过');
+          error.status = 409;
+          error.publicDetails = { current:stored, months:months() };
+          throw error;
+        }
+      }
       const empty = input.amount === null || input.amount === undefined || input.amount === '' || input.amount === 0 || input.amount === '0';
       if (empty) db.prepare('DELETE FROM cost_months WHERE book = ? AND kind = ? AND month = ?').run(book, input.kind, month);
       else {

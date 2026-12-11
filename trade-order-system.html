@@ -5877,12 +5877,12 @@ html[data-theme][data-skin="day"] .task-icon .task-sticker { display:block; font
   filter:drop-shadow(1.3px 0 0 #fff) drop-shadow(-1.3px 0 0 #fff) drop-shadow(0 1.3px 0 #fff) drop-shadow(0 -1.3px 0 #fff) drop-shadow(0 1.5px 2px oklch(0% 0 0 / .25)); }
 html[data-theme][data-skin="day"] .task { border-radius:18px; }
 /* 费用 › 平台费用 / 公司成本：年份切换、四张数字卡、每月叠色柱、每个月多少的表；「记一笔」弹窗借续费弹窗的样子（subs-scope）。
-   每一类费用一个颜色，深浅色各一套。平台：基础会员蓝、顶级展位青、广告费橙。
+   每一类费用一个颜色，深浅色各一套。平台：基础会员蓝、问鼎紫、顶级展位青、广告费橙。
    公司：固定的（工资、房租、软件、其他固定）用冷色，按月填的零星（水电、办公、差旅、其他零星）用暖色。 */
-html[data-theme] { --cost-base:oklch(58% .14 255); --cost-top:oklch(64% .11 180); --cost-ad:oklch(70% .14 60);
+html[data-theme] { --cost-base:oklch(58% .14 255); --cost-wending:oklch(56% .17 305); --cost-top:oklch(64% .11 180); --cost-ad:oklch(70% .14 60);
   --cost-salary:oklch(56% .14 265); --cost-rent:oklch(63% .11 190); --cost-service:oklch(62% .13 300); --cost-other:oklch(66% .06 230);
   --cost-utility:oklch(72% .13 85); --cost-office:oklch(68% .14 50); --cost-travel:oklch(64% .15 25); --cost-misc:oklch(70% .07 60); }
-html[data-theme="dark"] { --cost-base:oklch(68% .13 255); --cost-top:oklch(72% .1 180); --cost-ad:oklch(76% .13 62);
+html[data-theme="dark"] { --cost-base:oklch(68% .13 255); --cost-wending:oklch(70% .15 305); --cost-top:oklch(72% .1 180); --cost-ad:oklch(76% .13 62);
   --cost-salary:oklch(68% .13 265); --cost-rent:oklch(72% .1 190); --cost-service:oklch(72% .12 300); --cost-other:oklch(74% .05 230);
   --cost-utility:oklch(80% .12 85); --cost-office:oklch(76% .13 50); --cost-travel:oklch(72% .14 25); --cost-misc:oklch(78% .06 60); }
 html[data-theme] .cost-page { display:grid; grid-template-columns:minmax(0, 1fr); gap:18px; }
@@ -5902,7 +5902,7 @@ html[data-theme] .cost-stat > b { display:block; margin:8px 0 6px; color:var(--g
 html[data-theme] .cost-stat > small { display:block; color:var(--gray-500); font:500 12px/1.4 var(--sans); }
 html[data-theme] .cost-panel { padding:20px 22px; }
 html[data-theme] .cost-dot { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:3px; vertical-align:-1px; }
-html[data-theme] .cost-k-base { --cost-k:var(--cost-base); } html[data-theme] .cost-k-top { --cost-k:var(--cost-top); } html[data-theme] .cost-k-ad { --cost-k:var(--cost-ad); }
+html[data-theme] .cost-k-base { --cost-k:var(--cost-base); } html[data-theme] .cost-k-wending { --cost-k:var(--cost-wending); } html[data-theme] .cost-k-top { --cost-k:var(--cost-top); } html[data-theme] .cost-k-ad { --cost-k:var(--cost-ad); }
 html[data-theme] .cost-k-salary { --cost-k:var(--cost-salary); } html[data-theme] .cost-k-rent { --cost-k:var(--cost-rent); } html[data-theme] .cost-k-service { --cost-k:var(--cost-service); }
 html[data-theme] .cost-k-other { --cost-k:var(--cost-other); } html[data-theme] .cost-k-utility { --cost-k:var(--cost-utility); } html[data-theme] .cost-k-office { --cost-k:var(--cost-office); }
 html[data-theme] .cost-k-travel { --cost-k:var(--cost-travel); } html[data-theme] .cost-k-misc { --cost-k:var(--cost-misc); }
@@ -5944,6 +5944,8 @@ html[data-theme] .cost-month-input.err { border-color:var(--s-red); box-shadow:0
 html[data-theme] .cost-edit-hint { display:block; margin-top:3px; color:var(--accent); font:500 11.5px/1.2 var(--sans); white-space:normal; }
 html[data-theme] .cost-edit-hint.err { color:var(--s-red); }
 html[data-theme] .cost-table .cost-due { color:var(--s-amber); font-weight:600; }
+/* 顶级展位的竞拍已经过了（这一期还没到期）：灰字，和平常的一行小字一样。 */
+html[data-theme] .cost-table .cost-bid-past { color:var(--gray-500); }
 html[data-theme] .cost-month-input { width:100%; height:30px; padding:0 7px; border:1.5px solid var(--accent); border-radius:9px; background:var(--surface-bg); color:var(--gray-900); font:600 12.5px/1 var(--sans); text-align:right; font-variant-numeric:tabular-nums; box-shadow:0 0 0 4px color-mix(in oklab, var(--accent) 16%, transparent); outline:0; }
 /* 表头上面一排叠色柱：每根站在那个月的数字正上方，柱顶不写数（正下方的合计就是），左上角是标题和最高的月份。 */
 html[data-theme] .cost-table tr.cost-bars td { height:128px; padding:0 8px; border-top:0; vertical-align:bottom; }
@@ -5994,6 +5996,34 @@ html[data-theme] .cost-strip { display:grid; grid-auto-columns:minmax(0, 1fr); g
 html[data-theme] .cost-strip div { color:var(--gray-600); font:500 10.5px/1.25 var(--sans); text-align:center; font-variant-numeric:tabular-nums; }
 html[data-theme] .cost-strip div i { display:block; height:20px; margin-bottom:4px; border-radius:5px; background:color-mix(in oklab, var(--cost-k) 70%, transparent); }
 html[data-theme] .cost-delete { color:var(--s-red); }
+/* 粘贴表格：粘进来以前是一块输入框，粘进来以后换成认出来的那几列，下面一笔一行。 */
+html[data-theme] .cost-paste-input { height:auto; min-height:112px; padding:12px 14px; resize:vertical; font:500 12.5px/1.5 var(--sans); white-space:pre; }
+html[data-theme] .cost-paste-head { display:flex; align-items:baseline; gap:10px; }
+html[data-theme] .cost-paste-head label { flex:1; }
+html[data-theme] .cost-paste-again { padding:0; border:0; background:none; color:var(--accent); font:600 12.5px/1.3 var(--sans); cursor:pointer; }
+html[data-theme] .cost-paste-grid { max-height:196px; padding:6px 14px; overflow:auto; border:1px solid var(--surface-border); border-radius:16px; background:var(--surface-bg); }
+html[data-theme] .cost-paste-grid[hidden] { display:none; }
+html[data-theme] .cost-paste-grid table { width:100%; border-collapse:collapse; color:var(--gray-900); font:500 11.5px/1.3 var(--sans); font-variant-numeric:tabular-nums; }
+html[data-theme] .cost-paste-grid :is(th, td) { padding:5px 8px 5px 0; border-bottom:1px solid var(--hairline); text-align:left; white-space:nowrap; }
+html[data-theme] .cost-paste-grid :is(th, td):first-child { min-width:120px; white-space:normal; }
+html[data-theme] .cost-paste-grid :is(th, td):last-child { padding-right:0; }
+html[data-theme] .cost-paste-grid th { color:var(--gray-500); font-weight:500; }
+html[data-theme] .cost-paste-grid tr:last-child td { border-bottom:0; }
+html[data-theme] .cost-paste-list { margin:0; padding:0; overflow:hidden; border:1px solid var(--surface-border); border-radius:16px; background:var(--surface-bg); list-style:none; }
+html[data-theme] .cost-paste-list li { display:flex; align-items:flex-start; gap:10px; padding:10px 14px; border-top:1px solid var(--hairline); }
+html[data-theme] .cost-paste-list li:first-child { border-top:0; }
+html[data-theme] .cost-paste-mark { display:grid; flex:none; place-items:center; width:18px; height:18px; margin-top:1px; border-radius:50%; background:var(--s-green); color:#fff; font:700 11px/1 var(--sans); }
+html[data-theme] .cost-paste-list li.warn .cost-paste-mark { background:var(--s-amber); }
+html[data-theme] .cost-paste-list li.skip .cost-paste-mark { background:var(--gray-400, var(--gray-500)); }
+html[data-theme] .cost-paste-text { display:flex; flex:1; flex-direction:column; gap:3px; min-width:0; }
+html[data-theme] .cost-paste-text b { overflow:hidden; color:var(--gray-900); font:600 13px/1.3 var(--sans); text-overflow:ellipsis; white-space:nowrap; }
+html[data-theme] .cost-paste-text small { color:var(--gray-500); font:500 12px/1.4 var(--sans); }
+html[data-theme] .cost-paste-text em { color:var(--s-amber); font:500 12px/1.4 var(--sans); font-style:normal; }
+html[data-theme] .cost-paste-list li.skip :is(b, .cost-paste-amount) { color:var(--gray-500); }
+html[data-theme] .cost-paste-list li.skip em { color:var(--gray-600); }
+html[data-theme] .cost-paste-kind { padding:0; border:0; border-bottom:1px dotted var(--gray-400, var(--gray-500)); background:none; color:var(--gray-700, var(--gray-800)); font:inherit; cursor:pointer; }
+html[data-theme] .cost-paste-kind:hover { color:var(--accent); }
+html[data-theme] .cost-paste-amount { flex:none; color:var(--gray-900); font:700 13px/1.3 var(--sans); font-variant-numeric:tabular-nums; }
 /* Day to Day 外观：四张数字卡和工作台数字卡同一套小组件玻璃卡，标题前贴纸。 */
 html[data-theme][data-skin="day"] .cost-stat { border-radius:30px; border-color:var(--day-widget-border); background:var(--day-widget-glow); box-shadow:var(--day-widget-shadow); }
 html[data-theme]:not([data-theme="dark"])[data-skin="day"] .cost-stat { -webkit-backdrop-filter:blur(24px) saturate(1.6); backdrop-filter:blur(24px) saturate(1.6); }
@@ -8300,7 +8330,18 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
         <div class="subs-field"><label for="costStart" id="costStartLabel">计费开始<em class="subs-req">*</em></label><input class="subs-input" id="costStart" name="costStart" type="text" data-date-input data-date-required autocomplete="off" spellcheck="false" placeholder="选择日期" min="2000-01-01"></div>
         <div class="subs-field"><label for="costEnd" id="costEndLabel">计费结束<em class="subs-req">*</em></label><input class="subs-input" id="costEnd" name="costEnd" type="text" data-date-input data-date-required autocomplete="off" spellcheck="false" placeholder="选择日期" min="2000-01-01">
           <div class="subs-opts" role="group" aria-label="多久" data-cost-length><span class="subs-opt"><button type="button" data-months="12">一年</button></span><span class="subs-opt"><button type="button" data-months="6">半年</button></span><span class="subs-opt"><button type="button" data-months="3">一季</button></span></div></div>
+        <div class="subs-field" data-cost-top><label for="costAuction">竞拍日<small class="subs-opt-note">可选</small></label><input class="subs-input" id="costAuction" name="costAuction" type="text" data-date-input autocomplete="off" spellcheck="false" placeholder="选择日期" min="2000-01-01"><div class="subs-hint">下一期的竞拍，提前 60 天在这一行标出来</div></div>
+        <div class="subs-field" data-cost-top><label for="costClicks">月均点击<small class="subs-opt-note">可选</small></label><input class="subs-input" id="costClicks" name="costClicks" inputmode="numeric" placeholder="例如 129" autocomplete="off"><div class="subs-hint">算出每次点击多少钱，续不续好比较</div></div>
         <div class="cost-preview subs-field full" id="costPreview" aria-live="polite"></div>
+      </div>
+      <div class="subs-fields" data-cost-paste-fields hidden>
+        <div class="subs-field full">
+          <div class="cost-paste-head"><label for="costPaste">粘贴的内容</label><button class="cost-paste-again" type="button" data-cost-action="paste-again" hidden>重新粘贴</button></div>
+          <textarea class="subs-input cost-paste-input" id="costPaste" name="costPaste" spellcheck="false" autocomplete="off" placeholder="在 Excel 里选中几行（连表头一起）复制，粘到这里"></textarea>
+          <div class="cost-paste-grid" id="costPasteGrid" hidden></div>
+          <div class="subs-hint">认得表头「一店产品 / 购买时间 / 生效时间 / 到期时间 / 竞拍时间 / 月点击平均 / 实付年费」；名称带金品、出口通的记成基础会员，带问鼎的记成问鼎，其余记成顶级展位，点类别可以换；月份那几列不用管</div>
+        </div>
+        <div class="subs-field full" data-cost-paste-result hidden><label id="costPasteCount"></label><ul class="cost-paste-list" id="costPasteList" aria-labelledby="costPasteCount"></ul></div>
       </div>
       <div class="subs-fields" data-cost-month-fields hidden>
         <div class="subs-field"><label for="costMonth">月份</label><select class="subs-input subs-select" id="costMonth" name="costMonth"></select></div>
@@ -18095,7 +18136,7 @@ const globalSearchPageDefs = [
   { page:'amount', title:'数据与目标', icon:'⌁', keywords:'sj shuju data stats 金额统计 收款 销售 统计 美元 人民币 汇率 报表 趋势' },
   { page:'analysis', title:'经营分析', icon:'⌁', keywords:'jyfx jingying fenxi analysis 经营分析 环比 上月 产品贡献 客户贡献 新客户 老客户 待收' },
   { page:'targets', title:'业绩目标', icon:'◎', keywords:'yjmb yeji mubiao targets goals 目标 完成率 销售' },
-  { page:'platform', title:'平台费用', icon:'⌁', keywords:'ptfy pingtai feiyong fy 费用 alfy ali alibaba 阿里巴巴 阿里费用 国际站 基础会员 出口通 金品诚企 顶级展位 顶展 广告费 直通车 p4p 年费 分摊' },
+  { page:'platform', title:'平台费用', icon:'⌁', keywords:'ptfy pingtai feiyong fy 费用 alfy ali alibaba 阿里巴巴 阿里费用 国际站 基础会员 出口通 金品诚企 问鼎 wending 顶级展位 顶展 竞拍 点击 广告费 直通车 p4p 年费 分摊 粘贴' },
   { page:'company', title:'公司成本', icon:'⌁', keywords:'gscb gongsi chengben yunying feiyong 公司运营费用 运营成本 开支 工资 社保 房租 物业 水电 网络 办公 差旅 软件 分摊' },
   { page:'subscriptions', title:'续费', icon:'↻', keywords:'xf xufei subscriptions renewals 订阅 VPS 扣费 会员 软件 服务器 域名' },
   { page:'subs-calendar', title:'续费日历', icon:'↻', keywords:'xfrl xufei rili subscription calendar 续费日历 扣费日历' },
@@ -32438,24 +32479,27 @@ window.addEventListener('resize', debounce(() => {
 }, 80));
 // #endregion
 // #region Costs: platform fees and company costs, spread by month, pages, editor
-// 费用 › 平台费用（阿里巴巴国际站：基础会员、顶级展位年付，广告费每月）和 › 公司成本（工资、房租这类每月固定的，预付的，水电办公这类零星的）。
+// 费用 › 平台费用（阿里巴巴国际站：基础会员、问鼎、顶级展位年付，广告费每月；顶级展位可以记竞拍日和月均点击；能从 Excel 粘贴一次记好几笔）和 › 公司成本（工资、房租这类每月固定的，预付的，水电办公这类零星的）。
 // 两本账（book）用同一套：一笔一行带计费起止日，per = 'total' 总额按月平分到每个月，per = 'month' 每月固定这么多；
 // 另有几类按月直接填实际数（平台的广告费记当月消耗，公司的零星开支）。
 // 数据在本地服务自己的两张表里（mac-app/cost-store.js），不进 state：工作台、报表、搜索、导出导入都看不到。金额都是人民币，按分算。
 const costBooks = {
   platform:{
     title:'平台费用', rule:'年费按月平分 · 广告费记当月消耗 · 人民币',
-    items:{ base:'基础会员', top:'顶级展位' }, months:{ ad:'广告费' },
+    items:{ base:'基础会员', wending:'问鼎', top:'顶级展位' }, months:{ ad:'广告费' },
     modes:[
       { key:'base', label:'基础会员', per:'total', kinds:['base'] },
+      { key:'wending', label:'问鼎', per:'total', kinds:['wending'] },
       { key:'top', label:'顶级展位', per:'total', kinds:['top'] },
-      { key:'ad', label:'广告费', month:true, kinds:['ad'] }
+      { key:'ad', label:'广告费', month:true, kinds:['ad'] },
+      // 粘贴表格：只在记新的时候有，一次记好几笔年费（类别按名称认，见 costPasteRead）。
+      { key:'paste', label:'粘贴表格', paste:true, per:'total', kinds:['top'] }
     ],
     monthRows:{ ad:{ name:'广告费 · 直通车', about:'每月的直通车消耗，点格子直接填。月没过完可以先填到今天的，月底再改成整月的数；清空就删掉。' } },
     itemsShort:'年费', monthsShort:'广告', ahead:'已按月平分的年费',
     left:{ label:'以后月份的年费', sub:'按月平分到以后的月份', none:'记下的年费都平分完了' },
-    empty:'还没有年费。点右上角「记一笔」记基础会员或顶级展位的年费，广告费在下面这一行直接填。',
-    namePlaceholder:kind => kind === 'top' ? '关键词，例如 human hair wigs' : '出口通 / 金品诚企',
+    empty:'还没有年费。点右上角「记一笔」记基础会员、问鼎或顶级展位的年费，也能从 Excel 粘贴好几笔；广告费在下面这一行直接填。',
+    namePlaceholder:kind => kind === 'top' ? '关键词，例如 human hair wigs' : kind === 'wending' ? '问鼎' : '出口通 / 金品诚企',
     nameHint:'基础会员写出口通 / 金品诚企，顶级展位写关键词',
     monthHint:'在直通车后台的报表里看这个月的消耗。月没过完可以先填到今天的，月底再改成整月的数；清空就删掉。',
     monthAmountLabel:'当月消耗'
@@ -32695,19 +32739,51 @@ function costDueDays(item, today = datePickerToday()) {
   const renewed = costState.items.some(other => other.id !== item.id && other.book === item.book && other.kind === item.kind && other.name === item.name && other.startsOn > item.endsOn);
   return renewed ? -1 : days;
 }
-// 一笔在表里的一行小字（HTML，快到期的那半句标黄），和名称上悬停看到的全部：起止、几个月、每月多少、一共多少。
+// 顶级展位的竞拍（只在表里这一行上写，不进铃铛）：竞拍日在今天起 60 天内 → 橙字「竞拍 · 还有 N 天」；
+// 已经过了、这一笔还没到期 → 灰字「竞拍过」；更早的或没填的不写。
+function costBidNote(item, today = datePickerToday()) {
+  if (item.kind !== 'top' || !item.auctionOn) return null;
+  const days = costDaysBetween(today, item.auctionOn);
+  if (days >= 0 && days <= 60) return { soon:true, text:days === 0 ? `${item.auctionOn} 今天竞拍` : `${item.auctionOn} 竞拍 · 还有 ${days} 天` };
+  if (days < 0 && item.endsOn && today <= item.endsOn) return { soon:false, text:`${item.auctionOn} 竞拍过` };
+  return null;
+}
+// 每次点击多少钱（分）：总额 ÷ 这一笔按月平分的月数 ÷ 月均点击。没填月均点击是 0。
+// 超过 ¥40 一次整段标橙（40 是实施时定的线，用户没定过）。
+const costClickDearCents = 4000;
+function costClickCents(item) {
+  const months = Object.keys(costSpread(item)).length;
+  return item.kind === 'top' && item.clicks > 0 && months ? item.amount * 100 / months / item.clicks : 0;
+}
+// ¥10 以下留一位小数（¥5.3），以上取整（¥20）。
+function costClickText(cents) {
+  const yuan = Math.round(cents) / 100;
+  return yuan < 9.95 ? `¥${yuan.toFixed(1)}` : `¥${Math.round(yuan).toLocaleString('en-US')}`;
+}
+// 一笔在表里的一行小字（HTML，快到期、快竞拍的那半句标橙），和名称上悬停看到的全部：起止、几个月、每月多少、一共多少、竞拍日、每次点击。
+// 第二行先写竞拍，再写到期；都没有时顶级展位写每次点击多少钱，别的写起止日。
 function costItemLines(item, today = datePickerToday()) {
   const open = costOpen(item);
   const keys = Object.keys(costSpread(item));
   const span = open ? `${costMonthText(item.startsOn.slice(0, 7))}起` : keys.length ? `${costMonthText(keys[0])} – ${costMonthText(keys[keys.length - 1])}` : '';
   const due = costDueDays(item, today);
   const dueText = due < 0 ? '' : due === 0 ? `今天${item.per === 'month' ? '为止' : '到期'}` : `${item.endsOn} ${item.per === 'month' ? '为止' : '到期'} · 还有 ${due} 天`;
-  const lead = dueText ? `<span class="cost-due">${escapeAttr(dueText)}</span>` : escapeAttr(item.per === 'month' ? span : `${item.startsOn} 至 ${item.endsOn}`);
-  const line = `${lead} · ${item.per === 'month' ? '每月固定' : `总额 ${escapeAttr(costMoney(item.amount * 100))}`}`;
+  const bid = costBidNote(item, today);
+  const click = costClickCents(item);
+  const clickText = click ? `每次点击 ${costClickText(click)} · 月均 ${item.clicks.toLocaleString('en-US')} 次` : '';
+  const total = item.per === 'month' ? '每月固定' : `总额 ${costMoney(item.amount * 100)}`;
+  let line;
+  if (bid || dueText) {
+    line = [bid && `<span class="${bid.soon ? 'cost-due' : 'cost-bid-past'}">${escapeAttr(bid.text)}</span>`, dueText && `<span class="cost-due">${escapeAttr(dueText)}</span>`, escapeAttr(total)].filter(Boolean).join(' · ');
+  } else if (clickText) {
+    line = click > costClickDearCents ? `<span class="cost-due">${escapeAttr(`${clickText} · ${total}`)}</span>` : escapeAttr(`${clickText} · ${total}`);
+  } else line = `${escapeAttr(item.per === 'month' ? span : `${item.startsOn} 至 ${item.endsOn}`)} · ${escapeAttr(total)}`;
   const each = open ? `每月 ${costMoney(item.amount * 100)} · 没有结束日，一直算`
     : item.per === 'month' ? `每月 ${costMoney(item.amount * 100)} · 共 ${costMoney(item.amount * 100 * keys.length)}`
       : `每月 ${costMoney(Math.floor(item.amount * 100 / Math.max(keys.length, 1)))} · 总额 ${costMoney(item.amount * 100)}`;
   const about = open ? [`${item.startsOn} 起`, span, each] : [`${item.startsOn} 至 ${item.endsOn}`, `${span} · ${keys.length} 个月`, each];
+  if (item.kind === 'top' && item.auctionOn) about.push(`竞拍日 ${item.auctionOn}`);
+  if (clickText) about.push(clickText);
   return { line, about };
 }
 // 收起的类别（点类别小计那一行的名称）：{ 'company|salary':true }，记在这台机器上，默认都展开。
@@ -32757,7 +32833,8 @@ function renderCostTable(root, book, data, { year, nowIndex, today }) {
   }
   const itemRow = ({ item, spread }, single) => {
     const keys = Object.keys(spread);
-    const label = `${costKindLabel(book, item.kind)} · ${item.name}`;
+    // 名称就是类别名（问鼎）时只写一遍。
+    const label = item.name === costKindLabel(book, item.kind) ? item.name : `${costKindLabel(book, item.kind)} · ${item.name}`;
     const cells = data.months.map((key, index) => {
       const value = spread[key];
       if (!value) return `<td class="${now(index).trim()}"></td>`;
@@ -32903,7 +32980,8 @@ function costFormValues() {
     mode:costDraft?.mode || '', kind:costDraft?.kind || '',
     name:form.elements.costName.value.trim(), amount:form.elements.costAmount.value.trim(), paidOn:form.elements.costPaid.value.trim(),
     startsOn:form.elements.costStart.value.trim(), endsOn:form.elements.costEnd.value.trim(),
-    month:form.elements.costMonth.value, monthAmount:form.elements.costMonthAmount.value.trim()
+    auctionOn:form.elements.costAuction.value.trim(), clicks:form.elements.costClicks.value.trim(),
+    month:form.elements.costMonth.value, monthAmount:form.elements.costMonthAmount.value.trim(), paste:form.elements.costPaste.value
   };
 }
 function costDirty() {
@@ -32918,12 +32996,17 @@ function openCostEditor(book, id = '', { renewFrom = null } = {}) {
   const from = item || renewFrom;
   const form = document.getElementById('costForm');
   const today = datePickerToday();
-  const mode = from ? def.modes.find(entry => !entry.month && entry.per === from.per && entry.kinds.includes(from.kind)) : def.modes[0];
-  costDraft = { book, id:item?.id || '', mode:mode.key, kind:from?.kind || mode.kinds[0], renew:Boolean(renewFrom), monthBase:0, clean:'' };
-  form.querySelector('[data-cost-mode]').innerHTML = `<span class="subs-glide" aria-hidden="true"></span>${def.modes.map(entry => `<button type="button" data-value="${entry.key}" aria-pressed="false"${from && entry.month ? ' hidden' : ''}>${entry.label}</button>`).join('')}`;
+  const mode = from ? def.modes.find(entry => !entry.month && !entry.paste && entry.per === from.per && entry.kinds.includes(from.kind)) : def.modes[0];
+  const title = renewFrom ? `续一年：${costKindLabel(book, renewFrom.kind)} · ${renewFrom.name}` : `${item ? '改' : '记'}一笔${def.title}`;
+  costDraft = { book, id:item?.id || '', mode:mode.key, kind:from?.kind || mode.kinds[0], renew:Boolean(renewFrom), monthBase:0, title, pasteKinds:{}, pasteFor:'', clean:'' };
+  form.querySelector('[data-cost-mode]').innerHTML = `<span class="subs-glide" aria-hidden="true"></span>${def.modes.map(entry => `<button type="button" data-value="${entry.key}" aria-pressed="false"${from && (entry.month || entry.paste) ? ' hidden' : ''}>${entry.label}</button>`).join('')}`;
   form.elements.costName.value = from?.name || '';
   form.elements.costAmount.value = from ? String(from.amount) : '';
   form.elements.costPaid.value = item?.paidOn || '';
+  // 竞拍日和月均点击是这一期的：续一年不带过去。
+  form.elements.costAuction.value = item?.auctionOn || '';
+  form.elements.costClicks.value = item?.clicks ? String(item.clicks) : '';
+  form.elements.costPaste.value = '';
   // 每月固定的新一笔从这个月 1 号算起、结束日留空（一直算）；年费从今天起一年。
   const start = item?.startsOn || (renewFrom ? costDayAfter(renewFrom.endsOn) : mode.per === 'month' ? `${today.slice(0, 7)}-01` : today);
   form.elements.costStart.value = start;
@@ -32941,7 +33024,6 @@ function openCostEditor(book, id = '', { renewFrom = null } = {}) {
   enhanceBinarySelects(select.closest('.subs-field'));
   enhanceAppSelect(select);
   form.elements.costMonthAmount.value = '';
-  document.getElementById('costModalTitle').textContent = renewFrom ? `续一年：${costKindLabel(book, renewFrom.kind)} · ${renewFrom.name}` : `${item ? '改' : '记'}一笔${def.title}`;
   document.getElementById('costDelete').hidden = !item;
   document.getElementById('costRenew').hidden = !item?.endsOn;
   form.querySelectorAll('.subs-field.err').forEach(field => field.classList.remove('err'));
@@ -32970,9 +33052,10 @@ async function renewCost() {
   }
   openCostEditor(item.book, '', { renewFrom:item });
 }
-// 名称下面一排点一下就填进去的：基础会员只有出口通、金品诚企两种；别的列这本账这一类用过的，最近改过的在前，最多 6 个。
+// 名称下面一排点一下就填进去的：基础会员只有出口通、金品诚企两种，问鼎就叫问鼎；别的列这本账这一类用过的，最近改过的在前，最多 6 个。
 function costNameChoices(book, kind) {
   if (book === 'platform' && kind === 'base') return ['出口通', '金品诚企'];
+  if (book === 'platform' && kind === 'wending') return ['问鼎'];
   const names = [];
   costState.items.filter(item => item.book === book && item.kind === kind).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))
     .forEach(item => { if (!names.includes(item.name) && names.length < 6) names.push(item.name); });
@@ -33007,8 +33090,11 @@ function syncCostEditor({ jump = false } = {}) {
   kinds.hidden = mode.kinds.length < 2;
   kinds.querySelectorAll('[data-value]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.value === costDraft.kind)));
   if (!kinds.hidden) placeSubscriptionGlide(kinds, 'cost-kind', { jump:true });
-  form.querySelector('[data-cost-item-fields]').hidden = Boolean(mode.month);
+  form.querySelector('[data-cost-item-fields]').hidden = Boolean(mode.month || mode.paste);
   form.querySelector('[data-cost-month-fields]').hidden = !mode.month;
+  form.querySelector('[data-cost-paste-fields]').hidden = !mode.paste;
+  form.querySelectorAll('[data-cost-top]').forEach(field => { field.hidden = costDraft.book !== 'platform' || costDraft.kind !== 'top'; });
+  document.getElementById('costModalTitle').textContent = mode.paste ? '粘贴表格，一次记好几笔' : costDraft.title;
   form.querySelector('[data-cost-paid]').hidden = mode.per === 'month';
   // 每月固定的没有付款日：金额占一整行，起止日排在同一行。
   form.querySelector('[data-cost-amount]').classList.toggle('full', mode.per === 'month');
@@ -33034,6 +33120,7 @@ function syncCostEditor({ jump = false } = {}) {
   document.getElementById('costMonthAmountLabel').innerHTML = `${def.monthAmountLabel}<em class="subs-req">*</em>`;
   document.getElementById('costMonthHint').textContent = def.monthHint;
   document.getElementById('costModalSub').textContent = costDraft.renew ? '名称、金额照上一期带过来了；价格变了改一下再保存'
+    : mode.paste ? '从 Excel 里选中几行复制，粘到下面'
     : mode.month ? `记这个月实际花掉的${costKindLabel(costDraft.book, costDraft.kind)}`
       : mode.per === 'month' ? '每个月都算这么多，从开始那个月算起；不填结束日就一直算' : '总额按月平分到计费的每个月';
   const values = costFormValues();
@@ -33042,6 +33129,13 @@ function syncCostEditor({ jump = false } = {}) {
     button.parentElement.classList.toggle('on', Boolean(values.startsOn) && values.endsOn === costEndAfter(values.startsOn, Number(button.dataset.months)));
   });
   renderCostPreview(values, mode);
+  if (mode.paste) renderCostPaste();
+  else costSaveLabel('保存');
+}
+// 保存按钮上的字：一样就不动。按下保存时输入框失焦触发 change → 重画，换掉鼠标底下的文字节点，WebKit 就不发这次 click（这一下白按）。
+function costSaveLabel(text) {
+  const label = document.querySelector('#costSave .lbl');
+  if (label.textContent !== text) label.textContent = text;
 }
 function renderCostPreview(values, mode) {
   const el = document.getElementById('costPreview');
@@ -33064,6 +33158,173 @@ function renderCostPreview(values, mode) {
     : `按月平分到 ${span}：${keys.length > 1 && Math.round(last / 100) !== Math.round(first / 100) ? `每月 <b>${costMoney(first)}</b>，最后一个月 ${costMoney(last)}` : `每月 <b>${costMoney(first)}</b>`}`;
   const strip = keys.length <= 24 ? `<div class="cost-strip cost-k-${costDraft.kind}">${keys.map(key => `<div><i></i>${Number(key.slice(5))}月<br>${(spread[key] / 100000).toFixed(1)}k</div>`).join('')}</div>` : '';
   el.innerHTML = `<p>${text}</p>${strip}`;
+}
+// 粘贴表格。Excel 复制出来是制表符分隔，格子里有换行的用双引号包起来（"2023/03/01 00:00:\n00"），引号里的两个引号是一个。
+function costPasteCells(text) {
+  const src = String(text || '').replace(/\r\n?/g, '\n');
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let quoted = false;
+  for (let at = 0; at < src.length; at += 1) {
+    const char = src[at];
+    if (quoted) {
+      if (char === '"' && src[at + 1] === '"') { cell += '"'; at += 1; } else if (char === '"') quoted = false;
+      else cell += char;
+    } else if (char === '"' && !cell) quoted = true;
+    else if (char === '\t') { row.push(cell); cell = ''; } else if (char === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; } else cell += char;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.map(cells => cells.map(value => value.replace(/\s+/g, ' ').trim())).filter(cells => cells.some(Boolean));
+}
+// 认哪些表头（同一行里找，大小写和空格不计；一样东西有几个叫法时按这里的先后挑）。月份那些列不认，不管。
+const costPasteColumns = {
+  name:['一店产品', '二店产品', '产品', '名称', '关键词'], paidOn:['购买时间', '付款日'], startsOn:['生效时间', '计费开始'], endsOn:['到期时间', '计费结束'],
+  auctionOn:['竞拍时间', '竞拍日'], clicks:['月点击平均', '月均点击'], amount:['实付年费', '折后价格', '金额']
+};
+// 认不出表头时按这个顺序（名称、购买、生效、到期、竞拍、点击、金额）；不到 7 列的金额取最后一列，没有竞拍和点击。
+const costPasteOrder = ['name', 'paidOn', 'startsOn', 'endsOn', 'auctionOn', 'clicks', 'amount'];
+const costPasteOrderLabels = { name:'名称', paidOn:'购买', startsOn:'生效', endsOn:'到期', auctionOn:'竞拍', clicks:'月均点击', amount:'金额' };
+// 这一行是表头：认出两样以上就是，返回 { 字段: 第几列 }。
+function costPasteHeader(cells) {
+  const names = cells.map(value => value.toLowerCase().replace(/\s+/g, ''));
+  const map = {};
+  Object.entries(costPasteColumns).forEach(([field, labels]) => {
+    const label = labels.find(text => names.includes(text));
+    if (label) map[field] = names.indexOf(label);
+  });
+  return Object.keys(map).length >= 2 ? map : null;
+}
+// 2025/4/1、2025-04-01、2025.4.1、2025年4月1日，后面带时间的不管。认不出是 ''。
+function costPasteDate(text) {
+  const match = /^(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})(?!\d)/.exec(String(text || '').trim());
+  if (!match) return '';
+  const iso = `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
+  return datePickerParts(iso) ? iso : '';
+}
+// 月均点击：整数（表里算出来的平均带小数就四舍五入），可以带千分位。认不出是 null。
+function costParseClicks(text, { round = false } = {}) {
+  const raw = String(text ?? '').replace(/[,，\s次]/g, '');
+  if (!raw) return 0;
+  if (!(round ? /^\d+(\.\d+)?$/ : /^\d+$/).test(raw)) return null;
+  const value = Math.round(Number(raw));
+  return value <= 10000000 ? value : null;
+}
+// 名称认类别：金品、出口通、基础 → 基础会员；问鼎 → 问鼎；其余 → 顶级展位。
+function costPasteKind(name) {
+  if (/问鼎/.test(name)) return 'wending';
+  return /金品|出口通|基础/.test(name) ? 'base' : 'top';
+}
+const costPasteKinds = ['base', 'wending', 'top'];
+// 读粘贴框：{ columns:[{ index, label }], rows:[原始格子], entries:[{ item, warn, skip }] }。
+// skip = 不记的原因（缺开始日或金额、已经记过）；warn = 记，但提醒一句（没有到期日按一年算）。
+function costPasteRead(text = document.getElementById('costForm').elements.costPaste.value) {
+  const cells = costPasteCells(text);
+  let header = null;
+  let headerCells = null;
+  const rows = [];
+  // 有表头时表头上面的几行（表的标题之类）不算；中间又出现一行表头（粘了两段）就换成它。
+  const first = cells.findIndex(row => costPasteHeader(row));
+  cells.slice(Math.max(first, 0)).forEach(row => {
+    const found = costPasteHeader(row);
+    if (found) { header = found; headerCells = headerCells || row; } else rows.push({ row, header });
+  });
+  const columns = headerCells
+    ? Object.values(header).sort((a, b) => a - b).map(index => ({ index, label:headerCells[index] }))
+    : costPasteOrder.map((field, index) => ({ index, label:costPasteOrderLabels[field] }));
+  const seen = new Set();
+  const entries = rows.map(({ row, header:map }, index) => {
+    const at = field => {
+      if (map) return map[field] === undefined ? '' : row[map[field]] || '';
+      if (row.length < 7 && (field === 'auctionOn' || field === 'clicks')) return '';
+      return row[field === 'amount' && row.length < 7 ? row.length - 1 : costPasteOrder.indexOf(field)] || '';
+    };
+    const name = at('name').slice(0, 60);
+    const kind = costDraft?.pasteKinds?.[index] || costPasteKind(name);
+    const startsOn = costPasteDate(at('startsOn'));
+    let endsOn = costPasteDate(at('endsOn'));
+    const amount = subscriptionParseAmount(at('amount'));
+    const item = { kind, per:'total', name, amount:amount.value, startsOn, endsOn, paidOn:costPasteDate(at('paidOn')), note:'' };
+    if (kind === 'top') Object.assign(item, { auctionOn:costPasteDate(at('auctionOn')), clicks:costParseClicks(at('clicks'), { round:true }) || 0 });
+    const entry = { index, item, warn:'', skip:'' };
+    if (!name) entry.skip = '没有名称，不记';
+    else if (!startsOn) entry.skip = at('startsOn') ? `生效时间「${at('startsOn')}」认不出，不记` : '没有生效时间，不记';
+    else if (amount.error) entry.skip = at('amount') ? `金额「${at('amount')}」认不出，不记` : '没有金额，不记';
+    else if (!endsOn && at('endsOn')) entry.skip = `到期时间「${at('endsOn')}」认不出，不记`;
+    if (entry.skip) return entry;
+    if (!endsOn) {
+      endsOn = costEndAfter(startsOn, 12);
+      item.endsOn = endsOn;
+      entry.warn = `没有到期日，按一年算到 ${endsOn}，记下以后可以改`;
+    }
+    const key = [kind, name, startsOn].join('\n');
+    if (endsOn < startsOn) entry.skip = '到期早于生效，不记';
+    else if (endsOn >= `${Number(startsOn.slice(0, 4)) + 5}${startsOn.slice(4)}`) entry.skip = '超过 5 年，不记';
+    else if (costState.items.some(other => other.book === 'platform' && other.kind === kind && other.name === name && other.startsOn === startsOn)) entry.skip = '已记过，跳过';
+    else if (seen.has(key)) entry.skip = '上面有一样的一行，跳过';
+    seen.add(key);
+    return entry;
+  });
+  return { columns, rows:rows.map(entry => entry.row), entries };
+}
+function costPasteAmountText(item) { return Number.isFinite(item.amount) && item.amount > 0 ? escapeAttr(costMoney(Math.round(item.amount * 100))) : ''; }
+function renderCostPaste() {
+  const form = document.getElementById('costForm');
+  const text = form.elements.costPaste.value;
+  // 换了粘贴的内容：之前点过的类别作废。
+  if (costDraft.pasteFor !== text) {
+    costDraft.pasteFor = text;
+    costDraft.pasteKinds = {};
+  }
+  const filled = Boolean(text.trim());
+  const { columns, rows, entries } = costPasteRead(text);
+  form.elements.costPaste.hidden = filled;
+  form.querySelector('[data-cost-action="paste-again"]').hidden = !filled;
+  const grid = document.getElementById('costPasteGrid');
+  grid.hidden = !filled;
+  grid.innerHTML = filled ? `<table><thead><tr>${columns.map(column => `<th scope="col">${escapeAttr(column.label)}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${columns.map(column => `<td>${escapeAttr(row[column.index] || '')}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '';
+  const take = entries.filter(entry => !entry.skip);
+  const skipped = entries.length - take.length;
+  form.querySelector('[data-cost-paste-result]').hidden = !filled;
+  document.getElementById('costPasteCount').textContent = take.length
+    ? `认出 ${take.length} 笔 · 合计 ${costMoney(take.reduce((sum, entry) => sum + Math.round(entry.item.amount * 100), 0))}${skipped ? ` · ${skipped} 行不记` : ''}`
+    : '没有认出能记的：要有名称、生效时间和金额三列';
+  document.getElementById('costPasteList').innerHTML = entries.map(entry => {
+    const { item } = entry;
+    const kind = `<button class="cost-paste-kind" type="button" data-cost-paste-kind="${entry.index}" title="点一下换类别">${escapeAttr(costKindLabel('platform', item.kind))}</button>`;
+    if (entry.skip) {
+      return `<li class="skip"><span class="cost-paste-mark" aria-hidden="true">–</span><span class="cost-paste-text"><b>${escapeAttr(item.name || '（没有名称）')}</b><em>${escapeAttr(entry.skip)}</em></span><span class="cost-paste-amount">${costPasteAmountText(item)}</span></li>`;
+    }
+    const spread = Object.values(costSpread(item));
+    const parts = [`${item.startsOn} 至 ${item.endsOn}`, `每月 ${costMoney(spread[0] || 0)}`];
+    if (item.paidOn) parts.push(`付款 ${item.paidOn}`);
+    if (item.auctionOn) parts.push(`竞拍 ${item.auctionOn}`);
+    if (item.clicks) parts.push(`月均点击 ${item.clicks} 次`);
+    return `<li class="${entry.warn ? 'warn' : ''}"><span class="cost-paste-mark" aria-hidden="true">${entry.warn ? '!' : '✓'}</span><span class="cost-paste-text"><b>${escapeAttr(item.name)}</b><small>${kind} · ${escapeAttr(parts.join(' · '))}</small>${entry.warn ? `<em>${escapeAttr(entry.warn)}</em>` : ''}</span><span class="cost-paste-amount">${costPasteAmountText(item)}</span></li>`;
+  }).join('');
+  costSaveLabel(take.length ? `记下 ${take.length} 笔` : '记下');
+}
+// 粘贴的这几笔一次记下：一个请求、一个事务，有一笔不对一笔都不记。
+async function saveCostPaste() {
+  const book = costDraft.book;
+  const form = document.getElementById('costForm');
+  const take = costPasteRead().entries.filter(entry => !entry.skip);
+  if (!take.length) return costFieldError(form.elements.costPaste.hidden ? form.querySelector('[data-cost-action="paste-again"]') : form.elements.costPaste, form.elements.costPaste.value.trim() ? '没有能记的' : '先把表格粘进来');
+  costBusy = true;
+  try {
+    const result = await costRequest('/api/costs/save-many', { book, items:take.map(entry => entry.item) });
+    result.items.forEach(upsertCostItem);
+    closeCostEditor();
+    const year = String(costState.year[book]);
+    if (!result.items.some(item => Object.keys(costSpread(item)).some(key => key.startsWith(year)))) costState.year[book] = Number(result.items[0].startsOn.slice(0, 4));
+    toast(`记下 ${result.items.length} 笔`);
+  } catch (error) {
+    const entry = Number.isInteger(error.data?.index) ? take[error.data.index] : null;
+    showCostError(entry ? `「${entry.item.name}」${String(error.message).replace(/^第 \d+ 笔：/, '')}，这次一笔都没记` : error.message || '软件后台没有响应');
+  } finally {
+    costBusy = false;
+  }
+  renderCostPage(book);
 }
 function showCostError(message) {
   const el = document.getElementById('costError');
@@ -33093,6 +33354,7 @@ async function saveCost() {
   const form = document.getElementById('costForm');
   const values = costFormValues();
   const mode = costMode();
+  if (mode.paste) return saveCostPaste();
   if (mode.month) {
     const parsed = subscriptionParseAmount(values.monthAmount, { allowZero:true });
     if (parsed.error) return costFieldError(form.elements.costMonthAmount, parsed.error);
@@ -33122,8 +33384,13 @@ async function saveCost() {
   if (!open && !datePickerParts(values.endsOn)) return costFieldError(form.elements.costEnd, '请选结束日');
   if (!open && values.endsOn < values.startsOn) return costFieldError(form.elements.costEnd, '结束不能早于开始');
   if (mode.per !== 'month' && values.paidOn && !datePickerParts(values.paidOn)) return costFieldError(form.elements.costPaid, '付款日不对');
+  const top = book === 'platform' && values.kind === 'top';
+  if (top && values.auctionOn && !datePickerParts(values.auctionOn)) return costFieldError(form.elements.costAuction, '竞拍日不对');
+  const clicks = top ? costParseClicks(values.clicks) : 0;
+  if (clicks === null) return costFieldError(form.elements.costClicks, '月均点击只填整数，例如 129');
   const previous = costDraft.id ? costState.items.find(entry => entry.id === costDraft.id) : null;
-  const item = { ...(previous ? { id:previous.id } : {}), kind:values.kind, per:mode.per, name:values.name, amount:amount.value, startsOn:values.startsOn, endsOn:values.endsOn, paidOn:mode.per === 'month' ? '' : values.paidOn, note:previous?.note || '' };
+  const item = { ...(previous ? { id:previous.id } : {}), kind:values.kind, per:mode.per, name:values.name, amount:amount.value, startsOn:values.startsOn, endsOn:values.endsOn, paidOn:mode.per === 'month' ? '' : values.paidOn, note:previous?.note || '',
+    auctionOn:top ? values.auctionOn : '', clicks };
   costBusy = true;
   try {
     const result = await costRequest('/api/costs/save', { book, item, ...(previous ? { baseUpdatedAt:previous.updatedAt } : {}) });
@@ -33186,8 +33453,13 @@ function exportCosts(book) {
   data.months.forEach((key, index) => rows.push([key, ...kinds.map(kind => yuan(data.byKind[kind][index])), yuan(data.total[index])]));
   rows.push(['全年', ...kinds.map(kind => yuan(sum(data.byKind[kind]))), yuan(sum(data.total))]);
   rows.push([]);
-  rows.push(['明细', '记法', '开始', '结束', '金额', `${year} 年里的`]);
-  data.rows.forEach(({ item, spread }) => rows.push([`${costKindLabel(book, item.kind)} · ${item.name}`, item.per === 'month' ? '每月固定' : '按月平分', item.startsOn, item.endsOn || '一直算', item.amount.toFixed(2), yuan(data.months.reduce((total, key) => total + (spread[key] || 0), 0))]));
+  const top = book === 'platform';
+  rows.push(['明细', '记法', '开始', '结束', '金额', `${year} 年里的`, ...(top ? ['竞拍日', '月均点击', '每次点击'] : [])]);
+  data.rows.forEach(({ item, spread }) => {
+    const click = costClickCents(item);
+    rows.push([`${costKindLabel(book, item.kind)} · ${item.name}`, item.per === 'month' ? '每月固定' : '按月平分', item.startsOn, item.endsOn || '一直算', item.amount.toFixed(2), yuan(data.months.reduce((total, key) => total + (spread[key] || 0), 0)),
+      ...(top ? [item.kind === 'top' ? item.auctionOn || '' : '', item.kind === 'top' && item.clicks ? String(item.clicks) : '', click ? yuan(click) : ''] : [])]);
+  });
   const cell = value => /[",\n]/.test(String(value)) ? `"${String(value).replace(/"/g, '""')}"` : String(value);
   download(`${def.title}-${year}.csv`, `\ufeff${rows.map(row => row.map(cell).join(',')).join('\r\n')}\r\n`);
 }
@@ -33238,6 +33510,22 @@ document.getElementById('costModal').addEventListener('click', event => {
   if (action === 'close') return closeCostEditorGuarded();
   if (action === 'delete') return deleteCost();
   if (action === 'renew') return renewCost();
+  if (action === 'paste-again') {
+    const paste = document.getElementById('costForm').elements.costPaste;
+    paste.value = '';
+    showCostError('');
+    syncCostEditor();
+    return paste.focus();
+  }
+  // 粘贴的一笔点类别：基础会员 → 问鼎 → 顶级展位 → 基础会员。
+  const pasteKind = event.target.closest('[data-cost-paste-kind]');
+  if (pasteKind && costDraft) {
+    const index = Number(pasteKind.dataset.costPasteKind);
+    const now = costPasteRead().entries.find(entry => entry.index === index)?.item.kind || 'top';
+    costDraft.pasteKinds[index] = costPasteKinds[(costPasteKinds.indexOf(now) + 1) % costPasteKinds.length];
+    syncCostEditor();
+    return document.querySelector(`[data-cost-paste-kind="${index}"]`)?.focus({ preventScroll:true });
+  }
   const name = event.target.closest('[data-cost-names] [data-cost-name]');
   if (name) {
     const input = document.getElementById('costForm').elements.costName;
@@ -33269,6 +33557,7 @@ document.getElementById('costModal').addEventListener('click', event => {
     showCostError('');
     syncCostEditor();
     if (untouched) costDraft.clean = JSON.stringify(costFormValues());
+    if (after.paste && !form.elements.costPaste.hidden) form.elements.costPaste.focus({ preventScroll:true });
     return;
   }
   const kind = event.target.closest('[data-cost-kind] [data-value]');
@@ -33313,6 +33602,8 @@ document.getElementById('costForm').addEventListener('input', event => {
   }
   if (event.target.name === 'costMonth') costFillMonthAmount();
   syncCostEditor();
+  // 粘进来以后粘贴框换成认出来的表：焦点放到「记下 N 笔」上，不落到页面上。
+  if (event.target.name === 'costPaste' && event.target.hidden) document.getElementById('costSave').focus({ preventScroll:true });
 });
 document.getElementById('costForm').addEventListener('change', event => {
   if (event.target.name === 'costMonth') costFillMonthAmount();

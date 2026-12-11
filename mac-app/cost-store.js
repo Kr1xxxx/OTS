@@ -6,13 +6,18 @@ const crypto = require('node:crypto');
 //   摊到每个月由页面来算。
 // - cost_months：某一类某一个月的实际数（平台的广告费记当月消耗；公司的水电、办公这类零星开支）。
 // 只在这两张表里：订单、客户、续费、导出导入、全局搜索都不读；每小时的 SQLite 备份带着它们。金额都是人民币。
+// 平台费用的顶级展位（top）多两样可选的：竞拍日 auction_on（下一期的竞拍，页面提前 60 天在那一行标出来）和月均点击 clicks（算每次点击多少钱）；
+// 别的类别这两列存空和 0。问鼎（wending）2026-12-11 起单独一类，之前记成基础会员、名称里带「问鼎」的打开时挪过去。
 // 2026-12 第一版叫「阿里费用」，表是 alibaba_costs / alibaba_ad_months：打开旧库（或恢复旧备份）时搬进来再删掉旧表。
 const books = {
-  platform:{ items:['base', 'top'], months:['ad'], pers:['total'] },
+  platform:{ items:['base', 'wending', 'top'], months:['ad'], pers:['total'] },
   company:{ items:['salary', 'rent', 'service', 'other'], months:['utility', 'office', 'travel', 'misc'], pers:['month', 'total'] }
 };
 const maxAmount = 10000000;
 const maxYears = 5;
+const maxClicks = 10000000;
+// 一次粘贴最多记多少笔：够一张多年的费用表，又不让一个请求把库写满。
+const maxBatch = 500;
 const minDate = '2000-01-01';
 const maxDate = '2100-12-31';
 
@@ -65,6 +70,13 @@ function bookOf(value) {
   return value;
 }
 
+// 月均点击：不填是 0；整数，数字或纯数字文字都行。
+function clickCount(value) {
+  if (value === undefined || value === null || value === '') return 0;
+  const number = typeof value === 'number' ? value : typeof value === 'string' && /^\d+$/.test(value.trim()) ? Number(value.trim()) : NaN;
+  if (!Number.isInteger(number) || number < 0 || number > maxClicks) fail('月均点击无效');
+  return number;
+}
 function cleanItem(input, book) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) fail('费用内容无效');
   const id = input.id === undefined || input.id === '' ? crypto.randomUUID() : bounded(input.id, '标识', 64);
@@ -79,9 +91,11 @@ function cleanItem(input, book) {
   if (!open && endsOn < startsOn) fail('计费结束不能早于开始');
   if (!open && endsOn >= addYears(startsOn, maxYears)) fail(`计费周期不能超过 ${maxYears} 年`);
   const paidOn = input.paidOn ? isoDate(input.paidOn, '付款日') : '';
+  const top = book === 'platform' && input.kind === 'top';
+  const auctionOn = top && input.auctionOn ? isoDate(input.auctionOn, '竞拍日') : '';
   return {
     id, book, kind:input.kind, per, name:bounded(input.name, '名称', 60), amount:money(input.amount, '金额'),
-    startsOn, endsOn, paidOn, note:bounded(input.note, '备注', 200, false)
+    startsOn, endsOn, paidOn, note:bounded(input.note, '备注', 200, false), auctionOn, clicks:top ? clickCount(input.clicks) : 0
   };
 }
 // 行在保存时查过，但恢复的备份会带着自己的行：读出来再看一遍，坏的不给页面。
@@ -94,6 +108,7 @@ function fromRow(row) {
   return {
     id:row.id, book:row.book, kind:row.kind, per:row.per, name:row.name, amount:row.amount, startsOn:row.starts_on, endsOn:row.ends_on,
     paidOn:validDate(row.paid_on) ? row.paid_on : '', note:typeof row.note === 'string' ? row.note : '',
+    auctionOn:validDate(row.auction_on) ? row.auction_on : '', clicks:Number.isInteger(row.clicks) && row.clicks > 0 && row.clicks <= maxClicks ? row.clicks : 0,
     createdAt:row.created_at, updatedAt:row.updated_at
   };
 }
@@ -111,6 +126,8 @@ function createCostStore(db) {
       ends_on TEXT NOT NULL,
       paid_on TEXT NOT NULL DEFAULT '',
       note TEXT NOT NULL DEFAULT '',
+      auction_on TEXT NOT NULL DEFAULT '',
+      clicks INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
@@ -149,11 +166,23 @@ function createCostStore(db) {
       }
     })();
   }
+  // 2026-12-11 以前的库没有竞拍日和月均点击两列：补上（旧行是空和 0）。
+  const columns = db.prepare('PRAGMA table_info(cost_items)').all().map(column => column.name);
+  if (!columns.includes('auction_on')) db.exec("ALTER TABLE cost_items ADD COLUMN auction_on TEXT NOT NULL DEFAULT ''");
+  if (!columns.includes('clicks')) db.exec('ALTER TABLE cost_items ADD COLUMN clicks INTEGER NOT NULL DEFAULT 0');
+  // 问鼎单独一类以前记在基础会员里：名称里带「问鼎」的挪过去（只有这一种挪法；恢复旧备份时同样再挪一遍）。
+  db.prepare("UPDATE cost_items SET kind = 'wending' WHERE book = 'platform' AND kind = 'base' AND name LIKE '%问鼎%'").run();
   // Each write gets a time later than any stored one, so an edit made in another window is always noticed.
   const nextStamp = () => {
     const last = db.prepare('SELECT MAX(updated_at) AS at FROM cost_items').get()?.at;
     return new Date(Math.max(Date.now(), (Date.parse(last) || 0) + 1)).toISOString();
   };
+  const upsert = (item, createdAt, updatedAt) => db.prepare(`
+    INSERT INTO cost_items(id, book, kind, per, name, amount, starts_on, ends_on, paid_on, note, auction_on, clicks, created_at, updated_at)
+    VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, per = excluded.per, name = excluded.name, amount = excluded.amount, starts_on = excluded.starts_on,
+      ends_on = excluded.ends_on, paid_on = excluded.paid_on, note = excluded.note, auction_on = excluded.auction_on, clicks = excluded.clicks, updated_at = excluded.updated_at
+  `).run(item.id, item.book, item.kind, item.per, item.name, item.amount, item.startsOn, item.endsOn, item.paidOn, item.note, item.auctionOn, item.clicks, createdAt, updatedAt);
   const conflict = row => {
     const error = new Error('这一笔在别处改过');
     error.status = 409;
@@ -183,13 +212,28 @@ function createCostStore(db) {
       if (!previous && typeof input.baseUpdatedAt === 'string' && input.restore !== true) fail('这一笔已在别处删除', 404);
       const now = nextStamp();
       const restoredAt = input.restore === true && typeof input.item.createdAt === 'string' && !Number.isNaN(Date.parse(input.item.createdAt)) ? input.item.createdAt : '';
-      db.prepare(`
-        INSERT INTO cost_items(id, book, kind, per, name, amount, starts_on, ends_on, paid_on, note, created_at, updated_at)
-        VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, per = excluded.per, name = excluded.name, amount = excluded.amount, starts_on = excluded.starts_on,
-          ends_on = excluded.ends_on, paid_on = excluded.paid_on, note = excluded.note, updated_at = excluded.updated_at
-      `).run(item.id, item.book, item.kind, item.per, item.name, item.amount, item.startsOn, item.endsOn, item.paidOn, item.note, previous?.created_at || restoredAt || now, now);
+      upsert(item, previous?.created_at || restoredAt || now, now);
       return { ok:true, item:fromRow(db.prepare('SELECT * FROM cost_items WHERE id = ?').get(item.id)) };
+    }),
+    // 粘贴表格一次记好几笔：input = { book, items:[…] }，都是新的一笔。一个事务：有一笔不对就一笔都不记，错误里写是第几笔。
+    saveMany:write((input = {}) => {
+      const book = bookOf(input.book);
+      if (!Array.isArray(input.items) || !input.items.length) fail('没有要记的');
+      if (input.items.length > maxBatch) fail(`一次最多记 ${maxBatch} 笔`);
+      const items = input.items.map((entry, index) => {
+        try {
+          if (!entry || typeof entry !== 'object' || Array.isArray(entry)) fail('费用内容无效');
+          return cleanItem({ ...entry, id:undefined }, book);
+        } catch (error) {
+          error.message = `第 ${index + 1} 笔：${error.message}`;
+          error.publicDetails = { index };
+          throw error;
+        }
+      });
+      const now = nextStamp();
+      items.forEach(item => upsert(item, now, now));
+      const read = db.prepare('SELECT * FROM cost_items WHERE id = ?');
+      return { ok:true, items:items.map(item => fromRow(read.get(item.id))) };
     }),
     remove:write((input = {}) => {
       const id = bounded(input.id, '标识', 64);

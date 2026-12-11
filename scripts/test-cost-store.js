@@ -104,6 +104,43 @@ function storeTests() {
   invalid(() => store.setMonth({ book:'platform', kind:'ad', month:'2024-05', amount:1, base:-1 }), '原来的数无效');
   invalid(() => store.setMonth({ book:'platform', kind:'ad', month:'2024-05', amount:1, base:'0' }), '原来的数无效');
 
+  // 顶级展位的竞拍日和月均点击：可选，只有 top 收；别的类别存空和 0。问鼎单独一类，只在平台费用里。
+  const auctioned = store.save({ book:'platform', item:{ ...booth, name:'lash trays', auctionOn:'2024-11-20', clicks:'72' } }).item;
+  assert.deepEqual([auctioned.auctionOn, auctioned.clicks], ['2024-11-20', 72]);
+  const cleared = store.save({ book:'platform', item:{ ...auctioned, auctionOn:'', clicks:0 }, baseUpdatedAt:auctioned.updatedAt }).item;
+  assert.deepEqual([cleared.auctionOn, cleared.clicks], ['', 0], 'both can be cleared');
+  const plainBase = store.save({ book:'platform', item:{ ...booth, kind:'base', name:'出口通', auctionOn:'2024-11-20', clicks:5 } }).item;
+  assert.deepEqual([plainBase.auctionOn, plainBase.clicks], ['', 0], 'only a top booth keeps them');
+  invalid(() => store.save({ book:'platform', item:{ ...booth, auctionOn:'2024-11-31' } }), '竞拍日无效');
+  invalid(() => store.save({ book:'platform', item:{ ...booth, clicks:1.5 } }), '月均点击无效');
+  invalid(() => store.save({ book:'platform', item:{ ...booth, clicks:'12 次' } }), '月均点击无效');
+  invalid(() => store.save({ book:'platform', item:{ ...booth, clicks:10000001 } }), '月均点击无效');
+  assert.equal(store.save({ book:'platform', item:{ ...booth, kind:'wending', name:'问鼎' } }).item.kind, 'wending');
+  invalid(() => store.save({ book:'company', item:{ ...booth, kind:'wending', per:'total' } }), '类型无效');
+  const beforeBatch = store.list().items.length;
+
+  // 粘贴表格一次记好几笔：都是新的一笔（带来的 id 不用），一个事务。
+  const batch = store.saveMany({ book:'platform', items:[
+    { kind:'top', name:'lash tweezers', amount:'3630', startsOn:'2025-03-01', endsOn:'2026-02-28', paidOn:'2025-02-11', clicks:24 },
+    { id:saved.id, kind:'base', name:'金品诚企', amount:90000, startsOn:'2025-02-01', endsOn:'2026-01-31' }
+  ] });
+  assert.equal(batch.items.length, 2);
+  assert.notEqual(batch.items[1].id, saved.id, 'an id that came along is not used');
+  assert.deepEqual(batch.items.map(item => [item.kind, item.amount, item.clicks]), [['top', 3630, 24], ['base', 90000, 0]]);
+  assert.equal(store.list().items.length, beforeBatch + 2);
+  // One bad row: nothing is written, and the message says which one.
+  assert.throws(() => store.saveMany({ book:'platform', items:[{ ...booth, name:'ok one' }, { ...booth, name:'bad one', amount:0 }] }),
+    error => error.status === 400 && error.message === '第 2 笔：金额无效' && error.publicDetails.index === 1);
+  assert.throws(() => store.saveMany({ book:'platform', items:[{ ...booth }, null] }), error => error.message === '第 2 笔：费用内容无效');
+  assert.equal(store.list().items.length, beforeBatch + 2, 'a failed batch writes nothing');
+  invalid(() => store.saveMany({ book:'platform', items:[] }), '没有要记的');
+  invalid(() => store.saveMany({ book:'platform', items:{} }), '没有要记的');
+  invalid(() => store.saveMany({ book:'platform', items:Array.from({ length:501 }, () => booth) }), '一次最多记 500 笔');
+  invalid(() => store.saveMany({ book:'shop', items:[booth] }), '账本无效');
+  [auctioned.id, plainBase.id, ...batch.items.map(item => item.id), ...store.list().items.filter(item => item.kind === 'wending').map(item => item.id)].forEach(id => {
+    store.remove({ id, baseUpdatedAt:store.list().items.find(item => item.id === id).updatedAt });
+  });
+
   // A restored backup brings rows that never went through save(): bad ones are left out when read.
   db.prepare(`INSERT INTO cost_items(id, book, kind, per, name, amount, starts_on, ends_on, created_at, updated_at) VALUES
     ('bad-kind-01', 'platform', 'x', 'total', 'a', 1, '2024-01-01', '2024-12-31', 'x', 'x'), ('bad-date-01', 'platform', 'top', 'total', 'a', 1, '2024-01-01', 'soon', 'x', 'x'),
@@ -130,6 +167,24 @@ function storeTests() {
   assert.deepEqual(moved.months.platform.ad, { '2024-04':5100 });
   assert.equal(old.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name LIKE 'alibaba_%'").get().n, 0, 'old tables are gone');
   old.close();
+
+  // A database from before 2026-12-11: no auction / clicks columns, 问鼎 kept under 基础会员. Opening it adds the columns and moves 问鼎 only.
+  const before = new DatabaseSync(':memory:');
+  before.exec(`CREATE TABLE cost_items (id TEXT PRIMARY KEY, book TEXT NOT NULL, kind TEXT NOT NULL, per TEXT NOT NULL DEFAULT 'total', name TEXT NOT NULL,
+      amount REAL NOT NULL CHECK(amount > 0), starts_on TEXT NOT NULL, ends_on TEXT NOT NULL, paid_on TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+    INSERT INTO cost_items VALUES('wending-01', 'platform', 'base', 'total', '问鼎 2023', 120000, '2023-07-01', '2024-06-30', '', '', 'x', '2023-07-01T00:00:00.000Z');
+    INSERT INTO cost_items VALUES('base-00001', 'platform', 'base', 'total', '出口通', 29800, '2023-07-01', '2024-06-30', '', '', 'x', '2023-07-01T00:00:00.000Z');
+    INSERT INTO cost_items VALUES('company-01', 'company', 'other', 'month', '问鼎咨询', 100, '2023-07-01', '', '', '', 'x', '2023-07-01T00:00:00.000Z');
+    INSERT INTO cost_items VALUES('top-000001', 'platform', 'top', 'total', 'lash trays', 4800, '2023-07-01', '2024-06-30', '', '', 'x', '2023-07-01T00:00:00.000Z');`);
+  const upgraded = createCostStore(before);
+  const rows = Object.fromEntries(upgraded.list().items.map(item => [item.id, item]));
+  assert.deepEqual(Object.values(rows).map(item => [item.id, item.kind]).sort(), [['base-00001', 'base'], ['company-01', 'other'], ['top-000001', 'top'], ['wending-01', 'wending']]);
+  assert.deepEqual([rows['top-000001'].auctionOn, rows['top-000001'].clicks, rows['wending-01'].updatedAt], ['', 0, '2023-07-01T00:00:00.000Z']);
+  const later = upgraded.save({ book:'platform', item:{ ...rows['top-000001'], auctionOn:'2024-05-01', clicks:47 }, baseUpdatedAt:rows['top-000001'].updatedAt }).item;
+  assert.deepEqual([later.auctionOn, later.clicks], ['2024-05-01', 47], 'the added columns take writes');
+  assert.equal(createCostStore(before).list().items.length, 4, 'opening again changes nothing');
+  before.close();
 }
 
 async function serverTests() {
@@ -154,6 +209,11 @@ async function serverTests() {
   const raced = await request('/api/costs/month', { method:'POST', body:{ book:'platform', kind:'ad', month:'2024-02', amount:5000, base:0 }, allowError:true });
   assert.deepEqual([raced.status, raced.data.current, raced.data.months.platform.ad['2024-02']], [409, 4800, 4800], 'a month changed elsewhere comes back with the number there now');
   await request('/api/costs/save', { method:'POST', body:{ book:'company', item:{ kind:'salary', per:'month', name:'业务 2 人', amount:16000, startsOn:'2024-01-01', endsOn:'2024-12-31' } } });
+  const many = await request('/api/costs/save-many', { method:'POST', body:{ book:'platform', items:[{ ...booth, name:'a' }, { ...booth, kind:'wending', name:'问鼎' }] } });
+  assert.deepEqual([many.items.map(item => item.kind), Boolean(many.backup)], [['top', 'wending'], true]);
+  const half = await request('/api/costs/save-many', { method:'POST', body:{ book:'platform', items:[{ ...booth, name:'b' }, { ...booth, startsOn:'' }] }, allowError:true });
+  assert.deepEqual([half.status, half.data.message, half.data.index], [400, '第 2 笔：计费开始无效', 1]);
+  for (const item of many.items) await request('/api/costs/delete', { method:'POST', body:{ id:item.id, baseUpdatedAt:item.updatedAt } });
   const removed = await request('/api/costs/delete', { method:'POST', body:{ id:saved.item.id, baseUpdatedAt:saved.item.updatedAt } });
   assert.equal(removed.deleted, 1);
   const listed = await request('/api/costs');
@@ -199,7 +259,7 @@ async function stopServer() {
 (async () => {
   storeTests();
   await serverTests();
-  console.log('Cost store test passed: validation, two books, fixed monthly, edit and delete versions, undo, month cells and their base check, open-ended fixed monthly, rows from a restored backup, old-table move, token/JSON guards, kept out of order data.');
+  console.log('Cost store test passed: validation, two books, fixed monthly, edit and delete versions, undo, month cells and their base check, open-ended fixed monthly, rows from a restored backup, old-table move, auction date and clicks on a top booth, 问鼎 kind and its move, columns added to an old database, save-many in one transaction, token/JSON guards, kept out of order data.');
 })().catch(error => {
   console.error(`Cost store test failed: ${error.stack || error.message}`);
   process.exitCode = 1;

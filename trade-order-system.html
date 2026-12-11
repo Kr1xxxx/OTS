@@ -33130,7 +33130,12 @@ function syncCostEditor({ jump = false } = {}) {
   });
   renderCostPreview(values, mode);
   if (mode.paste) renderCostPaste();
-  else document.querySelector('#costSave .lbl').textContent = '保存';
+  else costSaveLabel('保存');
+}
+// 保存按钮上的字：一样就不动。按下保存时输入框失焦触发 change → 重画，换掉鼠标底下的文字节点，WebKit 就不发这次 click（这一下白按）。
+function costSaveLabel(text) {
+  const label = document.querySelector('#costSave .lbl');
+  if (label.textContent !== text) label.textContent = text;
 }
 function renderCostPreview(values, mode) {
   const el = document.getElementById('costPreview');
@@ -33297,7 +33302,7 @@ function renderCostPaste() {
     if (item.clicks) parts.push(`月均点击 ${item.clicks} 次`);
     return `<li class="${entry.warn ? 'warn' : ''}"><span class="cost-paste-mark" aria-hidden="true">${entry.warn ? '!' : '✓'}</span><span class="cost-paste-text"><b>${escapeAttr(item.name)}</b><small>${kind} · ${escapeAttr(parts.join(' · '))}</small>${entry.warn ? `<em>${escapeAttr(entry.warn)}</em>` : ''}</span><span class="cost-paste-amount">${costPasteAmountText(item)}</span></li>`;
   }).join('');
-  document.querySelector('#costSave .lbl').textContent = take.length ? `记下 ${take.length} 笔` : '记下';
+  costSaveLabel(take.length ? `记下 ${take.length} 笔` : '记下');
 }
 // 粘贴的这几笔一次记下：一个请求、一个事务，有一笔不对一笔都不记。
 async function saveCostPaste() {

@@ -31,21 +31,29 @@ const look = page => page.evaluate(() => {
     labelText:first.querySelector('.stat-label').textContent
   };
 });
-// 把 <head> 末尾记一下这时 <html> 上的 data-skin：earlySkin 之后、主脚本之前，就是第一帧会用的样子。
+// 把 <head> 末尾记一下这时 <html> 上的 data-skin：earlyLook 之后、主脚本之前，就是第一帧会用的样子。
+// 深浅色也一样（以前深色启动先闪一帧浅色）：__firstTheme。
 const firstFrameHtml = (meta = '') => html
   .replace('<meta name="ots-prefs" content="">', `<meta name="ots-prefs" content="${meta}">`)
-  .replace('</head>', '<script>window.__firstSkin = document.documentElement.getAttribute("data-skin");</script></head>');
+  .replace('</head>', '<script>window.__firstSkin = document.documentElement.getAttribute("data-skin"); window.__firstTheme = document.documentElement.getAttribute("data-theme");</script></head>');
 
-async function firstSkin(browser, { stored = null, meta = '' } = {}) {
-  const context = await browser.newContext({ viewport:{ width:1280, height:800 } });
-  if (stored) await context.addInitScript(value => { try { localStorage.setItem('ots-skin-v1', value); } catch (_) {} }, stored);
+async function firstFrame(browser, { stored = null, theme = null, meta = '', colorScheme = 'light' } = {}) {
+  const context = await browser.newContext({ viewport:{ width:1280, height:800 }, colorScheme });
+  await context.addInitScript(([skin, theme]) => {
+    try {
+      if (skin) localStorage.setItem('ots-skin-v1', skin);
+      if (theme) localStorage.setItem('trade-order-system-theme', theme);
+    } catch (_) {}
+  }, [stored, theme]);
   const page = await context.newPage();
   await page.route('**/*', route => route.fulfill({ contentType:'text/html', body:firstFrameHtml(meta) }));
   await page.goto('http://127.0.0.1:47981/trade-order-system.html');
-  const skin = await page.evaluate(() => window.__firstSkin);
+  const first = await page.evaluate(() => ({ skin:window.__firstSkin, theme:window.__firstTheme }));
   await context.close();
-  return skin;
+  return first;
 }
+const firstSkin = async (browser, options) => (await firstFrame(browser, options)).skin;
+const firstTheme = async (browser, options) => (await firstFrame(browser, options)).theme;
 
 (async () => {
   assert.match(html, /<html lang="zh-CN" data-theme="light" data-skin="day">/, 'the <html> tag carries data-skin="day"');
@@ -109,6 +117,12 @@ async function firstSkin(browser, { stored = null, meta = '' } = {}) {
     assert.equal(await firstSkin(browser, { meta:'{&quot;ots-skin-v1&quot;:&quot;classic&quot;}' }), null, 'classic kept by the local server');
     assert.equal(await firstSkin(browser, { stored:'classic', meta:'{&quot;ots-skin-v1&quot;:&quot;day&quot;}' }), 'day', 'the local server copy wins over this port');
     assert.equal(await firstSkin(browser, { stored:'classic', meta:'{&quot;ots-accent-v1&quot;:&quot;teal&quot;}' }), null, 'the server has no skin yet: this port decides');
+    assert.equal(await firstTheme(browser), 'light', 'nothing stored, light system: light');
+    assert.equal(await firstTheme(browser, { colorScheme:'dark' }), 'dark', 'following a dark system: the first frame is already dark');
+    assert.equal(await firstTheme(browser, { theme:'dark' }), 'dark', 'dark chosen here');
+    assert.equal(await firstTheme(browser, { theme:'light', colorScheme:'dark' }), 'light', 'light chosen beats a dark system');
+    assert.equal(await firstTheme(browser, { meta:'{&quot;trade-order-system-theme&quot;:&quot;dark&quot;}' }), 'dark', 'dark kept by the local server');
+    assert.equal(await firstTheme(browser, { theme:'dark', meta:'{&quot;trade-order-system-theme&quot;:null}' }), 'light', 'the local server cleared it (follow the system): light system wins over the old value here');
     console.log('Day to Day skin test passed.');
   } finally {
     await browser.close();

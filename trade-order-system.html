@@ -3853,8 +3853,12 @@ html[data-theme="dark"] .subs-chart-key i.plan { background:color-mix(in oklab, 
 /* 续费详情「周期费用」里并起来的未来几期：一行字加「展开」。 */
 html[data-theme] .subs-per.fold { display:flex; align-items:center; gap:10px; min-height:44px; color:var(--a-muted); font-size:12px; font-variant-numeric:tabular-nums; }
 html[data-theme] .subs-per.fold b { color:var(--a-ink-2); font-weight:600; }
-/* 「展开」和同一行的「第 6 到 10 期都是 …」竖直居中对齐（按钮原来贴着行顶，高出 3 像素）。 */
+/* 「展开」和同一行的「第 6 到 10 期都是 …」竖直对齐：两边行高写成同一个数，字的基线才在同一条线上。
+   按钮的行高原来是 normal，Mac 应用（WebKit）里苹方的 normal 行高和普通文字不一样，「展开」比旁边的字高出 3 像素。 */
+html[data-theme] .subs-per.fold > span, html[data-theme] .subs-per.fold .subs-pers-more { line-height:18px; }
 html[data-theme] .subs-per.fold .subs-pers-more { align-self:center; }
+/* 软件自己的悬停提示条：续费年视图那一天有几笔扣费就写几行。 */
+html[data-theme] .level-tooltip { white-space:pre-line; }
 html[data-theme] .subs-grp-h { grid-column:1 / -1; margin:0 0 -4px; padding-left:2px; color:var(--a-ink); font:600 14px/1.3 var(--a-display); letter-spacing:0; }
 html[data-theme] .subs-grp-h small { margin-left:6px; color:var(--a-muted); font:400 12px var(--a-sans); }
 /* hidden 要真的藏住：基础层的 .subs-field { display:flex } 会盖掉它（编辑已有项时「下次扣费日」曾照样显示） */
@@ -6202,17 +6206,25 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
 </style>
 <script>if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.appUpdate) document.documentElement.classList.add('mac-native-window');</script>
 <script>
-// 样式（设置 › 外观）：<html> 静态写着 data-skin="day"（默认），选了「原来的样子」的在第一帧画出来之前就去掉，不闪。
+// 样式和深浅色（设置 › 外观）都要在第一帧画出来之前定好，不然先画一帧默认的样子再跳：
+// <html> 静态写着 data-skin="day"、data-theme="light"，选了「原来的样子」的在这里去掉 data-skin，
+// 深色（自己选的，或跟随系统而系统是深色）在这里换成 data-theme="dark"。主脚本 initTheme 之后照旧接管。
 // 和主脚本 adoptServerPrefs 一样的先后：上次没送到本机服务的以本机为准，其次本机服务写进页面的那份，最后本机存储。
-(function earlySkin() {
-  let skin = null;
+(function earlyLook() {
+  let pref = () => null;
   try {
     const fromServer = JSON.parse(document.querySelector('meta[name="ots-prefs"]')?.content || 'null');
     const unsent = JSON.parse(window.localStorage.getItem('ots-prefs-unsent') || '[]');
-    const serverHas = fromServer && typeof fromServer === 'object' && Object.hasOwn(fromServer, 'ots-skin-v1');
-    skin = serverHas && !(Array.isArray(unsent) && unsent.includes('ots-skin-v1')) ? fromServer['ots-skin-v1'] : window.localStorage.getItem('ots-skin-v1');
+    pref = key => {
+      const serverHas = fromServer && typeof fromServer === 'object' && Object.hasOwn(fromServer, key);
+      return serverHas && !(Array.isArray(unsent) && unsent.includes(key)) ? fromServer[key] : window.localStorage.getItem(key);
+    };
   } catch (_) { /* 本机存储不可用：用默认 */ }
-  if (skin === 'classic') document.documentElement.removeAttribute('data-skin');
+  const read = key => { try { return pref(key); } catch (_) { return null; } };
+  if (read('ots-skin-v1') === 'classic') document.documentElement.removeAttribute('data-skin');
+  const theme = read('trade-order-system-theme');
+  const dark = theme === 'dark' || (theme !== 'light' && Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches));
+  if (dark) document.documentElement.dataset.theme = 'dark';
 })();
 </script>
 </head>
@@ -15484,10 +15496,12 @@ function pasteSourceNoticeHtml(analysis) {
     const missing = (analysis.aiMissing || []).map(pasteOrderFieldLabel).filter(Boolean).join('、');
     return `<div class="paste-source-line" data-paste-source="ai"><span class="tag tag-cyan">AI</span><span>AI 识别结果${elapsed} · 请核对后再填入${missing ? ` · AI 没确定${missing}，请自己填` : ''}</span></div>`;
   }
+  const needsKey = !analysis?.aiCancelled && !analysis?.aiEmpty && aiRecognitionNeedsKey();
   const why = analysis?.aiCancelled
     ? '已取消 AI 识别，下面是本地规则的结果'
-    : analysis?.aiEmpty ? `AI 没识别出字段${elapsed}，下面是本地规则的结果` : '本地规则识别结果，没有用 AI';
-  return `<div class="paste-source-line" data-paste-source="local"><span class="tag tag-gray">本地</span><span>${why}</span></div>`;
+    : analysis?.aiEmpty ? `AI 没识别出字段${elapsed}，下面是本地规则的结果`
+      : needsKey ? 'AI 识别还没填 API Key，这次用的是本地规则' : '本地规则识别结果，没有用 AI';
+  return `<div class="paste-source-line" data-paste-source="local"><span class="tag tag-gray">本地</span><span>${why}</span>${needsKey ? aiNeedsKeyButtonHtml : ''}</div>`;
 }
 function renderPasteAssistResults(analysis) {
   const el = document.getElementById('pasteAssistResults');
@@ -15581,7 +15595,7 @@ function renderPasteAssistResults(analysis) {
       </div>
       <div class="paste-result-actions">
         <button class="btn btn-small" type="button" data-paste-fill-manually>手动填写</button>
-        ${triedAi || aiRecognitionOn() ? '' : '<button class="btn btn-primary btn-small" type="button" data-paste-run-ai>AI 识别</button>'}
+        ${triedAi || aiRecognitionOn() || aiRecognitionNeedsKey() ? '' : '<button class="btn btn-primary btn-small" type="button" data-paste-run-ai>AI 识别</button>'}
       </div>
     </div>`);
   if (!cards.length) el.scrollIntoView?.({ block:'nearest' });
@@ -16094,11 +16108,17 @@ client, country, createdAt, amount, currency, productType, paymentChannel, order
 ${text}`;
 }
 // 粘贴识别只有一个「识别」按钮：设置里开了 AI 识别、填了 Base URL 和模型就走 AI（出错、超时、没认出字段时照旧退回本机结果），
-// 没开就走本机规则。和 requestAiPasteAnalysis / requestAiCustomerAnalysis 发请求前的检查是同一个条件。
+// 没开就走本机规则。还没存 API Key 也走本机规则（发出去只会回一个「密钥不对或没保存」的报错），
+// 结果上面写一句「还没填 API Key」，带「去填 API Key」按钮（aiRecognitionNeedsKey）。
 function aiRecognitionOn() {
   const settings = normalizeAiSettings(getAiSettings());
-  return settings.enabled === '是' && Boolean(settings.baseUrl && settings.model);
+  return settings.enabled === '是' && Boolean(settings.baseUrl && settings.model && settings.apiKeySaved);
 }
+function aiRecognitionNeedsKey() {
+  const settings = normalizeAiSettings(getAiSettings());
+  return settings.enabled === '是' && !settings.apiKeySaved;
+}
+const aiNeedsKeyButtonHtml = '<button class="btn btn-small" type="button" data-ai-open-settings>去填 API Key</button>';
 async function requestAiPasteAnalysis(text, localAnalysis, { testOnly = false, settingsOverride = null, signal = null } = {}) {
   const settings = normalizeAiSettings(settingsOverride || getAiSettings());
   if (settings.enabled !== '是') throw new Error('AI 识别没有开启');
@@ -17433,7 +17453,8 @@ function renderCustomerPasteResults(analysis) {
   const failure = analysis.failure;
   const notice = analysis.source === 'AI'
     ? `<div class="paste-result-meta" data-customer-paste-timing>AI 识别结果${elapsed} · 请核对后填入</div>`
-    : analysis.fallback ? `<div class="paste-result-meta" data-customer-paste-timing>${analysis.cancelled ? '已取消 AI 识别' : 'AI 识别未完成'}${elapsed} · 已使用本地识别 · 请核对结果</div>` : '';
+    : analysis.fallback ? `<div class="paste-result-meta" data-customer-paste-timing>${analysis.cancelled ? '已取消 AI 识别' : 'AI 识别未完成'}${elapsed} · 已使用本地识别 · 请核对结果</div>`
+      : aiRecognitionNeedsKey() ? `<div class="paste-source-line" data-paste-source="local"><span class="tag tag-gray">本地</span><span>AI 识别还没填 API Key，这次用的是本地规则</span>${aiNeedsKeyButtonHtml}</div>` : '';
   // 失败说清楚原因（没打开、没填 Key、余额不足、超时……），要改设置的给「打开 AI 设置」。
   const failureNotice = failure ? `<div class="customer-paste-failure" role="status"><strong>${escapeAttr(failure.title)}</strong><span>${escapeAttr(failure.reason)}</span><span class="paste-result-actions">${failure.settings ? '<button class="btn btn-small" type="button" data-ai-open-settings>打开 AI 设置</button>' : ''}<button class="btn btn-small" type="button" data-ai-retry="customer">重试一次</button></span></div>` : '';
   const staleNotice = analysis.stale ? `<div class="customer-paste-failure" role="status"><strong>原文已改动</strong><span>下面还是改动前的识别结果。</span><span class="paste-result-actions"><button class="btn btn-small btn-primary" type="button" data-customer-paste-rerun>重新识别（会丢掉 ${customerPasteEditCount(analysis)} 处手动修改）</button><button class="btn btn-small" type="button" data-customer-paste-keep>保留当前预览</button></span></div>` : '';
@@ -25038,11 +25059,11 @@ function syncCombinedCustomerPayment() {
 }
 document.getElementById('combinedOrderForm')?.addEventListener('change', e => { if (e.target?.name === 'paymentChannel') syncCombinedCustomerPayment(); });
 document.getElementById('combinedCustomerForm')?.addEventListener('change', e => { if (e.target?.name === 'paymentMethod') delete e.currentTarget.dataset.paymentFollowsOrder; });
-async function uiCloseCombinedGuarded() {
+async function uiCloseCombinedGuarded(sub = '关闭客户和订单') {
   const modal = document.getElementById('combinedCustomerOrderModal');
   if (uiFormBusy(document.getElementById('combinedOrderForm'))) return;
   const dirty = ['combinedCustomerForm', 'combinedOrderForm'].some(id => uiFormDirty(document.getElementById(id))) || !!modal?._failedSave;
-  if (dirty && !await uiConfirmDiscard(modal, '关闭客户和订单')) return;
+  if (dirty && !await uiConfirmDiscard(modal, sub)) return;
   closeCombinedCustomerOrderModal();
 }
 // cleanupTemp：放弃时删掉这次粘贴进来、还没存进订单的图片文件；保存成功后关不删。
@@ -30314,7 +30335,7 @@ function subscriptionCalMonthHtml(items, monthKey, today, rate) {
   const bars = Array.from({ length:6 }, (_, index) => subscriptionMonthShift(monthKey, index - 5)).map(key => ({ key, ...(key === monthKey ? current : key === prevKey ? prev : monthTotal(key)) }));
   const top = Math.max(...bars.map(bar => bar.total)) || 1;
   const barLabel = bar => `${subscriptionMonthLabel(bar.key, true)} ${subscriptionMoney(bar.total)}${bar.total > bar.paid ? ` · 待扣 ${subscriptionMoney(bar.total - bar.paid)}` : ''}`;
-  const barHtml = bars.map(bar => `<button class="subs-cal-bar${bar.key === monthKey ? ' on' : ''}" type="button" data-subs-cal-month="${bar.key}" aria-label="${escapeAttr(barLabel(bar))}" title="${escapeAttr(barLabel(bar))}">
+  const barHtml = bars.map(bar => `<button class="subs-cal-bar${bar.key === monthKey ? ' on' : ''}" type="button" data-subs-cal-month="${bar.key}" aria-label="${escapeAttr(barLabel(bar))}" data-chart-tip="${escapeAttr(barLabel(bar))}">
     <span class="subs-cal-bv" style="height:${Math.max(bar.total ? 4 : 2, Math.round(bar.total / top * 100))}%"><i style="height:${bar.total ? Math.round(bar.paid / bar.total * 100) : 0}%"></i></span><em>${Number(bar.key.slice(5))}月</em></button>`).join('');
   const thisMonth = today.slice(0, 7);
   const tag = key => key > thisMonth ? '<small>预计</small>' : '';
@@ -30353,7 +30374,7 @@ function subscriptionCalYearHtml(items, year, today, rate) {
       const dayList = byDay.get(date) || [];
       const cls = [date === today ? 'today' : '', dayList.length ? 'has' : '', date < today ? 'gone' : ''].filter(Boolean).join(' ');
       if (!dayList.length) return `<i class="${cls}">${Number(date.slice(8))}</i>`;
-      return `<i class="${cls}" title="${escapeAttr(`${subscriptionShortDate(date)}\n${dayList.map(charge => `${charge.item.name}  ${subscriptionCalChargeAmount(charge)}`).join('\n')}`)}">${subscriptionIconHtml(dayList[0].item)}${dayList.length > 1 ? `<b>${dayList.length}</b>` : ''}</i>`;
+      return `<i class="${cls}" data-chart-tip="${escapeAttr(`${subscriptionShortDate(date)}\n${dayList.map(charge => `${charge.item.name}  ${subscriptionCalChargeAmount(charge)}`).join('\n')}`)}">${subscriptionIconHtml(dayList[0].item)}${dayList.length > 1 ? `<b>${dayList.length}</b>` : ''}</i>`;
     }).join('');
     return `<button class="subs-cal-ym${key === today.slice(0, 7) ? ' cur' : ''}" type="button" data-subs-cal-month="${key}">
       <span class="subs-cal-ym-h"><b>${index + 1}月</b><small>${list.length ? `${list.length} 笔 · ${subscriptionMoney(subscriptionCalSum(list))}` : ''}</small></span>
@@ -33884,6 +33905,12 @@ async function openSettingsAt(tab, sub = '打开设置') {
     if (!await uiConfirmLeaveCustomerEdit(sub)) return false;
     closeCustomerModal();
   }
+  // 「新客户和订单」一起建的弹窗：以前漏了它，设置页开在它下面，点了「打开设置」像没反应。
+  const combined = document.getElementById('combinedCustomerOrderModal');
+  if (combined?.classList.contains('open')) {
+    await uiCloseCombinedGuarded(sub);
+    if (combined.classList.contains('open')) return false;
+  }
   setPage('settings');
   uiSettingsTab(tab);
   return true;
@@ -36096,7 +36123,8 @@ window.addEventListener('hashchange', () => {
   if (document.querySelector('.page.active')?.id !== `page-${page}`) setPage(page);
 });
 
-// 软件自己的悬停提示条：客户等级字母标（data-level-tooltip）和金额统计柱状图的每一组柱子（data-chart-tip）共用，不用系统的提示条。
+// 软件自己的悬停提示条：客户等级字母标（data-level-tooltip）和图表（data-chart-tip：金额统计柱状图的每一组柱子、
+// 续费日历右边六个月的小柱、年视图里有扣费的日子）共用，不用系统的提示条。
 const levelTooltip = document.createElement('div');
 levelTooltip.className = 'level-tooltip';
 document.body.appendChild(levelTooltip);
@@ -36252,7 +36280,7 @@ document.querySelector('.accent-swatches')?.addEventListener('click', e => {
 });
 uiApplyAccent(safeStorage.getItem('ots-accent-v1'));
 // 样式：默认 Day to Day（<html data-skin="day">，静态写在标记里），「原来的样子」= 没有 data-skin。
-// 页面开头的 earlySkin 已经按偏好摆好了第一帧；这里再按 adoptServerPrefs 之后的本机存储对一次，并点亮设置里的按钮。
+// 页面开头的 earlyLook 已经按偏好摆好了第一帧；这里再按 adoptServerPrefs 之后的本机存储对一次，并点亮设置里的按钮。
 function uiApplySkin(choice) {
   const skin = choice === 'classic' ? 'classic' : 'day';
   if (skin === 'day') document.documentElement.dataset.skin = 'day';

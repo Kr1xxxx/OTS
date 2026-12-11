@@ -1847,7 +1847,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/costs') {
       return send(res, 200, JSON.stringify(costStore().list()));
     }
-    const costRoute = { '/api/costs/save':'save', '/api/costs/delete':'remove', '/api/costs/month':'setMonth' }[url.pathname];
+    const costRoute = { '/api/costs/save':'save', '/api/costs/delete':'remove', '/api/costs/month':'setMonth', '/api/costs/save-many':'saveMany' }[url.pathname];
     if (req.method === 'POST' && costRoute) {
       const body = await readJsonBody(req);
       const result = costStore()[costRoute](body);

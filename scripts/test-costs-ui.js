@@ -50,7 +50,7 @@ async function capture(page, name) {
         const body = request.method() === 'POST' ? request.postDataJSON() : null;
         try {
           const result = pathname === '/api/costs' ? store.list()
-            : pathname.endsWith('/save') ? store.save(body) : pathname.endsWith('/delete') ? store.remove(body) : store.setMonth(body);
+            : pathname.endsWith('/save') ? store.save(body) : pathname.endsWith('/save-many') ? store.saveMany(body) : pathname.endsWith('/delete') ? store.remove(body) : store.setMonth(body);
           return route.fulfill({ json:result });
         } catch (error) {
           return route.fulfill({ status:error.status || 500, json:{ ...error.publicDetails, ok:false, message:error.message } });
@@ -353,8 +353,8 @@ async function capture(page, name) {
     assert.equal(exported.at(-1).name, '平台费用-2026.csv');
     assert.equal(exported.at(-1).text.charCodeAt(0), 0xfeff);
     const lines = exported.at(-1).text.slice(1).trim().split('\r\n');
-    assert.equal(lines[0], '月份,基础会员,顶级展位,广告费,合计');
-    assert.equal(lines[11], '2026-11,2483.33,4000.00,3300.00,9783.33');
+    assert.equal(lines[0], '月份,基础会员,问鼎,顶级展位,广告费,合计');
+    assert.equal(lines[11], '2026-11,2483.33,0.00,4000.00,3300.00,9783.33');
 
     // 公司成本：二级菜单最后一项。工资每月固定 16,000，房租预付 24,000 从 7 月起按月平分，水电按月填。
     await page.locator('#navCosts [data-page="company"]').click();

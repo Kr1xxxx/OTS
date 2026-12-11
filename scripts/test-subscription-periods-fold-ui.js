@@ -71,6 +71,16 @@ const now = new Date('2026-11-16T10:00:00+08:00');
       '第 2 期|已发生|$15.00|edit', '第 3 期|已发生|$15.00|edit', '第 4 期|本期|$15.00|edit', '第 5 期|未来|$15.00|edit',
       '第 6 到 10 期都是 $15.00 展开'
     ]);
+    // 「展开」和同一行的字基线对齐（Mac 应用里以前高出 3 像素）：在两边各放一个 0 高的行内块，量它们的底边。
+    const baselines = await drawer.locator('.subs-per.fold').evaluate(row => [row.querySelector('span'), row.querySelector('.subs-pers-more')].map(el => {
+      const probe = document.createElement('img');
+      probe.style.cssText = 'display:inline-block;width:1px;height:0;vertical-align:baseline';
+      el.appendChild(probe);
+      const y = probe.getBoundingClientRect().bottom;
+      probe.remove();
+      return y;
+    }));
+    assert.ok(Math.abs(baselines[0] - baselines[1]) <= 1, `「展开」 sits on the line of its text: ${baselines.join(' vs ')}`);
     await click(drawer.locator('[data-sub-action="periods-future"]'));
     await page.waitForFunction(() => document.activeElement?.dataset.subAction === 'periods-future-fold', null, { timeout:3000 });
     const expanded = await listed();

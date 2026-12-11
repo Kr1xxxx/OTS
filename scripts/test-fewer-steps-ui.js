@@ -10,7 +10,7 @@ const { launchBrowser, openBoard, h } = require('./helpers/board-page');
   try {
     const { page, errors, dialogs } = await openBoard(browser, { orders:[] }, { port:47971 });
     const setAi = enabled => page.evaluate(enabled => safeStorage.setItem(aiSettingsKey, JSON.stringify({
-      ...getAiSettings(), enabled, baseUrl:'https://fixture.example/v1', model:'fixture'
+      ...getAiSettings(), enabled, baseUrl:'https://fixture.example/v1', model:'fixture', apiKeySaved:true
     })), enabled);
 
     // ---- 1. 一个「识别」 ----

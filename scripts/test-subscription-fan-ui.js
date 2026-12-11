@@ -146,10 +146,12 @@ function checkOrder(fan, message) {
         assert.match(await whenText(page), new RegExp(`^${days} 天后\\s+周. · 3月${Number(leftmost.date.slice(8))}日\\s+${leftName} · ¥${leftAmount}\\.00$`), 'the heading names the ticket under the pointer');
         assert.equal(await page.locator(leftSel).getAttribute('title'), null, 'no system tooltip repeats it');
         const peeked = await readFan(page);
-        assert.deepEqual(peeked.front, fan.front, 'the front ticket stays put while peeking');
+        // To 1/100 px: WebKit re-rasterises the fan into a layer while one ticket lifts, and the rest then read 0.0003 px off.
+        const settled = box => Object.fromEntries(Object.entries(box).map(([key, value]) => [key, Math.round(value * 100) / 100]));
+        assert.deepEqual(settled(peeked.front), settled(fan.front), 'the front ticket stays put while peeking');
         const place = ({ left, top, height }) => ({ left, top, height });
         assert.deepEqual(place(peeked.title), place(fan.title), 'the heading keeps its place and height');
-        peeked.behind.filter(t => t.date !== leftmost.date).forEach(t => assert.deepEqual(t.box, fan.behind.find(o => o.date === t.date).box, `${where} ticket ${t.date} stays put while peeking`));
+        peeked.behind.filter(t => t.date !== leftmost.date).forEach(t => assert.deepEqual(settled(t.box), settled(fan.behind.find(o => o.date === t.date).box), `${where} ticket ${t.date} stays put while peeking`));
         await page.mouse.move(2, 2);
         await page.waitForFunction(() => !document.querySelector('#subsHero .subs-next-peek'));
         assert.match(await whenText(page), /下一笔扣费$/, 'moving away brings the next charge back to the heading');

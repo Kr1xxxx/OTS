@@ -36129,9 +36129,16 @@ const levelTooltip = document.createElement('div');
 levelTooltip.className = 'level-tooltip';
 document.body.appendChild(levelTooltip);
 const hoverTipTarget = node => node?.closest?.('.level-icon[data-level-tooltip], [data-chart-tip]') || null;
+// 提示条放在鼠标右下方；靠窗口右边或底边放不下时换到左边或上边（续费日历最右边那根「本月」小柱，原来提示条被挤窄、出了窗口）。
 function moveLevelTooltip(e) {
-  levelTooltip.style.left = `${e.clientX + 12}px`;
-  levelTooltip.style.top = `${e.clientY + 12}px`;
+  const gap = 12, edge = 4;
+  levelTooltip.style.left = '0px';
+  levelTooltip.style.top = '0px';
+  const { width, height } = levelTooltip.getBoundingClientRect();
+  const left = e.clientX + gap + width > window.innerWidth - edge ? e.clientX - gap - width : e.clientX + gap;
+  const top = e.clientY + gap + height > window.innerHeight - edge ? e.clientY - gap - height : e.clientY + gap;
+  levelTooltip.style.left = `${Math.max(edge, left)}px`;
+  levelTooltip.style.top = `${Math.max(edge, top)}px`;
 }
 document.addEventListener('mouseover', e => {
   const target = hoverTipTarget(e.target);

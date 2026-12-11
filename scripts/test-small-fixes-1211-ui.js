@@ -86,6 +86,25 @@ const { launchBrowser, openBoard } = require('./helpers/board-page');
     });
     assert.equal(bars.length, 6);
     assert.ok(bars.every(bar => bar === 'false,true,true'), 'month bars: app tooltip, same words for screen readers, no system title');
+    // 提示条靠窗口右边、底边时换到鼠标左边、上边，整条留在窗口里，不被挤窄（最右边那根「本月」小柱）。
+    await page.evaluate(() => {
+      const bar = document.createElement('button');
+      bar.id = 'edgeTipFixture';
+      bar.dataset.chartTip = '2026年3月 ¥262.00 · 待扣 ¥90.00';
+      bar.style.cssText = 'position:fixed; right:0; bottom:0; width:20px; height:20px; z-index:9999;';
+      document.body.appendChild(bar);
+    });
+    const viewport = page.viewportSize();
+    await page.mouse.move(viewport.width - 3, viewport.height - 3);
+    const tip = await page.evaluate(() => {
+      const el = document.querySelector('.level-tooltip');
+      const box = el.getBoundingClientRect();
+      return { show:el.classList.contains('show'), left:box.left, top:box.top, right:box.right, bottom:box.bottom, height:box.height, line:parseFloat(getComputedStyle(el).lineHeight) || 14 };
+    });
+    assert.ok(tip.show, 'the tooltip shows at the edge');
+    assert.ok(tip.left >= 0 && tip.top >= 0 && tip.right <= viewport.width && tip.bottom <= viewport.height, `tooltip inside the window: ${JSON.stringify(tip)}`);
+    assert.ok(tip.height < tip.line * 2, `tooltip on one line, not squeezed: ${JSON.stringify(tip)}`);
+    await page.evaluate(() => document.getElementById('edgeTipFixture').remove());
 
     assert.deepEqual(errors, []);
     assert.deepEqual(dialogs, []);

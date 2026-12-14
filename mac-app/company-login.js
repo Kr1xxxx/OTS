@@ -175,7 +175,7 @@ function createCompanyLogin({
     if (problem) throw loginError(400, problem);
     let response;
     try {
-      response = await post('code', { email, device: { platform: 'mac' } });
+      response = await post('code', { email, platform: 'ots', device: { platform: 'ots' } });
     } catch (_) {
       throw loginError(502, '连不上来财，请检查网络后再试');
     }
@@ -196,7 +196,8 @@ function createCompanyLogin({
       response = await post('login', {
         email,
         code,
-        device: { name: deviceName.slice(0, 40), app_version: String(appVersion || '').slice(0, 20), platform: 'mac' },
+        platform: 'ots',
+        device: { name: deviceName.slice(0, 40), app_version: String(appVersion || '').slice(0, 20), platform: 'ots' },
         ...(before.deviceId ? { device_id: before.deviceId } : {})
       });
     } catch (_) {

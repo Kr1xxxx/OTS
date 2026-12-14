@@ -58,7 +58,7 @@ async function smokeTest({ resources: resourcesArg, node: nodeArg }) {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`http://127.0.0.1:${port}/trade-order-system.html?token=${encodeURIComponent(apiToken)}#dashboard`);
     // The bundled Node is the app's own, so its server asks for the company login: the login page is as far as it gets.
-    await page.waitForFunction(() => globalThis.pendingSaveStatus?.().loaded || document.getElementById('loginGate')?.hidden === false, null, { timeout: 30000 });
+    await page.waitForFunction(() => globalThis.pendingSaveStatus?.().loaded || globalThis.document.getElementById('loginGate')?.hidden === false, null, { timeout: 30000 });
     if (errors.length) throw new Error(`页面脚本出错：\n${errors.join('\n')}`);
     await browser.close();
     browser = null;

@@ -63,14 +63,15 @@ async function moduleChecks(laicai) {
     assert.equal(laicai.calls.length, 0);
 
     assert.deepEqual(await login.requestCode(' Info@ComelyLash.com '), { ok:true, email:allowed, resendAfterS:60 });
-    assert.deepEqual(laicai.calls.at(-1).body, { v:1, email:allowed, device:{ platform:'mac' } });
+    assert.deepEqual(laicai.calls.at(-1).body, { v:1, email:allowed, platform:'ots', device:{ platform:'ots' } });
 
     await assert.rejects(login.verify(allowed, '12345'), /6 位数字/);
     await assert.rejects(login.verify(allowed, '000000'), /验证码不对/);
     assert.equal(login.isOpen(), false);
 
     assert.deepEqual(await login.verify(allowed, ' 135 790 '), { ok:true, loggedIn:true, email:allowed, name:'Kris' });
-    assert.deepEqual(laicai.calls.at(-1).body.device, { name:'OTS test', app_version:'3.0', platform:'mac' });
+    assert.deepEqual(laicai.calls.at(-1).body.device, { name:'OTS test', app_version:'3.0', platform:'ots' });
+    assert.equal(laicai.calls.at(-1).body.platform, 'ots');
     assert.equal(login.isOpen(), true);
     assert.equal(fs.statSync(file).mode & 0o777, 0o600, 'the token file is private');
     assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).token, token);

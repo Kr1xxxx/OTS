@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 发版前的冒烟测试：用打好的包里自带的 Node 和 server.js 起一次本地服务（临时数据目录），
-// /api/health 要通过，页面要能加载完（pendingSaveStatus().loaded）且没有脚本错误，然后正常退出。
+// /api/health 要通过，页面要能加载完（pendingSaveStatus().loaded，用包里的 Node 时停在登录页也算）且没有脚本错误，然后正常退出。
 // 用法：node scripts/smoke-test-app-bundle.js --app <TradeOrderSystem.app>
 //       node scripts/smoke-test-app-bundle.js --resources <目录，里面有 server.js 和 trade-order-system.html>
 const fs = require('node:fs');
@@ -57,7 +57,8 @@ async function smokeTest({ resources: resourcesArg, node: nodeArg }) {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`http://127.0.0.1:${port}/trade-order-system.html?token=${encodeURIComponent(apiToken)}#dashboard`);
-    await page.waitForFunction(() => globalThis.pendingSaveStatus?.().loaded, null, { timeout: 30000 });
+    // The bundled Node is the app's own, so its server asks for the company login: the login page is as far as it gets.
+    await page.waitForFunction(() => globalThis.pendingSaveStatus?.().loaded || document.getElementById('loginGate')?.hidden === false, null, { timeout: 30000 });
     if (errors.length) throw new Error(`页面脚本出错：\n${errors.join('\n')}`);
     await browser.close();
     browser = null;

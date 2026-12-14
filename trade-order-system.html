@@ -6030,6 +6030,26 @@ html[data-theme]:not([data-theme="dark"])[data-skin="day"] .cost-stat { -webkit-
 html[data-theme][data-skin="day"] .cost-stat > span::before { content:attr(data-sticker); content:attr(data-sticker) / ''; display:inline-block; margin-right:6px; font-size:16px; line-height:1; transform:rotate(-6deg);
   filter:drop-shadow(1.3px 0 0 #fff) drop-shadow(-1.3px 0 0 #fff) drop-shadow(0 1.3px 0 #fff) drop-shadow(0 -1.3px 0 #fff) drop-shadow(0 1.5px 2px oklch(0% 0 0 / .25)); }
 html[data-theme][data-skin="day"] .cost-stat > b { font-size:min(34px, 7.5vw); }
+/* 登录页（公司邮箱，验证码由来财发）：盖住整个窗口，登录之前读不到数据。Day to Day 样式下用玻璃卡和底部光晕。 */
+html[data-theme] .login-gate { position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center; padding:24px; background:var(--page-bg, var(--gray-50)); }
+html[data-theme] .login-gate[hidden] { display:none; }
+html[data-theme] .login-gate::after { content:''; position:absolute; inset:0; pointer-events:none; background:var(--day-page-glow, none); }
+html[data-theme] .login-card { position:relative; z-index:1; width:min(400px, 100%); box-sizing:border-box; padding:32px; border-radius:24px; border:1px solid var(--surface-border); background:var(--surface-bg); box-shadow:var(--floating-shadow); display:flex; flex-direction:column; gap:14px; }
+html[data-theme][data-skin="day"] .login-card { border-color:var(--day-glass-border); background:var(--day-glass); box-shadow:var(--day-glass-shadow); }
+html[data-theme]:not([data-theme="dark"])[data-skin="day"] .login-card { -webkit-backdrop-filter:blur(24px) saturate(1.6); backdrop-filter:blur(24px) saturate(1.6); }
+html[data-theme] .login-card h1 { margin:0; color:var(--gray-900); font-size:22px; font-weight:700; }
+html[data-theme] .login-card p { margin:0; color:var(--gray-600); font-size:14px; line-height:1.6; }
+html[data-theme] .login-field { display:flex; flex-direction:column; gap:6px; color:var(--gray-600); font-size:13px; }
+html[data-theme] :is(.login-field, .login-links)[hidden] { display:none; }
+html[data-theme] .login-field input { height:44px; box-sizing:border-box; padding:0 14px; border:1px solid var(--surface-border-strong); border-radius:12px; background:var(--surface-bg); color:var(--gray-900); font:inherit; font-size:15px; }
+html[data-theme] .login-field input.login-code { font-family:var(--mono); font-size:24px; letter-spacing:.5em; text-indent:.5em; text-align:center; font-variant-numeric:tabular-nums; }
+html[data-theme] .login-field input:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+html[data-theme] .login-card .btn-primary { height:46px; justify-content:center; font-size:15px; }
+html[data-theme] .login-error { min-height:20px; color:var(--danger-ink); font-size:13px; line-height:1.5; }
+html[data-theme] .login-links { display:flex; gap:16px; font-size:13px; }
+html[data-theme] .login-links button { padding:0; border:0; background:none; color:var(--accent-ink); font:inherit; cursor:pointer; }
+html[data-theme] .login-links button:disabled { color:var(--gray-500); cursor:default; }
+html[data-theme] .login-note { color:var(--gray-500); font-size:12px; }
 </style>
 <style id="ots-form-v3">
 /* 表单字段统一（V3.109）：标签 12px/600、标签到控件 6px、控件高 40px、列距 12px、行距 14px。
@@ -6493,6 +6513,22 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
 <symbol id="b-replit" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M11.9 7.8H3.5A1.5 1.5 0 0 1 2 6.3V1.5Q2.2 0 3.5 0h6.9q1.4.1 1.5 1.5zm9 8.4h-9V7.8h9q1.5.1 1.6 1.5v5.3q-.1 1.6-1.6 1.6M10.4 24h-7q-1.2-.1-1.4-1.5v-4.8q.2-1.4 1.5-1.5h8.4v6.3q-.1 1.4-1.5 1.5"/></symbol>
 <symbol id="b-v0" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M14.3 8.3H20L14.3 14zH12v5.6a4 4 0 0 0 4.1 4.1h5.6v-2.3H16l5.8-5.8v5.8H24v-5.6A4 4 0 0 0 19.9 6h-5.6zM0 7.5l7.7 9.8c1 1.2 2.8.5 2.8-1V7.5H8.3v6.9L2.8 7.5z" clip-rule="evenodd"/></symbol>
 </svg>
+<div class="login-gate" id="loginGate" role="dialog" aria-modal="true" aria-labelledby="loginTitle" hidden>
+  <form class="login-card" id="loginForm" novalidate>
+    <h1 id="loginTitle">登录 OTS</h1>
+    <p id="loginHint">用公司邮箱登录，验证码由来财发到这个邮箱。</p>
+    <label class="login-field" id="loginEmailField">公司邮箱
+      <input id="loginEmail" type="email" autocomplete="username" spellcheck="false" placeholder="name@comelylash.com">
+    </label>
+    <label class="login-field" id="loginCodeField" hidden>邮件里的 6 位验证码
+      <input id="loginCode" class="login-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+    </label>
+    <div class="login-error" id="loginError" role="alert"></div>
+    <button class="btn btn-primary" id="loginSubmit" type="submit">发验证码</button>
+    <div class="login-links" id="loginLinks" hidden><button type="button" id="loginResend" disabled>重发</button><button type="button" id="loginBack">换邮箱</button></div>
+    <div class="login-note">只有 comelylash.com 邮箱能登录</div>
+  </form>
+</div>
 <aside class="sidebar">
   <div class="logo">
     <div class="brand-mini">
@@ -7192,6 +7228,13 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
               <div class="data-action">
                 <div><strong>已删除订单</strong><div class="muted">可以恢复或永久删除。</div></div>
                 <button class="btn" type="button" data-page-link="deleted">查看</button>
+              </div>
+              <div class="data-group-title" id="loginAccountTitle" hidden>账号</div>
+              <div class="data-action mac-only" id="loginAccountRow" hidden>
+                <div><strong>登录账号</strong><div class="muted" id="loginAccountText"></div></div>
+                <div class="order-action-group">
+                  <button class="btn" type="button" id="loginLogoutBtn">退出登录</button>
+                </div>
               </div>
               <div class="data-group-title danger">危险操作</div>
               <div class="data-action">
@@ -8976,6 +9019,180 @@ function apiFetch(resource, options = {}) {
 }
 window.tradeApiFetch = apiFetch;
 // #endregion
+// #region Company login: the login page in front of the data, logging out
+// 公司邮箱登录：验证码由来财发（服务端 mac-app/company-login.js）。只有用户自己的 App 要登录；没登录时服务端除了
+// 登录接口一律回 401 login_required。页面启动先问 /api/login：要登录就只显示登录页、不读数据库，登录成功再走平常的
+// 首次读库（startAfterLogin 交进来的那一步）。测试和手动起的服务不要求登录（required 不是 true，或没有这个接口），照旧直接读库。
+let loginEmailSent = '';
+let loginResendTimer = 0;
+let loginResendUntil = 0;
+let loginAfter = null;
+// 登录页画出来以后服务端体检的结果（没问过是 null）：数据库能读就算这一版跑起来了（reportAppBooted），不然第一次
+// 更新到要登录的版本会被退回；读不了就和只读恢复页一样，报「页面在、数据库没好」，不确认更新。
+let loginGateHealth = null;
+function loginElement(id) { return document.getElementById(id); }
+// 停在登录页：定时去后台读数据的事（续费提醒、物流自动更新）先不做，登录后会接着做。
+function loginPending() { return !loginElement('loginGate').hidden; }
+function loginSetError(text) {
+  const box = loginElement('loginError');
+  if (box) box.textContent = text || '';
+}
+function loginShowStep(step) {
+  const codeStep = step === 'code';
+  loginElement('loginEmailField').hidden = codeStep;
+  loginElement('loginCodeField').hidden = !codeStep;
+  loginElement('loginLinks').hidden = !codeStep;
+  loginElement('loginSubmit').textContent = codeStep ? '登录' : '发验证码';
+  loginElement('loginHint').textContent = codeStep
+    ? `已发到 ${loginEmailSent}，10 分钟内有效。`
+    : '用公司邮箱登录，验证码由来财发到这个邮箱。';
+  const input = loginElement(codeStep ? 'loginCode' : 'loginEmail');
+  if (codeStep) input.value = '';
+  input.focus();
+}
+function loginTickResend() {
+  const button = loginElement('loginResend');
+  const left = Math.ceil((loginResendUntil - Date.now()) / 1000);
+  if (left > 0) {
+    button.disabled = true;
+    button.textContent = `重发（${left} 秒后）`;
+    loginResendTimer = window.setTimeout(loginTickResend, 1000);
+  } else {
+    button.disabled = false;
+    button.textContent = '重发';
+    loginResendTimer = 0;
+  }
+}
+async function loginRequest(path, body) {
+  const res = await apiFetch(path, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body || {}), timeoutMs:30000 });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.ok) throw backendError(res, data);
+  return data;
+}
+async function loginSendCode(email) {
+  const data = await loginRequest('/api/login/code', { email });
+  loginEmailSent = data.email || email;
+  loginResendUntil = Date.now() + (Number(data.resendAfterS) || 60) * 1000;
+  window.clearTimeout(loginResendTimer);
+  loginTickResend();
+}
+async function loginSubmitForm(event) {
+  event.preventDefault();
+  const submit = loginElement('loginSubmit');
+  if (submit.disabled) return;
+  const codeStep = !loginElement('loginCodeField').hidden;
+  loginSetError('');
+  submit.disabled = true;
+  try {
+    if (!codeStep) {
+      await loginSendCode(loginElement('loginEmail').value.trim());
+      loginShowStep('code');
+    } else {
+      const code = loginElement('loginCode').value.replace(/\D/g, '');
+      if (code.length !== 6) throw new Error('验证码是 6 位数字');
+      await loginRequest('/api/login/verify', { email:loginEmailSent, code });
+      hideLoginGate();
+      const next = loginAfter;
+      loginAfter = null;
+      if (next) next();
+      refreshLoginAccount();
+    }
+  } catch (error) {
+    loginSetError(error.message || '没有登录成功，请再试一次');
+    if (codeStep) loginElement('loginCode').select();
+  } finally {
+    submit.disabled = false;
+  }
+}
+function showLoginGate(status, after) {
+  const gate = loginElement('loginGate');
+  loginAfter = after;
+  // 后面的界面不能点、不能用 Tab 走到，读屏也只读登录页。
+  [...document.body.children].forEach(node => { if (node !== gate && node.tagName !== 'svg' && node.tagName !== 'SCRIPT') node.inert = true; });
+  gate.hidden = false;
+  loginElement('loginEmail').value = status?.suggestedEmail || '';
+  loginShowStep('email');
+  apiFetch('/api/health', { cache:'no-store', timeoutMs:15000 })
+    .then(res => res.json().then(health => res.ok && health.ok).catch(() => false))
+    .catch(() => false)
+    .then(healthy => { loginGateHealth = healthy; reportAppBooted(); });
+}
+function hideLoginGate() {
+  const gate = loginElement('loginGate');
+  gate.hidden = true;
+  window.clearTimeout(loginResendTimer);
+  [...document.body.children].forEach(node => { if (node !== gate) node.inert = false; });
+}
+// 设置 › 数据管理 › 账号：要登录的 App 才显示，写着登录的是哪个邮箱。
+function renderLoginAccount(status) {
+  const show = status?.required === true && status.loggedIn === true;
+  loginElement('loginAccountTitle').hidden = !show;
+  loginElement('loginAccountRow').hidden = !show;
+  if (show) loginElement('loginAccountText').textContent = `${status.email}${status.name ? `（来财：${status.name}）` : ''}，这台 Mac 一直保持登录`;
+}
+async function fetchLoginStatus(check = false) {
+  try {
+    const res = await apiFetch(`/api/login${check ? '?check=1' : ''}`, { cache:'no-store', timeoutMs:10000 });
+    return res.ok ? await res.json().catch(() => null) : null;
+  } catch (_) {
+    return null;
+  }
+}
+async function refreshLoginAccount() {
+  renderLoginAccount(await fetchLoginStatus());
+}
+// 启动时：要登录又没登录就先显示登录页，登录成功后才 start()；其余情况（不要求登录、已登录、问不到）直接 start()。
+// 问不到时服务端若其实要登录，读库会收到 401 login_required，loadMacAppState 再把登录页叫出来。
+async function startAfterLogin(start) {
+  const status = await fetchLoginStatus(true);
+  renderLoginAccount(status);
+  if (status?.required === true && status.loggedIn === false) showLoginGate(status, start);
+  else start();
+}
+async function loginLogout() {
+  const choice = await appConfirm({
+    title:'退出登录？',
+    sub:'这台 Mac 会回到登录页',
+    message:'退出后要用公司邮箱重新收验证码才能打开 OTS。数据都还在这台 Mac 上，不会删除。',
+    confirmText:'退出登录',
+    cancelText:'取消'
+  });
+  if (!choice.confirmed) return;
+  if (!await window.otsFlushBeforeQuit()) {
+    toast('还有没保存的修改，先保存再退出登录', { tone:'error', desc:otsUnsavedForms().join('、') });
+    return;
+  }
+  try {
+    await loginRequest('/api/login/logout', {});
+  } catch (error) {
+    toast(`没有退出登录：${error.message}`, { tone:'error' });
+    return;
+  }
+  window.location.reload();
+}
+loginElement('loginForm').addEventListener('submit', loginSubmitForm);
+loginElement('loginCode').addEventListener('input', event => {
+  const input = event.target;
+  const digits = input.value.replace(/\D/g, '').slice(0, 6);
+  if (digits !== input.value) input.value = digits;
+  if (digits.length === 6) loginElement('loginForm').requestSubmit();
+});
+loginElement('loginResend').addEventListener('click', async () => {
+  loginSetError('');
+  try {
+    await loginSendCode(loginEmailSent);
+    loginElement('loginCode').focus();
+  } catch (error) {
+    loginSetError(error.message || '没有发出去，请稍后再试');
+  }
+});
+loginElement('loginBack').addEventListener('click', () => {
+  loginSetError('');
+  window.clearTimeout(loginResendTimer);
+  loginShowStep('email');
+});
+loginElement('loginLogoutBtn').addEventListener('click', loginLogout);
+// #endregion
 // #region Feishu order notifications
 function normalizeFeishuNotification(raw = {}) {
   const status = ['sending','sent','failed','skipped'].includes(raw?.status) ? raw.status : 'skipped';
@@ -10631,7 +10848,14 @@ let appScriptCompleted = false;
 let appFirstLoadDrawn = false;
 let appBootReportMode = '';
 function reportAppBooted() {
-  if (!appScriptCompleted || !appFirstLoadDrawn || appBootReportMode === 'ready') return;
+  if (!appScriptCompleted) return;
+  // 要登录、还停在登录页（数据要登录后才读）：按服务端体检说数据库能不能读来报，见 loginGateHealth。
+  if (loginGateHealth !== null && !appBootReportMode && !appFirstLoadDrawn) {
+    appBootReportMode = loginGateHealth ? 'login' : 'login-failed';
+    try { window.webkit?.messageHandlers?.appBooted?.postMessage({ booted:true, databaseReady:loginGateHealth }); } catch (_) {}
+    return;
+  }
+  if (!appFirstLoadDrawn || appBootReportMode === 'ready') return;
   const mode = macStorageMode;
   if ((mode !== 'ready' && mode !== 'load-failed') || appBootReportMode === mode) return;
   appBootReportMode = mode;
@@ -10665,6 +10889,11 @@ async function loadMacAppState() {
       render();
     } else {
       const failure = await res.json().catch(() => ({}));
+      // 服务端要登录（启动时没问到登录状态，或这期间退出了）：回到登录页，登录后再读，不进只读保护。
+      if (res.status === 401 && failure.code === 'login_required') {
+        showLoginGate(await fetchLoginStatus(), loadMacAppState);
+        return;
+      }
       // 401：这个标签页没有令牌（例如浏览器模式下手动新开的标签页），只能用启动地址重新打开。
       if (res.status === 401) throw new Error('软件后台没有认出这个页面：请关掉它，用启动时给出的地址重新打开');
       throw backendError(res, failure, `数据库没有读出来：${backendFailureText(res.status)}`);
@@ -22816,6 +23045,7 @@ async function runTrackingAutoUpdate(reason = 'manual') {
   toastTrackingCompletions(completed);
 }
 function checkDhlAutoUpdateSchedule() {
+  if (loginPending()) return;
   const settings = getTrackingApiSettings();
   if ((settings.dhlApiEnabled !== '是' && settings.fedexApiEnabled !== '是') || settings.autoDhlUpdate !== '是') return;
   const slots = dhlAutoRunSlots(settings);
@@ -28984,6 +29214,7 @@ function refreshSubscriptionTryRate({ needed = false } = {}) {
 }
 let subscriptionReminderRetry = { timer:0, tries:0 };
 async function refreshSubscriptionReminders() {
+  if (loginPending()) return;
   // The bell needs the renewals even before the page is opened. A failed read is retried after 1, 5, then
   // every 15 minutes (and on every hourly / midnight / focus refresh), and said once a day in the bell.
   if (!subscriptionState.loaded && !subscriptionState.loading) {
@@ -36460,10 +36691,13 @@ scrollWorkspaceToTop('auto', true);
 if (shouldScrollTopAfterRefresh) {
   requestAnimationFrame(() => scrollWorkspaceToTop('auto', true));
 }
-loadMacAppState();
-loadEcbHistoricalRates();
 renderWorldClocks();
-renderApiStatusLights();
+startAfterLogin(() => {
+  loadMacAppState();
+  loadEcbHistoricalRates();
+  renderApiStatusLights();
+  refreshSubscriptionReminders();
+});
 setInterval(renderWorldClocks, 60000);
 setInterval(checkDhlAutoUpdateSchedule, 60000);
 // #endregion
@@ -37532,8 +37766,7 @@ window.addEventListener('storage', e => {
 });
 window.addEventListener('focus', () => uiRenderNotifs());
 uiRenderNotifs();
-// 续费提醒按日期算：启动时读一次续费数据，之后每小时刷新一次铃铛。
-refreshSubscriptionReminders();
+// 续费提醒按日期算：启动时（要登录的 App 是登录后，见 startAfterLogin）读一次续费数据，之后每小时刷新一次铃铛。
 // 每小时：续费没读出来就再读一次，再按当前时间重画铃铛。
 setInterval(() => refreshSubscriptionReminders(), 3600000);
 // 界面大小：Mac App 用原生 pageZoom 缩放（和原型在浏览器里被缩小看是一回事）；原生那边改了会回调 otsUiZoomChanged。

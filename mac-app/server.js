@@ -29,6 +29,7 @@ const { createTinify } = require('./tinify');
 const { createInstanceLock } = require('./instance-lock');
 const { createUiPrefs, pageWithPrefs } = require('./ui-prefs');
 const { validCustomerId, fillCustomerIds, addCustomerIdsOnce, customerRenamesById } = require('./customer-ids');
+const { createCompanyLogin, readAppVersion } = require('./company-login');
 
 const appName = 'TradeOrderSystem';
 const port = Number(process.env.TRADE_APP_PORT || 47828);
@@ -53,6 +54,19 @@ const backupMetaFile = path.join(supportDir, 'backup-meta.json');
 const aiUsageStore = createAiUsageStore({ file:path.join(supportDir, 'ai-usage.json'), atomicWrite });
 const secretsDir = path.join(supportDir, 'secrets');
 const uiPrefs = createUiPrefs({ file:path.join(supportDir, 'ui-prefs.json') });
+// 公司邮箱登录（经来财发验证码，见 company-login.js）：只有用户自己的 App（.app 里的 Node 跑这个服务）要登录；
+// 测试和手动起的服务不要，TRADE_LOGIN_REQUIRED=1 / 0 可以强制打开或关掉。
+const runningFromAppBundle = /\.app\/Contents\/Resources$/.test(resourcesDir)
+  && process.execPath.startsWith(path.resolve(resourcesDir, '..', '..') + path.sep);
+const laicaiUrl = String(process.env.TRADE_LAICAI_URL || '');
+const companyLogin = createCompanyLogin({
+  file:path.join(secretsDir, 'company-login.json'),
+  required:process.env.TRADE_LOGIN_REQUIRED === '1' || (process.env.TRADE_LOGIN_REQUIRED !== '0' && runningFromAppBundle),
+  ...(/^(https:\/\/|http:\/\/127\.0\.0\.1:\d+\/)/.test(laicaiUrl) ? { baseUrl:laicaiUrl } : {}),
+  appVersion:readAppVersion(resourcesDir)
+});
+// 没登录时只放行这几个：登录页自己要用的，和界面偏好（主题、缩放，不是业务数据）。其余 /api/* 和附件图片一律 401 login_required。
+const loginOpenPaths = new Set(['/api/login', '/api/login/code', '/api/login/verify', '/api/login/logout', '/api/ui-prefs']);
 const storageMarkerFile = path.join(supportDir, 'sqlite-storage.json');
 const migrationErrorFile = path.join(supportDir, 'migration-error.json');
 const feishuSettingsFile = path.join(supportDir, 'feishu-settings.json');
@@ -1760,6 +1774,24 @@ const server = http.createServer(async (req, res) => {
       throw httpError(401, 'API session token required');
     }
     requireJsonContentType(req, url.pathname);
+    const gated = url.pathname.startsWith('/attachments/') || (url.pathname.startsWith('/api/') && !loginOpenPaths.has(url.pathname));
+    if (gated && !companyLogin.isOpen()) {
+      throw httpError(401, '请先登录 OTS', { publicDetails:{ code:'login_required' } });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/login') {
+      return send(res, 200, JSON.stringify({ ok:true, ...companyLogin.status({ check:url.searchParams.get('check') === '1' }) }));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/login/code') {
+      const body = await readJsonBody(req);
+      return send(res, 200, JSON.stringify(await companyLogin.requestCode(body?.email)));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/login/verify') {
+      const body = await readJsonBody(req);
+      return send(res, 200, JSON.stringify(await companyLogin.verify(body?.email, body?.code)));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/login/logout') {
+      return send(res, 200, JSON.stringify(await companyLogin.logout()));
+    }
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/trade-order-system.html')) {
       return send(res, 200, pageWithPrefs(fs.readFileSync(htmlFile, 'utf8'), uiPrefs.read()), 'text/html; charset=utf-8');
     }

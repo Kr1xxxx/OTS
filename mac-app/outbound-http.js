@@ -87,7 +87,9 @@ function requestText(targetUrl, options = {}) {
 
 function requestJsonResponse(targetUrl, options = {}) {
   return new Promise((resolve, reject) => {
-    const req = https.request(targetUrl, {
+    // http only for this Mac's own loopback (tests stand in for a far side there), as requestText.
+    const client = String(targetUrl).startsWith('http://127.0.0.1') ? http : https;
+    const req = client.request(targetUrl, {
       method: options.method || 'GET',
       headers: { 'Accept-Encoding': 'identity', ...(options.headers || {}) },
       timeout: options.timeout || 15000

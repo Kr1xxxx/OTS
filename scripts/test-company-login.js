@@ -89,8 +89,10 @@ async function moduleChecks(laicai) {
     laicai.state.tokenAnswer = 403;
     const restarted = createCompanyLogin({ file, required:true, baseUrl:laicai.url });
     assert.equal(restarted.status({ check:true }).loggedIn, true, 'the answer does not wait for the check');
-    for (let i = 0; i < 40 && restarted.isOpen(); i++) await tick();
-    assert.equal(restarted.isOpen(), false, 'a revoked token logs out');
+    for (let i = 0; i < 40 && JSON.parse(fs.readFileSync(file, 'utf8')).token; i++) await tick();
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).token, '', 'a revoked token is forgotten');
+    assert.equal(restarted.isOpen(), true, 'this run stays open, so edits made since opening still save');
+    assert.equal(createCompanyLogin({ file, required:true, baseUrl:laicai.url }).isOpen(), false, 'the next start asks for a code');
     assert.equal(laicai.calls.at(-1).auth, `Bearer ${token}`);
     assert.equal(restarted.status().suggestedEmail, allowed);
     laicai.state.tokenAnswer = 200;

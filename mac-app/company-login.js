@@ -9,7 +9,7 @@
 // Only the app the owner runs asks for a login (required, decided by server.js); tests and a server started
 // by hand run without it. The token sits in secrets/ (0600) and stays until the person logs out or 来财 says it
 // is no longer valid; without a network OTS opens as before. Whether 来财 still accepts it is asked once per
-// start of the server (the first status call, in the background), with HEAD /api/device/update/<file>: that route checks the
+// start of the server (the first status call, in the background; a no counts from the next start), with HEAD /api/device/update/<file>: that route checks the
 // token before anything else and writes nothing, so 401 or 403 means logged out or revoked, and anything else,
 // a timeout included, leaves the login as it is.
 const fs = require('fs');
@@ -81,6 +81,9 @@ function createCompanyLogin({
   const base = String(baseUrl).endsWith('/') ? String(baseUrl) : `${baseUrl}/`;
   let checked = false;
   let checking = null;
+  // The login 来财 stopped accepting during this run: the file forgets it at once (the next start asks for a
+  // code), but this run stays open until OTS restarts, so edits made since opening still save.
+  let keptThisRun = null;
 
   function read() {
     try {
@@ -106,7 +109,7 @@ function createCompanyLogin({
   // Logged in: a token for an address that is still on the list (an address taken off it is logged out).
   function current() {
     const record = read();
-    return record.token && !emailProblem(record.email) ? record : null;
+    return record.token && !emailProblem(record.email) ? record : keptThisRun;
   }
 
   function isOpen() {
@@ -150,7 +153,10 @@ function createCompanyLogin({
     if (required && record && check && !checked && !checking) {
       checking = stillValid(record).then(valid => {
         checked = true;
-        if (!valid && current()?.token === record.token) forget();
+        if (!valid && read().token === record.token) {
+          keptThisRun = record;
+          forget();
+        }
       }).finally(() => { checking = null; });
     }
     const last = read();
@@ -202,6 +208,7 @@ function createCompanyLogin({
     }
     const name = String(data.user && data.user.name || '').slice(0, 40);
     write({ email, name, deviceId: data.device_id, token: data.token, loggedInAt: new Date().toISOString() });
+    keptThisRun = null;
     checked = true;
     return { ok: true, loggedIn: true, email, name };
   }
@@ -209,6 +216,7 @@ function createCompanyLogin({
   // Logs out here at once; telling 来财 is best effort (offline, the token simply stays unused there).
   async function logout() {
     const record = read();
+    keptThisRun = null;
     forget();
     if (record.token) {
       try { await post('logout', {}, record.token); } catch (_) {}

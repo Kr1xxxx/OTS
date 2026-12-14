@@ -13,7 +13,7 @@ const tail = html.slice(html.lastIndexOf('window.otsAppUpdateStatus = otsAppUpda
 assert.match(tail.replace(/\/\/[^\n]*\n/g, ''), /^window\.otsAppUpdateStatus = otsAppUpdateStatus;\s*appScriptCompleted = true;\s*reportAppBooted\(\);\s*<\/script>\s*<\/body>\s*<\/html>\s*$/,
   'appScriptCompleted is set by the last statement of the main script');
 
-async function open(browser, { body = html, data } = {}) {
+async function open(browser, { body = html, data, login, healthOk = true } = {}) {
   const context = await browser.newContext({ viewport:{ width:1440, height:920 }, locale:'zh-CN' });
   const page = await context.newPage();
   const errors = [];
@@ -29,7 +29,8 @@ async function open(browser, { body = html, data } = {}) {
     const pathname = new URL(route.request().url()).pathname;
     if (pathname === '/trade-order-system.html') return route.fulfill({ contentType:'text/html', body });
     if (pathname === '/api/data') return data ? data(route) : route.fulfill({ json:emptyData });
-    if (pathname === '/api/health') return route.fulfill({ json:{ ok:true, storageMode:'sqlite', counts:{ orders:0 }, backups:{ sqliteCount:0 } } });
+    if (pathname === '/api/health') return route.fulfill({ status:healthOk ? 200 : 500, json:{ ok:healthOk, storageMode:'sqlite', counts:{ orders:0 }, backups:{ sqliteCount:0 } } });
+    if (pathname === '/api/login' && login) return route.fulfill({ json:{ ok:true, ...login } });
     return route.fulfill({ json:{} });
   });
   await page.goto('http://127.0.0.1:4173/trade-order-system.html');
@@ -80,7 +81,25 @@ const booted = page => page.evaluate(() => window.__booted.length);
       await context.close();
     }
 
-    // 4. A version whose script throws while starting never reports, wherever it throws.
+    // 4. The app asks for a login: the login page counts once the server says the database reads, before any data
+    // is read (the first update to a version with the login must not roll back while nobody has logged in yet).
+    {
+      let dataAsked = false;
+      const { context, page } = await open(browser, { login:{ required:true, loggedIn:false, suggestedEmail:'info@example.com' }, data:route => { dataAsked = true; return route.fulfill({ json:emptyData }); } });
+      await page.waitForFunction(() => window.__booted.length === 1);
+      assert.deepEqual(await page.evaluate(() => window.__booted), [{ booted:true, databaseReady:true }]);
+      assert.equal(await page.isVisible('#loginGate'), true, 'the login page shows');
+      assert.equal(dataAsked, false, 'nothing is read before the login');
+      await context.close();
+    }
+    {
+      const { context, page } = await open(browser, { login:{ required:true, loggedIn:false }, healthOk:false });
+      await page.waitForFunction(() => window.__booted.length === 1);
+      assert.deepEqual(await page.evaluate(() => window.__booted), [{ booted:true, databaseReady:false }], 'a login page whose database does not read does not confirm an update');
+      await context.close();
+    }
+
+    // 5. A version whose script throws while starting never reports, wherever it throws.
     // Each is checked once it has got as far as it ever will (a working page reports at that point at the latest).
     const threw = (errors, label) => h.endsOn(() => errors.includes('broken build'), true, `${label}: the page did not throw`);
     const brokenPages = {
@@ -91,7 +110,7 @@ const booted = page => page.evaluate(() => window.__booted.length);
       },
       // Nothing is read, so the throw is the end.
       'throws before the first read': {
-        body:html.replace('\nloadMacAppState();\nloadEcbHistoricalRates();', '\nthrow new Error("broken build");\nloadMacAppState();\nloadEcbHistoricalRates();'),
+        body:html.replace('\nrenderWorldClocks();\nstartAfterLogin(', '\nthrow new Error("broken build");\nrenderWorldClocks();\nstartAfterLogin('),
         done:(page, errors, label) => threw(errors, label)
       },
       // The first render after the read throws inside loadMacAppState's try; the catch marks the load failed and the

@@ -4,6 +4,7 @@
 // 扇子不压到日期尺、不出卡片、默认窗口下伸到标题和合计之间但不盖住它们；只有一项时没有后排。
 // 悬停或键盘焦点落在后排票据上，左上角写出那一笔（几天后、日期、名称和金额），扇子不动，移开变回去；
 // 翻到后面的票以后左上角多一个「回到下一笔」，看别的票时先藏起来，点了回到第一笔（2026-12-09）。
+// 页面往上滚、票据走到顶栏底下时，顶栏和搜索框在上面，不被前排票据盖住（2026-12-15）。
 const assert = require('node:assert/strict');
 const { DatabaseSync } = require('node:sqlite');
 const { chromium } = require('playwright');
@@ -128,6 +129,28 @@ function checkOrder(fan, message) {
       const all = [fan.front, ...fan.behind.map(t => t.box)];
       all.forEach(box => assert.ok(box.bottom <= fan.tick.top, `${where} a ticket (bottom ${box.bottom}) reaches into the ruler (${fan.tick.top})`));
       assert.ok(Math.min(...all.map(box => box.left)) >= fan.card.left && Math.max(...all.map(box => box.right)) <= fan.card.right, `${where} the fan stays inside the card`);
+      if (viewport === SMALL_VIEW) {
+        // Scrolled until the front ticket runs under the top bar: the bar and its search box stay on top (the front
+        // ticket's z-index once reached past the bar's, 2026-12-15).
+        await page.mouse.move(viewport.width / 2, viewport.height - 100);
+        for (let step = 0; step < 10; step += 1) {
+          const under = await page.evaluate(() => document.querySelector('#subsHero .subs-tk.front').getBoundingClientRect().top < document.querySelector('.topbar .search').getBoundingClientRect().top);
+          if (under) break;
+          await page.mouse.wheel(0, 40);
+          await page.waitForTimeout(100);
+        }
+        const hits = await page.evaluate(() => {
+          const ticket = document.querySelector('#subsHero .subs-tk.front').getBoundingClientRect();
+          const search = document.querySelector('.topbar .search').getBoundingClientRect();
+          const left = Math.max(ticket.left, search.left), right = Math.min(ticket.right, search.right);
+          const top = Math.max(ticket.top, search.top), bottom = Math.min(ticket.bottom, search.bottom);
+          if (left >= right || top >= bottom) return null;
+          const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+          return { inBar:Boolean(hit?.closest('.topbar')), inFan:Boolean(hit?.closest('.subs-fan')) };
+        });
+        assert.ok(hits, `${where} scrolled until the front ticket runs under the search box`);
+        assert.deepEqual(hits, { inBar:true, inFan:false }, `${where} the search box stays above the front ticket`);
+      }
       if (viewport === DEFAULT_VIEW) {
         // A wide card lifts the fan into the space between the heading and the total (the narrow one has no room there).
         assert.ok(!overlaps(fan.front, fan.title), `${where} the front ticket covers the heading's second line`);

@@ -63,7 +63,10 @@ const companyLogin = createCompanyLogin({
   file:path.join(secretsDir, 'company-login.json'),
   required:process.env.TRADE_LOGIN_REQUIRED === '1' || (process.env.TRADE_LOGIN_REQUIRED !== '0' && runningFromAppBundle),
   ...(/^(https:\/\/|http:\/\/127\.0\.0\.1:\d+\/)/.test(laicaiUrl) ? { baseUrl:laicaiUrl } : {}),
-  appVersion:readAppVersion(resourcesDir)
+  appVersion:readAppVersion(resourcesDir),
+  // 测试和手动起的服务可以换一份能登录的邮箱名单（逗号分隔）；用户的 App 只认 company-login.js 里写死的那份。
+  ...(!runningFromAppBundle && process.env.TRADE_LOGIN_ALLOWED_EMAILS
+    ? { allowedEmails:process.env.TRADE_LOGIN_ALLOWED_EMAILS.split(',').map(value => value.trim()).filter(Boolean) } : {})
 });
 // 没登录时只放行这几个：登录页自己要用的，和界面偏好（主题、缩放，不是业务数据）。其余 /api/* 和附件图片一律 401 login_required。
 const loginOpenPaths = new Set(['/api/login', '/api/login/code', '/api/login/verify', '/api/login/logout', '/api/ui-prefs']);

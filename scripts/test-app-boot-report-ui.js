@@ -85,7 +85,7 @@ const booted = page => page.evaluate(() => window.__booted.length);
     // is read (the first update to a version with the login must not roll back while nobody has logged in yet).
     {
       let dataAsked = false;
-      const { context, page } = await open(browser, { login:{ required:true, loggedIn:false, suggestedEmail:'info@example.com' }, data:route => { dataAsked = true; return route.fulfill({ json:emptyData }); } });
+      const { context, page } = await open(browser, { login:{ required:true, loggedIn:false }, data:route => { dataAsked = true; return route.fulfill({ json:emptyData }); } });
       await page.waitForFunction(() => window.__booted.length === 1);
       assert.deepEqual(await page.evaluate(() => window.__booted), [{ booted:true, databaseReady:true }]);
       assert.equal(await page.isVisible('#loginGate'), true, 'the login page shows');

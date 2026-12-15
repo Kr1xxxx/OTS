@@ -1,10 +1,12 @@
 // Logging in to OTS with a company mailbox, through 来财 (laicrm.com, the company's cloud CRM).
 //
 // 来财 already logs in its desktop apps by mail: POST /api/device/code sends a 6-digit code to an active 来财
-// member on comelylash.com, POST /api/device/login trades the code for a device token, and the computer shows
+// member of the company, POST /api/device/login trades the code for a device token, and the computer shows
 // up among the member's devices there (成员页 can revoke it). OTS uses the same door, so the token it keeps is
-// the one a later sync with 来财 will use. OTS lets in fewer people than 来财 does: only the addresses in
-// allowedEmails (the owner's choice, 2026-12-14: info@ only for now).
+// the one a later sync with 来财 will use. OTS lets in fewer people than 来财 does: only the addresses whose
+// SHA-256 is in allowedEmailHashes (the owner's choice, 2026-12-14: one mailbox for now). The repository is
+// public and the owner does not want the company's mail domain readable in it or on the login page
+// (2026-12-15), so the list holds hashes, and every refused address gets the same neutral sentence.
 //
 // Only the app the owner runs asks for a login (required, decided by server.js); tests and a server started
 // by hand run without it. The token sits in secrets/ (0600) and stays until the person logs out or 来财 says it
@@ -18,8 +20,9 @@ const path = require('path');
 const outbound = require('./outbound-http');
 const { atomicWrite } = require('./file-store');
 
-const allowedDomain = 'comelylash.com';
-const allowedEmails = Object.freeze(['info@comelylash.com']);
+const crypto = require('crypto');
+
+const allowedEmailHashes = Object.freeze(['637c78fa52342678257c00d3c3d256b2dc59ad5ebfb3f61995d98d40f70f4e6b']);
 const defaultBaseUrl = 'https://laicrm.com/api/device/';
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 const deviceIdPattern = /^[0-9a-f-]{36}$/;
@@ -36,12 +39,16 @@ function loginError(status, message, details = {}) {
   return error;
 }
 
-// The address the page may ask a code for: '' when allowed, else the sentence to show.
-function emailProblem(email) {
+function emailHash(email) {
+  return crypto.createHash('sha256').update(normEmail(email)).digest('hex');
+}
+
+// The address the page may ask a code for: '' when allowed, else the sentence to show. hashes: the allowed
+// addresses' emailHash (tests and a server started by hand may pass their own).
+function emailProblem(email, hashes = allowedEmailHashes) {
   if (!email) return '请填写公司邮箱';
   if (email.length > 254 || !emailPattern.test(email)) return '邮箱格式不对';
-  if (!email.endsWith(`@${allowedDomain}`)) return `只能用 @${allowedDomain} 的公司邮箱登录`;
-  if (!allowedEmails.includes(email)) return '这个邮箱还没有开通 OTS 登录';
+  if (!hashes.includes(emailHash(email))) return '这个邮箱不能登录';
   return '';
 }
 
@@ -73,11 +80,14 @@ function readAppVersion(resourcesDir) {
 }
 
 // file: where the login is kept; required: whether this server asks for one at all; baseUrl: 来财's device API
-// (tests point it at a stand-in on loopback); request: requestJsonResponse(url, options) → {status, data}.
+// (tests point it at a stand-in on loopback); request: requestJsonResponse(url, options) → {status, data};
+// allowedEmails: plain addresses that replace the built-in list (tests, a server started by hand).
 function createCompanyLogin({
   file, required, baseUrl = defaultBaseUrl, appVersion = '', deviceName = `OTS · ${os.hostname()}`,
-  request = outbound.requestJsonResponse
+  request = outbound.requestJsonResponse, allowedEmails = null
 }) {
+  const hashes = allowedEmails ? Object.freeze(allowedEmails.map(emailHash)) : allowedEmailHashes;
+  const problemOf = email => emailProblem(email, hashes);
   const base = String(baseUrl).endsWith('/') ? String(baseUrl) : `${baseUrl}/`;
   let checked = false;
   let checking = null;
@@ -109,7 +119,7 @@ function createCompanyLogin({
   // Logged in: a token for an address that is still on the list (an address taken off it is logged out).
   function current() {
     const record = read();
-    return record.token && !emailProblem(record.email) ? record : keptThisRun;
+    return record.token && !problemOf(record.email) ? record : keptThisRun;
   }
 
   function isOpen() {
@@ -145,7 +155,8 @@ function createCompanyLogin({
     return response.status !== 401 && response.status !== 403;
   }
 
-  // {required, loggedIn, email, name, suggestedEmail}. check: ask 来财 in the background, once per server start,
+  // {required, loggedIn, email, name}: no address is offered, the login page starts empty and names no domain
+  // (owner, 2026-12-15). check: ask 来财 in the background, once per server start,
   // whether the token still counts (the page's first call does). The answer never waits for it, so a slow or
   // missing network does not hold up opening OTS; a revoked token logs out from the next start on.
   function status({ check = false } = {}) {
@@ -159,19 +170,17 @@ function createCompanyLogin({
         }
       }).finally(() => { checking = null; });
     }
-    const last = read();
     return {
       required: Boolean(required),
       loggedIn: Boolean(record),
       email: record ? record.email : '',
-      name: record ? record.name : '',
-      suggestedEmail: last.email && !emailProblem(last.email) ? last.email : allowedEmails[0]
+      name: record ? record.name : ''
     };
   }
 
   async function requestCode(value) {
     const email = normEmail(value);
-    const problem = emailProblem(email);
+    const problem = problemOf(email);
     if (problem) throw loginError(400, problem);
     let response;
     try {
@@ -186,7 +195,7 @@ function createCompanyLogin({
 
   async function verify(value, codeValue) {
     const email = normEmail(value);
-    const problem = emailProblem(email);
+    const problem = problemOf(email);
     if (problem) throw loginError(400, problem);
     const code = String(codeValue || '').replace(/\s+/g, '');
     if (!/^\d{6}$/.test(code)) throw loginError(400, '验证码是 6 位数字');
@@ -228,4 +237,4 @@ function createCompanyLogin({
   return { isOpen, status, requestCode, verify, logout };
 }
 
-module.exports = { createCompanyLogin, emailProblem, readAppVersion, allowedEmails, allowedDomain };
+module.exports = { createCompanyLogin, emailProblem, emailHash, readAppVersion, allowedEmailHashes };

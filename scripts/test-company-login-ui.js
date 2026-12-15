@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
 const { freePortSync } = require('./helpers/free-port');
 
 const root = path.resolve(__dirname, '..');
-const allowed = 'info@comelylash.com';
+const allowed = 'info@example.com';
 const goodCode = '246802';
 
 function startLaicai() {
@@ -42,7 +42,7 @@ function startLaicai() {
   const port = freePortSync();
   const token = `login-ui-${process.pid}`;
   const server = spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], {
-    env:{ ...process.env, TRADE_APP_PORT:String(port), TRADE_APP_DATA_DIR:dataDir, TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1', TRADE_LOGIN_REQUIRED:'1', TRADE_LAICAI_URL:laicai.url },
+    env:{ ...process.env, TRADE_APP_PORT:String(port), TRADE_APP_DATA_DIR:dataDir, TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1', TRADE_LOGIN_REQUIRED:'1', TRADE_LAICAI_URL:laicai.url, TRADE_LOGIN_ALLOWED_EMAILS:allowed },
     stdio:'ignore'
   });
   let browser;
@@ -64,9 +64,10 @@ function startLaicai() {
     });
     await page.goto(`${url}/trade-order-system.html?token=${token}`);
 
-    // 1. Only the login page, with the address filled in; the app behind it cannot be reached.
+    // 1. Only the login page, with an empty address and no domain named anywhere on it; the app behind it cannot be reached.
     await page.waitForSelector('#loginGate', { state:'visible' });
-    assert.equal(await page.inputValue('#loginEmail'), allowed, 'the allowed address is filled in');
+    assert.equal(await page.inputValue('#loginEmail'), '', 'no address is filled in');
+    assert.doesNotMatch(await page.evaluate(() => { const gate = document.getElementById('loginGate'); return gate.innerText + [...gate.querySelectorAll('[placeholder]')].map(el => el.placeholder).join(' '); }), /[a-z0-9-]+\.(com|cn|net)\b/i, 'the login page names no mail domain');
     assert.equal(await page.evaluate(() => document.querySelector('.sidebar').inert), true, 'the app behind is inert');
     await page.waitForTimeout(800);
     const beforeLogin = [...new Set(apiCalls)].filter(route => !['/api/login', '/api/health', '/api/ui-prefs'].includes(route));
@@ -76,14 +77,14 @@ function startLaicai() {
     // 2. An address that is not allowed gets a sentence, and nothing goes to 来财.
     await page.fill('#loginEmail', 'boss@gmail.com');
     await page.click('#loginSubmit');
-    await page.waitForFunction(() => /comelylash\.com/.test(document.getElementById('loginError').textContent));
+    await page.waitForFunction(() => document.getElementById('loginError').textContent === '这个邮箱不能登录');
     assert.deepEqual(laicai.asked, []);
 
     // 3. The code: a wrong one says so, six right digits log in by themselves.
     await page.fill('#loginEmail', allowed);
     await page.click('#loginSubmit');
     await page.waitForSelector('#loginCode', { state:'visible' });
-    assert.match(await page.textContent('#loginHint'), /info@comelylash\.com/);
+    assert.match(await page.textContent('#loginHint'), /info@example\.com/);
     assert.match(await page.textContent('#loginResend'), /秒后/);
     await page.fill('#loginCode', '111111');
     await page.waitForFunction(() => /验证码不对/.test(document.getElementById('loginError').textContent));
@@ -97,7 +98,7 @@ function startLaicai() {
     // 4. Settings › 数据管理 names the account; logging out asks first and brings the login page back.
     await page.evaluate(() => { setPage('settings'); uiSettingsTab('data'); });
     await page.waitForSelector('#loginAccountRow', { state:'visible' });
-    assert.match(await page.textContent('#loginAccountText'), /info@comelylash\.com（来财：Kris）/);
+    assert.match(await page.textContent('#loginAccountText'), /info@example\.com（来财：Kris）/);
     await page.click('#loginLogoutBtn');
     await page.waitForSelector('#confirmOkBtn', { state:'visible' });
     await Promise.all([page.waitForEvent('load'), page.click('#confirmOkBtn')]);

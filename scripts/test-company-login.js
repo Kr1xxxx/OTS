@@ -9,10 +9,11 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { freePortSync } = require('./helpers/free-port');
-const { createCompanyLogin, emailProblem } = require('../mac-app/company-login');
+const { createCompanyLogin, emailProblem, emailHash, allowedEmailHashes } = require('../mac-app/company-login');
 
 const root = path.resolve(__dirname, '..');
-const allowed = 'info@comelylash.com';
+const allowed = 'info@example.com';
+const allowedEmails = [allowed];
 const goodCode = '135790';
 const token = 'T'.repeat(43);
 const deviceId = '11111111-2222-3333-4444-555555555555';
@@ -45,24 +46,30 @@ function startLaicai() {
 const tick = () => new Promise(resolve => setTimeout(resolve, 50));
 
 async function moduleChecks(laicai) {
-  assert.equal(emailProblem(allowed), '');
-  assert.match(emailProblem('someone@gmail.com'), /comelylash\.com/);
-  assert.match(emailProblem('sales@comelylash.com'), /还没有开通/);
-  assert.match(emailProblem('INFO@ComelyLash.com'.toLowerCase()), /^$/);
+  // The built-in list holds hashes only, so the public repository names no address or domain.
+  assert.equal(allowedEmailHashes.length, 1);
+  assert.match(allowedEmailHashes[0], /^[0-9a-f]{64}$/);
+  assert.equal(emailProblem(allowed), '这个邮箱不能登录', 'a made-up address is not on the built-in list');
+  const hashes = [emailHash(allowed)];
+  assert.equal(emailProblem(allowed, hashes), '');
+  assert.equal(emailProblem('INFO@Example.com'.toLowerCase(), hashes), '');
+  // Every refused address gets the same sentence, which names no domain.
+  assert.equal(emailProblem('someone@gmail.com', hashes), '这个邮箱不能登录');
+  assert.equal(emailProblem('sales@example.com', hashes), '这个邮箱不能登录');
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ots-login-'));
   const file = path.join(dir, 'secrets', 'company-login.json');
-  const login = createCompanyLogin({ file, required:true, baseUrl:laicai.url, appVersion:'3.0', deviceName:'OTS test' });
+  const login = createCompanyLogin({ allowedEmails, file, required:true, baseUrl:laicai.url, appVersion:'3.0', deviceName:'OTS test' });
   try {
     assert.equal(login.isOpen(), false);
-    assert.deepEqual(login.status(), { required:true, loggedIn:false, email:'', name:'', suggestedEmail:allowed });
+    assert.deepEqual(login.status(), { required:true, loggedIn:false, email:'', name:'' });
 
     // An address off the list never reaches 来财.
-    await assert.rejects(login.requestCode('sales@comelylash.com'), /还没有开通/);
-    await assert.rejects(login.requestCode('a@b.com'), /comelylash\.com/);
+    await assert.rejects(login.requestCode('sales@example.com'), /这个邮箱不能登录/);
+    await assert.rejects(login.requestCode('a@b.com'), /这个邮箱不能登录/);
     assert.equal(laicai.calls.length, 0);
 
-    assert.deepEqual(await login.requestCode(' Info@ComelyLash.com '), { ok:true, email:allowed, resendAfterS:60 });
+    assert.deepEqual(await login.requestCode(' Info@Example.com '), { ok:true, email:allowed, resendAfterS:60 });
     assert.deepEqual(laicai.calls.at(-1).body, { v:1, email:allowed, platform:'ots', device:{ platform:'ots' } });
 
     await assert.rejects(login.verify(allowed, '12345'), /6 位数字/);
@@ -81,21 +88,21 @@ async function moduleChecks(laicai) {
     assert.equal(laicai.calls.at(-1).body.device_id, deviceId);
 
     // No network: stays logged in.
-    const offline = createCompanyLogin({ file, required:true, baseUrl:'http://127.0.0.1:9/api/device/' });
+    const offline = createCompanyLogin({ allowedEmails, file, required:true, baseUrl:'http://127.0.0.1:9/api/device/' });
     offline.status({ check:true });
     await new Promise(resolve => setTimeout(resolve, 300));
     assert.equal(offline.isOpen(), true, 'a check that cannot reach 来财 keeps the login');
 
     // 来财 says the token is no longer good (成员页「停用」 or 「重新登录」): logged out, the address is kept.
     laicai.state.tokenAnswer = 403;
-    const restarted = createCompanyLogin({ file, required:true, baseUrl:laicai.url });
+    const restarted = createCompanyLogin({ allowedEmails, file, required:true, baseUrl:laicai.url });
     assert.equal(restarted.status({ check:true }).loggedIn, true, 'the answer does not wait for the check');
     for (let i = 0; i < 40 && JSON.parse(fs.readFileSync(file, 'utf8')).token; i++) await tick();
     assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).token, '', 'a revoked token is forgotten');
     assert.equal(restarted.isOpen(), true, 'this run stays open, so edits made since opening still save');
-    assert.equal(createCompanyLogin({ file, required:true, baseUrl:laicai.url }).isOpen(), false, 'the next start asks for a code');
+    assert.equal(createCompanyLogin({ allowedEmails, file, required:true, baseUrl:laicai.url }).isOpen(), false, 'the next start asks for a code');
     assert.equal(laicai.calls.at(-1).auth, `Bearer ${token}`);
-    assert.equal(restarted.status().suggestedEmail, allowed);
+    assert.equal('suggestedEmail' in restarted.status(), false, 'no address is offered to the page');
     laicai.state.tokenAnswer = 200;
 
     // Logging out tells 来财 and forgets the token.
@@ -105,7 +112,7 @@ async function moduleChecks(laicai) {
     assert.equal(restarted.isOpen(), false);
 
     // A server that does not ask for a login is always open.
-    assert.equal(createCompanyLogin({ file:path.join(dir, 'none.json'), required:false }).isOpen(), true);
+    assert.equal(createCompanyLogin({ allowedEmails, file:path.join(dir, 'none.json'), required:false }).isOpen(), true);
   } finally {
     fs.rmSync(dir, { recursive:true, force:true });
   }
@@ -138,7 +145,7 @@ async function startServer(env) {
 }
 
 async function serverChecks(laicai) {
-  const gated = await startServer({ TRADE_LOGIN_REQUIRED:'1', TRADE_LAICAI_URL:laicai.url });
+  const gated = await startServer({ TRADE_LOGIN_REQUIRED:'1', TRADE_LAICAI_URL:laicai.url, TRADE_LOGIN_ALLOWED_EMAILS:allowed });
   try {
     for (const route of ['/api/data', '/api/revision', '/api/subscriptions', '/api/backups', '/attachments/x.png']) {
       const { status, data } = await gated.call(route);
@@ -153,7 +160,7 @@ async function serverChecks(laicai) {
 
     const refused = await gated.call('/api/login/code', { email:'boss@gmail.com' });
     assert.equal(refused.status, 400);
-    assert.match(refused.data.message, /comelylash\.com/);
+    assert.equal(refused.data.message, '这个邮箱不能登录');
     assert.equal((await gated.call('/api/login/code', { email:allowed })).data.ok, true);
     const wrong = await gated.call('/api/login/verify', { email:allowed, code:'000000' });
     assert.equal(wrong.status, 400);
@@ -184,7 +191,7 @@ async function serverChecks(laicai) {
   try {
     await moduleChecks(laicai);
     await serverChecks(laicai);
-    console.log('Company login passed: only listed comelylash.com addresses, token kept private, revoked token logs out, server closed until login.');
+    console.log('Company login passed: only listed addresses, token kept private, revoked token logs out, server closed until login.');
   } finally {
     laicai.server.close();
   }

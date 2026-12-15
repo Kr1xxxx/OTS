@@ -6527,7 +6527,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
     <h1 id="loginTitle">登录 OTS</h1>
     <p id="loginHint">用公司邮箱登录，验证码由来财发到这个邮箱。</p>
     <label class="login-field" id="loginEmailField">公司邮箱
-      <input id="loginEmail" type="email" autocomplete="username" spellcheck="false" placeholder="name@comelylash.com">
+      <input id="loginEmail" type="email" autocomplete="username" spellcheck="false" placeholder="填写公司邮箱">
     </label>
     <label class="login-field" id="loginCodeField" hidden>邮件里的 6 位验证码
       <input id="loginCode" class="login-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
@@ -6535,7 +6535,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
     <div class="login-error" id="loginError" role="alert"></div>
     <button class="btn btn-primary" id="loginSubmit" type="submit">发验证码</button>
     <div class="login-links" id="loginLinks" hidden><button type="button" id="loginResend" disabled>重发</button><button type="button" id="loginBack">换邮箱</button></div>
-    <div class="login-note">只有 comelylash.com 邮箱能登录</div>
+    <div class="login-note">只有开通了的公司邮箱能登录</div>
   </form>
 </div>
 <aside class="sidebar">
@@ -9119,7 +9119,7 @@ function showLoginGate(status, after) {
   // 后面的界面不能点、不能用 Tab 走到，读屏也只读登录页。
   [...document.body.children].forEach(node => { if (node !== gate && node.tagName !== 'svg' && node.tagName !== 'SCRIPT') node.inert = true; });
   gate.hidden = false;
-  loginElement('loginEmail').value = status?.suggestedEmail || '';
+  loginElement('loginEmail').value = '';
   loginShowStep('email');
   apiFetch('/api/health', { cache:'no-store', timeoutMs:15000 })
     .then(res => res.json().then(health => res.ok && health.ok).catch(() => false))

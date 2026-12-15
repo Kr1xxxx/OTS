@@ -3891,7 +3891,8 @@ html[data-theme] .subs-next[data-peek] .subs-next-back { visibility:hidden; }
 html[data-theme] .subs-next-sum { flex:none; padding:5px 11px; border-radius:9999px; background:rgba(255,255,255,.16); font-size:12.5px; font-variant-numeric:tabular-nums; white-space:nowrap; }
 /* 「今天」票据卡：票据外形和扇子摆法照用户给的手机参考图逐像素量出来（12-08）。所有尺寸是前排票据宽 --w 的倍数：
    扇子总高 1.757 个 --w、总宽约 2.02 个（留余量按 2.15 算），由扇子区的大小定，夹在 144–225px。扇子区是尺寸容器，cqh / cqw 量的就是它。 */
-html[data-theme] .subs-fan { --w:clamp(144px, min(100cqh / 1.757, 100cqw / 2.15), 225px); position:relative; flex:1; min-height:232px; container-type:size; }
+/* isolation：票据的 z-index（前排 20）只在扇子里比，页面往上滚到顶栏底下时不再盖住顶栏（z-index 15）和搜索框（12-15） */
+html[data-theme] .subs-fan { --w:clamp(144px, min(100cqh / 1.757, 100cqw / 2.15), 225px); position:relative; flex:1; min-height:232px; container-type:size; isolation:isolate; }
 /* 卡片够宽（内容宽 ≥ 632，即卡片 ≥ 680）时扇子往上伸到标题和右上角合计之间的空里，这 48px 也算进扇子区的高 */
 @container subs-next (min-width: 632px) {
   html[data-theme] .subs-fan { margin-top:-48px; }

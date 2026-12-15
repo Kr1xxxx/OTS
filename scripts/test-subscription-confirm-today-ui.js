@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 续费列表上今天扣费 / 今天到期的行有一个「已扣费 / 已续费」：真鼠标点一下就记下这一笔（不打开详情），
 // 倒计时变绿「今天已扣费 / 今天已续费」、按钮收起、铃铛不再提醒；手动续费同时顺延到下一期；提示里能撤销；重开页面还在。
-// 明天才扣的没有这个按钮。真实 mac-app/server.js（临时数据目录），日期都按今天往前后推，不写死。
+// 明天才扣的没有这个按钮。顶部票据卡前排是今天这一笔时左上角也有同一个按钮，详情里也有；每天都扣的不用确认，日历直接打勾。真实 mac-app/server.js（临时数据目录），日期都按今天往前后推，不写死。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -43,6 +43,8 @@ const addDays = (text, days) => { const [y, m, d] = text.split('-').map(Number);
     await api('/api/subscriptions/save', { item:{ name:'Cloudflare', amount:5, currency:'USD', cycleUnit:'month', cycleCount:1, startDate:today, category:'云服务', provider:'Cloudflare', paymentMethod:'Stripe', color:'#f38020' } });
     await api('/api/subscriptions/save', { item:{ name:'域名续费', amount:69, currency:'CNY', cycleUnit:'month', cycleCount:12, startDate:today, autoRenew:false, renewedThrough:addDays(today, -1), category:'其他', provider:'阿里云', color:'#e8590c' } });
     await api('/api/subscriptions/save', { item:{ name:'Figma', amount:15, currency:'USD', cycleUnit:'month', cycleCount:1, startDate:addDays(today, -3), category:'工具效率', provider:'Figma', color:'#a259ff' } });
+    // Charged every day: nothing to confirm, today's charge is simply done.
+    await api('/api/subscriptions/save', { item:{ name:'每日接口', amount:1, currency:'CNY', cycleUnit:'day', cycleCount:1, startDate:addDays(today, -3), category:'云服务', color:'#2f9e44' } });
     await api('/api/subscriptions/save', { item:{ name:'Notion', amount:10, currency:'USD', cycleUnit:'month', cycleCount:1, startDate:addDays(today, 1), category:'工具效率', provider:'Notion', color:'#333333' } });
 
     browser = await launchBrowser();
@@ -79,6 +81,7 @@ const addDays = (text, days) => { const [y, m, d] = text.split('-').map(Number);
     assert.equal((await row('Cloudflare').locator('.subs-row-done').innerText()).trim(), '已扣费');
     assert.equal((await row('域名续费').locator('.subs-row-done').innerText()).trim(), '已续费');
     assert.equal(await row('Notion').locator('.subs-row-done').count(), 0, 'a charge tomorrow has nothing to confirm');
+    assert.equal(await row('每日接口').locator('.subs-row-done').count(), 0, 'a daily charge has nothing to confirm');
     // The button sits on the countdown's line, left of it, so the countdowns still end at the same x in every row.
     const layout = await row('Cloudflare').evaluate(el => {
       const box = sel => el.querySelector(sel).getBoundingClientRect();
@@ -92,8 +95,8 @@ const addDays = (text, days) => { const [y, m, d] = text.split('-').map(Number);
     // Calendar: a charge already made has a green check; today's waits for the confirmation; tomorrow's has none.
     // (Three days ago can fall outside the month grid in the first days of a month: null then.)
     const [todayBefore, pastBefore, tomorrowBefore] = await calendarChecks();
-    assert.equal(todayBefore, 0);
-    assert.ok(pastBefore === null || pastBefore === 1, `the charge three days ago is checked: ${pastBefore}`);
+    assert.equal(todayBefore, 1, 'only the daily charge is checked today before any confirmation');
+    assert.ok(pastBefore === null || pastBefore === 2, `the charges three days ago (Figma and the daily one) are checked: ${pastBefore}`);
     assert.ok(tomorrowBefore === null || tomorrowBefore === 0);
 
     // ---- 2. Automatic charge: one click records it, the row turns green, the drawer stays shut, the bell goes quiet ----
@@ -134,7 +137,7 @@ const addDays = (text, days) => { const [y, m, d] = text.split('-').map(Number);
     assert.equal(await pillText('Cloudflare'), `${short(today)} 今天已扣费`);
     assert.equal(await pillText('域名续费'), `${short(today)} 今天已续费`);
     assert.equal(await page.locator('#subsList .subs-row-done').count(), 0);
-    assert.equal((await calendarChecks())[0], 2, 'both of today\'s confirmed charges are checked in the calendar');
+    assert.equal((await calendarChecks())[0], 3, 'both of today\'s confirmed charges (and the daily one) are checked in the calendar');
 
     // ---- 5. Phone width: the button drops to the countdown's line and stays inside the row ----
     await api('/api/subscriptions/save', { item:{ ...(await record('Cloudflare')), extra:{}, baseUpdatedAt:(await record('Cloudflare')).updatedAt } });
@@ -150,8 +153,43 @@ const addDays = (text, days) => { const [y, m, d] = text.split('-').map(Number);
     });
     assert.deepEqual(narrow, { inside:true, sameLine:true, apart:true, beforeStub:true });
 
+    // ---- 6. The ticket card on top: today's charge in front has the same 已扣费 at its top left ----
+    // (域名续费 has rolled on to next year, so Cloudflare, still unconfirmed, is the front ticket.)
+    await page.setViewportSize({ width:1440, height:920 });
+    await open();
+    const heroDone = page.locator('#subsHero .subs-next-done');
+    await heroDone.waitFor();
+    assert.equal((await heroDone.innerText()).trim(), '已扣费');
+    assert.equal(await page.locator('#subsHero .subs-tk.front .subs-tk-n').innerText(), 'Cloudflare');
+    assert.match(await page.locator('#subsHero .subs-next-when span').innerText(), /下一笔扣费/);
+    // The month list in the calendar does not call today's unconfirmed charge 已扣 (its day card says 今天扣费).
+    await page.evaluate(() => setPage('subs-calendar'));
+    await page.locator('#subsCalendar .subs-cal-cell.today').waitFor();
+    assert.equal(await page.locator('#subsCalendar .subs-cal-r', { hasText:'Cloudflare' }).filter({ has:page.locator('.subs-cal-paid') }).count(), 0, 'not 已扣 before it is confirmed');
+    await page.evaluate(() => setPage('subscriptions'));
+    await heroDone.waitFor();
+    await h.click(page, heroDone, 'ticket card 已扣费');
+    await page.locator('#toast .toast-item', { hasText:'Cloudflare 今天已扣费 $5.00' }).waitFor();
+    await page.locator('#subsHero .subs-next-done').waitFor({ state:'detached' });
+    assert.match(await page.locator('#subsHero .subs-next-when span').innerText(), /今天已扣费/);
+    assert.equal(await page.locator('#subscriptionDrawer.open').count(), 0, 'the click does not open the drawer');
+    assert.equal((await record('Cloudflare')).extra.confirmedCharge, today);
+    await row('Cloudflare').locator('.subs-pill.green').waitFor();
+
+    // ---- 7. The drawer has it too ----
+    await api('/api/subscriptions/save', { item:{ ...(await record('Cloudflare')), extra:{} }, baseUpdatedAt:(await record('Cloudflare')).updatedAt });
+    await open();
+    await h.click(page, row('Cloudflare').locator('.subs-name'), 'open Cloudflare');
+    const drawerDone = page.locator('#subscriptionDrawer.open [data-sub-action="confirm-today"]');
+    await drawerDone.waitFor();
+    assert.match(await drawerDone.innerText(), /已扣费/);
+    await h.click(page, drawerDone, 'drawer 已扣费');
+    await page.locator('#toast .toast-item', { hasText:'Cloudflare 今天已扣费' }).waitFor();
+    await drawerDone.waitFor({ state:'detached' });
+    assert.equal((await record('Cloudflare')).extra.confirmedCharge, today);
+
     assert.deepEqual(errors, []);
-    console.log('Subscription confirm-today UI test passed: 已扣费 / 已续费 on today\'s rows, one click without the drawer, green countdown, bell quiet, undo, reload, phone width.');
+    console.log('Subscription confirm-today UI test passed: 已扣费 / 已续费 on today\'s rows, the ticket card and the drawer, one click without the drawer, green countdown, bell quiet, undo, reload, phone width.');
   } finally {
     await browser?.close();
     server.kill();

@@ -88,10 +88,10 @@ const now = new Date('2026-03-18T10:00:00+08:00');
     const bars = report.locator('.subs-cal-bar');
     assert.deepEqual(await bars.locator('em').allInnerTexts(), ['10月', '11月', '12月', '1月', '2月', '3月']);
     assert.equal(await report.locator('.subs-cal-bar.on em').innerText(), '3月');
-    // The month list: every charge by day, paid ones marked.
+    // The month list: every charge by day, paid ones marked; today's is not 已扣 until it is confirmed (same as the day card).
     const all = box.locator('.subs-cal-all');
     assert.deepEqual(await all.locator('.subs-cal-g h4').allInnerTexts(), ['3', '18', '25']);
-    assert.deepEqual(await all.locator('.subs-cal-r').allInnerTexts(), ['Netflix\n已扣\n¥30.00', 'ChatGPT Plus\n已扣\n$20.00', '阿里云域名\n¥69.00', 'iCloud\n¥21.00']);
+    assert.deepEqual(await all.locator('.subs-cal-r').allInnerTexts(), ['Netflix\n已扣\n¥30.00', 'ChatGPT Plus\n$20.00', '阿里云域名\n¥69.00', 'iCloud\n¥21.00']);
     assert.equal(await all.locator('.subs-cal-g h4.today').innerText(), '18');
     // One charge per line: the day's dot sits on the line of its first charge, the next charge of that day goes under it.
     const lines = await all.locator('.subs-cal-g').evaluateAll(groups => groups.map(group => {

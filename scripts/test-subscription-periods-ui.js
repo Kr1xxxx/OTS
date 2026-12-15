@@ -138,6 +138,17 @@ async function capture(page, name, options = {}) {
         assert.equal(await page.locator('#subscriptionPriceReset').isVisible(), true);
         await page.click('#subscriptionPriceReset');
         await page.waitForFunction(() => /已发生 5 期 \$249\.95/.test(document.querySelector('.subs-pers-h')?.textContent || ''));
+        // 「从下一期起改价」 next to the foot: opens the first future period with 从这一期起 already chosen.
+        const onward = page.locator('#subscriptionDrawer .subs-pers-foot [data-sub-onward]');
+        assert.equal(await onward.innerText(), '从下一期起改价');
+        assert.equal(await onward.getAttribute('data-sub-onward'), '2026-11-20');
+        await onward.click();
+        await page.locator('#subscriptionPriceModal.open').waitFor();
+        assert.equal(await page.locator('#subscriptionPriceTitle').innerText(), '修改第 6 期价格');
+        assert.equal(await page.locator('[data-price-scope] [aria-pressed="true"]').innerText(), '从这一期起');
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => !document.getElementById('subscriptionPriceModal').classList.contains('open'));
+        assert.equal(await page.evaluate(() => document.activeElement?.dataset.subOnward), '2026-11-20', 'focus goes back to the button');
         // History uses each charge's own price.
         await page.keyboard.press('Escape');
         await page.evaluate(() => setPage('subs-history'));

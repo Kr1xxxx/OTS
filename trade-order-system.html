@@ -3857,6 +3857,8 @@ html[data-theme] .subs-per.fold b { color:var(--a-ink-2); font-weight:600; }
    按钮的行高原来是 normal，Mac 应用（WebKit）里苹方的 normal 行高和普通文字不一样，「展开」比旁边的字高出 3 像素。 */
 html[data-theme] .subs-per.fold > span, html[data-theme] .subs-per.fold .subs-pers-more { line-height:18px; }
 html[data-theme] .subs-per.fold .subs-pers-more { align-self:center; }
+html[data-theme] .subs-pers-foot .subs-pers-more { padding:0 2px; }
+html[data-theme] .subs-pers-foot > span + .subs-pers-more { margin-left:8px; }
 /* 软件自己的悬停提示条：续费年视图那一天有几笔扣费就写几行。 */
 html[data-theme] .level-tooltip { white-space:pre-line; }
 html[data-theme] .subs-grp-h { grid-column:1 / -1; margin:0 0 -4px; padding-left:2px; color:var(--a-ink); font:600 14px/1.3 var(--a-display); letter-spacing:0; }
@@ -30915,12 +30917,15 @@ function subscriptionPeriodsHtml(item, schedule) {
     ? `预计 ${item.stopOn} 停止，之后不再计费${schedule.coveredUntil ? `（${item.stopOn} 当天那一期仍会扣，覆盖到 ${schedule.coveredUntil}）` : ''}`
     : bound ? `${bound} 到期，之后不再扣费`
     : more ? `之后每期 ${subscriptionMoney(periods[periods.length - 1].amount, item.currency)}，直到设置预计停止` : '';
+  // 降级、涨价：从下一期起按新价，一下打开那一期的改价，范围已经是「从这一期起」。
+  const next = periods.find(period => !period.past && !period.due && !period.old);
+  const onward = next ? `<button class="subs-pers-more" type="button" data-sub-onward="${next.date}" aria-label="从第 ${next.index + 1} 期起改价">从下一期起改价</button>` : '';
   return `<section class="subs-pers" aria-label="周期费用">
     <header class="subs-pers-h"><b>周期费用</b><span>已发生 ${past.length} 期 ${total(past)}${upcoming.length ? ` · 未来 ${upcoming.length} 期 ${total(upcoming)}` : ''}</span></header>
     ${hidden ? `<button class="subs-pers-more" type="button" data-sub-action="periods-all">再看更早的 ${hidden} 期</button>` : ''}
     <div class="subs-pers-list">${rows}</div>
     ${folds && subscriptionPeriodsFuture ? '<button class="subs-pers-more" type="button" data-sub-action="periods-future-fold">收起</button>' : ''}
-    ${foot ? `<p class="subs-pers-foot">${escapeAttr(foot)}</p>` : ''}
+    ${foot || onward ? `<p class="subs-pers-foot">${foot ? `<span>${escapeAttr(foot)}</span>` : ''}${onward}</p>` : ''}
   </section>`;
 }
 function openSubscriptionDetail(id) {
@@ -31254,7 +31259,7 @@ function markSubscriptionProviderCancelled() {
   saveSubscriptionChange(item, { ...item, extra:{ ...(item.extra || {}), providerCancelledOn:subscriptionLocalDate() } }, saved => `已记下 ${saved.name} 在服务商那里取消了自动续费，不再提醒`);
 }
 let subscriptionPriceDraft = null;
-function openSubscriptionPriceEditor(date) {
+function openSubscriptionPriceEditor(date, { onward = false } = {}) {
   const item = findSubscription(subscriptionDetailId);
   if (!item) return;
   const today = subscriptionLocalDate();
@@ -31266,11 +31271,11 @@ function openSubscriptionPriceEditor(date) {
   const past = subscriptionChargeState(item, date, today) !== 'future';
   const changes = subscriptionPriceChanges(item).filter(change => change.from === date);
   // A period already paid is usually a one-off correction; a future one usually a price rise.
-  const scope = changes.some(change => change.once) ? 'once' : changes.length ? 'onward' : past ? 'once' : 'onward';
+  const scope = onward ? 'onward' : changes.some(change => change.once) ? 'once' : changes.length ? 'onward' : past ? 'once' : 'onward';
   const form = document.getElementById('subscriptionPriceForm');
   const startAmount = String(subscriptionPriceAt(item, date));
   // 记下打开时的金额和范围：改过再按 Esc / × / 点背景关闭时先问。
-  subscriptionPriceDraft = { id:item.id, date, index, past, scope, cleanAmount:startAmount, cleanScope:scope };
+  subscriptionPriceDraft = { id:item.id, date, index, past, scope, onward, cleanAmount:startAmount, cleanScope:scope };
   form.elements.priceAmount.value = startAmount;
   document.getElementById('subscriptionPriceTitle').textContent = `修改第 ${index + 1} 期价格`;
   document.getElementById('subscriptionPriceSub').textContent = `${item.name} · ${subscriptionPeriodRange(period)} · ${past ? '已发生' : '未来'}`;
@@ -31313,8 +31318,9 @@ async function closeSubscriptionPriceEditorGuarded() {
 function closeSubscriptionPriceEditor() {
   setModalOpenState('subscriptionPriceModal', false);
   const date = subscriptionPriceDraft?.date;
+  const from = subscriptionPriceDraft?.onward ? 'data-sub-onward' : 'data-sub-period';
   subscriptionPriceDraft = null;
-  document.querySelector(`#subscriptionDrawer.open [data-sub-period="${date}"]`)?.focus({ preventScroll:true });
+  document.querySelector(`#subscriptionDrawer.open [${from}="${date}"]`)?.focus({ preventScroll:true });
 }
 function showSubscriptionPriceError(message) {
   const el = document.getElementById('subscriptionPriceError');
@@ -32494,6 +32500,8 @@ document.getElementById('subscriptionDrawer').addEventListener('click', event =>
   }
   const period = event.target.closest('[data-sub-period]');
   if (period) openSubscriptionPriceEditor(period.dataset.subPeriod);
+  const onward = event.target.closest('[data-sub-onward]');
+  if (onward) openSubscriptionPriceEditor(onward.dataset.subOnward, { onward:true });
 });
 document.getElementById('subscriptionDrawer').addEventListener('pointerdown', event => {
   const hold = event.target.closest('.subs-hold');

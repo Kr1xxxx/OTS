@@ -377,5 +377,5 @@ function createCarrierTracking({ readTrackingSettings, writeTrackingSettings }) 
 
 module.exports = {
   createCarrierTracking, fedexCredentials, fedexApiHost, cleanTracking, detectCarrier,
-  standardLogisticsStatus, logisticsStatusFromDhl, logisticsStatusFromFedEx, trackingFailure
+  standardLogisticsStatus, logisticsStatusFromDhl, logisticsStatusFromFedEx
 };

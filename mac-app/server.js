@@ -1045,16 +1045,6 @@ function collectAttachmentRefs(value, refs = new Set()) {
   return refs;
 }
 
-function removeEmptyDirs(dir) {
-  if (!fs.existsSync(dir)) return;
-  fs.readdirSync(dir, { withFileTypes: true }).forEach(entry => {
-    if (entry.isDirectory()) removeEmptyDirs(path.join(dir, entry.name));
-  });
-  if (dir !== attachmentsDir && fs.readdirSync(dir).length === 0) {
-    try { fs.rmdirSync(dir); } catch (_) {}
-  }
-}
-
 function cleanupOrphanAttachments({ minAgeMs = 24 * 60 * 60 * 1000 } = {}) {
   ensureStorage();
   if (!fs.existsSync(attachmentsDir)) return { deleted: 0 };
@@ -1085,7 +1075,7 @@ function cleanupOrphanAttachments({ minAgeMs = 24 * 60 * 60 * 1000 } = {}) {
     });
   };
   walk(attachmentsDir);
-  removeEmptyDirs(attachmentsDir);
+  removeEmptyDirsUnder(attachmentsDir);
   return { deleted, replaced };
 }
 

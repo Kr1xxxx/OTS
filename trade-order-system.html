@@ -316,7 +316,6 @@ button { cursor: pointer; }
   border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
   white-space: nowrap;
 }
-.api-status-strip { display: grid; }
 .api-status-dot {
   width: 100%;
   display: flex; align-items: center; cursor: pointer;
@@ -437,13 +436,6 @@ select.inline-select {
 .segment-control.board-product-filter .segment-option {
   height: 24px; min-height: 24px; padding: 0 6px; font-size: 11.5px;
 }
-.settings-toggle-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.settings-toggle {
-  min-height: 42px; display: flex; align-items: center; gap: 9px; padding: 10px;
-  border: 1px solid var(--gray-200); border-radius: var(--radius); background: var(--gray-50);
-  color: var(--gray-700); font-size: 13px; font-weight: 600;
-}
-.settings-toggle input { width: 16px; height: 16px; accent-color: var(--semantic-primary); }
 .workspace-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: stretch; overflow-x: auto; padding-bottom: 4px; cursor: grab; overscroll-behavior-x: contain; }
 .workspace-board.drag-scrolling { cursor: grabbing; user-select: none; }
 .workspace-board.drag-scrolling * { user-select: none; }
@@ -1069,7 +1061,6 @@ html[data-theme="dark"] .tag-gray {
   position: relative; display: grid; gap: 8px; min-height: 136px; padding: 13px 15px;
   border-radius: 18px;
 }
-.detail-client-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .detail-client { min-width: 0; color: var(--gray-900); font-size: 20px; line-height: 1.2; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .detail-num { color: var(--gray-500); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
 .detail-hero-thumb {
@@ -1208,7 +1199,6 @@ html[data-theme="dark"] .tag-gray {
 .combined-column.order { --combined-accent: var(--semantic-primary); }
 .combined-column-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
 .combined-column-title { color: var(--gray-900); font-size: 15px; font-weight: 600; }
-.combined-column-sub { color: var(--gray-500); font-size: 12px; }
 .combined-form { display: grid; gap: 12px; }
 .paste-assist {
   display: grid; gap: 10px; padding: 12px; border: 1px solid color-mix(in srgb, var(--semantic-primary) 18%, var(--gray-200));
@@ -1896,7 +1886,6 @@ html[data-theme="dark"] .image-upload-card[data-state="error"] { --upload-color:
 @media(max-width:600px) { .ai-usage-summary { grid-template-columns:1fr; } }
 .ai-compact-row { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; align-items: end; }
 .settings-list { display: flex; flex-wrap: wrap; gap: 6px; }
-.rate-status-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
 .rate-status-card {
   min-height: 74px; padding: 12px; border: 1px solid color-mix(in srgb, var(--green-500) 16%, var(--gray-200));
   border-radius: 14px;
@@ -2005,7 +1994,6 @@ html[data-theme="dark"] .app-refresh-btn:focus-visible {
   .amount-stat .stat-value, #statPayment { font-size: clamp(14px, 13cqw, 23px); }
   .amount-stat .stat-value { margin-top: 0; }
   .amount-stat { padding-bottom: 6px; }
-  .rate-status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .workspace-board { grid-template-columns: 1fr; }
   .board-columns { grid-template-columns: repeat(7, minmax(204px, 220px)); }
 }
@@ -2182,7 +2170,6 @@ html[data-theme="dark"] .app-refresh-btn:focus-visible {
   .board-panel .section-head { align-items: center; }
   .board-head-actions { margin-left: auto; }
   .segment-control.board-product-filter { flex-basis: 150px; width: 150px; min-width: 150px; max-width: 150px; }
-  .settings-toggle-grid { grid-template-columns: 1fr; }
   .stats {
     display: grid;
     grid-template-columns: 1fr;
@@ -2347,7 +2334,6 @@ html[data-theme="dark"] .app-refresh-btn:focus-visible {
   .settings-menu-item {
     white-space: nowrap;
   }
-  .rate-status-grid { grid-template-columns: 1fr; }
   .modal-backdrop {
     z-index: 120;
     align-items: flex-end;
@@ -2745,7 +2731,6 @@ html[data-theme="dark"] :is(.date-picker .date-picker-title, .date-picker .date-
   --subs-c6:#6250d6;
   --subs-c7:#008300;
   --subs-c8:#e34948;
-  --subs-c9:#8a8984;
   --a-amber-ink:oklch(48% .13 70);
   --a-red-ink:oklch(48% .19 25);
 }
@@ -3013,7 +2998,7 @@ html[data-theme] .nav-sub-item.active::before { content:""; position:absolute; l
 
 /* 续费分析 / 续费历史 */
 /* Type colors follow the type, in the validated categorical order: 软件 AI VPS 域名 云服务 其他, then two custom types. */
-html[data-theme="dark"] .subs-scope { --subs-c1:#3987e5; --subs-c2:#d95926; --subs-c3:#199e70; --subs-c4:#c98500; --subs-c5:#d55181; --subs-c6:#9085e9; --subs-c7:#008300; --subs-c8:#e66767; --subs-c9:#8f8e88; --a-amber-ink:var(--a-amber); --a-red-ink:var(--a-red); }
+html[data-theme="dark"] .subs-scope { --subs-c1:#3987e5; --subs-c2:#d95926; --subs-c3:#199e70; --subs-c4:#c98500; --subs-c5:#d55181; --subs-c6:#9085e9; --subs-c7:#008300; --subs-c8:#e66767; --a-amber-ink:var(--a-amber); --a-red-ink:var(--a-red); }
 .subs-type { display:inline-flex; align-items:center; gap:5px; }
 .subs-type .subs-i { width:13px; height:13px; color:var(--tc, var(--a-muted)); stroke-width:2; }
 .subs-opt .subs-type .subs-i { width:14px; height:14px; }
@@ -3364,7 +3349,6 @@ html[data-theme] .nav-count:empty { display:none; }
 html[data-theme] .nav-glide { position:absolute; left:0; top:0; z-index:-1; border-radius:14px; background:var(--surface-bg); box-shadow:var(--shadow-hover); pointer-events:none;
   transition:transform var(--motion-spring) var(--ease-spring), height var(--motion-spring) var(--ease-spring), width var(--motion-spring) var(--ease-spring); }
 html[data-theme] .nav-glide.no-t { transition:none; }
-html[data-theme] .api-status-strip { gap:2px; }
 /* 备份目录还是默认目录时备份信息那行末尾的提醒句（提醒色，和「目录不可用」那句同一行） */
 html[data-theme] .backup-info .backup-local-hint { color:var(--s-amber); }
 html[data-theme] .api-status-dot { position:relative; isolation:isolate; min-height:26px; border:0; border-radius:8px; background:transparent; box-shadow:none; padding:0 4px; gap:8px; font-size:13px; font-weight:400; color:var(--gray-600); }
@@ -3475,7 +3459,6 @@ html[data-theme] .modal-backdrop { background:var(--overlay); backdrop-filter:bl
 html[data-theme] .modal { border-radius:var(--radius-panel); border:1px solid var(--surface-border); box-shadow:var(--floating-shadow); }
 html[data-theme] .modal-backdrop.open .modal { animation:uiPop var(--motion-med) var(--ease-out); }
 html[data-theme] .drawer-backdrop.open .modal { animation:uiDrawerIn var(--motion-slow) var(--ease-drawer); border-radius:var(--radius-panel) 0 0 var(--radius-panel); }
-@keyframes uiDrawerIn { from { transform:translateX(40px); opacity:.4; } }
 /* 日历当天任务、物流进度这两个抽屉和订单详情抽屉一个样：四周留 12px、四个角都是圆的、内容铺到底。
    以前它俩贴着窗口右边和上下边，内容区又按居中弹窗的高度封顶（92vh - 100px），底下空出一截。 */
 @media (min-width: 821px) {
@@ -5816,7 +5799,6 @@ html[data-theme]:not([data-theme="dark"])[data-skin="day"] {
   --day-widget-shadow:inset 0 1px 0 #fff, 0 16px 40px -18px oklch(45% .07 220 / .4);
   --day-widget-shadow-hover:inset 0 1px 0 #fff, 0 22px 46px -18px oklch(45% .07 220 / .5);
   --day-page-glow:radial-gradient(60% 75% at 4% 108%, oklch(82% .09 228 / .85), transparent 70%), radial-gradient(45% 60% at 38% 118%, oklch(88% .09 178 / .7), transparent 70%);
-  --day-sticker-edge:#fff;
 }
 html[data-theme="dark"][data-skin="day"] {
   --page-bg:oklch(17.5% .008 70); --surface-soft:oklch(14.5% .008 70); --gray-100:oklch(14.5% .008 70); --gray-50:oklch(17.5% .008 70);
@@ -19272,9 +19254,8 @@ function customerDealOrders(orders = []) {
 function customerLevelForName(name = '') {
   const orders = customerDealOrders(state.orders.filter(o => o.client === name && !o.isDraft && orderAmountValue(o) > 0));
   const total = usdTotal(orders);
-  const paid = usdPaidTotal(orders);
   const profile = state.customers?.[name] || {};
-  return !profile.level || profile.level === '自动判断' ? autoCustomerLevel(total, orders.length, paid) : profile.level;
+  return !profile.level || profile.level === '自动判断' ? autoCustomerLevel(total, orders.length) : profile.level;
 }
 function enhanceBinarySelects(root = document) {
   root.querySelectorAll('select').forEach(select => {
@@ -19328,7 +19309,7 @@ function enhanceBinarySelects(root = document) {
 function customerLevelRules() {
   return normalizeCustomerLevelRules(typeof state !== 'undefined' ? state?.customerLevelRules : null);
 }
-function autoCustomerLevel(total, orderCount, paid) {
+function autoCustomerLevel(total, orderCount) {
   const value = Number(total || 0);
   const count = Number(orderCount || 0);
   const rules = customerLevelRules();
@@ -24339,7 +24320,7 @@ function customerWorkspaceRecord(client = {}) {
   const sortedOrders = orders.slice().sort((a, b) => parseDate(b.updated || b.createdAt) - parseDate(a.updated || a.createdAt));
   const latestOrder = sortedOrders[0];
   const profile = state.customers?.[name] || {};
-  const level = !profile.level || profile.level === '自动判断' ? autoCustomerLevel(total, deals.length, usdPaidTotal(deals)) : profile.level;
+  const level = !profile.level || profile.level === '自动判断' ? autoCustomerLevel(total, deals.length) : profile.level;
   const latestSource = latestOrder || client;
   const latestOrderDate = latestOrder ? normalizeDate(latestOrder.createdAt || latestOrder.updated) : '-';
   const tags = normalizeTags(profile.tags || profile.tag || level);
@@ -25414,6 +25395,8 @@ function setSelectOptions(sel, options) {
     return option.value === value && option.text === label && !option.disabled && !option.title;
   });
   if (!same) sel.replaceChildren(...options.map(({ value, label }) => new Option(label, value)));
+  // 重建会回到第一项；没重建、又什么都没选中（被写进过不认识的值）时也一样。
+  else if (sel.selectedIndex < 0) sel.selectedIndex = 0;
 }
 function fillStageSelects() {
   document.querySelectorAll('select[name="stage"], select[name="defaultStage"]').forEach(sel => {
@@ -27416,12 +27399,7 @@ function exportCsv(month = 'all', { columns = null, orders = null, fileName = ''
     const row = [o.num,o.client,o.country,normalizeDate(o.createdAt || o.updated),normalizeMonth(o.orderMonth || o.updated),o.amount,orderPaidValue(o),o.currency || 'USD',o.productType || '',o.paymentChannel || '',o.orderType || '',o.isDraft ? '是' : '否',o.urgentOrder ? '是' : '否',o.customerRequiredDate || '',o.latestShipDate || '',stageDef(o.stage).name,...logistics(o),(o.attachments || []).length,o.orderDetail || '',o.note,o.updated];
     return picked.map(column => row[column.index]);
   });
-  // 客户写的文字以 = + - @ 开头时，Excel / Numbers 会当公式执行：前面加 ' 让它只当文字。
-  const cell = v => {
-    const text = String(v ?? '');
-    return `"${(typeof v === 'string' && /^[=+\-@\t\r]/.test(text) ? `'${text}` : text).replaceAll('"','""')}"`;
-  };
-  return download(fileName || `trade-orders-${month}.csv`, '﻿' + [header, ...rows].map(row => row.map(cell).join(',')).join('\n'));
+  return download(fileName || `trade-orders-${month}.csv`, '﻿' + [header, ...rows].map(row => row.map(value => csvCell(value, true)).join(',')).join('\n'));
 }
 // ---- 导出弹窗 ----
 // 设置页「导出…」和订单列表「导出」打开同一个弹窗。从订单列表打开时多一个开关「只导出当前筛选的结果」，只对表格生效：
@@ -28375,6 +28353,13 @@ async function macShowStorageUsage(btn) {
 }
 // 导出文件，返回是否成功。浏览器里走普通下载；Mac App 的 WebKit 会拦下 blob 下载（以前点了导出只提示「已导出」，
 // 下载文件夹里什么都没有，连保存冲突时的「导出未保存数据」也一样），改由本地服务写进「下载」文件夹并在访达里选中。
+// CSV 的一格（订单、续费、费用三种表格共用）：有逗号、引号、换行才加引号，quote 是每格都加。
+// 文字以 = + - @ 开头时 Excel / Numbers 会当公式执行：前面加 ' 让它只当文字；数字照写。
+function csvCell(value, quote = false) {
+  const text = String(value ?? '');
+  const safe = typeof value === 'string' && /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return quote || /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+}
 async function download(name, text) {
   if (isMacAppMode()) {
     try {
@@ -30567,16 +30552,10 @@ function exportSubscriptionHistoryCsv() {
   const { events, rate } = subscriptionHistoryView();
   const charges = events.filter(event => event.kind === 'charge').slice().reverse();
   if (!charges.length) { toast('没有可以导出的扣费记录'); return; }
-  const cell = value => {
-    const text = String(value ?? '');
-    // A leading = + - @ would run as a formula in Excel / Numbers.
-    const safe = /^[=+\-@]/.test(text) ? `'${text}` : text;
-    return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-  };
   const rows = [['日期', '名称', '服务商', '类型', '付款方式', '金额', '币种', '折合人民币', '汇率', '第几次扣费', '扣费周期']]
     .concat(charges.map(event => [event.date, event.item.name, event.item.provider || '', event.term.category, event.term.paymentMethod || '', event.amount.toFixed(2), event.currency,
       event.cny.toFixed(2), subscriptionCnyPer(event.currency, rate), event.index + 1, subscriptionCycleLabel(event.term)]));
-  download(`续费扣费记录-${subscriptionLocalDate()}.csv`, `\uFEFF${rows.map(row => row.map(cell).join(',')).join('\n')}\n`);
+  download(`续费扣费记录-${subscriptionLocalDate()}.csv`, `\uFEFF${rows.map(row => row.map(value => csvCell(value)).join(',')).join('\n')}\n`);
 }
 // 续费「日历」子页：月历每天写合计和叠放的图标，点一天看当天每一笔；右边本月合计、较上月、近 6 个月和本月全部扣费；
 // 「年」是 12 张小月历。布局和说法照 Calends（github.com/imetn/calends，MIT 许可，Copyright (c) 2026 Calends contributors）
@@ -33748,8 +33727,7 @@ function exportCosts(book) {
     rows.push([`${costKindLabel(book, item.kind)} · ${item.name}`, item.per === 'month' ? '每月固定' : '按月平分', item.startsOn, item.endsOn || '一直算', item.amount.toFixed(2), yuan(data.months.reduce((total, key) => total + (spread[key] || 0), 0)),
       ...(top ? [item.kind === 'top' ? item.auctionOn || '' : '', item.kind === 'top' && item.clicks ? String(item.clicks) : '', click ? yuan(click) : ''] : [])]);
   });
-  const cell = value => /[",\n]/.test(String(value)) ? `"${String(value).replace(/"/g, '""')}"` : String(value);
-  download(`${def.title}-${year}.csv`, `\ufeff${rows.map(row => row.map(cell).join(',')).join('\r\n')}\r\n`);
+  download(`${def.title}-${year}.csv`, `\ufeff${rows.map(row => row.map(value => csvCell(value)).join(',')).join('\r\n')}\r\n`);
 }
 document.querySelectorAll('.cost-page[data-cost-book]').forEach(root => {
   const book = root.dataset.costBook;

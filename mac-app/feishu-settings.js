@@ -104,4 +104,4 @@ function writeFeishuSettings(file, input = {}) {
   return readFeishuSettings(file);
 }
 
-module.exports = { readFeishuSettings, writeFeishuSettings, validateFeishuSettings };
+module.exports = { readFeishuSettings, writeFeishuSettings };

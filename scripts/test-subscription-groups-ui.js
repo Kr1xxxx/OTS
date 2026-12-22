@@ -2,6 +2,7 @@
 // 续费列表分组：停用的（到期就停、已停用）单独在最下面，不和在用的混排；在用的按离扣费几天分成
 // 已过期 / 7 天内 / 30 天内 / 30 天以后，标题写几项、共多少，7 天内 + 30 天内 = 顶部「未来 30 天」。
 // 空的组不出标题；筛选和搜索时照样分；停止续费后那一行挪到「到期就停」，撤销后挪回来。
+// 「按类型」：一个类型一组，同一家服务的挨在一起，标题写平均每月，停用的照样在最下面；选择刷新后还在。
 const assert = require('node:assert/strict');
 const { DatabaseSync } = require('node:sqlite');
 const { chromium } = require('playwright');
@@ -41,9 +42,9 @@ async function openPage(browser, store) {
 // The list as the user reads it: every heading with the names under it.
 const groupsOf = page => page.evaluate(() => {
   const groups = [];
-  document.querySelectorAll('#subsList > *').forEach(el => {
+  document.querySelectorAll('#subsList .subs-group, #subsList .subs-name').forEach(el => {
     if (el.matches('.subs-group')) groups.push([el.textContent.trim()]);
-    else groups.at(-1).push(el.querySelector('.subs-name').textContent);
+    else groups.at(-1).push(el.textContent);
   });
   return groups;
 });
@@ -72,12 +73,12 @@ const groupsOf = page => page.evaluate(() => {
       ['已停用1 项', 'Old Tool']
     ]);
 
-    // The headings are full rows, the stopped part is set off by a line, and what is over has no card fill of its own.
+    // One card per group, one item per row; the stopped part is set off by a line, and what is over has no card fill.
     const look = await page.evaluate(() => {
       const list = document.getElementById('subsList').getBoundingClientRect();
-      const fill = name => getComputedStyle([...document.querySelectorAll('#subsList .subs-row')].find(row => row.textContent.includes(name)), '::before').backgroundColor;
+      const fill = name => getComputedStyle([...document.querySelectorAll('#subsList .subs-rows')].find(card => card.textContent.includes(name))).backgroundColor;
       return {
-        wide:[...document.querySelectorAll('.subs-group')].every(el => el.getBoundingClientRect().width > list.width - 20),
+        wide:[...document.querySelectorAll('#subsList .subs-row')].every(el => el.getBoundingClientRect().width > list.width - 4),
         lines:[...document.querySelectorAll('.subs-group')].map(el => parseFloat(getComputedStyle(el).borderTopWidth) > 0),
         same:fill('Old Tool') === fill('Ends Tomorrow')
       };
@@ -107,12 +108,41 @@ const groupsOf = page => page.evaluate(() => {
     await page.getByRole('button', { name:'撤销' }).click();
     await page.waitForFunction(() => subscriptionState.items.find(item => item.name === 'Alpha AI').status === 'active');
     assert.deepEqual((await groupsOf(page)).find(group => group[0].startsWith('7 天内')), ['7 天内2 项 · 共 ¥140.00', 'Beta Host', 'Alpha AI']);
+
+    // By type: one group per type in the order of the filter buttons, the same service side by side (Claude Pro would
+    // come before 工作用 Claude by name, with Alpha AI between them), monthly cost in the heading, stopped ones still last.
+    store.save({ name:'Claude Pro', amount:120, currency:'CNY', cycleUnit:'month', cycleCount:1, startDate:'2026-03-01', category:'AI', paymentMethod:'支付宝' });
+    store.save({ name:'工作用 Claude', amount:30, currency:'CNY', cycleUnit:'month', cycleCount:3, startDate:'2026-03-15', category:'AI', paymentMethod:'支付宝' });
+    await page.reload();
+    await page.locator('#subsList .subs-row').first().waitFor();
+    assert.equal(await page.locator('#subsGroupBy [aria-pressed="true"]').innerText(), '按时间', 'by time until the user picks');
+    await page.locator('#subsGroupBy [data-sub-group-by="type"]').click();
+    const byType = [
+      ['AI3 项 · 每月约 ¥230.00', 'Alpha AI', 'Claude Pro', '工作用 Claude'],
+      ['VPS2 项 · 每月约 ¥90.00', 'Beta Host', 'Delta Cloud'],
+      ['域名1 项 · 每月约 ¥7.33', 'Omega Domain'],
+      ['邮箱1 项 · 每月约 ¥25.00', 'Gamma Mail'],
+      ['到期就停1 项', 'Ends Tomorrow'],
+      ['已停用1 项', 'Old Tool']
+    ];
+    const typed = await groupsOf(page);
+    const order = await page.locator('#subsFilter [data-sub-filter]').evaluateAll(list => list.map(button => button.dataset.subFilter).slice(1));
+    assert.deepEqual(typed.slice(0, 4).map(group => group[0].replace(/\d+ 项.*/, '')), order, 'types in the order of the filter buttons');
+    assert.deepEqual([...typed.slice(0, 4)].sort((a, b) => a[0].localeCompare(b[0], 'zh-CN')), [...byType.slice(0, 4)].sort((a, b) => a[0].localeCompare(b[0], 'zh-CN')));
+    assert.deepEqual(typed.slice(4), byType.slice(4));
+    assert.match(await page.locator('#subsHeroYear').innerText(), /每月约 ¥352\.33/, 'the groups add up to the month card');
+    await page.reload();
+    await page.locator('#subsList .subs-row').first().waitFor();
+    assert.equal(await page.locator('#subsGroupBy [aria-pressed="true"]').innerText(), '按类型', 'the choice stays after a reload');
+    assert.deepEqual(await groupsOf(page), typed);
+    await page.locator('#subsGroupBy [data-sub-group-by="time"]').click();
+    assert.equal((await groupsOf(page))[0][0], '已过期，还没续1 项 · 共 ¥88.00');
     assert.deepEqual(errors, []);
     await context.close();
   } finally {
     await browser.close();
   }
-  console.log('Subscription groups UI test passed: stopped items apart from active ones, active ones by days to the charge with counts and sums, filter/search/stop/undo keep the groups right.');
+  console.log('Subscription groups UI test passed: stopped items apart from active ones, active ones by days to the charge with counts and sums, filter/search/stop/undo keep the groups right, 按类型 groups by type and is remembered.');
 })().catch(error => {
   console.error(error);
   process.exit(1);

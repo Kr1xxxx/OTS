@@ -82,15 +82,15 @@ const addDays = (text, days) => { const [y, m, d] = text.split('-').map(Number);
     assert.equal((await row('域名续费').locator('.subs-row-done').innerText()).trim(), '已续费');
     assert.equal(await row('Notion').locator('.subs-row-done').count(), 0, 'a charge tomorrow has nothing to confirm');
     assert.equal(await row('每日接口').locator('.subs-row-done').count(), 0, 'a daily charge has nothing to confirm');
-    // The button sits on the countdown's line, left of it, so the countdowns still end at the same x in every row.
+    // The button sits on the countdown's line, left of it, so the countdowns still start at the same x in every row.
     const layout = await row('Cloudflare').evaluate(el => {
       const box = sel => el.querySelector(sel).getBoundingClientRect();
       const pill = box('.subs-pill');
       const done = box('.subs-row-done');
-      return { sameLine:Math.abs((pill.top + pill.bottom) / 2 - (done.top + done.bottom) / 2) < 1.5, before:done.right <= pill.left, pillRight:Math.round(el.getBoundingClientRect().right - pill.right), nameCut:el.querySelector('.subs-name').scrollWidth > el.querySelector('.subs-name').clientWidth };
+      return { sameLine:Math.abs((pill.top + pill.bottom) / 2 - (done.top + done.bottom) / 2) < 1.5, before:done.right <= pill.left, pillLeft:Math.round(pill.left - el.getBoundingClientRect().left), nameCut:el.querySelector('.subs-name').scrollWidth > el.querySelector('.subs-name').clientWidth };
     });
-    const notionPillRight = await row('Notion').evaluate(el => Math.round(el.getBoundingClientRect().right - el.querySelector('.subs-pill').getBoundingClientRect().right));
-    assert.deepEqual(layout, { sameLine:true, before:true, pillRight:notionPillRight, nameCut:false });
+    const notionPillLeft = await row('Notion').evaluate(el => Math.round(el.querySelector('.subs-pill').getBoundingClientRect().left - el.getBoundingClientRect().left));
+    assert.deepEqual(layout, { sameLine:true, before:true, pillLeft:notionPillLeft, nameCut:false });
     assert.ok((await reminderIds()).some(id => id.startsWith('renew-') && id.endsWith('-d0')), 'the bell reminds of today\'s charge');
     // Calendar: a charge already made has a green check; today's waits for the confirmation; tomorrow's has none.
     // (Three days ago can fall outside the month grid in the first days of a month: null then.)
@@ -148,10 +148,10 @@ const addDays = (text, days) => { const [y, m, d] = text.split('-').map(Number);
       const r = el.getBoundingClientRect();
       const pill = el.querySelector('.subs-pill').getBoundingClientRect();
       const done = el.querySelector('.subs-row-done').getBoundingClientRect();
-      const stub = el.querySelector('.subs-stub').getBoundingClientRect();
-      return { inside:done.left >= r.left && done.bottom <= r.bottom, sameLine:Math.abs(pill.top - done.top) < 1.5, apart:done.left >= pill.right, beforeStub:done.right <= stub.left };
+      const price = el.querySelector('.subs-amt small').getBoundingClientRect();
+      return { inside:done.right <= r.right && done.bottom <= r.bottom, sameLine:Math.abs(pill.top - done.top) < 1.5, apart:done.left >= pill.right, underPrice:done.top >= price.bottom };
     });
-    assert.deepEqual(narrow, { inside:true, sameLine:true, apart:true, beforeStub:true });
+    assert.deepEqual(narrow, { inside:true, sameLine:true, apart:true, underPrice:true });
 
     // ---- 6. The ticket card on top: today's charge in front has the same 已扣费 at its top left ----
     // (域名续费 has rolled on to next year, so Cloudflare, still unconfirmed, is the front ticket.)

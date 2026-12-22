@@ -61,15 +61,18 @@ async function capture(page, name, options = {}) {
         const box = selector => row.querySelector(selector).getBoundingClientRect();
         const rowBox = row.getBoundingClientRect();
         const name = row.querySelector('.subs-name');
-        return { name:box('.subs-name').left - rowBox.left, meta:box('.subs-meta').left - rowBox.left, amt:rowBox.right - box('.subs-amt').right, pill:rowBox.right - box('.subs-pill').right,
-          pillLine:Math.abs(box('.subs-pill').top + box('.subs-pill').height / 2 - (box('.subs-meta').top + box('.subs-meta').height / 2)), height:rowBox.height, nameCut:name.scrollWidth > name.clientWidth };
+        const middle = selector => box(selector).top + box(selector).height / 2;
+        return { x:Math.round(rowBox.left), name:box('.subs-name').left - rowBox.left, meta:box('.subs-meta').left - rowBox.left, amt:rowBox.right - box('.subs-amt b').right, pill:box('.subs-pill').left - rowBox.left,
+          offLine:Math.max(...['.subs-name', '.subs-meta', '.subs-pill', '.subs-amt small', '.subs-amt b'].map(selector => Math.abs(middle(selector) - middle('.subs-ic')))),
+          order:box('.subs-name').right <= box('.subs-meta').left && box('.subs-meta').right <= box('.subs-pill').left && box('.subs-pill').right <= box('.subs-amt small').left && box('.subs-amt small').right <= box('.subs-amt b').left,
+          height:rowBox.height, nameCut:name.scrollWidth > name.clientWidth };
       }));
       geometry.forEach(row => {
-        assert.ok(Math.abs(row.name - row.meta) < 1, `name and meta share a left edge: ${JSON.stringify(row)}`);
-        assert.ok(row.pillLine < 1, `the countdown sits on the meta line: ${JSON.stringify(row)}`);
-        assert.ok(Math.abs(row.name - geometry[0].name) < 1 && Math.abs(row.amt - geometry[0].amt) < 1 && Math.abs(row.pill - geometry[0].pill) < 1 && Math.abs(row.height - geometry[0].height) < 1, 'every row lines up the same');
-        assert.ok(row.height <= 74, `a row is two lines, about 72px high: ${row.height}`);
-        assert.equal(row.nameCut, false, 'the name has the whole first line');
+        assert.ok(row.offLine < 2, `everything sits on one line: ${JSON.stringify(row)}`);
+        assert.equal(row.order, true, `name, payment, countdown, cycle, price from left to right, none over another: ${JSON.stringify(row)}`);
+        assert.ok(row.x === geometry[0].x && Math.abs(row.name - geometry[0].name) < 1 && Math.abs(row.meta - geometry[0].meta) < 1 && Math.abs(row.amt - geometry[0].amt) < 1 && Math.abs(row.pill - geometry[0].pill) < 1 && Math.abs(row.height - geometry[0].height) < 1, 'one column of rows, every part under the one above');
+        assert.ok(row.height <= 54, `a row is one line, about 52px high: ${row.height}`);
+        assert.equal(row.nameCut, false, 'the name is not cut');
       });
       if (theme === 'light') await capture(page, 'list', { clip:{ x:220, y:0, width:1220, height:620 } });
 

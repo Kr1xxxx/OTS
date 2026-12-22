@@ -4023,11 +4023,19 @@ html[data-theme] .subs-wr-list li.bad .subs-wr-b { color:var(--a-red); font-weig
 html[data-theme] .subs-wr-more { margin:0; color:var(--a-muted); font-size:12px; }
 html[data-theme] .subs-month-f { margin-top:auto; color:var(--a-muted); font-size:12.5px; line-height:24px; }
 
+/* 续费列表的分组小标题：按离扣费还有几天分，停了的在最下面，中间隔一条线 */
+html[data-theme] .subs-group { grid-column:1 / -1; display:flex; align-items:baseline; gap:8px; margin:12px 4px 0; color:var(--a-ink); font:600 15px/20px var(--a-display); }
+html[data-theme] .subs-group:first-child { margin-top:0; }
+html[data-theme] .subs-group small { color:var(--a-muted); font:400 13px/20px var(--a-sans); font-variant-numeric:tabular-nums; }
+html[data-theme] .subs-row:not(.off) + .subs-group:is([data-sub-group="ending"], [data-sub-group="expired"]) { margin-top:20px; padding-top:20px; border-top:1px solid var(--a-border); }
 /* 续费列表的行：一张票据，右边撕口后的存根放价格和倒计时 */
 html[data-theme] .subs-list .subs-row { --stub:168px; position:relative; isolation:isolate; grid-template-columns:auto minmax(0,1fr) auto auto var(--stub); padding:0 0 0 18px; min-height:72px; border-color:transparent; background:transparent; }
 html[data-theme] .subs-list .subs-row::before { content:''; position:absolute; inset:-1px; z-index:-1; border:1px solid var(--a-border); border-radius:inherit; background:linear-gradient(90deg, var(--a-card) calc(100% - var(--stub)), color-mix(in oklab, var(--c) 9%, var(--a-card)) 0);
   -webkit-mask:radial-gradient(circle 8px at calc(100% - var(--stub)) 0, #0000 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at calc(100% - var(--stub)) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat; mask:radial-gradient(circle 8px at calc(100% - var(--stub)) 0, #0000 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at calc(100% - var(--stub)) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat; }
 html[data-theme] .subs-list .subs-row.off::before { background:var(--a-card); }
+/* 已停用的不铺白底，字也淡一档，一眼和还在用的分开 */
+html[data-theme] .subs-list .subs-row.is-ended::before { background:color-mix(in oklab, var(--a-panel) 55%, transparent); }
+html[data-theme] .subs-list .subs-row.is-ended > .subs-name { color:var(--a-ink-2); font-weight:500; }
 /* 两层：名称占满第一层；第二层左边类型 · 服务商 · 付款方式（放不下先截它），右端倒计时；铅笔和存根跨两层 */
 html[data-theme] .subs-list .subs-row > .subs-name { grid-column:2 / 4; }
 html[data-theme] .subs-list .subs-row-edit { grid-column:4; margin-right:6px; }
@@ -28720,16 +28728,22 @@ function subscriptionSummary(items, today, rate, windowDays = 30) {
   return summary;
 }
 function subscriptionCompare(a, b) {
-  // An item about to stop inside its reminder window needs the user (cancel at the provider), so it sorts
-  // with the active ones by date instead of below every renewal a month away.
-  const rankOf = ({ item, schedule }) => schedule.state === 'ending' && schedule.daysLeft <= Math.max(subscriptionRemindWindow(item), 3) ? 0
-    : { active:0, ending:1, expired:2 }[schedule.state];
+  // Stopped items never mix with the active ones, however soon they end (owner, 2026-12-22): they have their own
+  // groups below (subscriptionGroupOf). Turning auto-renewal off at the provider in time is the bell's job.
+  const rankOf = ({ schedule }) => ({ active:0, ending:1, expired:2 })[schedule.state];
   const byRank = rankOf(a) - rankOf(b);
   if (byRank) return byRank;
   const dateA = a.schedule.nextCharge || a.schedule.paidThrough;
   const dateB = b.schedule.nextCharge || b.schedule.paidThrough;
   const byDate = a.schedule.state === 'expired' ? dateB.localeCompare(dateA) : dateA.localeCompare(dateB);
   return byDate || a.item.name.localeCompare(b.item.name, 'zh-CN');
+}
+// 续费列表的分组，从上到下；和 subscriptionCompare 排出来的先后一致，所以同一组的行总是连着的。
+const subscriptionGroupTitles = { overdue:'已过期，还没续', week:'7 天内', month:'30 天内', later:'30 天以后', ending:'到期就停', expired:'已停用' };
+// 「30 天内」到第 29 天为止（今天算第一天），和顶部「未来 30 天」同一个范围，两边的钱对得上。
+function subscriptionGroupOf({ schedule }) {
+  if (schedule.state !== 'active') return schedule.state;
+  return schedule.daysLeft < 0 ? 'overdue' : schedule.daysLeft <= 7 ? 'week' : schedule.daysLeft < 30 ? 'month' : 'later';
 }
 function subscriptionNumber(value) {
   return formatNumber(Number(value || 0), 2, 2);
@@ -29485,15 +29499,31 @@ function subscriptionRowHtml({ item, schedule }, enterIndex) {
     </span>
   </div>`;
 }
+function subscriptionGroupHtml(group, rows, enterIndex) {
+  // 小标题一行：几项、各扣一次共多少（就是下面几行 ≈¥ 的和）。停了的不再扣钱，只写几项。
+  const charged = rows[0].schedule.state === 'active';
+  const total = rows.reduce((sum, { schedule }) => sum + schedule.cycleCny, 0);
+  return `<h3 class="subs-group${enterIndex >= 0 ? ' subs-enter' : ''}" data-sub-group="${group}" style="--i:${Math.max(enterIndex, 0)}">${subscriptionGroupTitles[group]}<small>${rows.length} 项${charged ? ` · <span title="这几项各扣一次的合计">共 ${subscriptionMoney(total)}</span>` : ''}</small></h3>`;
+}
 function renderSubscriptionList(rows, entering) {
   // New rows rise in with a 35 ms stagger; rows that stay glide to their new place instead of re-entering.
+  // The group headings do the same.
   const list = document.getElementById('subsList');
-  const before = new Map([...list.querySelectorAll('[data-sub-id]')].map(el => [el.dataset.subId, el.getBoundingClientRect()]));
+  const keyOf = el => el.dataset.subId || `group:${el.dataset.subGroup}`;
+  const before = new Map([...list.querySelectorAll('[data-sub-id], [data-sub-group]')].map(el => [keyOf(el), el.getBoundingClientRect()]));
   let fresh = 0;
-  list.innerHTML = rows.map(row => subscriptionRowHtml(row, entering || !before.has(row.item.id) ? Math.min(fresh++, 12) : -1)).join('');
+  const enterIndex = key => entering || !before.has(key) ? Math.min(fresh++, 12) : -1;
+  const groups = new Map();
+  rows.forEach(row => {
+    const group = subscriptionGroupOf(row);
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(row);
+  });
+  list.innerHTML = [...groups].map(([group, members]) => subscriptionGroupHtml(group, members, enterIndex(`group:${group}`))
+    + members.map(row => subscriptionRowHtml(row, enterIndex(row.item.id))).join('')).join('');
   if (entering || !list.offsetParent) return;
-  list.querySelectorAll('[data-sub-id]').forEach(el => {
-    const old = before.get(el.dataset.subId);
+  list.querySelectorAll('[data-sub-id], [data-sub-group]').forEach(el => {
+    const old = before.get(keyOf(el));
     if (!old || !old.width) return;
     const now = el.getBoundingClientRect();
     const dx = old.left - now.left;

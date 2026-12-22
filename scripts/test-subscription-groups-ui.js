@@ -1,0 +1,119 @@
+#!/usr/bin/env node
+// 续费列表分组：停用的（到期就停、已停用）单独在最下面，不和在用的混排；在用的按离扣费几天分成
+// 已过期 / 7 天内 / 30 天内 / 30 天以后，标题写几项、共多少，7 天内 + 30 天内 = 顶部「未来 30 天」。
+// 空的组不出标题；筛选和搜索时照样分；停止续费后那一行挪到「到期就停」，撤销后挪回来。
+const assert = require('node:assert/strict');
+const { DatabaseSync } = require('node:sqlite');
+const { chromium } = require('playwright');
+const { createSubscriptionStore } = require('../mac-app/subscription-store');
+const { h } = require('./helpers/board-page');
+const { html } = require('./helpers/page-source');
+
+const now = new Date('2026-03-18T10:00:00+08:00');
+
+async function openPage(browser, store) {
+  const context = await browser.newContext({ viewport:{ width:1440, height:920 }, timezoneId:'Asia/Shanghai', locale:'zh-CN' });
+  const page = await context.newPage();
+  await page.clock.setFixedTime(now);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route('**/*', async route => {
+    const request = route.request();
+    const pathname = new URL(request.url()).pathname;
+    if (pathname === '/trade-order-system.html') return route.fulfill({ contentType:'text/html', body:html });
+    if (pathname === '/api/data') return route.fulfill({ json:{ app:'trade-order-system', revision:1, data:{ orders:[], customers:{}, trashOrders:[], deletedOrders:[], demoCleared:true, demoCustomersCleared:true } } });
+    if (pathname === '/api/save') return route.fulfill({ json:{ ok:true, revision:2 } });
+    if (pathname.startsWith('/api/subscriptions')) {
+      const body = request.postData() ? JSON.parse(request.postData()) : {};
+      const result = pathname === '/api/subscriptions' ? store.list()
+        : pathname === '/api/subscriptions/save' ? store.save(body.item)
+        : pathname === '/api/subscriptions/wallet' ? store.setWallet(body)
+        : pathname === '/api/subscriptions/options' ? store.setOptions(body) : store.setRate(body);
+      return route.fulfill({ json:result });
+    }
+    return route.fulfill({ json:{ ok:true } });
+  });
+  await page.goto('http://127.0.0.1:47999/trade-order-system.html#subscriptions');
+  await page.locator('#subsList .subs-row').first().waitFor();
+  return { page, errors, context };
+}
+
+// The list as the user reads it: every heading with the names under it.
+const groupsOf = page => page.evaluate(() => {
+  const groups = [];
+  document.querySelectorAll('#subsList > *').forEach(el => {
+    if (el.matches('.subs-group')) groups.push([el.textContent.trim()]);
+    else groups.at(-1).push(el.querySelector('.subs-name').textContent);
+  });
+  return groups;
+});
+
+(async () => {
+  const store = createSubscriptionStore(new DatabaseSync(':memory:'));
+  const add = (name, amount, startDate, extra = {}) => store.save({ name, amount, currency:'CNY', cycleUnit:'month', cycleCount:1, startDate, category:'AI', paymentMethod:'支付宝', ...extra });
+  add('Beta Host', 40, '2025-12-20', { category:'VPS' });
+  add('Alpha AI', 100, '2026-01-22');
+  add('Gamma Mail', 25, '2026-02-10', { category:'邮箱' });
+  add('Delta Cloud', 600, '2025-09-01', { cycleCount:12, category:'VPS' });
+  add('Omega Domain', 88, '2025-03-15', { cycleCount:12, autoRenew:false, renewedThrough:'2025-03-15', category:'域名' });
+  add('Ends Tomorrow', 30, '2026-01-19', { status:'cancelled', endsOn:'2026-03-19' });
+  add('Old Tool', 12, '2025-10-05', { status:'cancelled', endsOn:'2026-01-05' });
+
+  const browser = await chromium.launch({ headless:true });
+  try {
+    const { page, errors, context } = await openPage(browser, store);
+    await h.quiet(page);
+    assert.deepEqual(await groupsOf(page), [
+      ['已过期，还没续1 项 · 共 ¥88.00', 'Omega Domain'],
+      ['7 天内2 项 · 共 ¥140.00', 'Beta Host', 'Alpha AI'],
+      ['30 天内1 项 · 共 ¥25.00', 'Gamma Mail'],
+      ['30 天以后1 项 · 共 ¥600.00', 'Delta Cloud'],
+      ['到期就停1 项', 'Ends Tomorrow'],
+      ['已停用1 项', 'Old Tool']
+    ]);
+
+    // The headings are full rows, the stopped part is set off by a line, and what is over has no card fill of its own.
+    const look = await page.evaluate(() => {
+      const list = document.getElementById('subsList').getBoundingClientRect();
+      const fill = name => getComputedStyle([...document.querySelectorAll('#subsList .subs-row')].find(row => row.textContent.includes(name)), '::before').backgroundColor;
+      return {
+        wide:[...document.querySelectorAll('.subs-group')].every(el => el.getBoundingClientRect().width > list.width - 20),
+        lines:[...document.querySelectorAll('.subs-group')].map(el => parseFloat(getComputedStyle(el).borderTopWidth) > 0),
+        same:fill('Old Tool') === fill('Ends Tomorrow')
+      };
+    });
+    assert.deepEqual(look, { wide:true, lines:[false, false, false, false, true, false], same:false });
+
+    // Type filter and search keep the groups and drop the empty ones.
+    await page.locator('#subsFilter [data-sub-filter="VPS"]').click();
+    assert.deepEqual((await groupsOf(page)).map(group => group.slice(1)), [['Beta Host'], ['Delta Cloud']]);
+    await page.locator('#subsFilter [data-sub-filter="all"]').click();
+    await page.locator('#subsSearch').fill('old');
+    await page.waitForFunction(() => document.querySelectorAll('#subsList .subs-row').length === 1);
+    assert.deepEqual(await groupsOf(page), [['已停用1 项', 'Old Tool']]);
+    assert.equal(await page.locator('.subs-group').evaluate(el => getComputedStyle(el).borderTopWidth), '0px', 'nothing above: no line');
+    await page.locator('#subsSearch').fill('');
+    await page.waitForFunction(() => document.querySelectorAll('#subsList .subs-row').length === 7);
+
+    // Stop one: it leaves the active groups at once; undo brings it back.
+    await page.locator('#subsList .subs-row', { hasText:'Alpha AI' }).click();
+    await page.locator('#subscriptionDrawer.open').waitFor();
+    await page.locator('#subscriptionDrawer [data-sub-action="toggle"]').click();
+    await page.getByRole('button', { name:/已关掉/ }).click();
+    await page.waitForFunction(() => subscriptionState.items.find(item => item.name === 'Alpha AI').status === 'cancelled');
+    const stopped = await groupsOf(page);
+    assert.deepEqual(stopped.find(group => group[0].startsWith('到期就停')), ['到期就停2 项', 'Ends Tomorrow', 'Alpha AI']);
+    assert.deepEqual(stopped.find(group => group[0].startsWith('7 天内')), ['7 天内1 项 · 共 ¥40.00', 'Beta Host']);
+    await page.getByRole('button', { name:'撤销' }).click();
+    await page.waitForFunction(() => subscriptionState.items.find(item => item.name === 'Alpha AI').status === 'active');
+    assert.deepEqual((await groupsOf(page)).find(group => group[0].startsWith('7 天内')), ['7 天内2 项 · 共 ¥140.00', 'Beta Host', 'Alpha AI']);
+    assert.deepEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+  console.log('Subscription groups UI test passed: stopped items apart from active ones, active ones by days to the charge with counts and sums, filter/search/stop/undo keep the groups right.');
+})().catch(error => {
+  console.error(error);
+  process.exit(1);
+});

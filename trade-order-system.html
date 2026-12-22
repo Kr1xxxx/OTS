@@ -316,7 +316,6 @@ button { cursor: pointer; }
   border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
   white-space: nowrap;
 }
-.api-status-strip { display: grid; }
 .api-status-dot {
   width: 100%;
   display: flex; align-items: center; cursor: pointer;
@@ -437,13 +436,6 @@ select.inline-select {
 .segment-control.board-product-filter .segment-option {
   height: 24px; min-height: 24px; padding: 0 6px; font-size: 11.5px;
 }
-.settings-toggle-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.settings-toggle {
-  min-height: 42px; display: flex; align-items: center; gap: 9px; padding: 10px;
-  border: 1px solid var(--gray-200); border-radius: var(--radius); background: var(--gray-50);
-  color: var(--gray-700); font-size: 13px; font-weight: 600;
-}
-.settings-toggle input { width: 16px; height: 16px; accent-color: var(--semantic-primary); }
 .workspace-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: stretch; overflow-x: auto; padding-bottom: 4px; cursor: grab; overscroll-behavior-x: contain; }
 .workspace-board.drag-scrolling { cursor: grabbing; user-select: none; }
 .workspace-board.drag-scrolling * { user-select: none; }
@@ -1069,7 +1061,6 @@ html[data-theme="dark"] .tag-gray {
   position: relative; display: grid; gap: 8px; min-height: 136px; padding: 13px 15px;
   border-radius: 18px;
 }
-.detail-client-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .detail-client { min-width: 0; color: var(--gray-900); font-size: 20px; line-height: 1.2; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .detail-num { color: var(--gray-500); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
 .detail-hero-thumb {
@@ -1208,7 +1199,6 @@ html[data-theme="dark"] .tag-gray {
 .combined-column.order { --combined-accent: var(--semantic-primary); }
 .combined-column-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
 .combined-column-title { color: var(--gray-900); font-size: 15px; font-weight: 600; }
-.combined-column-sub { color: var(--gray-500); font-size: 12px; }
 .combined-form { display: grid; gap: 12px; }
 .paste-assist {
   display: grid; gap: 10px; padding: 12px; border: 1px solid color-mix(in srgb, var(--semantic-primary) 18%, var(--gray-200));
@@ -1896,7 +1886,6 @@ html[data-theme="dark"] .image-upload-card[data-state="error"] { --upload-color:
 @media(max-width:600px) { .ai-usage-summary { grid-template-columns:1fr; } }
 .ai-compact-row { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; align-items: end; }
 .settings-list { display: flex; flex-wrap: wrap; gap: 6px; }
-.rate-status-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
 .rate-status-card {
   min-height: 74px; padding: 12px; border: 1px solid color-mix(in srgb, var(--green-500) 16%, var(--gray-200));
   border-radius: 14px;
@@ -2005,7 +1994,6 @@ html[data-theme="dark"] .app-refresh-btn:focus-visible {
   .amount-stat .stat-value, #statPayment { font-size: clamp(14px, 13cqw, 23px); }
   .amount-stat .stat-value { margin-top: 0; }
   .amount-stat { padding-bottom: 6px; }
-  .rate-status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .workspace-board { grid-template-columns: 1fr; }
   .board-columns { grid-template-columns: repeat(7, minmax(204px, 220px)); }
 }
@@ -2182,7 +2170,6 @@ html[data-theme="dark"] .app-refresh-btn:focus-visible {
   .board-panel .section-head { align-items: center; }
   .board-head-actions { margin-left: auto; }
   .segment-control.board-product-filter { flex-basis: 150px; width: 150px; min-width: 150px; max-width: 150px; }
-  .settings-toggle-grid { grid-template-columns: 1fr; }
   .stats {
     display: grid;
     grid-template-columns: 1fr;
@@ -2347,7 +2334,6 @@ html[data-theme="dark"] .app-refresh-btn:focus-visible {
   .settings-menu-item {
     white-space: nowrap;
   }
-  .rate-status-grid { grid-template-columns: 1fr; }
   .modal-backdrop {
     z-index: 120;
     align-items: flex-end;
@@ -2745,7 +2731,6 @@ html[data-theme="dark"] :is(.date-picker .date-picker-title, .date-picker .date-
   --subs-c6:#6250d6;
   --subs-c7:#008300;
   --subs-c8:#e34948;
-  --subs-c9:#8a8984;
   --a-amber-ink:oklch(48% .13 70);
   --a-red-ink:oklch(48% .19 25);
 }
@@ -3013,7 +2998,7 @@ html[data-theme] .nav-sub-item.active::before { content:""; position:absolute; l
 
 /* 续费分析 / 续费历史 */
 /* Type colors follow the type, in the validated categorical order: 软件 AI VPS 域名 云服务 其他, then two custom types. */
-html[data-theme="dark"] .subs-scope { --subs-c1:#3987e5; --subs-c2:#d95926; --subs-c3:#199e70; --subs-c4:#c98500; --subs-c5:#d55181; --subs-c6:#9085e9; --subs-c7:#008300; --subs-c8:#e66767; --subs-c9:#8f8e88; --a-amber-ink:var(--a-amber); --a-red-ink:var(--a-red); }
+html[data-theme="dark"] .subs-scope { --subs-c1:#3987e5; --subs-c2:#d95926; --subs-c3:#199e70; --subs-c4:#c98500; --subs-c5:#d55181; --subs-c6:#9085e9; --subs-c7:#008300; --subs-c8:#e66767; --a-amber-ink:var(--a-amber); --a-red-ink:var(--a-red); }
 .subs-type { display:inline-flex; align-items:center; gap:5px; }
 .subs-type .subs-i { width:13px; height:13px; color:var(--tc, var(--a-muted)); stroke-width:2; }
 .subs-opt .subs-type .subs-i { width:14px; height:14px; }
@@ -3364,7 +3349,6 @@ html[data-theme] .nav-count:empty { display:none; }
 html[data-theme] .nav-glide { position:absolute; left:0; top:0; z-index:-1; border-radius:14px; background:var(--surface-bg); box-shadow:var(--shadow-hover); pointer-events:none;
   transition:transform var(--motion-spring) var(--ease-spring), height var(--motion-spring) var(--ease-spring), width var(--motion-spring) var(--ease-spring); }
 html[data-theme] .nav-glide.no-t { transition:none; }
-html[data-theme] .api-status-strip { gap:2px; }
 /* 备份目录还是默认目录时备份信息那行末尾的提醒句（提醒色，和「目录不可用」那句同一行） */
 html[data-theme] .backup-info .backup-local-hint { color:var(--s-amber); }
 html[data-theme] .api-status-dot { position:relative; isolation:isolate; min-height:26px; border:0; border-radius:8px; background:transparent; box-shadow:none; padding:0 4px; gap:8px; font-size:13px; font-weight:400; color:var(--gray-600); }
@@ -3475,7 +3459,6 @@ html[data-theme] .modal-backdrop { background:var(--overlay); backdrop-filter:bl
 html[data-theme] .modal { border-radius:var(--radius-panel); border:1px solid var(--surface-border); box-shadow:var(--floating-shadow); }
 html[data-theme] .modal-backdrop.open .modal { animation:uiPop var(--motion-med) var(--ease-out); }
 html[data-theme] .drawer-backdrop.open .modal { animation:uiDrawerIn var(--motion-slow) var(--ease-drawer); border-radius:var(--radius-panel) 0 0 var(--radius-panel); }
-@keyframes uiDrawerIn { from { transform:translateX(40px); opacity:.4; } }
 /* 日历当天任务、物流进度这两个抽屉和订单详情抽屉一个样：四周留 12px、四个角都是圆的、内容铺到底。
    以前它俩贴着窗口右边和上下边，内容区又按居中弹窗的高度封顶（92vh - 100px），底下空出一截。 */
 @media (min-width: 821px) {
@@ -5816,7 +5799,6 @@ html[data-theme]:not([data-theme="dark"])[data-skin="day"] {
   --day-widget-shadow:inset 0 1px 0 #fff, 0 16px 40px -18px oklch(45% .07 220 / .4);
   --day-widget-shadow-hover:inset 0 1px 0 #fff, 0 22px 46px -18px oklch(45% .07 220 / .5);
   --day-page-glow:radial-gradient(60% 75% at 4% 108%, oklch(82% .09 228 / .85), transparent 70%), radial-gradient(45% 60% at 38% 118%, oklch(88% .09 178 / .7), transparent 70%);
-  --day-sticker-edge:#fff;
 }
 html[data-theme="dark"][data-skin="day"] {
   --page-bg:oklch(17.5% .008 70); --surface-soft:oklch(14.5% .008 70); --gray-100:oklch(14.5% .008 70); --gray-50:oklch(17.5% .008 70);
@@ -8466,6 +8448,14 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
 
 <script>
 // #region Constants, static tables, small shared state
+// 数字格式：和 Number.toLocaleString 写出来的一样，格式器只建一次。toLocaleString 每次调用都新建一个，金额一多（看板、续费历史）
+// 光建格式器就占重画的十分之一到三分之一。
+const numberFormats = new Map();
+function formatNumber(value, maximumFractionDigits = 0, minimumFractionDigits = 0) {
+  const key = `${maximumFractionDigits}|${minimumFractionDigits}`;
+  if (!numberFormats.has(key)) numberFormats.set(key, new Intl.NumberFormat('en-US', { maximumFractionDigits, minimumFractionDigits }));
+  return numberFormats.get(key).format(value);
+}
 // 本机存储：读写都经过这里。不可用时（Safari 禁用了站点数据）读到 null、写了只在本次生效。
 // 列在 serverPrefKeys 里的几项同时交给本机服务保管一份，见下面的 adoptServerPrefs。
 const safeStorage = {
@@ -11558,14 +11548,14 @@ function currencyDef(code) {
 }
 function money(n, code = 'USD', maximumFractionDigits = 3) {
   const c = currencyDef(code);
-  return `${c.symbol}${Number(n || 0).toLocaleString('en-US', { maximumFractionDigits })} ${c.code}`;
+  return `${c.symbol}${formatNumber(Number(n || 0), maximumFractionDigits)} ${c.code}`;
 }
 // Summary display only: never round stored values, individual orders, rates or API costs.
 function summaryMoney(n, code = 'USD') {
   const c = currencyDef(code);
   // 原型格式：汇总金额只写币种符号 + 整数（$82,620），不带小数和币种代码；明细金额仍用 money() 保留原精度。
-  if (c.unknown) return `${Math.round(Number(n || 0)).toLocaleString('en-US')} ${c.code}`;
-  return `${c.symbol}${Math.round(Number(n || 0)).toLocaleString('en-US')}`;
+  if (c.unknown) return `${formatNumber(Math.round(Number(n || 0)))} ${c.code}`;
+  return `${c.symbol}${formatNumber(Math.round(Number(n || 0)))}`;
 }
 function formatBytes(value = 0) {
   const bytes = Number(value || 0);
@@ -12846,7 +12836,7 @@ function usdDueTotal(orders) {
   return orders.reduce((sum, order) => sum + orderDueUsd(order), 0);
 }
 function rmbMoney(value) {
-  return `¥${Math.round(Number(value || 0)).toLocaleString('en-US')}`;
+  return `¥${formatNumber(Math.round(Number(value || 0)))}`;
 }
 function getExchangeSettings() {
   state.exchangeSettings = normalizeExchangeSettings(state.exchangeSettings);
@@ -19264,9 +19254,8 @@ function customerDealOrders(orders = []) {
 function customerLevelForName(name = '') {
   const orders = customerDealOrders(state.orders.filter(o => o.client === name && !o.isDraft && orderAmountValue(o) > 0));
   const total = usdTotal(orders);
-  const paid = usdPaidTotal(orders);
   const profile = state.customers?.[name] || {};
-  return !profile.level || profile.level === '自动判断' ? autoCustomerLevel(total, orders.length, paid) : profile.level;
+  return !profile.level || profile.level === '自动判断' ? autoCustomerLevel(total, orders.length) : profile.level;
 }
 function enhanceBinarySelects(root = document) {
   root.querySelectorAll('select').forEach(select => {
@@ -19304,8 +19293,15 @@ function enhanceBinarySelects(root = document) {
     wrap.style.setProperty('--binary-count', options.length);
     wrap.style.gridTemplateColumns = chips ? '' : `repeat(${options.length}, minmax(0, 1fr))`;
     select.closest('.field')?.classList.toggle('field-chips', chips);
-    wrap.innerHTML = options.map(option => `
-      <button class="binary-option ${option.value === select.value ? 'active' : ''}" type="button" aria-pressed="${option.value === select.value}" data-binary-value="${escapeAttr(option.value)}">${escapeAttr(selectButtonLabel(select, option))}</button>
+    // 按钮还是那几个就只改选中的那一个：整排重建会把正停在上面的键盘焦点丢掉，也白花时间。
+    const labels = options.map(option => selectButtonLabel(select, option));
+    const buttons = [...wrap.children];
+    if (buttons.length === options.length && buttons.every((btn, index) => btn.dataset.binaryValue === options[index].value && btn.textContent === labels[index])) {
+      syncSelectControl(select);
+      return;
+    }
+    wrap.innerHTML = options.map((option, index) => `
+      <button class="binary-option ${option.value === select.value ? 'active' : ''}" type="button" aria-pressed="${option.value === select.value}" data-binary-value="${escapeAttr(option.value)}">${escapeAttr(labels[index])}</button>
     `).join('');
   });
   if (typeof enhanceAppSelects === 'function') enhanceAppSelects(root);
@@ -19313,7 +19309,7 @@ function enhanceBinarySelects(root = document) {
 function customerLevelRules() {
   return normalizeCustomerLevelRules(typeof state !== 'undefined' ? state?.customerLevelRules : null);
 }
-function autoCustomerLevel(total, orderCount, paid) {
+function autoCustomerLevel(total, orderCount) {
   const value = Number(total || 0);
   const count = Number(orderCount || 0);
   const rules = customerLevelRules();
@@ -20921,7 +20917,8 @@ function renderClientOptions() {
   document.querySelectorAll('.client-picker').forEach(picker => {
     // 正开着的客户菜单（正在输入、或用方向键 / Tab 在里面选）不在后台整份重画：以前保存回来、数据刷新时的 render()
     // 会把它换回「全部客户」、焦点掉到页面上，Esc 也回不到输入框。收起后下次打开、或接着输入时会按新数据重画。
-    if (picker.querySelector('.client-menu')?.classList.contains('open')) return;
+    // 关着的也不重画：打开时 openClientMenu 总是先按当时的数据画一遍。这里只画第一次（顺便给输入框和菜单挂上 aria）。
+    if (picker.querySelector('.client-menu')?.firstElementChild) return;
     renderClientMenu(picker);
   });
 }
@@ -24323,7 +24320,7 @@ function customerWorkspaceRecord(client = {}) {
   const sortedOrders = orders.slice().sort((a, b) => parseDate(b.updated || b.createdAt) - parseDate(a.updated || a.createdAt));
   const latestOrder = sortedOrders[0];
   const profile = state.customers?.[name] || {};
-  const level = !profile.level || profile.level === '自动判断' ? autoCustomerLevel(total, deals.length, usdPaidTotal(deals)) : profile.level;
+  const level = !profile.level || profile.level === '自动判断' ? autoCustomerLevel(total, deals.length) : profile.level;
   const latestSource = latestOrder || client;
   const latestOrderDate = latestOrder ? normalizeDate(latestOrder.createdAt || latestOrder.updated) : '-';
   const tags = normalizeTags(profile.tags || profile.tag || level);
@@ -25391,54 +25388,64 @@ function startCombinedCustomerOrderReview(text = '', correctedCustomerFields = n
 }
 // #endregion
 // #region Order form: stage and payment fields, shipments, order number, saving an order
+// 重建下拉框的选项。和现在的一模一样就不动：render() 每次都会走到这里，十几个下拉框（大多在关着的弹窗里）整份重建占了重画的四分之一。
+function setSelectOptions(sel, options) {
+  const same = sel.options.length === options.length && options.every(({ value, label }, index) => {
+    const option = sel.options[index];
+    return option.value === value && option.text === label && !option.disabled && !option.title;
+  });
+  if (!same) sel.replaceChildren(...options.map(({ value, label }) => new Option(label, value)));
+  // 重建会回到第一项；没重建、又什么都没选中（被写进过不认识的值）时也一样。
+  else if (sel.selectedIndex < 0) sel.selectedIndex = 0;
+}
 function fillStageSelects() {
   document.querySelectorAll('select[name="stage"], select[name="defaultStage"]').forEach(sel => {
     const current = sel.value;
     if (sel.name === 'stage') {
       renderStageSelect(sel, current, sel.form?.elements?.orderType?.value || '');
     } else {
-      sel.innerHTML = stageDefs.map(s => `<option value="${s.key}">${s.name}</option>`).join('');
+      setSelectOptions(sel, stageDefs.map(s => ({ value:s.key, label:s.name })));
       if (stageDefs.some(s => s.key === current)) sel.value = current;
     }
   });
   document.querySelectorAll('[name="country"], select[name="defaultCountry"]').forEach(sel => {
     const current = sel.value;
-    if (sel.tagName === 'SELECT') sel.innerHTML = countryDefs.map(c => `<option value="${c}">${c}</option>`).join('');
+    if (sel.tagName === 'SELECT') setSelectOptions(sel, countryDefs.map(c => ({ value:c, label:c })));
     if (countryDefs.includes(current)) sel.value = current;
   });
   document.querySelectorAll('select[name="currency"], select[name="defaultCurrency"]').forEach(sel => {
     const current = sel.value;
     // 当前选中的是列表外币种（订单原来就是 AED 之类）：重建选项时留着它，不被换成 USD。
     const keepUnknown = /^[A-Z]{3}$/.test(current) && !currencyDefs.some(c => c.code === current);
-    sel.innerHTML = currencyDefs.map(c => `<option value="${c.code}">${c.code} · ${c.symbol}</option>`).join('')
-      + (keepUnknown ? `<option value="${current}">${current} · 列表外币种</option>` : '');
+    setSelectOptions(sel, [...currencyDefs.map(c => ({ value:c.code, label:`${c.code} · ${c.symbol}` })),
+      ...(keepUnknown ? [{ value:current, label:`${current} · 列表外币种` }] : [])]);
     if (keepUnknown || currencyDefs.some(c => c.code === current)) sel.value = current;
   });
   document.querySelectorAll('select[name="owner"], select[name="defaultOwner"]').forEach(sel => {
     const current = sel.value;
     const owners = uniqueList((state.owners || []).length ? state.owners : defaultOwners);
-    sel.innerHTML = owners.map(owner => `<option value="${escapeAttr(owner)}">${escapeAttr(owner)}</option>`).join('');
+    setSelectOptions(sel, owners.map(owner => ({ value:owner, label:owner })));
     sel.value = owners.includes(current) ? current : (state.orderSettings?.defaultOwner || owners[0] || '');
   });
   document.querySelectorAll('select[name="level"]').forEach(sel => {
     const current = sel.value;
     const levels = normalizeCustomerLevels(state.customerLevels || defaultCustomerLevels);
-    sel.innerHTML = '<option value="自动判断">自动判断</option>' + levels.map(level => `<option value="${escapeAttr(level)}">${escapeAttr(level)}</option>`).join('');
+    setSelectOptions(sel, ['自动判断', ...levels].map(level => ({ value:level, label:level })));
     sel.value = current === '自动判断' || levels.includes(current) ? current : '自动判断';
   });
   document.querySelectorAll('select[name="productType"], select[name="defaultProductType"]').forEach(sel => {
     const current = sel.value;
-    sel.innerHTML = productTypeDefs.map(item => `<option>${item.value}</option>`).join('');
+    setSelectOptions(sel, productTypeDefs.map(item => ({ value:item.value, label:item.value })));
     sel.value = productTypeDefs.some(item => item.value === current) ? current : productTypeDefs[0].value;
   });
   document.querySelectorAll('select[name="paymentChannel"], select[name="defaultPaymentChannel"]').forEach(sel => {
     const current = sel.value;
-    sel.innerHTML = paymentChannelDefs.map(item => `<option>${item.value}</option>`).join('');
+    setSelectOptions(sel, paymentChannelDefs.map(item => ({ value:item.value, label:item.value })));
     sel.value = paymentChannelDefs.some(item => item.value === current) ? current : 'Paypal';
   });
   document.querySelectorAll('select[name="orderType"], select[name="defaultOrderType"]').forEach(sel => {
     const current = sel.value;
-    sel.innerHTML = orderTypeDefs.map(item => `<option>${item.value}</option>`).join('');
+    setSelectOptions(sel, orderTypeDefs.map(item => ({ value:item.value, label:item.value })));
     sel.value = orderTypeDefs.some(item => item.value === current) ? current : '定金订单';
   });
   renderPaymentMethodSelect(document.querySelector('#customerForm select[name="paymentMethod"]')?.value || '');
@@ -25449,7 +25456,7 @@ function renderPaymentMethodSelect(selected = '', root = null) {
     : document.querySelector('#customerForm select[name="paymentMethod"]');
   if (!sel) return;
   const safeSelected = normalizePaymentChannelValue(selected) || '阿里巴巴';
-  sel.innerHTML = paymentChannelDefs.map(item => `<option value="${escapeAttr(item.value)}">${escapeAttr(item.value)}</option>`).join('');
+  setSelectOptions(sel, paymentChannelDefs.map(item => ({ value:item.value, label:item.value })));
   sel.value = paymentChannelDefs.some(item => item.value === safeSelected) ? safeSelected : '阿里巴巴';
   enhanceBinarySelects(sel.closest('form') || document);
 }
@@ -25458,7 +25465,7 @@ function stageDefsForOrderType(orderType = '') {
 }
 function renderStageSelect(sel, current = sel.value, orderType = '') {
   const list = stageDefsForOrderType(orderType);
-  sel.innerHTML = list.map(s => `<option value="${s.key}">${s.name}</option>`).join('');
+  setSelectOptions(sel, list.map(s => ({ value:s.key, label:s.name })));
   sel.value = stageSelectValue(current, orderType);
 }
 function syncStageOptionsForForm(form) {
@@ -25843,7 +25850,7 @@ function updateOrderModalSummary() {
   const level = known ? customerLevelForName(known) : '';
   const country = String(fields.country.value || '').trim();
   const c = currencyDef(fields.currency.value || 'USD');
-  const fmt = n => `${c.symbol}${roundMoneyValue(n).toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 })}${c.unknown ? ` ${c.code}` : ''}`;
+  const fmt = n => `${c.symbol}${formatNumber(roundMoneyValue(n), 2, 2)}${c.unknown ? ` ${c.code}` : ''}`;
   const amount = Math.max(0, Number(fields.amount.value || 0));
   const orderType = fields.orderType.value || '定金订单';
   // 和保存时同一个口径：已收按填的记，在哪个阶段都一样。
@@ -27392,12 +27399,7 @@ function exportCsv(month = 'all', { columns = null, orders = null, fileName = ''
     const row = [o.num,o.client,o.country,normalizeDate(o.createdAt || o.updated),normalizeMonth(o.orderMonth || o.updated),o.amount,orderPaidValue(o),o.currency || 'USD',o.productType || '',o.paymentChannel || '',o.orderType || '',o.isDraft ? '是' : '否',o.urgentOrder ? '是' : '否',o.customerRequiredDate || '',o.latestShipDate || '',stageDef(o.stage).name,...logistics(o),(o.attachments || []).length,o.orderDetail || '',o.note,o.updated];
     return picked.map(column => row[column.index]);
   });
-  // 客户写的文字以 = + - @ 开头时，Excel / Numbers 会当公式执行：前面加 ' 让它只当文字。
-  const cell = v => {
-    const text = String(v ?? '');
-    return `"${(typeof v === 'string' && /^[=+\-@\t\r]/.test(text) ? `'${text}` : text).replaceAll('"','""')}"`;
-  };
-  return download(fileName || `trade-orders-${month}.csv`, '﻿' + [header, ...rows].map(row => row.map(cell).join(',')).join('\n'));
+  return download(fileName || `trade-orders-${month}.csv`, '﻿' + [header, ...rows].map(row => row.map(value => csvCell(value, true)).join(',')).join('\n'));
 }
 // ---- 导出弹窗 ----
 // 设置页「导出…」和订单列表「导出」打开同一个弹窗。从订单列表打开时多一个开关「只导出当前筛选的结果」，只对表格生效：
@@ -28351,6 +28353,13 @@ async function macShowStorageUsage(btn) {
 }
 // 导出文件，返回是否成功。浏览器里走普通下载；Mac App 的 WebKit 会拦下 blob 下载（以前点了导出只提示「已导出」，
 // 下载文件夹里什么都没有，连保存冲突时的「导出未保存数据」也一样），改由本地服务写进「下载」文件夹并在访达里选中。
+// CSV 的一格（订单、续费、费用三种表格共用）：有逗号、引号、换行才加引号，quote 是每格都加。
+// 文字以 = + - @ 开头时 Excel / Numbers 会当公式执行：前面加 ' 让它只当文字；数字照写。
+function csvCell(value, quote = false) {
+  const text = String(value ?? '');
+  const safe = typeof value === 'string' && /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return quote || /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+}
 async function download(name, text) {
   if (isMacAppMode()) {
     try {
@@ -28723,7 +28732,7 @@ function subscriptionCompare(a, b) {
   return byDate || a.item.name.localeCompare(b.item.name, 'zh-CN');
 }
 function subscriptionNumber(value) {
-  return Number(value || 0).toLocaleString('zh-CN', { minimumFractionDigits:2, maximumFractionDigits:2 });
+  return formatNumber(Number(value || 0), 2, 2);
 }
 function subscriptionMoney(value, currency = 'CNY') {
   return `${subscriptionSymbol(currency)}${subscriptionNumber(value)}`;
@@ -29263,7 +29272,7 @@ async function reloadSubscriptionsQuietly({ force = false } = {}) {
   }
   if (generation !== subscriptionReadGeneration || subscriptionBusy) return;
   setSubscriptionReadError('');
-  const pick = source => JSON.stringify([source.items, source.usdCnyRate, source.customCycles, source.customPaymentMethods, source.customCategories]);
+  const pick = source => JSON.stringify([source.items, source.usdCnyRate, source.customCycles, source.customPaymentMethods, source.customCategories, source.wallets || {}]);
   if (pick(data) === pick(subscriptionState)) return;
   applySubscriptionData(data);
   if (subscriptionDetailId && !findSubscription(subscriptionDetailId)) closeSubscriptionDetail({ restoreFocus:false });
@@ -29759,7 +29768,7 @@ function subscriptionMonthCardHtml(charges, summary, rate, runs = new Map(), tod
   return `<section class="subs-month">
     <div class="subs-month-h"><div><span class="subs-month-lb">${Number(monthKey.slice(5))}月</span><span class="subs-month-big">¥<b class="subs-wheel" id="subsMonthTotal" role="img"></b></span></div><small>${charges.length} 笔</small></div>
     ${split}${methodHtml}
-    <span class="subs-month-f" id="subsHeroYear">${summary.active} 项续费中${summary.cancelled ? ` · ${summary.cancelled} 项不再续费` : ''} · 每月约 ${subscriptionMoney(summary.monthlyCny)} · 一年约 ¥${Math.round(summary.yearlyCny).toLocaleString('zh-CN')} · 美元按 ${rateHtml} 折算${subscriptionTryRateNote()}</span>
+    <span class="subs-month-f" id="subsHeroYear">${summary.active} 项续费中${summary.cancelled ? ` · ${summary.cancelled} 项不再续费` : ''} · 每月约 ${subscriptionMoney(summary.monthlyCny)} · 一年约 ¥${formatNumber(Math.round(summary.yearlyCny))} · 美元按 ${rateHtml} 折算${subscriptionTryRateNote()}</span>
   </section>`;
 }
 function renderSubscriptionHero(summary, rate, roll) {
@@ -29897,7 +29906,7 @@ function subscriptionMonthLabel(monthKey, withYear = false) {
   return withYear ? `${year}年${month}月` : `${month}月`;
 }
 function subscriptionWhole(value) {
-  return `¥${Math.round(value).toLocaleString('zh-CN')}`;
+  return `¥${formatNumber(Math.round(value))}`;
 }
 function subscriptionAnalysis(items, today, rate) {
   const thisMonth = today.slice(0, 7);
@@ -30543,16 +30552,10 @@ function exportSubscriptionHistoryCsv() {
   const { events, rate } = subscriptionHistoryView();
   const charges = events.filter(event => event.kind === 'charge').slice().reverse();
   if (!charges.length) { toast('没有可以导出的扣费记录'); return; }
-  const cell = value => {
-    const text = String(value ?? '');
-    // A leading = + - @ would run as a formula in Excel / Numbers.
-    const safe = /^[=+\-@]/.test(text) ? `'${text}` : text;
-    return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-  };
   const rows = [['日期', '名称', '服务商', '类型', '付款方式', '金额', '币种', '折合人民币', '汇率', '第几次扣费', '扣费周期']]
     .concat(charges.map(event => [event.date, event.item.name, event.item.provider || '', event.term.category, event.term.paymentMethod || '', event.amount.toFixed(2), event.currency,
       event.cny.toFixed(2), subscriptionCnyPer(event.currency, rate), event.index + 1, subscriptionCycleLabel(event.term)]));
-  download(`续费扣费记录-${subscriptionLocalDate()}.csv`, `\uFEFF${rows.map(row => row.map(cell).join(',')).join('\n')}\n`);
+  download(`续费扣费记录-${subscriptionLocalDate()}.csv`, `\uFEFF${rows.map(row => row.map(value => csvCell(value)).join(',')).join('\n')}\n`);
 }
 // 续费「日历」子页：月历每天写合计和叠放的图标，点一天看当天每一笔；右边本月合计、较上月、近 6 个月和本月全部扣费；
 // 「年」是 12 张小月历。布局和说法照 Calends（github.com/imetn/calends，MIT 许可，Copyright (c) 2026 Calends contributors）
@@ -30609,7 +30612,7 @@ function subscriptionCalMonthHtml(items, monthKey, today, rate) {
     const cls = ['subs-cal-cell', date.startsWith(monthKey) ? '' : 'out', date === today ? 'today' : '', date === pick ? 'sel' : '', date < today ? 'gone' : ''].filter(Boolean).join(' ');
     const label = `${subscriptionShortDate(date)} ${subscriptionWeekday(date)}${list.length ? `，${list.length} 笔 ${subscriptionMoney(sum)}` : ''}`;
     return `<button class="${cls}" type="button" data-subs-cal-day="${date}" aria-pressed="${date === pick}" aria-label="${escapeAttr(label)}"${list.length ? ` title="${escapeAttr(list.map(charge => `${charge.item.name}  ${subscriptionCalChargeAmount(charge)}`).join('\n'))}"` : ''}>
-      <span class="subs-cal-d"><b>${Number(date.slice(8))}</b>${list.length ? `<small>¥${Math.round(sum).toLocaleString('zh-CN')}</small>` : ''}</span>
+      <span class="subs-cal-d"><b>${Number(date.slice(8))}</b>${list.length ? `<small>¥${formatNumber(Math.round(sum))}</small>` : ''}</span>
       <span class="subs-cal-ics">${shown.map((charge, index) => `<span style="--i:${index}"${subscriptionCalChargeDone(charge, today) ? ' class="done"' : ''}>${subscriptionIconHtml(charge.item)}${subscriptionCalChargeDone(charge, today) ? `<span class="subs-cal-ok" title="已扣">${subscriptionIcon('check')}</span>` : ''}</span>`).join('')}${list.length > shown.length ? `<span class="subs-cal-more">+${list.length - shown.length}</span>` : ''}</span>
     </button>`;
   }).join('');
@@ -32852,7 +32855,7 @@ function costEndAfter(startsOn, months) {
 function costMoney(cents, { short = false } = {}) {
   const yuan = Math.round(Number(cents) || 0) / 100;
   if (short && yuan >= 10000) return `¥${(yuan / 10000).toFixed(yuan >= 100000 ? 0 : 1)}万`;
-  return `¥${Math.round(yuan).toLocaleString('en-US')}`;
+  return `¥${formatNumber(Math.round(yuan))}`;
 }
 // 一本账一年的数：每月每一类各多少（分），这一年里算到的笔（带各自算到的月份），每月合计。
 function costYearData(book, year, items = costState.items, months = costState.months[book] || {}) {
@@ -33022,7 +33025,7 @@ function costClickCents(item) {
 // ¥10 以下留一位小数（¥5.3），以上取整（¥20）。
 function costClickText(cents) {
   const yuan = Math.round(cents) / 100;
-  return yuan < 9.95 ? `¥${yuan.toFixed(1)}` : `¥${Math.round(yuan).toLocaleString('en-US')}`;
+  return yuan < 9.95 ? `¥${yuan.toFixed(1)}` : `¥${formatNumber(Math.round(yuan))}`;
 }
 // 一笔在表里的一行小字（HTML，快到期、快竞拍的那半句标橙），和名称上悬停看到的全部：起止、几个月、每月多少、一共多少、竞拍日、每次点击。
 // 第二行先写竞拍，再写到期；都没有时顶级展位写每次点击多少钱，别的写起止日。
@@ -33724,8 +33727,7 @@ function exportCosts(book) {
     rows.push([`${costKindLabel(book, item.kind)} · ${item.name}`, item.per === 'month' ? '每月固定' : '按月平分', item.startsOn, item.endsOn || '一直算', item.amount.toFixed(2), yuan(data.months.reduce((total, key) => total + (spread[key] || 0), 0)),
       ...(top ? [item.kind === 'top' ? item.auctionOn || '' : '', item.kind === 'top' && item.clicks ? String(item.clicks) : '', click ? yuan(click) : ''] : [])]);
   });
-  const cell = value => /[",\n]/.test(String(value)) ? `"${String(value).replace(/"/g, '""')}"` : String(value);
-  download(`${def.title}-${year}.csv`, `\ufeff${rows.map(row => row.map(cell).join(',')).join('\r\n')}\r\n`);
+  download(`${def.title}-${year}.csv`, `\ufeff${rows.map(row => row.map(value => csvCell(value)).join(',')).join('\r\n')}\r\n`);
 }
 document.querySelectorAll('.cost-page[data-cost-book]').forEach(root => {
   const book = root.dataset.costBook;

@@ -1,5 +1,6 @@
 'use strict';
 const crypto = require('node:crypto');
+const { fail, bounded, decimal, localDate, minDate, maxDate, validDate, isoDate, transaction } = require('./store-fields');
 
 // 数据与目标 › 平台费用 / 公司成本。两本账（book）共用两张表：
 // - cost_items：一笔一行，带计费起止日。per = 'total'（总额按月平分到每个月，年费、预付）或 'month'（每月固定这么多，工资、房租）。
@@ -18,31 +19,7 @@ const maxYears = 5;
 const maxClicks = 10000000;
 // 一次粘贴最多记多少笔：够一张多年的费用表，又不让一个请求把库写满。
 const maxBatch = 500;
-const minDate = '2000-01-01';
-const maxDate = '2100-12-31';
 
-function fail(message, status = 400) { const error = new Error(message); error.status = status; throw error; }
-function stripControls(text) { return text.replace(/[\u0000-\u001f\u007f]+/g, ' '); }
-function bounded(value, name, max, required = true) {
-  if (value === undefined || value === null) value = '';
-  if (typeof value !== 'string' || value.length > max) fail(`${name}无效`);
-  const text = stripControls(value).trim();
-  if (required && !text) fail(`${name}无效`);
-  return text;
-}
-function localDate(date = new Date()) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
-function validDate(text) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
-  const date = match && new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
-  return Boolean(date) && date.toISOString().slice(0, 10) === text && text >= minDate && text <= maxDate;
-}
-function isoDate(value, name) {
-  const text = bounded(value, name, 10);
-  if (!validDate(text)) fail(`${name}无效`);
-  return text;
-}
 function addYears(text, years) {
   const [y, m, d] = text.split('-').map(Number);
   const date = new Date(Date.UTC(y + years, m - 1, d));
@@ -52,9 +29,7 @@ function addYears(text, years) {
 }
 // 金额：数字或普通小数写法（0x10、1e3 不算），大于 0，到分。
 function money(value, name) {
-  let number = NaN;
-  if (typeof value === 'number') number = value;
-  else if (typeof value === 'string' && /^\d+(\.\d+)?$/.test(value.trim())) number = Number(value.trim());
+  const number = decimal(value);
   const cents = Math.round(number * 100);
   if (!Number.isFinite(number) || cents <= 0 || cents > maxAmount * 100) fail(`${name}无效`);
   return cents / 100;
@@ -140,17 +115,7 @@ function createCostStore(db) {
       PRIMARY KEY(book, kind, month)
     );
   `);
-  const write = operation => input => {
-    db.exec('BEGIN IMMEDIATE');
-    try {
-      const result = operation(input);
-      db.exec('COMMIT');
-      return result;
-    } catch (error) {
-      db.exec('ROLLBACK');
-      throw error;
-    }
-  };
+  const write = operation => input => transaction(db, () => operation(input));
   const hasTable = name => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
   if (hasTable('alibaba_costs') || hasTable('alibaba_ad_months')) {
     write(() => {
@@ -272,4 +237,4 @@ function createCostStore(db) {
   };
 }
 
-module.exports = { createCostStore, costBooks:books };
+module.exports = { createCostStore };

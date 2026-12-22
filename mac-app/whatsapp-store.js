@@ -1,4 +1,5 @@
 'use strict';
+const { transaction } = require('./store-fields');
 
 function fail(message) { const error = new Error(message); error.status = 400; throw error; }
 function bounded(value, name, max, required = true) {
@@ -34,15 +35,7 @@ function createWhatsAppStore(db, { inWriteTransaction = false } = {}) {
     );
     CREATE INDEX IF NOT EXISTS whatsapp_messages_chat ON whatsapp_messages(account, chat_id, seq);
   `);
-  function write(action) {
-    if (inWriteTransaction) return action();
-    db.exec('BEGIN IMMEDIATE');
-    try {
-      const result = action();
-      db.exec('COMMIT');
-      return result;
-    } catch (error) { db.exec('ROLLBACK'); throw error; }
-  }
+  const write = action => inWriteTransaction ? action() : transaction(db, action);
   const exists = name => db.prepare('SELECT name FROM customers WHERE name = ?').get(name);
   const findConversation = input => {
     const key = conversationKey(input);
@@ -156,4 +149,4 @@ function renameWhatsAppCustomers(db, renames = []) {
   parked.forEach(rename => moveWhatsAppChats(db, rename.from, rename.parkedAs));
   parked.forEach(rename => moveWhatsAppChats(db, rename.parkedAs, rename.to));
 }
-module.exports = { createWhatsAppStore, phoneKey, renameWhatsAppCustomer, renameWhatsAppCustomers, moveWhatsAppChats };
+module.exports = { createWhatsAppStore, renameWhatsAppCustomer, renameWhatsAppCustomers, moveWhatsAppChats };

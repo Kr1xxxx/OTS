@@ -40,4 +40,4 @@ function createTryCnyRate(options) {
   return { queryTryCnyRate:createBankRate({ sources:trySources, plausible:plausibleTryRate, ...options }).query };
 }
 
-module.exports = { createTryCnyRate, parseBocTryBuyRate, parseEcbTryCnyRate, plausibleTryRate, trySources };
+module.exports = { createTryCnyRate, parseBocTryBuyRate, parseEcbTryCnyRate };

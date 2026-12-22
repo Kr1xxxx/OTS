@@ -1,5 +1,6 @@
 'use strict';
 const crypto = require('node:crypto');
+const { fail, bounded, decimal, localDate, isoDate, transaction } = require('./store-fields');
 
 // Personal subscriptions live only in the subscription tables. Orders, reports, search and the JSON
 // data file never read them; the hourly SQLite backup copies them with the rest of the database.
@@ -54,38 +55,9 @@ function storedWallets(text) {
 }
 const defaultUsdCnyRate = 7.1;
 
-function fail(message, status = 400) { const error = new Error(message); error.status = status; throw error; }
-// Control characters (a pasted newline, a bell) never belong in a one-line label.
-function stripControls(text) { return text.replace(/[\u0000-\u001f\u007f]+/g, ' '); }
-function bounded(value, name, max, required = true) {
-  if (value === undefined || value === null) value = '';
-  if (typeof value !== 'string' || value.length > max || (required && !value.trim())) fail(`${name}无效`);
-  const text = stripControls(value).trim();
-  if (required && !text) fail(`${name}无效`);
-  return text;
-}
-function localDate(date = new Date()) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
-// Dates outside 2000 … 2100 are typing slips (a year typed as 0202 bills 21,889 times).
-const minDate = '2000-01-01';
-const maxDate = '2100-12-31';
-function isoDate(value, name, { max = maxDate } = {}) {
-  const text = bounded(value, name, 10);
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
-  const date = match && new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
-  if (!date || date.toISOString().slice(0, 10) !== text || text < minDate || text > max) fail(`${name}无效`);
-  return text;
-}
 function oneOf(value, allowed, name) {
   if (!allowed.includes(value)) fail(`${name}无效`);
   return value;
-}
-// Amounts are numbers or plain decimal text: 0x10, 1e3 and the like are not prices.
-function decimal(value) {
-  if (typeof value === 'number') return value;
-  if (typeof value === 'string' && /^\s*\d+(\.\d+)?\s*$/.test(value)) return Number(value);
-  return NaN;
 }
 function cleanCycle(unit, count) {
   if (!Object.hasOwn(cycleUnits, unit)) fail('扣费周期无效');
@@ -270,18 +242,13 @@ function widenCurrencyCheck(db) {
   const check = /CHECK\s*\(\s*currency\s+IN\s*\([^)]*\)\s*\)/i;
   if (!check.test(sql) || sql.includes(currencyCheck())) return;
   const widened = sql.replace(check, `CHECK(${currencyCheck()})`).replace(/^CREATE TABLE\s+(?:IF NOT EXISTS\s+)?"?subscriptions"?/i, 'CREATE TABLE subscriptions_widen');
-  db.exec('BEGIN IMMEDIATE');
-  try {
+  transaction(db, () => {
     db.exec('DROP TABLE IF EXISTS subscriptions_widen');
     db.exec(widened);
     db.exec('INSERT INTO subscriptions_widen SELECT * FROM subscriptions');
     db.exec('DROP TABLE subscriptions');
     db.exec('ALTER TABLE subscriptions_widen RENAME TO subscriptions');
-    db.exec('COMMIT');
-  } catch (error) {
-    db.exec('ROLLBACK');
-    throw error;
-  }
+  });
 }
 
 function createSubscriptionStore(db) {
@@ -348,17 +315,7 @@ function createSubscriptionStore(db) {
     const rate = Number(setting('usd_cny_rate'));
     return Number.isFinite(rate) && rate > 0 ? rate : defaultUsdCnyRate;
   };
-  const write = operation => input => {
-    db.exec('BEGIN IMMEDIATE');
-    try {
-      const result = operation(input);
-      db.exec('COMMIT');
-      return result;
-    } catch (error) {
-      db.exec('ROLLBACK');
-      throw error;
-    }
-  };
+  const write = operation => input => transaction(db, () => operation(input));
   const conflict = row => {
     const error = new Error('这一项在别处改过');
     error.status = 409;

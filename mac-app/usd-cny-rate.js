@@ -176,4 +176,4 @@ function createUsdCnyRate(options) {
   return { queryUsdCnyRate:createBankRate(options).query };
 }
 
-module.exports = { createBankRate, createUsdCnyRate, parseBocBuyRate, parseBocUsdBuyRate, parseIcbcUsdBuyRate, normalizePublishedAt, decodeHtml, defaultSources };
+module.exports = { createBankRate, createUsdCnyRate, parseBocBuyRate, parseBocUsdBuyRate, parseIcbcUsdBuyRate, normalizePublishedAt, decodeHtml };

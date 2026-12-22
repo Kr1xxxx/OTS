@@ -134,4 +134,4 @@ function customerRenamesById(stored = {}, arriving = {}) {
   return renames;
 }
 
-module.exports = { validCustomerId, newCustomerId, fillCustomerIds, addCustomerIdsOnce, customerRenamesById };
+module.exports = { validCustomerId, fillCustomerIds, addCustomerIdsOnce, customerRenamesById };

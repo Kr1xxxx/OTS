@@ -150,6 +150,12 @@ const now = new Date('2026-03-18T10:00:00+08:00');
     await page.waitForFunction(() => !document.getElementById('subscriptionWalletModal').classList.contains('open'));
     assert.equal(store.list().wallets.支付宝.balance, 650, 'saving again after seeing the latest number goes through');
 
+    // Another window changed only a balance: coming back to this one reads it (the refresh used to compare everything
+    // but the balances, and kept showing the old one).
+    store.setWallet({ method:'支付宝', balance:640, currency:'CNY', asOf:'2026-03-18' });
+    await page.evaluate(() => reloadSubscriptionsQuietly({ force:true }));
+    assert.match(await card('支付宝').locator('.subs-method-w').innerText(), /^余额 ¥640\.00 · /);
+
     // A method without a balance: empty amount, USD for PayPal-like names only; Esc closes a clean dialog.
     await card('信用卡').click();
     await page.locator('#subscriptionWalletModal.open').waitFor();

@@ -29287,7 +29287,7 @@ async function reloadSubscriptionsQuietly({ force = false } = {}) {
   }
   if (generation !== subscriptionReadGeneration || subscriptionBusy) return;
   setSubscriptionReadError('');
-  const pick = source => JSON.stringify([source.items, source.usdCnyRate, source.customCycles, source.customPaymentMethods, source.customCategories]);
+  const pick = source => JSON.stringify([source.items, source.usdCnyRate, source.customCycles, source.customPaymentMethods, source.customCategories, source.wallets || {}]);
   if (pick(data) === pick(subscriptionState)) return;
   applySubscriptionData(data);
   if (subscriptionDetailId && !findSubscription(subscriptionDetailId)) closeSubscriptionDetail({ restoreFocus:false });

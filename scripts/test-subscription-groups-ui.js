@@ -28,6 +28,7 @@ async function openPage(browser, store) {
       const body = request.postData() ? JSON.parse(request.postData()) : {};
       const result = pathname === '/api/subscriptions' ? store.list()
         : pathname === '/api/subscriptions/save' ? store.save(body.item)
+        : pathname === '/api/subscriptions/delete' ? store.remove(body)
         : pathname === '/api/subscriptions/wallet' ? store.setWallet(body)
         : pathname === '/api/subscriptions/options' ? store.setOptions(body) : store.setRate(body);
       return route.fulfill({ json:result });
@@ -109,8 +110,8 @@ const groupsOf = page => page.evaluate(() => {
     await page.waitForFunction(() => subscriptionState.items.find(item => item.name === 'Alpha AI').status === 'active');
     assert.deepEqual((await groupsOf(page)).find(group => group[0].startsWith('7 天内')), ['7 天内2 项 · 共 ¥140.00', 'Beta Host', 'Alpha AI']);
 
-    // By type: one group per type in the order of the filter buttons, the same service side by side (Claude Pro would
-    // come before 工作用 Claude by name, with Alpha AI between them), monthly cost in the heading, stopped ones still last.
+    // By type: one group per type in the order of the filter buttons, the same service side by side (by name
+    // alone 工作用 Claude would come first, with Alpha AI between it and Claude Pro), monthly cost in the heading, stopped ones still last.
     store.save({ name:'Claude Pro', amount:120, currency:'CNY', cycleUnit:'month', cycleCount:1, startDate:'2026-03-01', category:'AI', paymentMethod:'支付宝' });
     store.save({ name:'工作用 Claude', amount:30, currency:'CNY', cycleUnit:'month', cycleCount:3, startDate:'2026-03-15', category:'AI', paymentMethod:'支付宝' });
     await page.reload();
@@ -135,8 +136,22 @@ const groupsOf = page => page.evaluate(() => {
     await page.locator('#subsList .subs-row').first().waitFor();
     assert.equal(await page.locator('#subsGroupBy [aria-pressed="true"]').innerText(), '按类型', 'the choice stays after a reload');
     assert.deepEqual(await groupsOf(page), typed);
+
+    // Deleting the only row of a group: the keyboard goes on to the row below, in the next group.
+    const below = await page.locator('#subsList .subs-row').evaluateAll(list => {
+      const at = list.findIndex(row => row.textContent.includes('Omega Domain'));
+      return (list[at + 1] || list[at - 1]).dataset.subId;
+    });
+    await page.locator('#subsList .subs-row', { hasText:'Omega Domain' }).click();
+    await page.locator('#subscriptionDrawer.open').waitFor();
+    await page.locator('#subscriptionDrawer .subs-hold').hover();
+    await page.mouse.down();
+    await page.locator('#subscriptionDrawer .subs-hold.ok').waitFor();
+    await page.mouse.up();
+    await page.waitForFunction(id => document.activeElement?.closest('#subsList') && document.activeElement.dataset.subId === id, below);
+    assert.deepEqual(await groupsOf(page), typed.filter(group => !group[0].startsWith('域名')), 'the group goes with its last row');
     await page.locator('#subsGroupBy [data-sub-group-by="time"]').click();
-    assert.equal((await groupsOf(page))[0][0], '已过期，还没续1 项 · 共 ¥88.00');
+    assert.equal((await groupsOf(page))[0][0], '7 天内2 项 · 共 ¥140.00', 'back by time; the overdue one was the one deleted');
     assert.deepEqual(errors, []);
     await context.close();
   } finally {

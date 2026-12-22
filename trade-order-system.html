@@ -31165,7 +31165,9 @@ async function deleteSubscription(id) {
     return;
   }
   const row = document.querySelector(`#subsList [data-sub-id="${CSS.escape(id)}"]`);
-  const next = row && (row.nextElementSibling || row.previousElementSibling);
+  // The row below, or the one above for the last: across the groups, since a group can hold this row alone.
+  const rows = [...document.querySelectorAll('#subsList [data-sub-id]')];
+  const next = row && (rows[rows.indexOf(row) + 1] || rows[rows.indexOf(row) - 1]);
   closeSubscriptionDetail({ restoreFocus:false });
   if (row?.offsetParent && row.animate) {
     await row.animate([

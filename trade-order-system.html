@@ -2803,7 +2803,7 @@ html[data-theme] #page-subscriptions.page-enter > .subs-list { animation:none; }
 .subs-search input { -webkit-appearance:none; appearance:none; width:220px; max-width:100%; height:36px; padding:0 14px 0 35px; border:1px solid var(--a-border); border-radius:9999px; background:var(--a-card); color:var(--a-ink); font:14px var(--a-sans); outline:none; transition:border-color .16s, box-shadow .2s var(--a-ease), width .4s var(--a-spring); }
 .subs-search input::placeholder { color:var(--a-placeholder); }
 .subs-search input:focus { width:280px; border-color:var(--a-accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--a-accent) 20%, transparent); }
-.subs-list { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap:10px 12px; }
+.subs-list { display:grid; grid-template-columns:minmax(0, 1fr); gap:10px; }
 .subs-row { display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; grid-template-rows:24px 22px; column-gap:14px; row-gap:4px; align-items:center; width:100%; min-width:0; padding:16px 12px 16px 18px; border:1px solid var(--a-border); border-radius:18px; background:color-mix(in oklab, var(--c) 7%, var(--a-card)); color:var(--a-ink); font:inherit; text-align:left; cursor:pointer; outline:none; transition:transform .2s var(--a-spring), box-shadow .2s, background .3s; }
 .subs-row:hover { transform:translateY(-2px); box-shadow:var(--a-shadow-raised); }
 .subs-row:active { transform:scale(.985); transition-duration:.12s; }
@@ -2838,7 +2838,7 @@ html[data-theme="dark"] .subs-ic { box-shadow:inset 0 0 0 1px rgba(255,255,255,.
 .subs-empty b { color:var(--a-ink); font:600 16px var(--a-display); }
 .subs-empty-ic { display:grid; place-items:center; width:48px; height:48px; border-radius:16px; background:var(--a-accent-tint); color:var(--a-accent); }
 .subs-empty-ic .subs-i { width:24px; height:24px; }
-.subs-list .subs-sk { height:72px; border-radius:18px; background:linear-gradient(90deg, var(--a-panel) 25%, var(--a-hairline) 50%, var(--a-panel) 75%); background-size:200% 100%; }
+.subs-list .subs-sk { height:52px; border-radius:18px; background:linear-gradient(90deg, var(--a-panel) 25%, var(--a-hairline) 50%, var(--a-panel) 75%); background-size:200% 100%; }
 .subs-sk { animation:subsShimmer 1.4s linear infinite; }
 
 /* Detail drawer and editor modal: the backdrop fades, the panels slide or spring in and out */
@@ -4023,35 +4023,44 @@ html[data-theme] .subs-wr-list li.bad .subs-wr-b { color:var(--a-red); font-weig
 html[data-theme] .subs-wr-more { margin:0; color:var(--a-muted); font-size:12px; }
 html[data-theme] .subs-month-f { margin-top:auto; color:var(--a-muted); font-size:12.5px; line-height:24px; }
 
-/* 续费列表的行：一张票据，右边撕口后的存根放价格和倒计时 */
-html[data-theme] .subs-list .subs-row { --stub:168px; position:relative; isolation:isolate; grid-template-columns:auto minmax(0,1fr) auto auto var(--stub); padding:0 0 0 18px; min-height:72px; border-color:transparent; background:transparent; }
-html[data-theme] .subs-list .subs-row::before { content:''; position:absolute; inset:-1px; z-index:-1; border:1px solid var(--a-border); border-radius:inherit; background:linear-gradient(90deg, var(--a-card) calc(100% - var(--stub)), color-mix(in oklab, var(--c) 9%, var(--a-card)) 0);
-  -webkit-mask:radial-gradient(circle 8px at calc(100% - var(--stub)) 0, #0000 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at calc(100% - var(--stub)) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat; mask:radial-gradient(circle 8px at calc(100% - var(--stub)) 0, #0000 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at calc(100% - var(--stub)) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat; }
-html[data-theme] .subs-list .subs-row.off::before { background:var(--a-card); }
-/* 两层：名称占满第一层；第二层左边类型 · 服务商 · 付款方式（放不下先截它），右端倒计时；铅笔和存根跨两层 */
-html[data-theme] .subs-list .subs-row > .subs-name { grid-column:2 / 4; }
-html[data-theme] .subs-list .subs-row-edit { grid-column:4; margin-right:6px; }
-html[data-theme] .subs-stub { grid-column:5; grid-row:1 / 3; align-self:stretch; display:flex; flex-direction:column; align-items:flex-end; justify-content:center; min-width:0; padding:8px 18px 8px 12px; border-left:2px dashed var(--a-border); }
-html[data-theme] .subs-stub > .subs-amt { display:flex; flex-direction:column; align-items:flex-end; gap:2px; max-width:100%; line-height:1.25; }
-html[data-theme] .subs-stub > .subs-amt small { overflow:hidden; max-width:100%; text-overflow:ellipsis; }
-html[data-theme] .subs-list .subs-row { grid-template-rows:24px 22px; row-gap:2px; align-content:center; }
+/* 续费列表：一组一张卡，一项一行。名称、付款方式、倒计时、金额各占一列，从上往下对得齐。
+   小标题按离扣费还有几天分，也可以换成按类型；停了的在最下面，中间隔一条线 */
+html[data-theme] .subs-group { display:flex; align-items:baseline; gap:8px; margin:10px 4px 0; color:var(--a-ink); font:600 15px/20px var(--a-display); }
+html[data-theme] .subs-group:first-child { margin-top:0; }
+html[data-theme] .subs-group small { color:var(--a-muted); font:400 13px/20px var(--a-sans); font-variant-numeric:tabular-nums; }
+html[data-theme] .subs-group.stopped { margin-top:14px; padding-top:20px; border-top:1px solid var(--a-border); }
+html[data-theme] .subs-group.stopped:first-child { margin-top:0; padding-top:0; border-top:0; }
+html[data-theme] .subs-rows { border:1px solid var(--a-border); border-radius:18px; background:var(--a-card); box-shadow:var(--a-shadow-card); }
+/* 已停用的不铺白底，字也淡一档，一眼和还在用的分开 */
+html[data-theme] .subs-rows.ended { background:color-mix(in oklab, var(--a-panel) 55%, transparent); box-shadow:none; }
+html[data-theme] .subs-list .subs-row { position:relative; grid-template-columns:32px minmax(0,1fr) minmax(0,1.15fr) 74px 176px 132px 112px 32px; grid-template-rows:52px; gap:0 16px; padding:0 12px 0 18px; border:0; border-radius:0; background:transparent; }
+html[data-theme] .subs-list .subs-row:first-child { border-radius:17px 17px 0 0; }
+html[data-theme] .subs-list .subs-row:last-child { border-radius:0 0 17px 17px; }
+html[data-theme] .subs-list .subs-row:only-child { border-radius:17px; }
+html[data-theme] .subs-list .subs-row + .subs-row::before { content:''; position:absolute; inset:0 0 auto; border-top:1px solid var(--a-hairline); }
+html[data-theme] .subs-list .subs-row:hover { background:color-mix(in oklab, var(--a-panel) 70%, transparent); box-shadow:none; transform:none; }
+html[data-theme] .subs-list .subs-row:focus-visible { z-index:1; box-shadow:0 0 0 3px var(--a-accent-tint); }
+html[data-theme] .subs-list .subs-row > * { grid-row:1; }
+html[data-theme] .subs-list .subs-row > .subs-ic { width:32px; height:32px; border-radius:10px; font-size:12px; }
+html[data-theme] .subs-list .subs-row > .subs-name { font-size:15px; }
+html[data-theme] .subs-list .subs-row.is-ended > .subs-name { color:var(--a-ink-2); font-weight:500; }
+html[data-theme] .subs-list .subs-row > .subs-meta { grid-column:3; font-size:13px; }
+html[data-theme] .subs-list .subs-row > .subs-row-done { grid-column:4; }
+html[data-theme] .subs-list .subs-row > .subs-pill { grid-column:5; justify-self:start; }
+html[data-theme] .subs-list .subs-row > .subs-amt { display:contents; }
+html[data-theme] .subs-list .subs-amt small { grid-column:6; grid-row:1; justify-self:end; overflow:hidden; max-width:100%; font-size:12.5px; text-overflow:ellipsis; }
+html[data-theme] .subs-list .subs-amt b { grid-column:7; grid-row:1; justify-self:end; font-size:16px; }
+html[data-theme] .subs-list .subs-row > .subs-row-edit { grid-column:8; width:32px; height:32px; }
 /* 今天扣费 / 今天到期的行：倒计时左边一个「已扣费 / 已续费」（倒计时还和别的行对齐），点了记下这一笔（6 秒内可撤销），倒计时变绿 */
-html[data-theme] .subs-list .subs-row.has-done { grid-template-columns:auto minmax(0,1fr) auto auto auto var(--stub); }
-html[data-theme] .subs-list .subs-row.has-done > .subs-name { grid-column:2 / 5; }
-html[data-theme] .subs-list .subs-row.has-done > .subs-row-done { grid-column:3; grid-row:2; justify-self:end; }
-html[data-theme] .subs-list .subs-row.has-done > .subs-pill { grid-column:4; }
-html[data-theme] .subs-list .subs-row.has-done > .subs-row-edit { grid-column:5; }
-html[data-theme] .subs-list .subs-row.has-done > .subs-stub { grid-column:6; }
-html[data-theme] .subs-row-done { display:inline-flex; align-items:center; gap:4px; height:22px; margin-right:-4px; padding:0 10px 0 8px; border:1px solid color-mix(in oklab, var(--a-green) 40%, transparent); border-radius:9999px; background:var(--a-green-bg); color:var(--a-green); font:inherit; font-size:12px; font-weight:600; line-height:1; white-space:nowrap; cursor:pointer; outline:none; transition:background .16s, transform .12s; }
+html[data-theme] .subs-row-done { display:inline-flex; align-items:center; gap:4px; justify-content:center; height:22px; padding:0 8px 0 6px; border:1px solid color-mix(in oklab, var(--a-green) 40%, transparent); border-radius:9999px; background:var(--a-green-bg); color:var(--a-green); font:inherit; font-size:12px; font-weight:600; line-height:1; white-space:nowrap; cursor:pointer; outline:none; transition:background .16s, transform .12s; }
 html[data-theme] .subs-row-done:hover { background:color-mix(in oklab, var(--a-green) 22%, transparent); }
 html[data-theme] .subs-row-done:active { transform:scale(.95); }
 html[data-theme] .subs-row-done:focus-visible { box-shadow:0 0 0 3px var(--a-accent-tint); }
 html[data-theme] .subs-row-done .subs-i { width:13px; height:13px; stroke-width:2; }
 @media (max-width: 1380px) {
-  /* 存根变窄，倒计时只写「N天后扣费」，日期在悬停提示里 */
-  html[data-theme] .subs-list .subs-row { --stub:150px; column-gap:10px; }
+  /* 倒计时只写「N天后扣费」，日期在悬停提示里 */
+  html[data-theme] .subs-list .subs-row { grid-template-columns:32px minmax(0,1fr) minmax(0,1fr) 74px 96px 128px 96px 32px; column-gap:12px; }
   html[data-theme] .subs-list .subs-pill-d { display:none; }
-  html[data-theme] .subs-stub { padding-right:14px; }
 }
 
 /* 续费日历子页（照 Calends 的日历页） */
@@ -4175,13 +4184,17 @@ html[data-theme] #subscriptionDrawerBody { container:subs-detail / inline-size; 
   html[data-theme] .subs-cards > .subs-card:nth-child(3) { grid-column:1 / -1; }
 }
 @media (max-width: 760px) {
-  html[data-theme] .subs-list .subs-row { --stub:150px; padding-left:14px; }
-  /* 窄屏上编辑按钮会落在行中间，一点就进了编辑：收起来，编辑走详情里的按钮 */
-  html[data-theme] .subs-list .subs-row-edit { display:none; }
-  html[data-theme] .subs-stub { padding:8px 12px 8px 10px; }
-  html[data-theme] .subs-stub > .subs-amt small { font-size:11px; }
-  /* 旧的窄屏规则藏了「月付」，存根里放得下，留着，免得只剩「· ≈¥142.00」 */
-  html[data-theme] .subs-stub .subs-amt-cyc { display:inline; }
+  /* 窄屏一行放不下：两层，右边金额在上、倒计时在下。编辑按钮收起来，编辑走详情里的按钮 */
+  html[data-theme] .subs-list .subs-row { grid-template-columns:32px minmax(0,1fr) auto auto; grid-template-rows:22px 22px; row-gap:4px; padding:10px 14px; }
+  html[data-theme] .subs-list .subs-row > .subs-ic { grid-row:1 / 3; }
+  html[data-theme] .subs-list .subs-row > .subs-meta { grid-column:2; grid-row:2; }
+  html[data-theme] .subs-list .subs-row > .subs-row-done { grid-column:3; grid-row:2; justify-self:end; }
+  html[data-theme] .subs-list .subs-row > .subs-pill { grid-column:4; grid-row:2; justify-self:end; }
+  html[data-theme] .subs-list .subs-amt small { grid-column:3; }
+  html[data-theme] .subs-list .subs-amt b { grid-column:4; }
+  html[data-theme] .subs-list .subs-row > .subs-row-edit { display:none; }
+  /* 旧的窄屏规则藏了「月付」，这里放得下，留着，免得只剩「· ≈¥142.00」 */
+  html[data-theme] .subs-list .subs-amt-cyc { display:inline; }
   html[data-theme] .subs-cal-cell { height:64px; padding:5px; }
   html[data-theme] .subs-cal-d small { display:none; }
   html[data-theme] .subs-cal-ics { bottom:6px; }
@@ -4191,14 +4204,13 @@ html[data-theme] #subscriptionDrawerBody { container:subs-detail / inline-size; 
   html[data-theme] .subs-cal-dc-p { display:none; }
 }
 @media (max-width: 480px) {
-  /* 手机宽度：倒计时和类型挤一层时类型只剩两个字，倒计时下到第三层（行高回到原来的 84） */
-  html[data-theme] .subs-list .subs-row { grid-template-rows:24px 22px 22px; min-height:84px; }
-  html[data-theme] .subs-list .subs-row > .subs-meta { grid-column:2 / 4; }
-  html[data-theme] .subs-list .subs-row > .subs-pill { grid-column:2 / 4; grid-row:3; justify-self:start; }
-  html[data-theme] .subs-list .subs-row > .subs-ic, html[data-theme] .subs-list .subs-row-edit, html[data-theme] .subs-stub { grid-row:1 / 4; }
-  html[data-theme] .subs-list .subs-row.has-done > .subs-meta { grid-column:2 / 5; }
-  html[data-theme] .subs-list .subs-row.has-done > .subs-pill { grid-column:2 / 5; }
-  html[data-theme] .subs-list .subs-row.has-done > .subs-row-done { grid-column:2 / 5; grid-row:3; justify-self:end; }
+  /* 手机宽度：再分一层放倒计时，折合人民币下到付款方式那一层 */
+  html[data-theme] .subs-list .subs-row { grid-template-columns:32px minmax(0,1fr) auto; grid-template-rows:22px 22px 22px; }
+  html[data-theme] .subs-list .subs-row > .subs-ic { grid-row:1 / 4; }
+  html[data-theme] .subs-list .subs-amt b { grid-column:3; }
+  html[data-theme] .subs-list .subs-amt small { grid-column:3; grid-row:2; }
+  html[data-theme] .subs-list .subs-row > .subs-pill { grid-column:2; grid-row:3; justify-self:start; }
+  html[data-theme] .subs-list .subs-row > .subs-row-done { grid-column:3; grid-row:3; }
 }
 /* 客户管理：顶部五张数字卡，分组和列表分成两张卡，行按原型（头像、国旗国家、等级胶囊、待收琥珀） */
 html[data-theme] #page-customers.active { display:flex; flex-direction:column; gap:20px; }
@@ -7098,6 +7110,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
         <div class="subs-seg" id="subsFilter" role="group" aria-label="按分类筛选"><span class="subs-glide" aria-hidden="true"></span></div>
         <span class="subs-meta" id="subsMeta" aria-live="polite"></span>
         <div class="subs-toolbar-r">
+          <div class="subs-seg" id="subsGroupBy" role="group" aria-label="列表分组"><span class="subs-glide" aria-hidden="true"></span><button type="button" data-sub-group-by="time">按时间</button><button type="button" data-sub-group-by="type">按类型</button></div>
           <label class="subs-search"><svg class="subs-i" aria-hidden="true"><use href="#i-search"/></svg><input id="subsSearch" type="search" placeholder="搜索名称、备注、服务商" autocomplete="off" aria-label="搜索续费项"></label>
           <button class="subs-btn primary" id="subsAddBtn" type="button"><svg class="subs-i" aria-hidden="true"><use href="#i-plus"/></svg>新增续费项</button>
         </div>
@@ -8469,12 +8482,12 @@ const safeStorage = {
     queueServerPref(key, null);
   }
 };
-// 主题、强调色、「发送到飞书群」的选择、每日问候、通知列表和已读、工作台布局、订单列表行距。
+// 主题、强调色、「发送到飞书群」的选择、每日问候、通知列表和已读、工作台布局、订单列表行距、续费列表分组。
 // localStorage 跟着页面地址走，地址里有端口：上次的端口被占、Mac App 换了端口启动，这些就全没了
 // （主题回到默认，几百条通知全部变回未读）。所以本机服务在数据目录里也存一份，并写进它发出的页面
 // （ots-prefs 这个 meta）：页面一开始就用它盖住 localStorage，之后每次改动两边都写。
 // 服务那边的 null 表示「特意清掉了」（比如主题改回跟随系统），页面这边还留着旧值的话也清掉。
-const serverPrefKeys = new Set(['trade-order-system-theme', 'ots-accent-v1', 'ots-skin-v1', 'ots-feishu-send-v1', 'ots-greet-v1', 'ots-notif-read-v1', 'ots-notif-events-v1', 'ots-dashboard-layout-v1', 'ots-order-list-density-v1']);
+const serverPrefKeys = new Set(['trade-order-system-theme', 'ots-accent-v1', 'ots-skin-v1', 'ots-feishu-send-v1', 'ots-greet-v1', 'ots-notif-read-v1', 'ots-notif-events-v1', 'ots-dashboard-layout-v1', 'ots-order-list-density-v1', 'ots-renewal-group-v1']);
 const pendingServerPrefs = new Map();
 let serverPrefsAdopted = false;
 let serverPrefTimer = 0;
@@ -28720,16 +28733,45 @@ function subscriptionSummary(items, today, rate, windowDays = 30) {
   return summary;
 }
 function subscriptionCompare(a, b) {
-  // An item about to stop inside its reminder window needs the user (cancel at the provider), so it sorts
-  // with the active ones by date instead of below every renewal a month away.
-  const rankOf = ({ item, schedule }) => schedule.state === 'ending' && schedule.daysLeft <= Math.max(subscriptionRemindWindow(item), 3) ? 0
-    : { active:0, ending:1, expired:2 }[schedule.state];
+  // Stopped items never mix with the active ones, however soon they end (owner, 2026-12-22): they have their own
+  // groups below (subscriptionGroupOf). Turning auto-renewal off at the provider in time is the bell's job.
+  const rankOf = ({ schedule }) => ({ active:0, ending:1, expired:2 })[schedule.state];
   const byRank = rankOf(a) - rankOf(b);
   if (byRank) return byRank;
   const dateA = a.schedule.nextCharge || a.schedule.paidThrough;
   const dateB = b.schedule.nextCharge || b.schedule.paidThrough;
   const byDate = a.schedule.state === 'expired' ? dateB.localeCompare(dateA) : dateA.localeCompare(dateB);
   return byDate || a.item.name.localeCompare(b.item.name, 'zh-CN');
+}
+// 续费列表怎么分组：按时间（默认）/ 按类型。是界面偏好，和订单列表行距存在一起（见 serverPrefKeys）。
+const subscriptionGroupByKey = 'ots-renewal-group-v1';
+function subscriptionGroupBy() {
+  return safeStorage.getItem(subscriptionGroupByKey) === 'type' ? 'type' : 'time';
+}
+const subscriptionGroupTitles = { overdue:'已过期，还没续', week:'7 天内', month:'30 天内', later:'30 天以后', ending:'到期就停', expired:'已停用' };
+// 「30 天内」到第 29 天为止（今天算第一天），和顶部「未来 30 天」同一个范围，两边的钱对得上。
+function subscriptionGroupOf({ item, schedule }, by = 'time') {
+  if (schedule.state !== 'active') return schedule.state;
+  if (by === 'type') return `type:${item.category}`;
+  return schedule.daysLeft < 0 ? 'overdue' : schedule.daysLeft <= 7 ? 'week' : schedule.daysLeft < 30 ? 'month' : 'later';
+}
+function subscriptionListGroups(rows, by = 'time') {
+  // Rows come sorted by subscriptionCompare (stopped ones last), so by time every group is already in order.
+  // By type the groups follow the filter buttons, and inside one the items of the same service (brand, else name)
+  // stand together. Stopped items keep their two groups at the bottom either way.
+  const groups = new Map();
+  if (by === 'type') subscriptionTypes(rows.map(row => row.item)).forEach(type => groups.set(`type:${type}`, []));
+  rows.forEach(row => {
+    const key = subscriptionGroupOf(row, by);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(row);
+  });
+  const service = ({ item }) => subscriptionIconChoice(item).brand?.key || item.name.toLowerCase();
+  return [...groups].filter(([, members]) => members.length).map(([key, members]) => {
+    const typed = key.startsWith('type:');
+    if (typed) members.sort((a, b) => service(a).localeCompare(service(b), 'zh-CN'));
+    return { key, members, title:typed ? key.slice(5) : subscriptionGroupTitles[key], typed, stopped:key === 'ending' || key === 'expired' };
+  });
 }
 function subscriptionNumber(value) {
   return formatNumber(Number(value || 0), 2, 2);
@@ -29465,35 +29507,46 @@ function subscriptionRowHtml({ item, schedule }, enterIndex) {
   const confirmable = subscriptionConfirmable(item, schedule, today);
   // The ≈¥ part stays visible on narrow screens, where the cycle label is hidden.
   const converted = item.currency !== 'CNY' ? `<span class="subs-amt-cny"> · ≈${subscriptionMoney(schedule.cycleCny)}</span>` : '';
-  const classes = ['subs-row', schedule.state === 'active' ? '' : 'off', schedule.state === 'expired' ? 'is-ended' : '', confirmable ? 'has-done' : '', enterIndex >= 0 ? 'subs-enter' : ''].filter(Boolean).join(' ');
+  const classes = ['subs-row', schedule.state === 'active' ? '' : 'off', schedule.state === 'expired' ? 'is-ended' : '', enterIndex >= 0 ? 'subs-enter' : ''].filter(Boolean).join(' ');
   const date = done ? subscriptionWhenDate({ nextCharge:today }) : subscriptionWhenDate(schedule);
   const pillTitle = done && schedule.nextCharge !== today ? `${today} 已续费，下次${manual ? '到期' : '扣费'} ${schedule.nextCharge}` : (schedule.nextCharge || schedule.paidThrough);
   const doneWord = manual ? '已续费' : '已扣费';
   const doneButton = confirmable
     ? `<button class="subs-row-done" type="button" data-sub-done="${escapeAttr(item.id)}" aria-label="${escapeAttr(item.name)} 今天${doneWord}" title="${manual ? '已经续好了：记下这一期，到期日顺延到下一期' : '已经扣费成功：记下来，不再提醒'}">${subscriptionIcon('check')}${doneWord}</button>` : '';
   const meta = subscriptionMetaText(item, schedule);
-  // A ticket in two lines: the name over type/provider/payment with the countdown at its right end;
-  // past the perforation, the stub holds the price over cycle and ≈¥. The meta is cut first; its title has it whole.
+  // One line, read down by column: name, type/provider/payment (cut first; its title has it whole), countdown,
+  // cycle and ≈¥, price.
   return `<div class="${classes}" role="button" tabindex="0" data-sub-id="${escapeAttr(item.id)}" style="--c:${escapeAttr(subscriptionThemeColor(item))};--i:${Math.max(enterIndex, 0)}">
     ${subscriptionIconHtml(item)}
     <b class="subs-name" title="${escapeAttr(item.name)}">${escapeAttr(item.name)}</b>
     <span class="subs-meta" title="${escapeAttr(item.category)}${meta}">${subscriptionTypeHtml(item.category)}${meta}</span>
     <span class="subs-pill ${when.cls}" title="${escapeAttr(pillTitle)}">${date ? `<span class="subs-pill-d">${escapeAttr(date)}</span> ` : ''}${escapeAttr(when.text)}</span>
-    ${doneButton}<button class="subs-btn icon ghost subs-row-edit" type="button" data-sub-edit="${escapeAttr(item.id)}" aria-label="编辑 ${escapeAttr(item.name)}" title="编辑">${subscriptionIcon('edit')}</button>
-    <span class="subs-stub">
-      <span class="subs-amt"><b>${subscriptionMoney(schedule.cycleAmount, item.currency)}</b><small><span class="subs-amt-cyc">${subscriptionCycleLabel(item)}</span>${converted}</small></span>
-    </span>
+    ${doneButton}<span class="subs-amt"><b>${subscriptionMoney(schedule.cycleAmount, item.currency)}</b><small><span class="subs-amt-cyc">${subscriptionCycleLabel(item)}</span>${converted}</small></span>
+    <button class="subs-btn icon ghost subs-row-edit" type="button" data-sub-edit="${escapeAttr(item.id)}" aria-label="编辑 ${escapeAttr(item.name)}" title="编辑">${subscriptionIcon('edit')}</button>
   </div>`;
+}
+function subscriptionGroupHtml({ key, title, members, typed, stopped }, firstStopped, enterIndex) {
+  // 小标题一行：几项、多少钱。按时间 = 各扣一次的合计（就是下面几行 ≈¥ 的和）；按类型 = 平均每月（各组加起来是顶部的「每月约」）。
+  // 停了的不再扣钱，只写几项。
+  const sum = field => subscriptionMoney(members.reduce((total, { schedule }) => total + schedule[field], 0));
+  const money = stopped ? '' : typed ? ` · <span title="按周期摊到每个月">每月约 ${sum('monthlyCny')}</span>` : ` · <span title="这几项各扣一次的合计">共 ${sum('cycleCny')}</span>`;
+  return `<h3 class="subs-group${firstStopped ? ' stopped' : ''}${enterIndex >= 0 ? ' subs-enter' : ''}" data-sub-group="${escapeAttr(key)}" style="--i:${Math.max(enterIndex, 0)}">${escapeAttr(title)}<small>${members.length} 项${money}</small></h3>`;
 }
 function renderSubscriptionList(rows, entering) {
   // New rows rise in with a 35 ms stagger; rows that stay glide to their new place instead of re-entering.
+  // The group headings do the same.
   const list = document.getElementById('subsList');
-  const before = new Map([...list.querySelectorAll('[data-sub-id]')].map(el => [el.dataset.subId, el.getBoundingClientRect()]));
+  const keyOf = el => el.dataset.subId || `group:${el.dataset.subGroup}`;
+  const before = new Map([...list.querySelectorAll('[data-sub-id], [data-sub-group]')].map(el => [keyOf(el), el.getBoundingClientRect()]));
   let fresh = 0;
-  list.innerHTML = rows.map(row => subscriptionRowHtml(row, entering || !before.has(row.item.id) ? Math.min(fresh++, 12) : -1)).join('');
+  const enterIndex = key => entering || !before.has(key) ? Math.min(fresh++, 12) : -1;
+  const groups = subscriptionListGroups(rows, subscriptionGroupBy());
+  const firstStopped = groups.find(group => group.stopped);
+  list.innerHTML = groups.map(group => subscriptionGroupHtml(group, group === firstStopped, enterIndex(`group:${group.key}`))
+    + `<div class="subs-rows${group.key === 'expired' ? ' ended' : ''}">${group.members.map(row => subscriptionRowHtml(row, enterIndex(row.item.id))).join('')}</div>`).join('');
   if (entering || !list.offsetParent) return;
-  list.querySelectorAll('[data-sub-id]').forEach(el => {
-    const old = before.get(el.dataset.subId);
+  list.querySelectorAll('[data-sub-id], [data-sub-group]').forEach(el => {
+    const old = before.get(keyOf(el));
     if (!old || !old.width) return;
     const now = el.getBoundingClientRect();
     const dx = old.left - now.left;
@@ -29808,6 +29861,9 @@ function renderSubscriptionFilter(items) {
     button.querySelector('.c').textContent = value === 'all' ? items.length : items.filter(item => item.category === value).length;
   });
   placeSubscriptionGlide(wrap, 'filter');
+  const by = document.getElementById('subsGroupBy');
+  by.querySelectorAll('[data-sub-group-by]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.subGroupBy === subscriptionGroupBy())));
+  placeSubscriptionGlide(by, 'groupBy');
 }
 function renderSubscriptionsPage({ entering = false } = {}) {
   const pageEl = document.getElementById('page-subscriptions');
@@ -29822,6 +29878,7 @@ function renderSubscriptionsPage({ entering = false } = {}) {
     void pageEl.offsetWidth;
     pageEl.classList.add('subs-entering');
     delete subscriptionGlideRects.filter;
+    delete subscriptionGlideRects.groupBy;
     subscriptionRateEditing = false;
   }
   const { items } = subscriptionState;
@@ -31111,7 +31168,9 @@ async function deleteSubscription(id) {
     return;
   }
   const row = document.querySelector(`#subsList [data-sub-id="${CSS.escape(id)}"]`);
-  const next = row && (row.nextElementSibling || row.previousElementSibling);
+  // The row below, or the one above for the last: across the groups, since a group can hold this row alone.
+  const rows = [...document.querySelectorAll('#subsList [data-sub-id]')];
+  const next = row && (rows[rows.indexOf(row) + 1] || rows[rows.indexOf(row) - 1]);
   closeSubscriptionDetail({ restoreFocus:false });
   if (row?.offsetParent && row.animate) {
     await row.animate([
@@ -32423,6 +32482,12 @@ document.getElementById('subsFilter').addEventListener('click', event => {
   const button = event.target.closest('[data-sub-filter]');
   if (!button || button.dataset.subFilter === subscriptionFilter) return;
   subscriptionFilter = button.dataset.subFilter;
+  renderSubscriptionsPage();
+});
+document.getElementById('subsGroupBy').addEventListener('click', event => {
+  const button = event.target.closest('[data-sub-group-by]');
+  if (!button || button.dataset.subGroupBy === subscriptionGroupBy()) return;
+  safeStorage.setItem(subscriptionGroupByKey, button.dataset.subGroupBy);
   renderSubscriptionsPage();
 });
 document.getElementById('subsHero').addEventListener('click', event => {

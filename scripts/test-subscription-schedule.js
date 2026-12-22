@@ -223,6 +223,23 @@ const rows = [
 assert.deepEqual(rows.sort(context.subscriptionCompare).map(row => row.item.id), ['soon', 'late', 'ending', 'expired-new', 'expired-old'],
   'active by next charge, then ending, then most recently expired');
 
+// The list's groups: stopped items never sit among the active ones, even when they end tomorrow;
+// 「30 天内」 ends on day 29 like the hero's 「未来 30 天」 (today counts as the first day).
+vm.runInContext(extractFunction('subscriptionGroupOf'), context);
+const grouped = [
+  item({ id:'off', status:'cancelled', endsOn:'2026-02-28', startDate:'2026-01-28' }),
+  item({ id:'ends-tomorrow', status:'cancelled', endsOn:'2026-03-19', startDate:'2026-02-19' }),
+  item({ id:'day-30', startDate:'2025-04-17', cycleMonths:12 }),
+  item({ id:'day-29', startDate:'2025-04-16', cycleMonths:12 }),
+  item({ id:'day-8', startDate:'2026-02-26' }),
+  item({ id:'day-7', startDate:'2026-02-25' }),
+  item({ id:'today', startDate:'2026-02-18' }),
+  item({ id:'overdue', startDate:'2025-03-10', cycleMonths:12, autoRenew:false, renewedThrough:'2025-03-10' })
+].map(entry => ({ item:entry, schedule:call('subscriptionSchedule', entry, '2026-03-18', 7.1) }));
+assert.deepEqual(grouped.sort(context.subscriptionCompare).map(row => `${row.item.id}:${call('subscriptionGroupOf', row)}`), [
+  'overdue:overdue', 'today:week', 'day-7:week', 'day-8:month', 'day-29:month', 'day-30:later', 'ends-tomorrow:ending', 'off:expired'
+]);
+
 // Icon initials follow the prototype: two Latin characters, one Chinese character.
 assert.equal(call('subscriptionInitial', 'ChatGPT Plus'), 'Ch');
 assert.equal(call('subscriptionInitial', '1Password'), '1P');

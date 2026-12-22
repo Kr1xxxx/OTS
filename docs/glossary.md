@@ -33,6 +33,8 @@
 | 已删除订单 | `state.deletedOrders` | 旧版本删掉的订单，单独一页 | — |
 | 永久删除 | `data-purge-order` | 从垃圾箱里删掉，不能恢复（按住 2.5 秒） | 彻底删除 ✗ |
 | 续费 | 代码里仍叫 subscription（`/api/subscriptions`、`subscription-store.js`） | 我们按周期付钱的服务；不进订单、报表和搜索 | 订阅 |
+| 到期就停 | `subscriptionSchedule().state === 'ending'` | 续费列表的分组：不会再扣费，付过的这一期还能用到到期 | — |
+| 已停用 | `subscriptionSchedule().state === 'expired'` | 续费列表的分组：最后一期也过了，不能用了（行里仍写「已到期」或「已停止」） | — |
 | 软件后台 | `mac-app/server.js`（Mac 外壳启动的本机 Node 服务） | 软件在这台 Mac 上管数据库、备份、AI 请求的那一部分；报错时这样叫它 | 本机服务 ✗、本地服务 ✗、本机数据服务 ✗、本地数据服务 ✗ |
 | AI 识别没有开启 | 设置里 `enabled !== '是'` | 页面和 `ai-chat.js` 同一句 | AI 识别未启用、AI 识别未开启、AI 识别没有打开 |
 | 设置 › 某一栏 | `data-settings-tab` | 指到设置某一栏时这样写，栏名照设置菜单原文（汇率设置、数据管理…）；提示上能点的配「打开设置」（`openSettingsAt`） | 设置 → ✗ |

@@ -8466,6 +8466,14 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
 
 <script>
 // #region Constants, static tables, small shared state
+// 数字格式：和 Number.toLocaleString 写出来的一样，格式器只建一次。toLocaleString 每次调用都新建一个，金额一多（看板、续费历史）
+// 光建格式器就占重画的十分之一到三分之一。
+const numberFormats = new Map();
+function formatNumber(value, maximumFractionDigits = 0, minimumFractionDigits = 0) {
+  const key = `${maximumFractionDigits}|${minimumFractionDigits}`;
+  if (!numberFormats.has(key)) numberFormats.set(key, new Intl.NumberFormat('en-US', { maximumFractionDigits, minimumFractionDigits }));
+  return numberFormats.get(key).format(value);
+}
 // 本机存储：读写都经过这里。不可用时（Safari 禁用了站点数据）读到 null、写了只在本次生效。
 // 列在 serverPrefKeys 里的几项同时交给本机服务保管一份，见下面的 adoptServerPrefs。
 const safeStorage = {
@@ -11558,14 +11566,14 @@ function currencyDef(code) {
 }
 function money(n, code = 'USD', maximumFractionDigits = 3) {
   const c = currencyDef(code);
-  return `${c.symbol}${Number(n || 0).toLocaleString('en-US', { maximumFractionDigits })} ${c.code}`;
+  return `${c.symbol}${formatNumber(Number(n || 0), maximumFractionDigits)} ${c.code}`;
 }
 // Summary display only: never round stored values, individual orders, rates or API costs.
 function summaryMoney(n, code = 'USD') {
   const c = currencyDef(code);
   // 原型格式：汇总金额只写币种符号 + 整数（$82,620），不带小数和币种代码；明细金额仍用 money() 保留原精度。
-  if (c.unknown) return `${Math.round(Number(n || 0)).toLocaleString('en-US')} ${c.code}`;
-  return `${c.symbol}${Math.round(Number(n || 0)).toLocaleString('en-US')}`;
+  if (c.unknown) return `${formatNumber(Math.round(Number(n || 0)))} ${c.code}`;
+  return `${c.symbol}${formatNumber(Math.round(Number(n || 0)))}`;
 }
 function formatBytes(value = 0) {
   const bytes = Number(value || 0);
@@ -12846,7 +12854,7 @@ function usdDueTotal(orders) {
   return orders.reduce((sum, order) => sum + orderDueUsd(order), 0);
 }
 function rmbMoney(value) {
-  return `¥${Math.round(Number(value || 0)).toLocaleString('en-US')}`;
+  return `¥${formatNumber(Math.round(Number(value || 0)))}`;
 }
 function getExchangeSettings() {
   state.exchangeSettings = normalizeExchangeSettings(state.exchangeSettings);
@@ -19304,8 +19312,15 @@ function enhanceBinarySelects(root = document) {
     wrap.style.setProperty('--binary-count', options.length);
     wrap.style.gridTemplateColumns = chips ? '' : `repeat(${options.length}, minmax(0, 1fr))`;
     select.closest('.field')?.classList.toggle('field-chips', chips);
-    wrap.innerHTML = options.map(option => `
-      <button class="binary-option ${option.value === select.value ? 'active' : ''}" type="button" aria-pressed="${option.value === select.value}" data-binary-value="${escapeAttr(option.value)}">${escapeAttr(selectButtonLabel(select, option))}</button>
+    // 按钮还是那几个就只改选中的那一个：整排重建会把正停在上面的键盘焦点丢掉，也白花时间。
+    const labels = options.map(option => selectButtonLabel(select, option));
+    const buttons = [...wrap.children];
+    if (buttons.length === options.length && buttons.every((btn, index) => btn.dataset.binaryValue === options[index].value && btn.textContent === labels[index])) {
+      syncSelectControl(select);
+      return;
+    }
+    wrap.innerHTML = options.map((option, index) => `
+      <button class="binary-option ${option.value === select.value ? 'active' : ''}" type="button" aria-pressed="${option.value === select.value}" data-binary-value="${escapeAttr(option.value)}">${escapeAttr(labels[index])}</button>
     `).join('');
   });
   if (typeof enhanceAppSelects === 'function') enhanceAppSelects(root);
@@ -20921,7 +20936,8 @@ function renderClientOptions() {
   document.querySelectorAll('.client-picker').forEach(picker => {
     // 正开着的客户菜单（正在输入、或用方向键 / Tab 在里面选）不在后台整份重画：以前保存回来、数据刷新时的 render()
     // 会把它换回「全部客户」、焦点掉到页面上，Esc 也回不到输入框。收起后下次打开、或接着输入时会按新数据重画。
-    if (picker.querySelector('.client-menu')?.classList.contains('open')) return;
+    // 关着的也不重画：打开时 openClientMenu 总是先按当时的数据画一遍。这里只画第一次（顺便给输入框和菜单挂上 aria）。
+    if (picker.querySelector('.client-menu')?.firstElementChild) return;
     renderClientMenu(picker);
   });
 }
@@ -25391,54 +25407,62 @@ function startCombinedCustomerOrderReview(text = '', correctedCustomerFields = n
 }
 // #endregion
 // #region Order form: stage and payment fields, shipments, order number, saving an order
+// 重建下拉框的选项。和现在的一模一样就不动：render() 每次都会走到这里，十几个下拉框（大多在关着的弹窗里）整份重建占了重画的四分之一。
+function setSelectOptions(sel, options) {
+  const same = sel.options.length === options.length && options.every(({ value, label }, index) => {
+    const option = sel.options[index];
+    return option.value === value && option.text === label && !option.disabled && !option.title;
+  });
+  if (!same) sel.replaceChildren(...options.map(({ value, label }) => new Option(label, value)));
+}
 function fillStageSelects() {
   document.querySelectorAll('select[name="stage"], select[name="defaultStage"]').forEach(sel => {
     const current = sel.value;
     if (sel.name === 'stage') {
       renderStageSelect(sel, current, sel.form?.elements?.orderType?.value || '');
     } else {
-      sel.innerHTML = stageDefs.map(s => `<option value="${s.key}">${s.name}</option>`).join('');
+      setSelectOptions(sel, stageDefs.map(s => ({ value:s.key, label:s.name })));
       if (stageDefs.some(s => s.key === current)) sel.value = current;
     }
   });
   document.querySelectorAll('[name="country"], select[name="defaultCountry"]').forEach(sel => {
     const current = sel.value;
-    if (sel.tagName === 'SELECT') sel.innerHTML = countryDefs.map(c => `<option value="${c}">${c}</option>`).join('');
+    if (sel.tagName === 'SELECT') setSelectOptions(sel, countryDefs.map(c => ({ value:c, label:c })));
     if (countryDefs.includes(current)) sel.value = current;
   });
   document.querySelectorAll('select[name="currency"], select[name="defaultCurrency"]').forEach(sel => {
     const current = sel.value;
     // 当前选中的是列表外币种（订单原来就是 AED 之类）：重建选项时留着它，不被换成 USD。
     const keepUnknown = /^[A-Z]{3}$/.test(current) && !currencyDefs.some(c => c.code === current);
-    sel.innerHTML = currencyDefs.map(c => `<option value="${c.code}">${c.code} · ${c.symbol}</option>`).join('')
-      + (keepUnknown ? `<option value="${current}">${current} · 列表外币种</option>` : '');
+    setSelectOptions(sel, [...currencyDefs.map(c => ({ value:c.code, label:`${c.code} · ${c.symbol}` })),
+      ...(keepUnknown ? [{ value:current, label:`${current} · 列表外币种` }] : [])]);
     if (keepUnknown || currencyDefs.some(c => c.code === current)) sel.value = current;
   });
   document.querySelectorAll('select[name="owner"], select[name="defaultOwner"]').forEach(sel => {
     const current = sel.value;
     const owners = uniqueList((state.owners || []).length ? state.owners : defaultOwners);
-    sel.innerHTML = owners.map(owner => `<option value="${escapeAttr(owner)}">${escapeAttr(owner)}</option>`).join('');
+    setSelectOptions(sel, owners.map(owner => ({ value:owner, label:owner })));
     sel.value = owners.includes(current) ? current : (state.orderSettings?.defaultOwner || owners[0] || '');
   });
   document.querySelectorAll('select[name="level"]').forEach(sel => {
     const current = sel.value;
     const levels = normalizeCustomerLevels(state.customerLevels || defaultCustomerLevels);
-    sel.innerHTML = '<option value="自动判断">自动判断</option>' + levels.map(level => `<option value="${escapeAttr(level)}">${escapeAttr(level)}</option>`).join('');
+    setSelectOptions(sel, ['自动判断', ...levels].map(level => ({ value:level, label:level })));
     sel.value = current === '自动判断' || levels.includes(current) ? current : '自动判断';
   });
   document.querySelectorAll('select[name="productType"], select[name="defaultProductType"]').forEach(sel => {
     const current = sel.value;
-    sel.innerHTML = productTypeDefs.map(item => `<option>${item.value}</option>`).join('');
+    setSelectOptions(sel, productTypeDefs.map(item => ({ value:item.value, label:item.value })));
     sel.value = productTypeDefs.some(item => item.value === current) ? current : productTypeDefs[0].value;
   });
   document.querySelectorAll('select[name="paymentChannel"], select[name="defaultPaymentChannel"]').forEach(sel => {
     const current = sel.value;
-    sel.innerHTML = paymentChannelDefs.map(item => `<option>${item.value}</option>`).join('');
+    setSelectOptions(sel, paymentChannelDefs.map(item => ({ value:item.value, label:item.value })));
     sel.value = paymentChannelDefs.some(item => item.value === current) ? current : 'Paypal';
   });
   document.querySelectorAll('select[name="orderType"], select[name="defaultOrderType"]').forEach(sel => {
     const current = sel.value;
-    sel.innerHTML = orderTypeDefs.map(item => `<option>${item.value}</option>`).join('');
+    setSelectOptions(sel, orderTypeDefs.map(item => ({ value:item.value, label:item.value })));
     sel.value = orderTypeDefs.some(item => item.value === current) ? current : '定金订单';
   });
   renderPaymentMethodSelect(document.querySelector('#customerForm select[name="paymentMethod"]')?.value || '');
@@ -25449,7 +25473,7 @@ function renderPaymentMethodSelect(selected = '', root = null) {
     : document.querySelector('#customerForm select[name="paymentMethod"]');
   if (!sel) return;
   const safeSelected = normalizePaymentChannelValue(selected) || '阿里巴巴';
-  sel.innerHTML = paymentChannelDefs.map(item => `<option value="${escapeAttr(item.value)}">${escapeAttr(item.value)}</option>`).join('');
+  setSelectOptions(sel, paymentChannelDefs.map(item => ({ value:item.value, label:item.value })));
   sel.value = paymentChannelDefs.some(item => item.value === safeSelected) ? safeSelected : '阿里巴巴';
   enhanceBinarySelects(sel.closest('form') || document);
 }
@@ -25458,7 +25482,7 @@ function stageDefsForOrderType(orderType = '') {
 }
 function renderStageSelect(sel, current = sel.value, orderType = '') {
   const list = stageDefsForOrderType(orderType);
-  sel.innerHTML = list.map(s => `<option value="${s.key}">${s.name}</option>`).join('');
+  setSelectOptions(sel, list.map(s => ({ value:s.key, label:s.name })));
   sel.value = stageSelectValue(current, orderType);
 }
 function syncStageOptionsForForm(form) {
@@ -25843,7 +25867,7 @@ function updateOrderModalSummary() {
   const level = known ? customerLevelForName(known) : '';
   const country = String(fields.country.value || '').trim();
   const c = currencyDef(fields.currency.value || 'USD');
-  const fmt = n => `${c.symbol}${roundMoneyValue(n).toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 })}${c.unknown ? ` ${c.code}` : ''}`;
+  const fmt = n => `${c.symbol}${formatNumber(roundMoneyValue(n), 2, 2)}${c.unknown ? ` ${c.code}` : ''}`;
   const amount = Math.max(0, Number(fields.amount.value || 0));
   const orderType = fields.orderType.value || '定金订单';
   // 和保存时同一个口径：已收按填的记，在哪个阶段都一样。
@@ -28723,7 +28747,7 @@ function subscriptionCompare(a, b) {
   return byDate || a.item.name.localeCompare(b.item.name, 'zh-CN');
 }
 function subscriptionNumber(value) {
-  return Number(value || 0).toLocaleString('zh-CN', { minimumFractionDigits:2, maximumFractionDigits:2 });
+  return formatNumber(Number(value || 0), 2, 2);
 }
 function subscriptionMoney(value, currency = 'CNY') {
   return `${subscriptionSymbol(currency)}${subscriptionNumber(value)}`;
@@ -29759,7 +29783,7 @@ function subscriptionMonthCardHtml(charges, summary, rate, runs = new Map(), tod
   return `<section class="subs-month">
     <div class="subs-month-h"><div><span class="subs-month-lb">${Number(monthKey.slice(5))}月</span><span class="subs-month-big">¥<b class="subs-wheel" id="subsMonthTotal" role="img"></b></span></div><small>${charges.length} 笔</small></div>
     ${split}${methodHtml}
-    <span class="subs-month-f" id="subsHeroYear">${summary.active} 项续费中${summary.cancelled ? ` · ${summary.cancelled} 项不再续费` : ''} · 每月约 ${subscriptionMoney(summary.monthlyCny)} · 一年约 ¥${Math.round(summary.yearlyCny).toLocaleString('zh-CN')} · 美元按 ${rateHtml} 折算${subscriptionTryRateNote()}</span>
+    <span class="subs-month-f" id="subsHeroYear">${summary.active} 项续费中${summary.cancelled ? ` · ${summary.cancelled} 项不再续费` : ''} · 每月约 ${subscriptionMoney(summary.monthlyCny)} · 一年约 ¥${formatNumber(Math.round(summary.yearlyCny))} · 美元按 ${rateHtml} 折算${subscriptionTryRateNote()}</span>
   </section>`;
 }
 function renderSubscriptionHero(summary, rate, roll) {
@@ -29897,7 +29921,7 @@ function subscriptionMonthLabel(monthKey, withYear = false) {
   return withYear ? `${year}年${month}月` : `${month}月`;
 }
 function subscriptionWhole(value) {
-  return `¥${Math.round(value).toLocaleString('zh-CN')}`;
+  return `¥${formatNumber(Math.round(value))}`;
 }
 function subscriptionAnalysis(items, today, rate) {
   const thisMonth = today.slice(0, 7);
@@ -30609,7 +30633,7 @@ function subscriptionCalMonthHtml(items, monthKey, today, rate) {
     const cls = ['subs-cal-cell', date.startsWith(monthKey) ? '' : 'out', date === today ? 'today' : '', date === pick ? 'sel' : '', date < today ? 'gone' : ''].filter(Boolean).join(' ');
     const label = `${subscriptionShortDate(date)} ${subscriptionWeekday(date)}${list.length ? `，${list.length} 笔 ${subscriptionMoney(sum)}` : ''}`;
     return `<button class="${cls}" type="button" data-subs-cal-day="${date}" aria-pressed="${date === pick}" aria-label="${escapeAttr(label)}"${list.length ? ` title="${escapeAttr(list.map(charge => `${charge.item.name}  ${subscriptionCalChargeAmount(charge)}`).join('\n'))}"` : ''}>
-      <span class="subs-cal-d"><b>${Number(date.slice(8))}</b>${list.length ? `<small>¥${Math.round(sum).toLocaleString('zh-CN')}</small>` : ''}</span>
+      <span class="subs-cal-d"><b>${Number(date.slice(8))}</b>${list.length ? `<small>¥${formatNumber(Math.round(sum))}</small>` : ''}</span>
       <span class="subs-cal-ics">${shown.map((charge, index) => `<span style="--i:${index}"${subscriptionCalChargeDone(charge, today) ? ' class="done"' : ''}>${subscriptionIconHtml(charge.item)}${subscriptionCalChargeDone(charge, today) ? `<span class="subs-cal-ok" title="已扣">${subscriptionIcon('check')}</span>` : ''}</span>`).join('')}${list.length > shown.length ? `<span class="subs-cal-more">+${list.length - shown.length}</span>` : ''}</span>
     </button>`;
   }).join('');
@@ -32852,7 +32876,7 @@ function costEndAfter(startsOn, months) {
 function costMoney(cents, { short = false } = {}) {
   const yuan = Math.round(Number(cents) || 0) / 100;
   if (short && yuan >= 10000) return `¥${(yuan / 10000).toFixed(yuan >= 100000 ? 0 : 1)}万`;
-  return `¥${Math.round(yuan).toLocaleString('en-US')}`;
+  return `¥${formatNumber(Math.round(yuan))}`;
 }
 // 一本账一年的数：每月每一类各多少（分），这一年里算到的笔（带各自算到的月份），每月合计。
 function costYearData(book, year, items = costState.items, months = costState.months[book] || {}) {
@@ -33022,7 +33046,7 @@ function costClickCents(item) {
 // ¥10 以下留一位小数（¥5.3），以上取整（¥20）。
 function costClickText(cents) {
   const yuan = Math.round(cents) / 100;
-  return yuan < 9.95 ? `¥${yuan.toFixed(1)}` : `¥${Math.round(yuan).toLocaleString('en-US')}`;
+  return yuan < 9.95 ? `¥${yuan.toFixed(1)}` : `¥${formatNumber(Math.round(yuan))}`;
 }
 // 一笔在表里的一行小字（HTML，快到期、快竞拍的那半句标橙），和名称上悬停看到的全部：起止、几个月、每月多少、一共多少、竞拍日、每次点击。
 // 第二行先写竞拍，再写到期；都没有时顶级展位写每次点击多少钱，别的写起止日。

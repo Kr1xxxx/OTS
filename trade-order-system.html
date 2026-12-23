@@ -6054,7 +6054,6 @@ html[data-theme] .my-tasks-panel { padding:4px 20px 6px; }
 html[data-theme] #myTaskList .task { grid-template-columns:20px minmax(0,1fr); padding:4px; cursor:pointer; }
 html[data-theme] #myTaskList .task-title { display:flex; align-items:center; gap:8px; }
 html[data-theme] #myTaskList .task-title > span:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; }
-html[data-theme] #myTaskList .task-title .oc-pill { flex:none; height:18px; padding:0 7px; font-size:11px; }
 html[data-theme] .my-task-head { padding:11px 4px 4px; color:var(--gray-600); font-size:12px; font-weight:600; }
 html[data-theme] #myTaskList .task + .my-task-head { border-top:1px solid var(--surface-border); }
 html[data-theme] #myTaskList .my-task-head + .task { border-top:0; }
@@ -6093,6 +6092,50 @@ html[data-theme] .my-tasks-board .board-card.drop-after::before { bottom:-7px; }
 /* 任务抽屉 */
 html[data-theme] #myTaskDrawer textarea.subs-input { height:92px; padding:11px 14px; line-height:20px; resize:vertical; }
 html[data-theme] .my-task-due { flex:1 1 140px; min-width:0; }
+/* 放不下的时候折行。 */
+html[data-theme] :is(#myTaskRepeat, #myTaskStatus) { flex-wrap:wrap; border-radius:18px; }
+html[data-theme] #myTaskTime:disabled { opacity:.55; cursor:not-allowed; }
+/* 勾选圈的颜色是优先级；指着的时候浅浅填一层。 */
+html[data-theme] .my-task-check.p1 { border-color:var(--accent); }
+html[data-theme] .my-task-check.p2 { border-color:var(--s-amber); }
+html[data-theme] .my-task-check.p3 { border-color:var(--semantic-danger); }
+html[data-theme] .my-task-check:hover { background:color-mix(in srgb, var(--accent) 14%, transparent); }
+html[data-theme] .my-task-check.p2:hover { background:color-mix(in srgb, var(--s-amber) 16%, transparent); }
+html[data-theme] .my-task-check.p3:hover { background:color-mix(in srgb, var(--semantic-danger) 14%, transparent); }
+html[data-theme] .my-task-done .my-task-check:hover { background:var(--gray-500); }
+html[data-theme] .my-task-repeat { display:inline-block; margin-left:5px; vertical-align:-2px; }
+html[data-theme] .my-task-repeat .ui-icon { display:block; width:13px; height:13px; }
+/* 输入框下面认出来的几样，每样一个 ×。 */
+html[data-theme] .my-task-found { display:flex; flex-wrap:wrap; gap:6px; min-width:0; }
+html[data-theme] [data-my-task-day] .my-task-found { gap:4px; margin-top:6px; }
+html[data-theme] .my-task-found .oc-pill { gap:2px; max-width:100%; padding-right:3px; }
+html[data-theme] .my-task-found .oc-pill > span { overflow:hidden; text-overflow:ellipsis; }
+html[data-theme] .my-task-found button { position:relative; display:grid; flex:none; place-items:center; width:18px; height:18px; padding:0; border:0; border-radius:50%; background:none; color:inherit; cursor:pointer; }
+html[data-theme] .my-task-found button::after { content:''; position:absolute; inset:-4px -3px; }
+html[data-theme] .my-task-found button:hover { background:color-mix(in srgb, currentColor 16%, transparent); }
+html[data-theme] .my-task-found .ui-icon { width:11px; height:11px; }
+/* 页头右边：分类多了在自己那一格里左右滑，不撑宽页面；窄的时候折行。 */
+html[data-theme] #page-my-tasks .order-list-title-wrap { max-width:100%; }
+html[data-theme] #myTaskSearch { flex:0 1 200px; }
+html[data-theme] #myTaskFilter { flex:0 1 auto; min-width:0; }
+@media (max-width: 820px) {
+  html[data-theme] #page-my-tasks .order-list-title-wrap { flex-wrap:wrap; gap:10px; width:100%; }
+  html[data-theme] #myTaskSearch { flex-basis:100%; }
+  html[data-theme] #myTaskRepeat button { padding:0 10px; }
+}
+/* 抽屉里的小步骤：一个框，里面一行一步，最后一行是加一步。 */
+html[data-theme] .my-task-steps { overflow:hidden; border:1px solid var(--a-border); border-radius:18px; background:var(--a-card); }
+html[data-theme] .my-task-steps:has(input:focus) { border-color:var(--a-accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--a-accent) 20%, transparent); }
+html[data-theme] .my-task-step { display:grid; grid-template-columns:20px minmax(0,1fr) 32px; align-items:center; gap:10px; padding:0 6px 0 14px; border-bottom:1px solid var(--a-hairline); }
+html[data-theme] .my-task-steps input { width:100%; height:42px; padding:0; border:0; background:transparent; color:var(--a-ink); font:14px var(--a-sans); outline:none; }
+html[data-theme] .my-task-steps input::placeholder { color:var(--a-placeholder); }
+html[data-theme] .my-task-steps #myTaskStepNew { display:block; padding:0 14px 0 44px; }
+html[data-theme] .my-task-steps #myTaskStepNew[hidden] { display:none; }
+html[data-theme] .my-task-step.my-task-done input { color:var(--a-muted); text-decoration:line-through; }
+html[data-theme] .my-task-step .subs-btn { width:32px; height:32px; color:var(--a-muted); }
+/* 「已过期」那一行右边的按钮：不把这一行撑高。 */
+html[data-theme] .my-task-head:has(> .btn) { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+html[data-theme] .my-task-head > .btn { margin:-8px -8px -8px 0; }
 html[data-theme] #myTaskDrawer .subs-pill[hidden] { display:none; }
 /* 登录页（公司邮箱，验证码由来财发）：盖住整个窗口，登录之前读不到数据。Day to Day 样式下用玻璃卡和底部光晕。 */
 html[data-theme] .login-gate { position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center; padding:24px; background:var(--page-bg, var(--gray-50)); }
@@ -6762,6 +6805,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
       <div class="order-list-page-head">
         <div class="order-list-count" id="myTaskSummary"></div>
         <div class="order-list-title-wrap">
+          <input class="order-list-search" id="myTaskSearch" type="search" maxlength="60" placeholder="搜任务" autocomplete="off" aria-label="搜任务">
           <div class="segment-control compact order-list-quick" id="myTaskFilter" role="group" aria-label="按分类筛选"></div>
           <div class="segment-control compact order-list-density" id="myTaskView" role="group" aria-label="清单还是看板">
             <button class="segment-option" type="button" data-my-task-view="list">清单</button>
@@ -6771,7 +6815,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
         </div>
       </div>
       <div class="cost-error" id="myTaskPageError" role="alert" hidden></div>
-      <input class="order-list-search my-tasks-add" id="myTaskAdd" data-my-task-pane="list" type="text" maxlength="200" placeholder="记一条任务，回车就记下" autocomplete="off" aria-label="记一条任务" disabled>
+      <input class="order-list-search my-tasks-add" id="myTaskAdd" data-my-task-pane="list" type="text" maxlength="200" placeholder="记一条任务，回车就记下，比如：明天下午3点 交报告 #工作" autocomplete="off" aria-label="记一条任务" disabled>
       <section class="panel my-tasks-panel" data-my-task-pane="list">
         <div class="calendar-task-list" id="myTaskList"></div>
       </section>
@@ -8352,19 +8396,24 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           <h4 class="subs-grp-h" id="myTaskGroupWhat">要做什么</h4>
           <div class="subs-field full"><label for="myTaskTitle">标题</label><input class="subs-input" id="myTaskTitle" name="myTaskTitle" type="text" maxlength="200" autocomplete="off"></div>
           <div class="subs-field full"><label for="myTaskNote">备注</label><textarea class="subs-input" id="myTaskNote" name="myTaskNote" maxlength="2000"></textarea></div>
+          <div class="subs-field full"><span class="subs-label" id="myTaskStepsLabel">小步骤</span>
+            <div class="my-task-steps" role="group" aria-labelledby="myTaskStepsLabel"><div id="myTaskSteps"></div><input id="myTaskStepNew" type="text" maxlength="200" placeholder="加一步，回车就加" aria-label="加一步" autocomplete="off"></div>
+          </div>
         </div>
         <div class="subs-fields subs-grp" role="group" aria-labelledby="myTaskGroupPlan">
           <h4 class="subs-grp-h" id="myTaskGroupPlan">安排</h4>
           <div class="subs-field"><label for="myTaskDue">截止日</label><div class="subs-dep"><div class="my-task-due"><input class="subs-input" id="myTaskDue" name="myTaskDue" type="text" data-date-input autocomplete="off" spellcheck="false" placeholder="选择日期" min="2000-01-01" max="2100-12-31"></div><span class="subs-pill red" id="myTaskLate" hidden></span></div></div>
+          <div class="subs-field"><label for="myTaskTime">时间</label><input class="subs-input" id="myTaskTime" name="myTaskTime" type="text" maxlength="12" placeholder="全天" autocomplete="off" spellcheck="false" aria-describedby="myTaskTimeHint"><div class="subs-hint" id="myTaskTimeHint">不填就是全天</div></div>
+          <div class="subs-field full"><span class="subs-label" id="myTaskRepeatLabel">重复</span><div class="subs-seg" id="myTaskRepeat" role="group" aria-labelledby="myTaskRepeatLabel"><span class="subs-glide" aria-hidden="true"></span><button type="button" data-value="">不重复</button><button type="button" data-value="daily">每天</button><button type="button" data-value="weekdays">工作日</button><button type="button" data-value="weekly">每周</button><button type="button" data-value="monthly">每月</button><button type="button" data-value="yearly">每年</button></div></div>
+          <div class="subs-field"><span class="subs-label" id="myTaskPriorityLabel">优先级</span><div class="subs-seg" id="myTaskPriority" role="group" aria-labelledby="myTaskPriorityLabel"><span class="subs-glide" aria-hidden="true"></span><button type="button" data-value="0">无</button><button type="button" data-value="1">低</button><button type="button" data-value="2">中</button><button type="button" data-value="3">高</button></div></div>
           <div class="subs-field"><span class="subs-label" id="myTaskCategoryLabel">分类</span>
             <div class="subs-opts" id="myTaskCategories" role="group" aria-labelledby="myTaskCategoryLabel"></div>
             <div class="subs-opt-add" id="myTaskCategoryAdd" hidden><input class="subs-input text" id="myTaskCategoryNew" type="text" maxlength="20" placeholder="新分类的名字" aria-label="新分类的名字" autocomplete="off"><button class="subs-btn sm" type="button" data-my-task-category-save>添加</button><button class="subs-btn sm ghost" type="button" data-my-task-category-cancel>取消</button></div>
           </div>
-          <label class="pick-switch"><input type="checkbox" role="switch" name="myTaskImportant"><span><b>重要</b></span></label>
         </div>
         <div class="subs-fields subs-grp" role="group" aria-labelledby="myTaskGroupStatus">
           <h4 class="subs-grp-h" id="myTaskGroupStatus">做到哪了</h4>
-          <div class="subs-field full"><div class="subs-seg" id="myTaskStatus" role="group" aria-labelledby="myTaskGroupStatus"><span class="subs-glide" aria-hidden="true"></span><button type="button" data-value="todo" aria-pressed="false">待开始</button><button type="button" data-value="doing" aria-pressed="false">进行中</button><button type="button" data-value="done" aria-pressed="false">已完成</button></div></div>
+          <div class="subs-field full"><div class="subs-seg" id="myTaskStatus" role="group" aria-labelledby="myTaskGroupStatus"></div></div>
         </div>
       </div>
     </form>
@@ -34277,18 +34326,22 @@ document.addEventListener('keydown', event => {
   }
 });
 // #endregion
-// #region My tasks: the owner's own list and board, drawer
-// 任务：Krix 自己记的任务，清单和看板是同一批。和「今日待办」（按订单算出来的，代码里叫 task*）没有关系，这里一律叫 myTask*。
+// #region My tasks: the owner's own list, quick add, drawer
+// 任务：Krix 自己记的任务，清单、看板、日历是同一批。和「今日待办」（按订单算出来的，代码里叫 task*）没有关系，这里一律叫 myTask*。
 // 数据在本地服务自己的表里（mac-app/my-task-store.js），不进 state。每次写完服务端都回全部任务，页面照着重画。
-const myTaskState = { loaded:false, error:'', tasks:[] };
-const myTaskStatuses = ['todo', 'doing', 'done'];
+// columns 是看板上的列（不含固定在最后的「已完成」），tasks 按列的先后和列里的位置排好，做完的在最后。
+const myTaskState = { loaded:false, error:'', tasks:[], columns:[] };
+const myTaskPriorityNames = ['无', '低', '中', '高'];
+const myTaskRepeatNames = { daily:'每天', weekdays:'工作日', weekly:'每周', monthly:'每月', yearly:'每年' };
 // 看清单还是看板：界面偏好，和订单列表行距存在一起（见 serverPrefKeys）。
 const myTaskViewKey = 'ots-my-tasks-view-v1';
 // 正在看的分类（空的 = 全部）；做完的那一段展没展开、更早的显不显示：都只记在这次停留期间。
 let myTaskCategory = '';
+// 搜的字：离开这一页就清掉。
+let myTaskSearch = '';
 let myTaskDoneOpen = false;
 let myTaskOlder = false;
-// 开着的抽屉：{ id, title, base, category, status, saving, clean }，clean 是打开时的样子，改过再关要先问。
+// 开着的抽屉：{ id, title, base, category, repeat, priority, status, steps, nextStep, saving, clean }，clean 是打开时的样子，改过再关要先问。
 let myTaskDraft = null;
 // 读和写会交错：写完以后，更早发出去的读就作废。写一个接一个排队，连着记几条也按顺序。
 let myTaskReads = 0;
@@ -34306,6 +34359,18 @@ function myTasksDueToday(tasks, today = datePickerToday()) {
 function myTaskLateDays(task, today) {
   return task.status !== 'done' && task.dueOn && task.dueOn < today ? costDaysBetween(task.dueOn, today) : 0;
 }
+function myTaskNowTime() {
+  const now = new Date();
+  return [now.getHours(), now.getMinutes()].map(part => String(part).padStart(2, '0')).join(':');
+}
+// 过了：以前到期的，或者今天到期、定的时间已经过去。做完的不算。
+function myTaskIsLate(task, today) {
+  return task.status !== 'done' && Boolean(task.dueOn) && (task.dueOn < today || (task.dueOn === today && Boolean(task.dueTime) && task.dueTime < myTaskNowTime()));
+}
+function myTaskLateText(task, today) {
+  const days = myTaskLateDays(task, today);
+  return days ? `逾期 ${days} 天` : myTaskIsLate(task, today) ? `今天 ${task.dueTime} 已过` : '';
+}
 function myTaskDoneDay(task) { return datePickerToday(new Date(task.doneAt)); }
 // 「今天」；接下来 7 天「12月25日 周五」；再远「2月3日」，不是今年的带年份。
 function myTaskDayText(iso, today) {
@@ -34320,15 +34385,15 @@ function myTaskCategories(extra = '') {
   const used = [...myTaskState.tasks].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map(task => task.category);
   return [...new Set(['工作', '个人', ...used, extra])].filter(Boolean);
 }
-// 没做完的按截止日分四组，空的组不要。组里先看日期，再看重要，再按看板上的位置（进行中的在待开始前面）。
+// 没做完的按截止日分五组，空的组不要。组里先看日期，再看时间（全天的在后面），再看优先级，再按看板上的先后（tasks 已经是那个顺序）。
 function myTaskGroups(tasks, today) {
   const week = shiftPickerDate(today, { days:7 });
-  const groups = ['今天', '接下来 7 天', '以后', '没定日期'].map(title => ({ title, items:[] }));
+  const groups = ['已过期', '今天', '接下来 7 天', '以后', '没定日期'].map(title => ({ title, items:[] }));
   tasks.filter(task => task.status !== 'done').forEach(task => {
-    groups[!task.dueOn ? 3 : task.dueOn <= today ? 0 : task.dueOn <= week ? 1 : 2].items.push(task);
+    groups[!task.dueOn ? 4 : task.dueOn < today ? 0 : task.dueOn === today ? 1 : task.dueOn <= week ? 2 : 3].items.push(task);
   });
-  groups.forEach(group => group.items.sort((a, b) => a.dueOn.localeCompare(b.dueOn) || b.important - a.important
-    || myTaskStatuses.indexOf(b.status) - myTaskStatuses.indexOf(a.status) || a.position - b.position));
+  groups.forEach(group => group.items.sort((a, b) => a.dueOn.localeCompare(b.dueOn)
+    || (a.dueTime || '99').localeCompare(b.dueTime || '99') || b.priority - a.priority));
   return groups.filter(group => group.items.length);
 }
 // 做完的（服务端已经按做完的时间倒着排）：最近 7 天（今天算一天）和更早的。
@@ -34338,34 +34403,52 @@ function myTaskDoneParts(tasks, today) {
   return { recent:done.filter(task => myTaskDoneDay(task) >= since), older:done.filter(task => myTaskDoneDay(task) < since) };
 }
 function myTaskSummary(tasks, today) {
+  if (myTaskSearch) return tasks.length ? `找到 ${tasks.length} 条` : '没有符合的任务';
   if (!tasks.length) return '';
   const due = myTasksDueToday(tasks, today);
   const late = due.filter(task => myTaskLateDays(task, today)).length;
   return due.length ? `今天 ${due.length} 条${late ? ` · 逾期 ${late} 条` : ''}` : `没做完的 ${tasks.filter(task => task.status !== 'done').length} 条`;
 }
-// 第二行「分类 · 日期」：有哪样写哪样。做完的写做完那天。
+// 第二行「分类 · 日期 时间 · 小步骤 1/3」：有哪样写哪样，会重复的在日期后面带一个图标。做完的写做完那天。
 function myTaskMetaHtml(task, today) {
-  const late = myTaskLateDays(task, today);
+  const late = myTaskLateText(task, today);
   const day = task.status === 'done' ? myTaskDoneDay(task) : task.dueOn;
-  return [escapeAttr(task.category), late ? `<span class="my-task-late">逾期 ${late} 天</span>` : day && myTaskDayText(day, today)].filter(Boolean).join(' · ');
+  const time = task.status !== 'done' && task.dueTime ? ` ${task.dueTime}` : '';
+  const repeat = task.status !== 'done' && myTaskRepeatNames[task.repeat];
+  const steps = task.subtasks.length ? `小步骤 ${task.subtasks.filter(step => step.done).length}/${task.subtasks.length}` : '';
+  return [
+    escapeAttr(task.category),
+    day && (late ? `<span class="my-task-late">${late}</span>` : myTaskDayText(day, today) + time)
+      + (repeat ? `<span class="my-task-repeat" role="img" aria-label="${repeat}重复" title="${repeat}重复">${uiIcon('repeat')}</span>` : ''),
+    steps
+  ].filter(Boolean).join(' · ');
 }
-function myTaskPillHtml(task) { return task.important ? '<span class="oc-pill amber">重要</span>' : ''; }
-// 勾选圈：清单的行、看板的卡片、日历的格子都用它。
+function myTaskPillHtml() { return ''; }
+// 勾选圈：清单的行、看板的卡片、日历的格子都用它。圈的颜色是优先级（p1 低、p2 中、p3 高）。
 function myTaskCheckHtml(task) {
   const done = task.status === 'done';
-  return `<button class="my-task-check" type="button" aria-label="${done ? '放回待开始' : '做完了'}：${escapeAttr(task.title)}">${done ? uiIcon('check') : ''}</button>`;
+  const back = done && myTaskState.columns.find(column => column.id === myTaskHome(task))?.name;
+  return `<button class="my-task-check${!done && task.priority ? ` p${task.priority}` : ''}" type="button" aria-label="${done ? `放回${escapeAttr(back)}` : '做完了'}：${escapeAttr(task.title)}">${done ? uiIcon('check') : ''}</button>`;
 }
+// 做完的放回哪一列：做完之前在的那一列；不知道的放第一列。
+function myTaskHome(task) { return task.backTo || myTaskState.columns[0]?.id; }
 function myTaskRowHtml(task, today) {
   const done = task.status === 'done';
   const title = escapeAttr(task.title);
-  return `<div class="task${done ? ' my-task-done' : ''}" data-my-task-id="${escapeAttr(task.id)}" tabindex="0">${myTaskCheckHtml(task)}<div class="task-main" title="${title}"><div class="task-title"><span>${title}</span>${myTaskPillHtml(task)}</div><div class="task-sub">${myTaskMetaHtml(task, today)}</div></div></div>`;
+  return `<div class="task${done ? ' my-task-done' : ''}" data-my-task-id="${escapeAttr(task.id)}" tabindex="0">${myTaskCheckHtml(task)}<div class="task-main" title="${title}"><div class="task-title"><span>${title}</span></div><div class="task-sub">${myTaskMetaHtml(task, today)}</div></div></div>`;
 }
 function myTaskListHtml(tasks, today) {
+  if (!tasks.length && myTaskSearch) return '<div class="my-tasks-empty">没有符合的任务</div>';
   if (!tasks.length) return `<div class="my-tasks-empty">${myTaskCategory ? '这个分类' : ''}还没有任务。在上面打一行字，回车就记下。</div>`;
   const rows = list => list.map(task => myTaskRowHtml(task, today)).join('');
-  const groups = myTaskGroups(tasks, today).map(group => `<div class="my-task-head">${group.title} · ${group.items.length}</div>${rows(group.items)}`);
+  const groups = myTaskGroups(tasks, today).map(group => {
+    const late = group.items[0].dueOn && group.items[0].dueOn < today ? '<button class="btn btn-ghost btn-small" type="button" data-my-task-action="postpone">都顺延到今天</button>' : '';
+    return `<div class="my-task-head"><span>${group.title} · ${group.items.length}</span>${late}</div>${rows(group.items)}`;
+  });
   const { recent, older } = myTaskDoneParts(tasks, today);
   if (!recent.length && !older.length) return groups.join('');
+  // 在搜的时候，做完的里面搜到几条就直接列出来。
+  if (myTaskSearch) return `${groups.join('')}<div class="my-task-head">做完的 · ${recent.length + older.length}</div>${rows([...recent, ...older])}`;
   const head = `<button class="my-task-head" type="button" data-my-task-action="done" aria-expanded="${myTaskDoneOpen}">做完的 · ${recent.length ? `最近 7 天 ${recent.length} 条` : `更早的 ${older.length} 条`}${uiIcon('chev')}</button>`;
   if (!myTaskDoneOpen) return groups.join('') + head;
   const more = recent.length && older.length && !myTaskOlder ? `<button class="my-task-head" type="button" data-my-task-action="older">更早的 ${older.length} 条 · 全部显示</button>` : '';
@@ -34385,10 +34468,21 @@ function redrawMyTasks(el, html) {
   const now = [...el.querySelectorAll(selector)];
   ((id && now.find(node => idOf(node) === id)) || now[Math.min(at, now.length - 1)])?.focus({ preventScroll:true });
 }
+// 正在看的：按分类和搜的字筛过的。搜标题、备注、小步骤。
+function myTasksShown() {
+  const has = text => text.toLowerCase().includes(myTaskSearch);
+  return myTaskState.tasks.filter(task => (!myTaskCategory || task.category === myTaskCategory)
+    && (!myTaskSearch || has(task.title) || has(task.note) || task.subtasks.some(step => has(step.title))));
+}
+function searchMyTasks(text) {
+  myTaskSearch = text.trim().toLowerCase();
+  renderMyTasks();
+}
 function renderMyTasks({ entering = false } = {}) {
   const root = document.getElementById('page-my-tasks');
   if (entering) {
     myTaskDoneOpen = myTaskOlder = false;
+    document.getElementById('myTaskSearch').value = myTaskSearch = '';
     loadMyTasks();
   }
   if (!root.classList.contains('active')) return;
@@ -34396,7 +34490,7 @@ function renderMyTasks({ entering = false } = {}) {
   const view = myTaskView();
   const categories = myTaskCategories();
   if (!categories.includes(myTaskCategory)) myTaskCategory = '';
-  const tasks = myTaskState.tasks.filter(task => !myTaskCategory || task.category === myTaskCategory);
+  const tasks = myTasksShown();
   document.getElementById('myTaskSummary').textContent = myTaskSummary(tasks, today);
   // 分类没变就不重画按钮：点着的那个不丢焦点。
   const filter = document.getElementById('myTaskFilter');
@@ -34425,11 +34519,11 @@ async function myTaskRequest(resource, body) {
     throw new Error('软件后台没有响应');
   }
   const data = await response.json().catch(() => null);
-  if (!response.ok || !Array.isArray(data?.tasks)) throw backendError(response, data, response.ok ? '任务数据格式异常，请重试' : '');
+  if (!response.ok || ![data?.tasks, data?.columns].every(Array.isArray)) throw backendError(response, data, response.ok ? '任务数据格式异常，请重试' : '');
   return data;
 }
-function applyMyTasks(tasks) {
-  Object.assign(myTaskState, { loaded:true, error:'', tasks });
+function applyMyTasks({ tasks, columns }) {
+  Object.assign(myTaskState, { loaded:true, error:'', tasks, columns });
   renderMyTasks();
   uiNavCounts();
 }
@@ -34440,7 +34534,7 @@ async function loadMyTasks() {
   try {
     if (loginPending()) throw new Error('还没登录');
     const data = await myTaskRequest('/api/my-tasks');
-    if (read === myTaskReads) applyMyTasks(data.tasks);
+    if (read === myTaskReads) applyMyTasks(data);
   } catch (error) {
     if (read !== myTaskReads) return;
     myTaskState.error = `任务没读出来：${error.message}。一分钟后会再试`;
@@ -34452,56 +34546,290 @@ function writeMyTasks(action, body) {
   const run = myTaskWrites.then(async () => {
     const data = await myTaskRequest(`/api/my-tasks/${action}`, body);
     myTaskReads += 1;
-    applyMyTasks(data.tasks);
+    applyMyTasks(data);
     return data;
   });
   myTaskWrites = run.catch(() => {});
   return run;
 }
-// 清单顶上、看板每列下面都用它：带上正在看的分类，不然记完就被筛掉了。没记成就把字放回去。
+// 记一条的输入框里现在这行字认出了什么。input.__plain 是点过「×」、要留在标题里的几处。
+function readMyTaskQuick(input) {
+  return myTaskParseQuick(input.value, datePickerToday(), myTaskNowTime(), { plain:input.__plain, day:input.closest('[data-my-task-day]')?.dataset.myTaskDay });
+}
+// 认出来的几样写在输入框下面，每样一个「×」。只有一行，跟着最后打字的那一框；什么都没认出来就没有。
+function showMyTaskFound(input) {
+  if (!input.value.trim()) input.__plain = [];
+  const { found } = readMyTaskQuick(input);
+  const old = document.querySelector('.my-task-found');
+  if (!found.length || !input.isConnected) return old?.remove();
+  const row = old || document.createElement('div');
+  if (!old) {
+    row.className = 'my-task-found';
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', '认出来的');
+    // 点「×」时光标留在输入框里；这一下也不算点了日历的格子。
+    row.addEventListener('mousedown', event => event.preventDefault());
+    row.addEventListener('click', event => {
+      event.stopPropagation();
+      const text = event.target.closest('button')?.dataset.text;
+      if (!text) return;
+      const typing = row.previousElementSibling;
+      typing.__plain = [...(typing.__plain || []), text];
+      typing.focus({ preventScroll:true });
+      showMyTaskFound(typing);
+    });
+  }
+  if (row.previousElementSibling !== input) input.after(row);
+  const html = found.map(({ text, label }) => `<span class="oc-pill"><span>${escapeAttr(label)}</span><button type="button" data-text="${escapeAttr(text)}" title="不认，留在标题里" aria-label="不认「${escapeAttr(text)}」，留在标题里">${uiIcon('x')}</button></span>`).join('');
+  if (row.__html !== html) row.innerHTML = row.__html = html;
+}
+// 清单顶上、看板每列下面、日历的格子里都用它：带上正在看的分类，不然记完就被筛掉了。没记成就把字放回去。
 async function addMyTask(input) {
-  const title = input.value.trim();
-  if (!title) return;
+  const text = input.value;
+  if (!text.trim()) return;
   // 输入框在哪就记到哪：看板的列里（data-my-task-column）记进那一列，日历的格子里（data-my-task-day）记成那一天到期。
-  const status = input.closest('[data-my-task-column]')?.dataset.myTaskColumn || 'todo';
-  const dueOn = input.closest('[data-my-task-day]')?.dataset.myTaskDay || '';
-  const pane = input.closest('[data-my-task-column], [data-my-task-day]') || document.getElementById('myTaskList');
+  const status = input.closest('[data-my-task-column]')?.dataset.myTaskColumn;
+  const plain = input.__plain;
+  const { found, ...values } = readMyTaskQuick(input);
   input.value = '';
+  showMyTaskFound(input);
   try {
-    const { task } = await writeMyTasks('save', { task:{ title, category:myTaskCategory, status, dueOn } });
-    pane.querySelector(`[data-my-task-id="${CSS.escape(task.id)}"]`)?.scrollIntoView({ block:'nearest' });
+    const { task } = await writeMyTasks('save', { task:{ ...values, category:values.category || myTaskCategory, status } });
+    const shown = [...document.querySelectorAll(`#page-my-tasks [data-my-task-id="${CSS.escape(task.id)}"]`)].find(el => el.offsetParent);
+    if (shown) shown.scrollIntoView({ block:'nearest' });
+    // 记到了别的分类、别的月份，眼前看不到：说一声。
+    else toast(`记下了：${task.title}`, { action:() => openMyTask(task.id), actionText:'打开' });
   } catch (error) {
-    if (!input.value) input.value = title;
+    if (!input.value) {
+      input.value = text;
+      input.__plain = plain;
+      if (document.activeElement === input) showMyTaskFound(input);
+    }
     toast(`没记下：${error.message}`, { tone:'error' });
   }
 }
-// 换一列或换个位置，成功返回 true。index 是那一列里别的任务中的第几个。
-async function moveMyTask(id, status, index) {
+// 换一列或换个位置，成功返回服务端的回答，没成返回 null。index 是那一列里别的任务中的第几个。
+async function moveMyTask(id, status, index, extra = {}) {
   try {
-    await writeMyTasks('move', { id, status, index });
-    return true;
+    return await writeMyTasks('move', { id, status, index, ...extra });
   } catch (error) {
     if (error.status === 404) loadMyTasks();
     toast(`没存进去：${error.message}`, { tone:'error' });
-    return false;
+    return null;
   }
+}
+// 做完一条以后的提示：会重复的写下一次是哪天。撤销回到原来的地方，刚长出来的下一次也收回。task 是做完之前的样子。
+function toastMyTaskDone(task, spawned) {
+  const next = spawned ? ` · 下一次 ${subscriptionShortDate(spawned.dueOn)}` : '';
+  toast(`做完了：${task.title}${next}`, {
+    undo:() => moveMyTask(task.id, task.status, task.position, spawned && { undoSpawn:spawned.id }), group:`my-task-${task.id}`
+  });
 }
 async function toggleMyTask(id) {
   const task = findMyTask(id);
   if (!task) return;
-  if (task.status === 'done') return moveMyTask(id, 'todo', myTaskState.tasks.length);
-  if (await moveMyTask(id, 'done', 0)) {
-    toast(`做完了：${task.title}`, { undo:() => moveMyTask(id, task.status, task.position), group:`my-task-${id}` });
+  if (task.status === 'done') return moveMyTask(id, myTaskHome(task), myTaskState.tasks.length);
+  const data = await moveMyTask(id, 'done', 0);
+  if (data) toastMyTaskDone(task, data.spawned);
+}
+// 「都顺延到今天」：看得见的过期任务一起改到今天（一次最多 500 条，服务端的上限）。撤销时跳过这中间又改过、删掉的。
+async function postponeMyTasks() {
+  const today = datePickerToday();
+  const late = myTasksShown().filter(task => myTaskLateDays(task, today)).slice(0, 500);
+  const move = items => writeMyTasks('reschedule', { items }).catch(error => toast(`没存进去：${error.message}`, { tone:'error' }));
+  if (!late.length || !await move(late.map(({ id }) => ({ id, dueOn:today })))) return;
+  toast(`${late.length} 条顺延到今天`, { group:'my-task-postpone', undo:() => {
+    const back = late.filter(({ id }) => findMyTask(id)?.dueOn === today).map(({ id, dueOn }) => ({ id, dueOn }));
+    if (back.length) move(back);
+  } });
+}
+// ----- 一句话识别 -----
+// 「明天下午3点 交报告 !高 #工作」：日期、时间、优先级、分类、重复从一行字里认出来，剩下的是标题。都是纯函数，
+// scripts/test-my-task-parse.js 单独测。数字认 12 也认「十二」。
+const myTaskNumberPattern = '\\d{1,2}|[一二两三四五六七八九十]{1,3}';
+function myTaskNumber(text) {
+  if (/^\d+$/.test(text)) return Number(text);
+  const match = /^(?:([一二三四五六七八九])?(十))?([一二两三四五六七八九])?$/.exec(text);
+  const digit = char => char === '两' ? 2 : '零一二三四五六七八九'.indexOf(char || '零');
+  return match ? (match[2] ? (digit(match[1]) || 1) * 10 : 0) + digit(match[3]) : NaN;
+}
+// text 里第一处说得通的。read 看一处匹配，回认出来的内容，说不通回 null。
+function firstMyTaskMatch(text, pattern, read) {
+  for (const match of text.matchAll(pattern)) {
+    const value = read(match, text[match.index - 1] || '');
+    if (value) return { text:match[0], at:match.index, ...value };
   }
+  return null;
+}
+// 时间：14:30、下午3点、晚上8点半、9点15分。没说上午下午的 1 到 6 点算下午。period 是「今晚」「明早」带来的上下午。
+function findMyTaskTime(text, period = '') {
+  const pattern = new RegExp(`(?:(凌晨|清晨|早上|早晨|上午|中午|下午|傍晚|晚上)\\s*)?(?:(\\d{1,2})[:：]([0-5]\\d)(?!\\d)|(${myTaskNumberPattern})点(?:钟|(半|一刻|三刻)|([0-5]?\\d)分|([0-5]\\d)(?!\\d))?(?!钟|半|一刻|三刻|分|[0-5]?\\d|意见|建议|要求|问题|原因|内容))(?!\\s*[-~—到至]\\s*(?:上午|中午|下午|晚上)?\\d)`, 'g');
+  return firstMyTaskMatch(text, pattern, ([, said, clockHour, clockMinute, spoken, part, minute, bareMinute], before) => {
+    const word = said || period;
+    const digits = clockHour || spoken;
+    let hour = myTaskNumber(digits);
+    // 「早一点」「三点建议」里的不是时间：汉字的几点要带上下午。
+    // 「3点到5点」没有地方记结束的时间：不认，整段留在标题里。
+    if (/[\d.:：/第~—到至-]/.test(before) || !(hour <= 23) || (!word && !/^\d/.test(digits))) return null;
+    if (word === '晚上' && hour === 12) return { time:'23:59' };
+    if (word === '晚上' && hour < 5) return null;
+    if (word === '凌晨') hour %= 12;
+    else if (['下午', '傍晚', '晚上'].includes(word) ? hour < 12 : word === '中午' ? hour < 3 : !word && /^[1-6]$/.test(digits)) hour += 12;
+    const minutes = clockMinute || { 半:'30', 一刻:'15', 三刻:'45' }[part] || minute || bareMinute || '00';
+    return { time:`${String(hour).padStart(2, '0')}:${minutes.padStart(2, '0')}` };
+  });
+}
+// 从 today 起（今天也算）的下一个星期几、几号、几月几日。没有这一天的月份跳过去。
+function comingMyTaskWeekday(char, today) {
+  const { year, month, day } = datePickerParts(today);
+  return shiftPickerDate(today, { days:('日一二三四五六'.indexOf(char === '天' ? '日' : char) - new Date(year, month, day).getDay() + 7) % 7 });
+}
+function comingMyTaskDate(day, today, month = 0) {
+  const base = datePickerParts(today);
+  for (let step = 0; step < 12; step += 1) {
+    const first = month ? new Date(base.year + step, month - 1, 1) : new Date(base.year, base.month + step, 1);
+    const iso = `${datePickerToday(first).slice(0, 8)}${String(day).padStart(2, '0')}`;
+    if (datePickerParts(iso) && iso >= today) return iso;
+  }
+  return '';
+}
+function endOfMyTaskMonth(today, months = 0) {
+  const { year, month } = datePickerParts(today);
+  return datePickerIso(year, month + months + 1, 0);
+}
+// 重复从哪天开始：今天；工作日碰上周末是下周一。
+function myTaskRepeatStart(repeat, today) {
+  const coming = comingMyTaskWeekday('一', today);
+  return repeat === 'weekdays' && costDaysBetween(today, coming) <= 2 && today !== coming ? coming : today;
+}
+// 日期：回 { dueOn, period }。period 是「今晚」「明早」里的晚上、早上。
+function findMyTaskDate(text, today) {
+  const n = `(${myTaskNumberPattern})`;
+  const notDay = '(?!楼|线|店|机|色|门|仓|柜|房|院|桌|车|箱|游|元|码|客户|订单|样品|\\s*[-~—到至]\\s*\\d)';
+  const find = (pattern, read) => firstMyTaskMatch(text, new RegExp(pattern, 'g'), (match, before) => {
+    const dueOn = read(match, before);
+    return dueOn ? { dueOn } : null;
+  });
+  const near = firstMyTaskMatch(text, /今天|今晚|明天|明早|明晚|大后天|后天/g, ([word]) => ({
+    dueOn:shiftPickerDate(today, { days:{ 今:0, 明:1, 后:2, 大:3 }[word[0]] }), period:{ 晚:'晚上', 早:'早上' }[word[1]]
+  }));
+  return near
+    // 「周一到周五」「周一三五」不止一天，不认；「周三三点」认。
+    || find('(?:(上|下{1,2}|这|本)个?)?(?:周|星期|礼拜)([一二三四五六日天])(?![、到至]|[一二三四五六日](?!点|十))', ([, which = '', char], before) => {
+      if (which === '上' || /[、到至]/.test(before)) return '';
+      if (which[0] !== '下') return comingMyTaskWeekday(char, today);
+      // 一周从周一开始：下周的周一往后数。
+      const monday = shiftPickerDate(comingMyTaskWeekday('日', today), { days:7 * (which.length - 1) + 1 });
+      return comingMyTaskWeekday(char, monday);
+    })
+    || find(`(?:(\\d{4})年)?${n}月${n}[日号]${notDay}`, ([, year, month, day], before) => {
+      const [m, d] = [myTaskNumber(month), myTaskNumber(day)];
+      if (/\d/.test(before) || !(m >= 1 && m <= 12)) return '';
+      const iso = `${year}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      return !year ? comingMyTaskDate(d, today, m) : datePickerParts(iso) ? iso : '';
+    })
+    || find(`(?:(下)个?月|这个?月|本月)?${n}([日号])${notDay}`, ([, next, day, unit], before) => {
+      const d = myTaskNumber(day);
+      if (/[\dA-Za-z第月#.~—到至-]/.test(before) || (unit === '日' && !/^\d/.test(day)) || !(d >= 1 && d <= 31)) return '';
+      if (!next) return comingMyTaskDate(d, today);
+      const end = endOfMyTaskMonth(today, 1);
+      return `${end.slice(0, 8)}${String(Math.min(d, Number(end.slice(8)))).padStart(2, '0')}`;
+    })
+    || find(`${n}(天|周|个月)[以之]?后`, ([, count, unit], before) => {
+      const many = myTaskNumber(count);
+      return /[\d.]/.test(before) || !many ? '' : shiftPickerDate(today, unit === '个月' ? { months:many } : { days:many * (unit === '周' ? 7 : 1) });
+    })
+    || find('(?:(下)个?|本|这个?)?月底', ([, next]) => endOfMyTaskMonth(today, next ? 1 : 0))
+    || find('(\\d{1,2})/(\\d{1,2})(?![\\d/.%]|\\s*[-~—到至]\\s*\\d)', ([, month, day], before) => /[\d/.~—到至-]/.test(before) || !(Number(month) >= 1 && Number(month) <= 12) ? '' : comingMyTaskDate(day, today, Number(month)));
+}
+// 重复：回 { repeat, dueOn }。带着星期几、几号的，日期也就定了。
+function findMyTaskRepeat(text, today) {
+  const n = `(${myTaskNumberPattern})`;
+  const find = (pattern, read) => firstMyTaskMatch(text, new RegExp(pattern, 'g'), read);
+  return find('每天|每日(?!报)', () => ({ repeat:'daily', dueOn:'' }))
+    || find('(?:每个?)?工作日(?![报志程记])', () => ({ repeat:'weekdays', dueOn:'' }))
+    || find('每个?(?:周|星期|礼拜)([一二三四五六日天](?!报))?(?![、到至末]|[一二三四五六日天](?!报|点|十))', ([, char]) => ({ repeat:'weekly', dueOn:char ? comingMyTaskWeekday(char, today) : '' }))
+    || find(`每个?月(?:${n}[日号]|(月?底|最后一天))?`, ([, day, end]) => {
+      const dueOn = end ? endOfMyTaskMonth(today) : day ? comingMyTaskDate(myTaskNumber(day), today) : '';
+      return day && !dueOn ? null : { repeat:'monthly', dueOn };
+    })
+    || find(`每年(?:${n}月${n}[日号])?`, ([, month, day]) => {
+      const dueOn = day ? myTaskNumber(month) <= 12 && comingMyTaskDate(myTaskNumber(day), today, myTaskNumber(month)) : '';
+      return day && !dueOn ? null : { repeat:'yearly', dueOn };
+    });
+}
+// 一行字 → 一条任务。found 是认出来的每一处：text 是原来的字，label 是给人看的。
+// plain：这几处按原样留在标题里（点过「×」的）；day：没写日期时算哪一天（日历的格子）。
+function myTaskParseQuick(text, today, nowTime, { plain = [], day = '' } = {}) {
+  const gone = '\u0001';
+  // 留在标题里的先换成占位的字，别的规则就看不见它们，最后再换回来。
+  const kept = part => String.fromCharCode(0xE000 + plain.indexOf(part));
+  let rest = plain.reduce((line, part) => line.replace(part, () => kept(part)), text);
+  // 「周五的选品会」「25号之前发货」：日期、时间后面的「的」「之前」一起去掉。
+  const link = /^(?:的|之前|以前|前(?![台面后]))(?=\S)/;
+  const take = (hit, tail = null) => {
+    if (!hit) return null;
+    const after = rest.slice(hit.at + hit.text.length);
+    rest = rest.slice(0, hit.at) + gone + (tail ? after.replace(tail, '') : after);
+    return hit;
+  };
+  const category = take(firstMyTaskMatch(rest, /[#＃]([^\s#＃，,。；;]{1,20})(?=[\s，,。；;]|$)/g, ([, name], before) => /[\w&]/.test(before) || /^\d+$/.test(name) ? null : { name }));
+  // 「太好了!中午」不算：叹号前面或者「高」后面要断开。
+  const priority = take(firstMyTaskMatch(rest, /[!！]([高中低])/g, (match, before) => !before.trim() || !(rest[match.index + 2] || '').trim() ? { level:myTaskPriorityNames.indexOf(match[1]) } : null));
+  const repeat = take(findMyTaskRepeat(rest, today), link);
+  const date = take(findMyTaskDate(rest, today), link);
+  const time = take(findMyTaskTime(rest, date?.period), link);
+  const title = plain.reduce((line, part) => line.replace(kept(part), () => part), rest
+    .replace(new RegExp(`(\\w)${gone}+(?=\\w)`, 'g'), '$1 ').replaceAll(gone, '')
+    .replace(/\s+/g, ' ').replace(/^[\s，,、。；;：:]+|[\s，,、；;：:]+$/g, ''));
+  if (!title || ![category, priority, repeat, date, time].some(Boolean)) {
+    return { title:text.trim(), dueOn:day, dueTime:'', priority:0, category:'', repeat:'', found:[] };
+  }
+  let dueOn = date?.dueOn || repeat?.dueOn || day;
+  if (!date && !day && (repeat || time)) {
+    dueOn = repeat?.dueOn || myTaskRepeatStart(repeat?.repeat, today);
+    // 没说哪天、今天这个点又过了：算下一次。
+    if (time && dueOn === today && time.time < nowTime) {
+      dueOn = { weekly:shiftPickerDate(today, { days:7 }), monthly:shiftPickerDate(today, { months:1 }), yearly:shiftPickerDate(today, { months:12 }) }[repeat?.repeat]
+        || myTaskRepeatStart(repeat?.repeat, shiftPickerDate(today, { days:1 }));
+    }
+  }
+  const when = dueOn && myTaskDayText(dueOn, today);
+  const said = Boolean(date || day);
+  return {
+    title, dueOn, dueTime:time?.time || '', priority:priority?.level || 0, category:category?.name || '', repeat:repeat?.repeat || '',
+    found:[
+      date && { kind:'date', text:date.text, label:when },
+      time && { kind:'time', text:time.text, label:said || repeat ? time.time : `${when} ${time.time}` },
+      priority && { kind:'priority', text:priority.text, label:`优先级 ${myTaskPriorityNames[priority.level]}` },
+      category && { kind:'category', text:category.text, label:`分类 ${category.name}` },
+      repeat && { kind:'repeat', text:repeat.text, label:myTaskRepeatNames[repeat.repeat] + (date || (day && !repeat.dueOn) ? '' : ` · ${when}起`) }
+    ].filter(Boolean)
+  };
 }
 // ----- 抽屉 -----
+// 手打的时间：14:30、1430、9、下午3点半都认，写成 HH:MM；空着是 ''，认不出来是 null。
+function parseMyTaskTime(text) {
+  const value = String(text ?? '').trim();
+  const digits = /^(\d{1,2})(?:[:：.]?([0-5]\d))?$/.exec(value);
+  if (!value) return '';
+  if (digits) return Number(digits[1]) < 24 ? `${digits[1].padStart(2, '0')}:${digits[2] || '00'}` : null;
+  const found = findMyTaskTime(value);
+  return found && found.text === value ? found.time : null;
+}
 function myTaskValues() {
   const form = document.getElementById('myTaskForm');
+  const dueOn = form.elements.myTaskDue.value.trim();
+  const time = form.elements.myTaskTime.value.trim();
+  const step = document.getElementById('myTaskStepNew').value;
   const adding = document.getElementById('myTaskCategoryAdd').hidden ? '' : document.getElementById('myTaskCategoryNew').value.trim();
   return {
-    title:form.elements.myTaskTitle.value.trim(), note:form.elements.myTaskNote.value.trim(), dueOn:form.elements.myTaskDue.value.trim(),
-    // 新分类打好了没点「添加」就保存：照样算数。
-    category:adding || myTaskDraft.category, important:form.elements.myTaskImportant.checked, status:myTaskDraft.status
+    title:form.elements.myTaskTitle.value.trim(), note:form.elements.myTaskNote.value.trim(),
+    // 没有日期就没有时间和重复。认不出来的时间原样带着，保存时会拦下。
+    dueOn, dueTime:dueOn && (parseMyTaskTime(time) ?? time), repeat:dueOn && myTaskDraft.repeat, priority:myTaskDraft.priority,
+    // 空的步骤不留；打好了没按回车就保存的那一步、没点「添加」的新分类，照样算数。
+    subtasks:[...myTaskDraft.steps, { id:myTaskDraft.nextStep, title:step, done:false }].map(({ id, title, done }) => ({ id, title:title.trim(), done })).filter(({ title }) => title),
+    category:adding || myTaskDraft.category, status:myTaskDraft.status
   };
 }
 function myTaskDirty() { return Boolean(myTaskDraft) && JSON.stringify(myTaskValues()) !== myTaskDraft.clean; }
@@ -34514,30 +34842,37 @@ function showMyTaskError(message, input = null) {
   input?.focus();
 }
 function syncMyTaskDrawer({ jump = false } = {}) {
-  const { dueOn, category, status } = myTaskValues();
-  const today = datePickerToday();
-  const late = datePickerParts(dueOn) ? myTaskLateDays({ dueOn, status }, today) : 0;
+  const { dueOn, dueTime, repeat, category, priority, status } = myTaskValues();
+  const dated = Boolean(datePickerParts(dueOn));
+  const late = dated ? myTaskLateText({ dueOn, dueTime:parseMyTaskTime(dueTime), status }, datePickerToday()) : '';
   const pill = document.getElementById('myTaskLate');
   pill.hidden = !late;
-  pill.textContent = late ? `逾期 ${late} 天` : '';
+  pill.textContent = late;
+  document.getElementById('myTaskTime').disabled = !dated;
   document.getElementById('myTaskCategories').innerHTML = myTaskCategories(myTaskDraft.category).map(name => {
     const on = name === category;
     return `<span class="subs-opt${on ? ' on' : ''}"><button type="button" data-value="${escapeAttr(name)}" aria-pressed="${on}">${escapeAttr(name)}</button></span>`;
   }).join('') + `<span class="subs-opt add"><button type="button" data-my-task-category-add aria-label="新分类">${subscriptionIcon('plus')}</button></span>`;
-  const group = document.getElementById('myTaskStatus');
-  group.querySelectorAll('[data-value]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.value === status)));
-  placeSubscriptionGlide(group, 'my-task-status', { jump });
+  [['myTaskRepeat', repeat], ['myTaskPriority', String(priority)], ['myTaskStatus', status]].forEach(([id, value]) => {
+    const group = document.getElementById(id);
+    group.querySelectorAll('[data-value]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.value === value)));
+    placeSubscriptionGlide(group, id, { jump });
+  });
 }
 function openMyTask(id) {
   const task = findMyTask(id);
   if (!task) return;
   const form = document.getElementById('myTaskForm');
-  myTaskDraft = { id, title:task.title, base:task.updatedAt, category:task.category, status:task.status, saving:false, clean:'' };
+  myTaskDraft = { id, title:task.title, base:task.updatedAt, category:task.category, repeat:task.repeat, priority:task.priority, status:task.status, steps:task.subtasks.map(step => ({ ...step })), nextStep:crypto.randomUUID(), saving:false, clean:'' };
   form.elements.myTaskTitle.value = task.title;
   form.elements.myTaskNote.value = task.note;
   form.elements.myTaskDue.value = task.dueOn;
-  form.elements.myTaskImportant.checked = task.important;
+  form.elements.myTaskTime.value = task.dueTime;
+  document.getElementById('myTaskStatus').innerHTML = '<span class="subs-glide" aria-hidden="true"></span>'
+    + [...myTaskState.columns, { id:'done', name:'已完成' }].map(({ id:value, name }) => `<button type="button" data-value="${escapeAttr(value)}">${escapeAttr(name)}</button>`).join('');
   forgetDateInputText(form);
+  document.getElementById('myTaskStepNew').value = '';
+  drawMyTaskSteps();
   document.getElementById('myTaskCategoryAdd').hidden = true;
   showMyTaskError('');
   myTaskDraft.clean = JSON.stringify(myTaskValues());
@@ -34565,9 +34900,9 @@ async function submitMyTask(action, body, done) {
   if (draft.saving) return;
   draft.saving = true;
   try {
-    const { task } = await writeMyTasks(action, body);
+    const data = await writeMyTasks(action, body);
     closeMyTask();
-    done(task);
+    done(data);
   } catch (error) {
     if (error.status === 409 || error.status === 404) loadMyTasks();
     showMyTaskError(error.status === 409 ? '这条任务在别处改过，已读回最新的，请关掉重新打开再改' : error.status === 404 ? '这条任务已在别处删掉了' : error.message);
@@ -34579,11 +34914,16 @@ function saveMyTask() {
   const values = myTaskValues();
   if (!values.title) return showMyTaskError('请写标题', document.getElementById('myTaskTitle'));
   if (values.dueOn && !datePickerParts(values.dueOn)) return showMyTaskError('截止日不对', document.getElementById('myTaskDue'));
+  if (values.dueTime && !parseMyTaskTime(values.dueTime)) return showMyTaskError('时间不对，写成 14:30 这样', document.getElementById('myTaskTime'));
   if (!myTaskDirty()) return closeMyTask();
-  return submitMyTask('save', { task:{ ...values, id:myTaskDraft.id }, baseUpdatedAt:myTaskDraft.base }, task => toast(`已改好：${task.title}`));
+  const before = findMyTask(myTaskDraft.id);
+  return submitMyTask('save', { task:{ ...values, id:myTaskDraft.id }, baseUpdatedAt:myTaskDraft.base }, ({ task, spawned }) => {
+    if (task.status === 'done' && before.status !== 'done') toastMyTaskDone({ ...before, title:task.title }, spawned);
+    else toast(`已改好：${task.title}`);
+  });
 }
 function deleteMyTask() {
-  return submitMyTask('delete', { id:myTaskDraft.id, baseUpdatedAt:myTaskDraft.base }, task => toast(`已删除：${task.title}`, { undo:() => restoreMyTask(task) }));
+  return submitMyTask('delete', { id:myTaskDraft.id, baseUpdatedAt:myTaskDraft.base }, ({ task }) => toast(`已删除：${task.title}`, { undo:() => restoreMyTask(task) }));
 }
 async function restoreMyTask(task) {
   try {
@@ -34593,6 +34933,36 @@ async function restoreMyTask(task) {
     toast(`没能恢复：${error.message}`, { tone:'error' });
   }
 }
+// 小步骤：focus 是画完以后光标放到第几步，超出的放到「加一步」。
+const myTaskMaxSteps = 50;
+function drawMyTaskSteps(focus = -1) {
+  const { steps } = myTaskDraft;
+  const list = document.getElementById('myTaskSteps');
+  const add = document.getElementById('myTaskStepNew');
+  list.innerHTML = steps.map(({ title, done }, index) => `<div class="my-task-step${done ? ' my-task-done' : ''}" data-my-task-step="${index}">
+    <button class="my-task-check" type="button" aria-pressed="${done}" aria-label="第 ${index + 1} 步做完了">${done ? uiIcon('check') : ''}</button>
+    <input type="text" maxlength="200" value="${escapeAttr(title)}" aria-label="第 ${index + 1} 步" autocomplete="off">
+    <button class="subs-btn icon ghost" type="button" data-my-task-step-delete aria-label="删除第 ${index + 1} 步" title="删除这一步">${subscriptionIcon('x')}</button></div>`).join('');
+  add.hidden = steps.length >= myTaskMaxSteps;
+  if (focus < 0) return;
+  const target = list.children[focus]?.querySelector('input') || (add.hidden ? list.lastElementChild.querySelector('input') : add);
+  target.focus({ preventScroll:true });
+  target.setSelectionRange(target.value.length, target.value.length);
+  target.scrollIntoView({ block:'nearest' });
+}
+function addMyTaskStep() {
+  const input = document.getElementById('myTaskStepNew');
+  const title = input.value.trim();
+  if (!title) return;
+  myTaskDraft.steps.push({ id:myTaskDraft.nextStep, title, done:false });
+  myTaskDraft.nextStep = crypto.randomUUID();
+  input.value = '';
+  drawMyTaskSteps(myTaskDraft.steps.length);
+}
+function removeMyTaskStep(index, focus) {
+  myTaskDraft.steps.splice(index, 1);
+  drawMyTaskSteps(focus);
+}
 // 「＋」下面那一行：打一个新分类。打的是已经有的，就选中它。
 function endMyTaskCategoryAdd({ keep = false } = {}) {
   const input = document.getElementById('myTaskCategoryNew');
@@ -34601,7 +34971,6 @@ function endMyTaskCategoryAdd({ keep = false } = {}) {
   syncMyTaskDrawer();
   document.querySelector(`#myTaskCategories ${keep && myTaskDraft.category ? '[aria-pressed="true"]' : '[data-my-task-category-add]'}`)?.focus({ preventScroll:true });
 }
-// ----- 拖卡片 -----
 (function bindMyTasks() {
   const root = document.getElementById('page-my-tasks');
   const drawer = document.getElementById('myTaskDrawer');
@@ -34615,6 +34984,7 @@ function endMyTaskCategoryAdd({ keep = false } = {}) {
     // 手抖点了两下：第二下落在补上来的下一条上，不算。
     if (pick('.my-task-check')) return event.detail > 1 ? undefined : toggleMyTask(task.dataset.myTaskId);
     if (task) return openMyTask(task.dataset.myTaskId);
+    if (action === 'postpone') return postponeMyTasks();
     if (filter) myTaskCategory = filter.dataset.myTaskFilter;
     else if (view) safeStorage.setItem(myTaskViewKey, view.dataset.myTaskView);
     else if (action === 'done') {
@@ -34635,6 +35005,31 @@ function endMyTaskCategoryAdd({ keep = false } = {}) {
       openMyTask(event.target.dataset.myTaskId);
     }
   });
+  // 正在记的那一框：边打边认。输入法还在选字的时候先不认。
+  const typing = event => {
+    const input = event.target;
+    if (event.isComposing) return;
+    if (input.id === 'myTaskSearch') searchMyTasks(input.value);
+    else if (input.matches('.my-tasks-add')) showMyTaskFound(input);
+  };
+  root.addEventListener('input', typing);
+  root.addEventListener('compositionend', typing);
+  root.addEventListener('focusin', event => { if (event.target.matches('.my-tasks-add')) showMyTaskFound(event.target); });
+  // 离开输入框、字还在：这一行也留着。马上收起来的话下面整片往上挪，正在点的那一条就点空了。
+  // 看板和日历的输入框收起来、清空时不派 input：等它们收完再看。
+  root.addEventListener('focusout', () => setTimeout(() => {
+    const row = root.querySelector('.my-task-found');
+    const input = row?.previousElementSibling;
+    if (row && (input.hidden || !input.value?.trim())) row.remove();
+  }));
+  document.getElementById('myTaskSearch').addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || isImeKeyEvent(event) || !event.target.value) return;
+    event.preventDefault();
+    event.target.value = '';
+    searchMyTasks('');
+  });
+  // 定了时间的任务，过了那个点要变红。
+  setInterval(() => renderMyTasks(), 60000);
   drawer.addEventListener('click', event => {
     if (event.target === drawer || event.target.closest('[data-my-task-close]')) return closeMyTaskGuarded();
     if (event.target.closest('#myTaskMore')) {
@@ -34643,6 +35038,14 @@ function endMyTaskCategoryAdd({ keep = false } = {}) {
         itemsHtml:`<button type="button" role="menuitem" tabindex="-1" class="board-menu-danger">${uiIcon('trash')}删除</button>`,
         onPick:deleteMyTask
       });
+    }
+    const step = event.target.closest('[data-my-task-step]');
+    const index = Number(step?.dataset.myTaskStep);
+    if (step && event.target.closest('[data-my-task-step-delete]')) return removeMyTaskStep(index, index);
+    if (step && event.target.closest('.my-task-check')) {
+      myTaskDraft.steps[index].done = !myTaskDraft.steps[index].done;
+      drawMyTaskSteps();
+      return document.querySelector(`[data-my-task-step="${index}"] .my-task-check`).focus({ preventScroll:true });
     }
     if (event.target.closest('[data-my-task-category-add]')) {
       document.getElementById('myTaskCategoryNew').value = '';
@@ -34657,6 +35060,17 @@ function endMyTaskCategoryAdd({ keep = false } = {}) {
       myTaskDraft.status = value;
       return syncMyTaskDrawer();
     }
+    if (event.target.closest('#myTaskRepeat')) {
+      const due = form.elements.myTaskDue;
+      myTaskDraft.repeat = value;
+      // 还没有日期：从今天（工作日：最近的工作日）开始。
+      if (value && !due.value) due.value = myTaskRepeatStart(value, datePickerToday());
+      return syncMyTaskDrawer();
+    }
+    if (event.target.closest('#myTaskPriority')) {
+      myTaskDraft.priority = Number(value);
+      return syncMyTaskDrawer();
+    }
     // 分类可以不选：再点一下选中的就取消。
     myTaskDraft.category = myTaskDraft.category === value ? '' : value;
     document.getElementById('myTaskCategoryAdd').hidden = true;
@@ -34667,9 +35081,33 @@ function endMyTaskCategoryAdd({ keep = false } = {}) {
     event.preventDefault();
     saveMyTask();
   });
-  form.addEventListener('input', () => {
+  form.addEventListener('input', event => {
+    const step = event.target.closest('[data-my-task-step]');
+    if (step) myTaskDraft.steps[step.dataset.myTaskStep].title = event.target.value;
     showMyTaskError('');
     syncMyTaskDrawer();
+  });
+  form.addEventListener('change', event => {
+    const { myTaskDue:due, myTaskTime:time } = form.elements;
+    // 日期清掉了，时间和重复跟着清。
+    if (event.target === due && !due.value) time.value = myTaskDraft.repeat = '';
+    else if (event.target === time) time.value = parseMyTaskTime(time.value) ?? time.value;
+    else return;
+    syncMyTaskDrawer();
+  });
+  // 小步骤里的回车不是保存：加一步，或者到下一步。空的一步按退格就删掉，光标回到上一步。
+  form.querySelector('.my-task-steps').addEventListener('keydown', event => {
+    if (isImeKeyEvent(event) || !event.target.matches('input')) return;
+    const step = event.target.closest('[data-my-task-step]');
+    const index = Number(step?.dataset.myTaskStep);
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      if (step) drawMyTaskSteps(index + 1);
+      else addMyTaskStep();
+    } else if (event.key === 'Backspace' && step && !event.target.value) {
+      event.preventDefault();
+      removeMyTaskStep(index, Math.max(index - 1, 0));
+    }
   });
   document.getElementById('myTaskCategoryNew').addEventListener('keydown', event => {
     if (isImeKeyEvent(event) || !['Enter', 'Escape'].includes(event.key)) return;

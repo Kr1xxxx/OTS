@@ -1,6 +1,6 @@
 'use strict';
 
-// What the renewals store and the costs store both need: checking the fields a page sends, dates, and one
+// What the renewals, costs and tasks stores share: checking the fields a page sends, dates, and one
 // write transaction. Messages are for the page, so they are in Chinese.
 
 function fail(message, status = 400) { const error = new Error(message); error.status = status; throw error; }
@@ -21,6 +21,15 @@ function decimal(value) {
 }
 function localDate(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+// Day 31 in a shorter month is that month's last day; anchorDay = the day to aim for when it is not the date's own.
+function addMonths(text, months, anchorDay) {
+  const [year, month, day] = text.split('-').map(Number);
+  const index = month - 1 + months;
+  const targetYear = year + Math.floor(index / 12);
+  const targetMonth = index - Math.floor(index / 12) * 12;
+  const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+  return `${targetYear}-${String(targetMonth + 1).padStart(2, '0')}-${String(Math.min(anchorDay || day, lastDay)).padStart(2, '0')}`;
 }
 // Dates outside 2000 … 2100 are typing slips (a year typed as 0202 bills 21,889 times).
 const minDate = '2000-01-01';
@@ -49,4 +58,4 @@ function transaction(db, operation) {
   }
 }
 
-module.exports = { fail, bounded, decimal, localDate, minDate, maxDate, validDate, isoDate, transaction };
+module.exports = { fail, bounded, decimal, localDate, addMonths, minDate, maxDate, validDate, isoDate, transaction };

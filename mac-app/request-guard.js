@@ -141,7 +141,7 @@ function requireJsonContentType(req, pathname) {
     '/api/subscriptions/save', '/api/subscriptions/delete', '/api/subscriptions/rate',
     '/api/subscriptions/options', '/api/subscriptions/wallet', '/api/costs/save', '/api/costs/delete', '/api/costs/month',
     '/api/my-tasks/save', '/api/my-tasks/move', '/api/my-tasks/delete', '/api/my-tasks/reschedule',
-    '/api/my-tasks/columns/save', '/api/my-tasks/columns/delete', '/api/export-file', '/api/backup-preview', '/api/restore-backup', '/api/check-attachments',
+    '/api/my-tasks/columns/save', '/api/my-tasks/columns/delete', '/api/my-tasks/categories/rename', '/api/export-file', '/api/backup-preview', '/api/restore-backup', '/api/check-attachments',
     '/api/ui-prefs'
   ]);
   if (req.method !== 'POST' || !jsonRoutes.has(pathname)) return;

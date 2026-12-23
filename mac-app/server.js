@@ -1901,7 +1901,8 @@ const server = http.createServer(async (req, res) => {
     }
     const myTaskRoute = {
       '/api/my-tasks/save':'save', '/api/my-tasks/move':'move', '/api/my-tasks/delete':'remove', '/api/my-tasks/reschedule':'reschedule',
-      '/api/my-tasks/columns/save':'saveColumn', '/api/my-tasks/columns/delete':'removeColumn'
+      '/api/my-tasks/columns/save':'saveColumn', '/api/my-tasks/columns/delete':'removeColumn',
+      '/api/my-tasks/categories/rename':'renameCategory'
     }[url.pathname];
     if (req.method === 'POST' && myTaskRoute) {
       const body = await readJsonBody(req);

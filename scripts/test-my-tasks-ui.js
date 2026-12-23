@@ -409,9 +409,9 @@ const at = text => Date.parse(`${text}:00+08:00`);
     await row('新记的一条').waitFor({ state:'detached' });
     await h.clearToasts(page);
 
-    // 按分类看：工作、个人一直在前，后面按先用的在前。看着某个分类时记的就是那个分类，两种看法都跟着筛。
-    const filters = page.locator('#myTaskFilter button');
-    assert.deepEqual(await filters.allInnerTexts(), ['全部', '工作', '个人', '工厂', '学习']);
+    // 按分类看：先用过的在前。看着某个分类时记的就是那个分类，两种看法都跟着筛。
+    const filters = page.locator('#myTaskFilter [data-my-task-filter]');
+    assert.deepEqual(await filters.allInnerTexts(), ['全部', '工厂', '工作', '个人', '学习']);
     await filters.filter({ hasText:'个人' }).click();
     assert.equal(await summary(), '今天 2 条');
     assert.deepEqual(await titles(), ['预约体检', '备份照片', '订车票']);

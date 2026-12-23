@@ -6137,6 +6137,9 @@ html[data-theme] .my-tasks-panel { padding:4px 20px 6px; }
 html[data-theme] #myTaskList .task { grid-template-columns:20px minmax(0,1fr); padding:4px; cursor:pointer; }
 html[data-theme] #myTaskList .task-title { display:flex; align-items:center; gap:8px; }
 html[data-theme] #myTaskList .task-title > span:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+html[data-theme] .my-task-group-by { display:flex; align-items:center; justify-content:flex-end; gap:10px; margin-right:-8px; padding:8px 0 2px; color:var(--gray-600); font-size:12px; }
+html[data-theme] .my-task-group-by[hidden] { display:none; }
+html[data-theme] .my-task-group-by .segment-option { height:26px; min-height:26px; padding:0 12px; font-size:12px; }
 html[data-theme] .my-task-head { padding:11px 4px 4px; color:var(--gray-600); font-size:12px; font-weight:600; }
 html[data-theme] #myTaskList .task + .my-task-head { border-top:1px solid var(--surface-border); }
 html[data-theme] #myTaskList .my-task-head + .task { border-top:0; }
@@ -6200,6 +6203,15 @@ html[data-theme] .my-task-found .ui-icon { width:11px; height:11px; }
 html[data-theme] #page-my-tasks .order-list-title-wrap { max-width:100%; }
 html[data-theme] #myTaskSearch { flex:0 1 200px; }
 html[data-theme] #myTaskFilter { flex:0 1 auto; min-width:0; }
+/* 分类按钮：正在看的那个里面右边带「⋯」；改名时输入框盖在按钮上，按钮撑着宽度。 */
+html[data-theme] .my-task-category { position:relative; display:inline-flex; flex:none; }
+html[data-theme] .my-task-category > .segment-option.active:has(+ .my-task-category-more) { padding-right:32px; }
+html[data-theme] .my-task-category-more { position:absolute; top:3px; right:4px; display:grid; place-items:center; width:24px; height:24px; padding:0; border:0; border-radius:50%; background:transparent; color:var(--gray-500); cursor:pointer; }
+html[data-theme] .my-task-category-more[hidden] { display:none; }
+html[data-theme] .my-task-category-more:is(:hover, [aria-expanded="true"]) { background:var(--surface-soft); color:var(--gray-900); }
+html[data-theme] .my-task-category-more .ui-icon { width:15px; height:15px; }
+html[data-theme] .my-task-category:has(> input) > button { visibility:hidden; white-space:pre; }
+html[data-theme] .my-task-category-input { position:absolute; inset:0; width:100%; padding:0 13px; border:1px solid var(--accent); border-radius:999px; background:var(--surface-bg); color:var(--gray-900); font:500 13px var(--sans); outline:none; }
 @media (max-width: 820px) {
   html[data-theme] #page-my-tasks .order-list-title-wrap { flex-wrap:wrap; gap:10px; width:100%; }
   html[data-theme] #myTaskSearch { flex-basis:100%; }
@@ -6900,6 +6912,14 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
       <div class="cost-error" id="myTaskPageError" role="alert" hidden></div>
       <input class="order-list-search my-tasks-add" id="myTaskAdd" data-my-task-pane="list" type="text" maxlength="200" placeholder="记一条任务，回车就记下，比如：明天下午3点 交报告 #工作" autocomplete="off" aria-label="记一条任务" disabled>
       <section class="panel my-tasks-panel" data-my-task-pane="list">
+        <div class="my-task-group-by" id="myTaskGroupBy" hidden>
+          <span id="myTaskGroupLabel">分组</span>
+          <div class="segment-control compact order-list-density" role="group" aria-labelledby="myTaskGroupLabel">
+            <button class="segment-option" type="button" data-my-task-group="time">按时间</button>
+            <button class="segment-option" type="button" data-my-task-group="priority">按优先级</button>
+            <button class="segment-option" type="button" data-my-task-group="category">按分类</button>
+          </div>
+        </div>
         <div class="calendar-task-list" id="myTaskList"></div>
       </section>
       <div class="my-tasks-calendar" id="myTaskCalendar" data-my-task-pane="calendar" hidden>
@@ -8762,7 +8782,7 @@ const safeStorage = {
 // （主题回到默认，几百条通知全部变回未读）。所以本机服务在数据目录里也存一份，并写进它发出的页面
 // （ots-prefs 这个 meta）：页面一开始就用它盖住 localStorage，之后每次改动两边都写。
 // 服务那边的 null 表示「特意清掉了」（比如主题改回跟随系统），页面这边还留着旧值的话也清掉。
-const serverPrefKeys = new Set(['trade-order-system-theme', 'ots-accent-v1', 'ots-skin-v1', 'ots-feishu-send-v1', 'ots-greet-v1', 'ots-notif-read-v1', 'ots-notif-events-v1', 'ots-dashboard-layout-v1', 'ots-order-list-density-v1', 'ots-renewal-group-v1', 'ots-my-tasks-view-v1']);
+const serverPrefKeys = new Set(['trade-order-system-theme', 'ots-accent-v1', 'ots-skin-v1', 'ots-feishu-send-v1', 'ots-greet-v1', 'ots-notif-read-v1', 'ots-notif-events-v1', 'ots-dashboard-layout-v1', 'ots-order-list-density-v1', 'ots-renewal-group-v1', 'ots-my-tasks-view-v1', 'ots-my-tasks-group-v1']);
 const pendingServerPrefs = new Map();
 let serverPrefsAdopted = false;
 let serverPrefTimer = 0;
@@ -34412,6 +34432,8 @@ const myTaskPriorityNames = ['无', '低', '中', '高'];
 const myTaskRepeatNames = { daily:'每天', weekdays:'工作日', weekly:'每周', monthly:'每月', yearly:'每年' };
 // 看清单还是看板：界面偏好，和订单列表行距存在一起（见 serverPrefKeys）。
 const myTaskViewKey = 'ots-my-tasks-view-v1';
+// 清单怎么分组：按时间（默认）、按优先级、按分类。也是界面偏好。
+const myTaskGroupKey = 'ots-my-tasks-group-v1';
 // 正在看的分类（空的 = 全部）；做完的那一段展没展开、更早的显不显示：都只记在这次停留期间。
 let myTaskCategory = '';
 // 搜的字：离开这一页就清掉。
@@ -34429,6 +34451,10 @@ function findMyTask(id) { return myTaskState.tasks.find(task => task.id === id);
 function myTaskView() {
   const view = safeStorage.getItem(myTaskViewKey);
   return ['board', 'calendar'].includes(view) ? view : 'list';
+}
+function myTaskGroupBy() {
+  const by = safeStorage.getItem(myTaskGroupKey);
+  return ['priority', 'category'].includes(by) ? by : 'time';
 }
 function myTasksDueToday(tasks, today = datePickerToday()) {
   return tasks.filter(task => task.status !== 'done' && task.dueOn && task.dueOn <= today);
@@ -34457,20 +34483,25 @@ function myTaskDayText(iso, today) {
   const { year, month, day } = datePickerParts(iso);
   return `${month + 1}月${day}日 周${datePickerWeekdays[new Date(year, month, day).getDay()]}`;
 }
-// 工作、个人一直有，后面是用过的，先用过的在前；extra 是抽屉里刚加、还没保存的。
+// 用着的分类，先用过的在前；一条都没分类的时候先给「工作」「个人」。extra 是抽屉里刚加、还没保存的。
 function myTaskCategories(extra = '') {
-  const used = [...myTaskState.tasks].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map(task => task.category);
-  return [...new Set(['工作', '个人', ...used, extra])].filter(Boolean);
+  const used = myTaskState.tasks.filter(task => task.category).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map(task => task.category);
+  return [...new Set([...(used.length ? used : ['工作', '个人']), extra])].filter(Boolean);
 }
-// 没做完的按截止日分五组，空的组不要。组里先看日期，再看时间（全天的在后面），再看优先级，再按看板上的先后（tasks 已经是那个顺序）。
-function myTaskGroups(tasks, today) {
+// 没做完的分组，空的组不要。按时间是五组，按优先级从高到低，按分类和上面的按钮一个顺序、没分类的在最后。
+// 组里先看日期（没定日期的在后面），再看时间（全天的在后面），按时间分的再看优先级，最后按看板上的先后（tasks 已经是那个顺序）。
+function myTaskGroups(tasks, today, by) {
   const week = shiftPickerDate(today, { days:7 });
-  const groups = ['已过期', '今天', '接下来 7 天', '以后', '没定日期'].map(title => ({ title, items:[] }));
-  tasks.filter(task => task.status !== 'done').forEach(task => {
-    groups[!task.dueOn ? 4 : task.dueOn < today ? 0 : task.dueOn === today ? 1 : task.dueOn <= week ? 2 : 3].items.push(task);
-  });
-  groups.forEach(group => group.items.sort((a, b) => a.dueOn.localeCompare(b.dueOn)
-    || (a.dueTime || '99').localeCompare(b.dueTime || '99') || b.priority - a.priority));
+  const categories = [...myTaskCategories(), ''];
+  const [titles, place] = {
+    time:[['已过期', '今天', '接下来 7 天', '以后', '没定日期'], ({ dueOn }) => !dueOn ? 4 : dueOn < today ? 0 : dueOn === today ? 1 : dueOn <= week ? 2 : 3],
+    priority:[['高优先级', '中优先级', '低优先级', '没定优先级'], task => 3 - task.priority],
+    category:[categories.map(name => name || '没分类'), task => categories.indexOf(task.category)]
+  }[by];
+  const groups = titles.map(title => ({ title, items:[] }));
+  tasks.filter(task => task.status !== 'done').forEach(task => groups[place(task)].items.push(task));
+  groups.forEach(group => group.items.sort((a, b) => (a.dueOn || '9999').localeCompare(b.dueOn || '9999')
+    || (a.dueTime || '99').localeCompare(b.dueTime || '99') || (by === 'time' ? b.priority - a.priority : 0)));
   return groups.filter(group => group.items.length);
 }
 // 做完的（服务端已经按做完的时间倒着排）：最近 7 天（今天算一天）和更早的。
@@ -34517,9 +34548,10 @@ function myTaskListHtml(tasks, today) {
   if (!tasks.length && myTaskSearch) return '<div class="my-tasks-empty">没有符合的任务</div>';
   if (!tasks.length) return `<div class="my-tasks-empty">${myTaskCategory ? '这个分类' : ''}还没有任务。在上面打一行字，回车就记下。</div>`;
   const rows = list => list.map(task => myTaskRowHtml(task, today)).join('');
-  const groups = myTaskGroups(tasks, today).map(group => {
-    const late = group.items[0].dueOn && group.items[0].dueOn < today ? '<button class="btn btn-ghost btn-small" type="button" data-my-task-action="postpone">都顺延到今天</button>' : '';
-    return `<div class="my-task-head"><span>${group.title} · ${group.items.length}</span>${late}</div>${rows(group.items)}`;
+  const by = myTaskGroupBy();
+  const groups = myTaskGroups(tasks, today, by).map(group => {
+    const late = by === 'time' && myTaskLateDays(group.items[0], today) ? '<button class="btn btn-ghost btn-small" type="button" data-my-task-action="postpone">都顺延到今天</button>' : '';
+    return `<div class="my-task-head"><span>${escapeAttr(group.title)} · ${group.items.length}</span>${late}</div>${rows(group.items)}`;
   });
   const { recent, older } = myTaskDoneParts(tasks, today);
   if (!recent.length && !older.length) return groups.join('');
@@ -34534,7 +34566,7 @@ function myTaskListHtml(tasks, today) {
 function redrawMyTasks(el, html) {
   if (el.__html === html) return;
   const active = el.contains(document.activeElement) ? document.activeElement : null;
-  const selector = active && ['.my-task-check', '[data-my-task-id]', '[data-my-task-action]'].find(part => active.matches(part));
+  const selector = active && ['.my-task-check', '[data-my-task-id]', '[data-my-task-action]', '[data-my-task-filter]'].find(part => active.matches(part));
   const at = selector ? [...el.querySelectorAll(selector)].indexOf(active) : -1;
   const idOf = node => node.closest('[data-my-task-id]')?.dataset.myTaskId;
   const id = active && idOf(active);
@@ -34559,6 +34591,7 @@ function renderMyTasks({ entering = false } = {}) {
   if (entering) {
     myTaskDoneOpen = myTaskOlder = false;
     document.getElementById('myTaskSearch').value = myTaskSearch = '';
+    endMyTaskCategoryEdit();
     loadMyTasks();
   }
   if (!root.classList.contains('active')) return;
@@ -34568,12 +34601,19 @@ function renderMyTasks({ entering = false } = {}) {
   if (!categories.includes(myTaskCategory)) myTaskCategory = '';
   const tasks = myTasksShown();
   document.getElementById('myTaskSummary').textContent = myTaskSummary(tasks, today);
-  // 分类没变就不重画按钮：点着的那个不丢焦点。
+  // 分类没变就不重画按钮：点着的那个不丢焦点。正在改名的时候也不画，字还没打完。
   const filter = document.getElementById('myTaskFilter');
-  redrawMyTasks(filter, ['', ...categories].map(name => `<button class="segment-option" type="button" data-my-task-filter="${escapeAttr(name)}">${escapeAttr(name) || '全部'}</button>`).join(''));
+  if (!filter.querySelector('input')) redrawMyTasks(filter, myTaskFilterHtml(categories));
   const press = (button, on) => { button.classList.toggle('active', on); button.setAttribute('aria-pressed', String(on)); };
-  filter.querySelectorAll('button').forEach(button => press(button, button.dataset.myTaskFilter === myTaskCategory));
+  filter.querySelectorAll('[data-my-task-filter]').forEach(button => {
+    const on = button.dataset.myTaskFilter === myTaskCategory;
+    press(button, on);
+    if (button.nextElementSibling?.matches('.my-task-category-more')) button.nextElementSibling.hidden = !on;
+  });
   root.querySelectorAll('[data-my-task-view]').forEach(button => press(button, button.dataset.myTaskView === view));
+  root.querySelectorAll('[data-my-task-group]').forEach(button => press(button, button.dataset.myTaskGroup === myTaskGroupBy()));
+  // 没有要分的（一条没做完的都没有）就不占地方。
+  document.getElementById('myTaskGroupBy').hidden = !tasks.some(task => task.status !== 'done');
   root.querySelectorAll('[data-my-task-pane]').forEach(pane => { pane.hidden = pane.dataset.myTaskPane !== view; });
   const error = document.getElementById('myTaskPageError');
   error.hidden = !myTaskState.error;
@@ -35055,14 +35095,21 @@ function endMyTaskCategoryAdd({ keep = false } = {}) {
     const pick = selector => event.target.closest(selector);
     const filter = pick('[data-my-task-filter]');
     const view = pick('[data-my-task-view]');
+    const group = pick('[data-my-task-group]');
     const action = pick('[data-my-task-action]')?.dataset.myTaskAction;
     const task = pick('[data-my-task-id]');
     // 手抖点了两下：第二下落在补上来的下一条上，不算。
     if (pick('.my-task-check')) return event.detail > 1 ? undefined : toggleMyTask(task.dataset.myTaskId);
     if (task) return openMyTask(task.dataset.myTaskId);
     if (action === 'postpone') return postponeMyTasks();
-    if (filter) myTaskCategory = filter.dataset.myTaskFilter;
-    else if (view) safeStorage.setItem(myTaskViewKey, view.dataset.myTaskView);
+    if (filter) {
+      myTaskCategory = filter.dataset.myTaskFilter;
+      renderMyTasks();
+      // 窄的窗口里分类要左右滚：点到的那个整个露出来。
+      return filter.parentElement.scrollIntoView({ block:'nearest', inline:'nearest' });
+    }
+    if (view) safeStorage.setItem(myTaskViewKey, view.dataset.myTaskView);
+    else if (group) safeStorage.setItem(myTaskGroupKey, group.dataset.myTaskGroup);
     else if (action === 'done') {
       myTaskDoneOpen = !myTaskDoneOpen;
       myTaskOlder = false;
@@ -35197,6 +35244,149 @@ document.addEventListener('keydown', event => {
   event.preventDefault();
   closeMyTaskGuarded();
 });
+// #endregion
+// #region My tasks categories: the filter row, rename, merge, delete
+// 分类只是每条任务上的一个名字：改名就是用它的任务一起改，改成已经有的就并进去，删除就是都去掉。做完的任务也算。
+// 「⋯」只露在正在看的那个上；没被看着的点右键。没有任务用的（刚开始的「工作」「个人」）没有东西可改。
+function myTaskFilterHtml(categories) {
+  const chip = name => `<button class="segment-option" type="button" data-my-task-filter="${escapeAttr(name)}">${escapeAttr(name) || '全部'}</button>`;
+  const more = name => countMyTasksIn(name)
+    ? `<button class="my-task-category-more" type="button" aria-haspopup="menu" aria-expanded="false" title="改名、删除" aria-label="分类「${escapeAttr(name)}」的更多操作" hidden>${uiIcon('more')}</button>` : '';
+  return chip('') + categories.map(name => `<span class="my-task-category">${chip(name)}${more(name)}</span>`).join('');
+}
+function countMyTasksIn(category) { return myTaskState.tasks.filter(task => task.category === category).length; }
+function focusMyTaskCategory(name) {
+  const buttons = [...document.querySelectorAll('#myTaskFilter [data-my-task-filter]')];
+  (buttons.find(button => button.dataset.myTaskFilter === name) || buttons[0]).focus({ preventScroll:true });
+}
+// 把 from 改成 to（空的 = 去掉）。正在看的就是它，就跟着换过去。没成返回 null。
+async function writeMyTaskCategory(from, to) {
+  const watching = myTaskCategory === from;
+  try {
+    const data = await writeMyTasks('categories/rename', { from, to });
+    if (watching) {
+      myTaskCategory = to;
+      renderMyTasks();
+    }
+    return data;
+  } catch (error) {
+    // 别的窗口已经改掉了：读回最新的。
+    if (error.status === 404) {
+      endMyTaskCategoryEdit();
+      loadMyTasks();
+    }
+    toast(`没存进去：${error.message}`, { tone:'error' });
+    return null;
+  }
+}
+// 改名就在那个按钮原来的地方打字：按钮还占着位置，字跟着输入框走，宽窄就正好。
+function editMyTaskCategory(name) {
+  const chip = [...document.querySelectorAll('#myTaskFilter .my-task-category > [data-my-task-filter]')].find(button => button.dataset.myTaskFilter === name);
+  if (!chip) return;
+  const input = document.createElement('input');
+  Object.assign(input, { className:'my-task-category-input', type:'text', maxLength:20, autocomplete:'off', value:name });
+  input.setAttribute('aria-label', `分类「${name}」的新名字`);
+  chip.after(input);
+  input.focus({ preventScroll:true });
+  input.select();
+  input.scrollIntoView({ block:'nearest', inline:'nearest' });
+}
+function endMyTaskCategoryEdit() {
+  const filter = document.getElementById('myTaskFilter');
+  const input = filter.querySelector('input');
+  if (!input) return;
+  // 拿走输入框也会派 focusout：那一下不算点到别处。
+  input.readOnly = true;
+  const chip = input.previousElementSibling;
+  chip.textContent = chip.dataset.myTaskFilter;
+  input.remove();
+  renderMyTasks();
+}
+// 回车：存好了才收起，没存成就留着接着改。leaving：点到了别处，也存，没存成就用回原来的名字。
+async function saveMyTaskCategory(input, { leaving = false } = {}) {
+  if (input.readOnly) return;
+  const from = input.previousElementSibling.dataset.myTaskFilter;
+  const to = input.value.trim();
+  const finish = name => {
+    endMyTaskCategoryEdit();
+    if (!leaving) focusMyTaskCategory(name);
+  };
+  if (!to || to === from) return finish(from);
+  input.readOnly = true;
+  // 存完这一行会重画：等手指抬起、那一下点完再存，不然正在点的按钮就点空了。
+  if (leaving) await new Promise(done => {
+    window.addEventListener('pointerup', () => setTimeout(done), { once:true });
+    setTimeout(done, 400);
+  });
+  const merge = countMyTasksIn(to) > 0;
+  if (merge) {
+    const { confirmed } = await appConfirm({
+      title:`把「${from}」并进「${to}」？`, sub:'任务不会删', message:`「${from}」的 ${countMyTasksIn(from)} 条任务会改成「${to}」，之后分不开。`, confirmText:'并进去', danger:true
+    });
+    if (!confirmed) {
+      if (leaving) return finish(from);
+      input.readOnly = false;
+      return input.focus({ preventScroll:true });
+    }
+  }
+  if (await writeMyTaskCategory(from, to)) {
+    finish(to);
+    if (merge) toast(`「${from}」并进了「${to}」`, { group:'my-task-category' });
+    else toast(`「${from}」改名为「${to}」`, { group:'my-task-category', undo:() => writeMyTaskCategory(to, from) });
+  } else if (leaving) finish(from);
+  else input.readOnly = false;
+}
+async function deleteMyTaskCategory(name) {
+  const { confirmed } = await appConfirm({
+    title:`删除分类「${name}」？`, sub:'任务不会删', message:`${countMyTasksIn(name)} 条任务会留着，只是不再属于它。`, confirmText:'删除这个分类', danger:true
+  });
+  if (!confirmed || !await writeMyTaskCategory(name, '')) return;
+  focusMyTaskCategory(myTaskCategory);
+  toast(`已删除分类「${name}」`, { group:'my-task-category' });
+}
+(function bindMyTaskCategories() {
+  const filter = document.getElementById('myTaskFilter');
+  const openMenu = target => {
+    const chip = target.closest('.my-task-category');
+    const more = chip?.querySelector('.my-task-category-more');
+    if (!more) return;
+    const name = chip.firstElementChild.dataset.myTaskFilter;
+    uiOpenMoreMenu(more.hidden ? chip.firstElementChild : more, {
+      align:'left', label:`分类「${name}」的更多操作`,
+      itemsHtml:`<button type="button" role="menuitem" tabindex="-1" data-my-task-category-menu="rename">${uiIcon('edit')}改名</button>
+        <button type="button" role="menuitem" tabindex="-1" data-my-task-category-menu="delete" class="board-menu-danger">${uiIcon('trash')}删除这个分类</button>`,
+      onPick:picked => picked.dataset.myTaskCategoryMenu === 'rename' ? editMyTaskCategory(name) : deleteMyTaskCategory(name)
+    });
+  };
+  filter.addEventListener('click', event => { if (event.target.closest('.my-task-category-more')) openMenu(event.target); });
+  filter.addEventListener('contextmenu', event => {
+    // 正在改名的输入框里留着系统的右键菜单（粘贴）。
+    if (event.target.matches('input')) return;
+    event.preventDefault();
+    openMenu(event.target);
+  });
+  filter.addEventListener('keydown', event => {
+    if (isImeKeyEvent(event)) return;
+    if (!event.target.matches('input')) {
+      if (event.key !== 'F10' || !event.shiftKey) return;
+      event.preventDefault();
+      openMenu(event.target);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      saveMyTaskCategory(event.target);
+    } else if (event.key === 'Escape' && !event.target.readOnly) {
+      event.preventDefault();
+      const name = event.target.previousElementSibling.dataset.myTaskFilter;
+      endMyTaskCategoryEdit();
+      focusMyTaskCategory(name);
+    }
+  });
+  filter.addEventListener('input', event => {
+    event.target.previousElementSibling.textContent = event.target.value;
+    event.target.scrollIntoView({ block:'nearest', inline:'nearest' });
+  });
+  filter.addEventListener('focusout', event => { if (event.target.matches('input') && document.hasFocus()) saveMyTaskCategory(event.target, { leaving:true }); });
+})();
 // #endregion
 // #region My tasks board: columns, cards, drag
 let myTaskDragId = '';

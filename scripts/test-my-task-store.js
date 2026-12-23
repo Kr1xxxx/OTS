@@ -134,8 +134,8 @@ function editDeleteRestore() {
   // With its steps, time and repeat; to the first column when its own is gone by then.
   const full = add('g', { status:'doing', dueOn:'2024-06-10', dueTime:'09:30', repeat:'daily', priority:3, subtasks:[{ title:'s', done:true }] });
   store.remove({ id:full.id, baseUpdatedAt:full.updatedAt });
-  const { updatedAt:_, ...same } = store.save({ task:full, restore:true }).task;
-  assert.deepEqual({ ...same, updatedAt:full.updatedAt }, full);
+  const same = store.save({ task:full, restore:true }).task;
+  assert.deepEqual(same, { ...full, updatedAt:same.updatedAt });
   const gone = add('h');
   store.remove({ id:gone.id, baseUpdatedAt:gone.updatedAt });
   assert.equal(store.save({ task:{ ...gone, status:'gone-column' }, restore:true }).task.status, 'todo');
@@ -487,7 +487,7 @@ async function serverTests() {
   await waitForHealth();
   const post = (route, body, allowError = false) => request(`/api/my-tasks/${route}`, { method:'POST', body, allowError });
   assert.equal((await fetch(`${baseUrl}/api/my-tasks`)).status, 401, 'needs the session token');
-  for (const route of ['save', 'move', 'delete']) {
+  for (const route of ['save', 'move', 'delete', 'reschedule', 'columns/save', 'columns/delete']) {
     const plain = await fetch(`${baseUrl}/api/my-tasks/${route}`, { method:'POST', headers:{ Authorization:`Bearer ${apiToken}`, 'Content-Type':'text/plain' }, body:'{}' });
     assert.equal(plain.status, 415, `${route} needs JSON`);
   }
@@ -513,6 +513,23 @@ async function serverTests() {
   await refused('move', { id:'missing-id', status:'todo', index:0 }, 404, '这条任务不存在');
   await refused('delete', { id:edited.id }, 428, '请刷新后再删除');
 
+  // The next occurrence, the columns and the shared dates go through the same way; everything is put back as it was.
+  const weekly = (await post('save', { task:{ title:'周报', dueOn:'2099-01-01', repeat:'weekly' } })).task;
+  const { spawned } = await post('move', { id:weekly.id, status:'done' });
+  assert.equal(spawned.dueOn, '2099-01-08');
+  const { tasks:undone } = await post('move', { id:weekly.id, status:'todo', index:0, undoSpawn:spawned.id });
+  assert.deepEqual(undone.map(task => [task.title, task.repeat]), [['周报', 'weekly'], ['改过的标题', ''], ['订机票', '']]);
+  const { column } = await post('columns/save', { column:{ name:'等回复' }, index:1 });
+  assert.equal(column.position, 1);
+  await post('move', { id:weekly.id, status:column.id, index:0 });
+  assert.deepEqual((await post('columns/delete', { id:column.id })).columns, seeded);
+  const shifted = (await post('reschedule', { items:[{ id:weekly.id, dueOn:'2099-02-01' }] })).tasks.find(task => task.id === weekly.id);
+  assert.deepEqual([shifted.dueOn, shifted.status], ['2099-02-01', 'todo']);
+  await refused('reschedule', { items:[{ id:'missing-id', dueOn:'2099-02-01' }] }, 404, '这条任务不存在');
+  await refused('columns/save', { column:{ name:'进行中' } }, 400, '已经有这一列了');
+  await post('delete', { id:weekly.id, baseUpdatedAt:shifted.updatedAt });
+  await post('columns/save', { column:{ id:'todo', name:'收集' } });
+
   // Never part of the order data the page saves and exports; a backup has it, and its preview says how many.
   assert.ok(!JSON.stringify(await request('/api/data')).includes('改过的标题'), 'not in /api/data');
   const backup = await request('/api/manual-backup', { method:'POST', body:{} });
@@ -524,8 +541,11 @@ async function serverTests() {
   const preview = await request('/api/backup-preview', { method:'POST', body:{ name:backup.name } });
   assert.deepEqual([preview.counts.myTasks, preview.current.myTasks], [2, 1]);
   // After a restore the routes read the restored database, not the closed one.
+  await post('columns/save', { column:{ id:'todo', name:'备份之后的名字' } });
   await request('/api/restore-backup', { method:'POST', body:{ name:backup.name } });
-  assert.deepEqual((await request('/api/my-tasks')).tasks.map(task => task.title), ['改过的标题', '订机票']);
+  const restored = await request('/api/my-tasks');
+  assert.deepEqual(restored.tasks.map(task => task.title), ['改过的标题', '订机票']);
+  assert.equal(restored.columns[0].name, '收集', 'the columns come back with it');
   assert.equal((await post('save', { task:{ title:'恢复后还能记' } })).tasks.length, 3);
 }
 

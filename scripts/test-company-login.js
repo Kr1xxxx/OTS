@@ -153,7 +153,7 @@ async function serverChecks(laicai) {
       assert.equal(data.code, 'login_required');
     }
     assert.equal((await gated.call('/api/save', { state:{}, baseRevision:0 })).status, 401);
-    for (const route of ['save', 'move', 'delete']) assert.equal((await gated.call(`/api/my-tasks/${route}`, {})).status, 401, `my-tasks/${route} is closed before the login`);
+    for (const route of ['save', 'move', 'delete', 'reschedule', 'columns/save', 'columns/delete']) assert.equal((await gated.call(`/api/my-tasks/${route}`, {})).status, 401, `my-tasks/${route} is closed before the login`);
     const first = await gated.call('/api/login?check=1');
     assert.equal(first.status, 200);
     assert.equal(first.data.required, true);

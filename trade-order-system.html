@@ -5664,6 +5664,15 @@ html[data-theme] .pick-well.one { grid-template-columns:minmax(0, 1fr); }
 html[data-theme] .pick-check { display:flex; align-items:center; gap:8px; min-width:0; font-size:13px; color:var(--gray-900); cursor:pointer; }
 html[data-theme] .pick-check input { flex:none; width:16px; height:16px; margin:0; }
 html[data-theme] .pick-check span { overflow-wrap:anywhere; }
+/* 导出弹窗「导出哪些内容」：客户、订单各一块，右边「挑列」展开这张表的列。 */
+html[data-theme] .export-sheets { display:grid; gap:8px; }
+html[data-theme] .export-sheet { display:grid; gap:10px; padding:11px 14px; border-radius:var(--radius); background:color-mix(in srgb, var(--gray-900) 4%, transparent); }
+html[data-theme] .export-sheet-head { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:12px; }
+html[data-theme] .export-sheet-head b { font-size:14px; font-weight:600; }
+html[data-theme] .export-sheet .pick-well { padding:10px 0 0; border-top:1px solid var(--surface-border); border-radius:0; background:none; }
+html[data-theme] .export-sheet :is(.export-sheet-columns, .pick-link)[hidden] { display:none; }
+html[data-theme] .export-sheet-columns { display:grid; gap:10px; }
+html[data-theme] .export-sheet-columns .pick-links { justify-content:flex-end; font-size:12px; }
 html[data-theme] .pick-facts > div { display:grid; grid-template-columns:44px minmax(0, 1fr); gap:8px; font-size:13px; line-height:1.5; }
 html[data-theme] .pick-facts > div[hidden] { display:none; }
 html[data-theme] .pick-facts dt { color:var(--gray-500); }
@@ -7213,7 +7222,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
               </div>
               <div class="data-group-title">导出和导入</div>
               <div class="data-action">
-                <div><strong>导出订单</strong><div class="muted">导出成表格（CSV，可以挑列）或备份（JSON，以后可以再导入），可以只导出某个月。</div></div>
+                <div><strong>导出客户和订单</strong><div class="muted">一次导出成一个 Excel 文件，客户和订单各一张表，可以挑内容和列；也可以导出成备份（JSON，以后可以再导入）。</div></div>
                 <button class="btn" type="button" id="openExportBtn">导出…</button>
               </div>
               <div class="data-action">
@@ -7797,7 +7806,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
   <div class="modal confirm-modal pick-modal" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
     <div class="modal-head">
       <div>
-        <div class="modal-title" id="exportTitle">导出订单</div>
+        <div class="modal-title" id="exportTitle">导出客户和订单</div>
         <div class="pick-sub" id="exportSub"></div>
       </div>
       <button class="btn btn-small" id="exportCloseBtn" type="button">关闭</button>
@@ -7806,20 +7815,20 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
       <div class="pick-field">
         <div class="pick-label" id="exportFormatLabel">导出成什么</div>
         <div class="pick-options" role="radiogroup" aria-labelledby="exportFormatLabel">
-          <label class="pick-option"><input type="radio" name="exportFormat" value="csv" checked><b>表格</b><span>CSV，用 Excel 或 Numbers 查看</span></label>
+          <label class="pick-option"><input type="radio" name="exportFormat" value="xlsx" checked><b>表格</b><span>Excel，客户和订单各一张表</span></label>
           <label class="pick-option"><input type="radio" name="exportFormat" value="json"><b>备份</b><span>JSON，以后可以再导入</span></label>
         </div>
       </div>
+      <div class="pick-field" id="exportSheetsField">
+        <div class="pick-label" id="exportSheetsLabel">导出哪些内容</div>
+        <div class="export-sheets" id="exportSheets" role="group" aria-labelledby="exportSheetsLabel"></div>
+      </div>
       <label class="pick-switch" id="exportFilterRow" hidden><input type="checkbox" id="exportFilterToggle" role="switch"><span><b>只导出当前筛选的结果</b><small id="exportFilterDesc"></small></span></label>
       <div class="pick-field" id="exportMonthField">
-        <label class="pick-label" for="exportMonth">范围</label>
-        <select class="inline-select" id="exportMonth" aria-label="导出范围">
+        <label class="pick-label" for="exportMonth" id="exportMonthLabel">订单范围</label>
+        <select class="inline-select" id="exportMonth" aria-label="订单范围">
           <option value="all">全部月份</option>
         </select>
-      </div>
-      <div class="pick-field" id="exportColumnsField">
-        <div class="pick-label"><span id="exportColumnsLabel">导出哪些列<span class="pick-count" id="exportColumnsCount"></span></span><span class="pick-links"><button class="pick-link" type="button" id="exportColumnsCommon">只留常用</button><button class="pick-link" type="button" id="exportColumnsAll">全选</button></span></div>
-        <div class="pick-well" id="exportColumns" role="group" aria-labelledby="exportColumnsLabel"></div>
       </div>
       <div class="pick-field" id="exportBackupField" hidden>
         <div class="pick-label">备份里有什么</div>
@@ -27383,69 +27392,226 @@ async function clearDemoCustomers() {
 }
 // #endregion
 // #region Export, import and replacing all data
-// 表格的 23 列。key 是记在本机的列名（不存中文表头，以后改表头不会让记住的选择失效）。
-const exportCsvColumns = [
-  ['num', '订单号'], ['client', '客户'], ['country', '国家'], ['createdAt', '创建日期'], ['orderMonth', '订单月份'], ['amount', '订单金额'],
-  ['paid', '已收'], ['currency', '币种'], ['productType', '产品类型'], ['paymentChannel', '收款方式'], ['orderType', '订单类型'], ['draft', '草稿'],
-  ['urgent', '加急订单'], ['customerRequiredDate', '客户要求到货日'], ['latestShipDate', '最晚发货日'], ['stage', '阶段'], ['tracking', '运单号'],
-  ['logisticsSummary', '物流汇总'], ['firstShippedAt', '首批发货日'], ['attachments', '附件数量'], ['orderDetail', '订单详情'], ['note', '订单备注'], ['updated', '更新时间']
-].map(([key, label]) => ({ key, label }));
-// 「只留常用」留下的列。
-const exportCommonColumns = ['num', 'client', 'country', 'createdAt', 'amount', 'paid', 'currency', 'productType', 'stage', 'tracking', 'orderDetail', 'note'];
-// columns：要导出的列（exportCsvColumns 的 key），不传或传空时 23 列全导；orders：要导出的订单（订单列表的筛选结果），不传时按月份取。
-function exportCsv(month = 'all', { columns = null, orders = null, fileName = '' } = {}) {
+// 导出表格：一个 Excel 文件，客户和订单各一张表，勾哪张导哪张。
+// 列的 key 是记在本机的列名（不存中文表头，以后改表头不会让记住的选择失效）；common 是「只留常用」留下的列；money 的格子写成两位小数。
+const exportSheets = {
+  customers:{
+    name:'客户', unit:'位', columnsKey:'ots-export-customer-columns-v1',
+    // 客户页那一份名单（没建档、只在订单里出现过的也在），成交额、已收、待收的口径也和客户页一样，按 USD 折算。
+    records:() => clientHistory().map(client => ({ ...normalizeCustomerContactFields(customerWorkspaceRecord(client)), ownTags:normalizeTags(client.tags || client.tag) })),
+    columns:[
+      { key:'client', label:'客户', value:c => c.client },
+      { key:'contacts', label:'联系人', value:c => c.contacts.join('；') },
+      { key:'phones', label:'联系电话', value:c => c.phones.join('；') },
+      { key:'emails', label:'邮箱', value:c => c.emails.join('；') },
+      { key:'country', label:'国家', value:c => c.country },
+      { key:'addresses', label:'客户地址', value:c => c.addresses.join('\n') },
+      { key:'level', label:'客户等级', value:c => c.level },
+      { key:'tags', label:'客户标签', value:c => c.ownTags.join('、') },
+      { key:'productType', label:'产品类型', value:c => c.productType },
+      { key:'currency', label:'默认币种', value:c => c.currency },
+      { key:'paymentMethod', label:'常用收款方式', value:c => c.paymentMethod },
+      { key:'paymentEmail', label:'付款邮箱', value:c => c.paymentEmail },
+      { key:'alibabaId', label:'阿里 ID', value:c => c.alibabaId },
+      { key:'contactMethods', label:'联系方式', value:c => c.primaryContactMethod || c.alternativeContactMethods?.length ? renderCustomerContactMethods(c) : '' },
+      { key:'orderCount', label:'订单数', value:c => c.orderCount },
+      { key:'total', label:'成交额 USD', money:true, value:c => c.total },
+      { key:'paid', label:'已收 USD', money:true, value:c => c.paid },
+      { key:'due', label:'待收 USD', money:true, value:c => c.due },
+      { key:'latestOrderDate', label:'最近下单', value:c => c.latestOrder ? c.latestOrderDate : '' },
+      { key:'repurchaseDate', label:'下次复购', value:c => c.repurchaseDate },
+      { key:'note', label:'客户备注', value:c => c.note },
+      { key:'permanentNote', label:'客户永久备注', value:c => c.permanentNote },
+      { key:'createdAt', label:'建档日期', value:c => state.customers?.[c.client]?.createdAt ? normalizeDate(c.createdAt) : '' },
+      { key:'updated', label:'更新时间', value:c => c.updated }
+    ],
+    common:['client', 'contacts', 'phones', 'emails', 'country', 'addresses', 'level', 'orderCount', 'total', 'due', 'latestOrderDate', 'note']
+  },
+  orders:{
+    name:'订单', unit:'笔', columnsKey:'ots-export-columns-v1',
+    records:orders => orders.map(order => ({ ...order, logistics:orderLogisticsSummary(order) })),
+    columns:[
+      { key:'num', label:'订单号', value:o => o.num },
+      { key:'client', label:'客户', value:o => o.client },
+      { key:'country', label:'国家', value:o => o.country },
+      { key:'createdAt', label:'创建日期', value:o => normalizeDate(o.createdAt || o.updated) },
+      { key:'orderMonth', label:'订单月份', value:o => normalizeMonth(o.orderMonth || o.updated) },
+      { key:'amount', label:'订单金额', money:true, value:o => orderAmountValue(o) },
+      { key:'paid', label:'已收', money:true, value:o => orderPaidValue(o) },
+      { key:'currency', label:'币种', value:o => o.currency || 'USD' },
+      { key:'productType', label:'产品类型', value:o => o.productType },
+      { key:'paymentChannel', label:'收款方式', value:o => o.paymentChannel },
+      { key:'orderType', label:'订单类型', value:o => o.orderType },
+      { key:'draft', label:'草稿', value:o => o.isDraft ? '是' : '否' },
+      { key:'urgent', label:'加急订单', value:o => o.urgentOrder ? '是' : '否' },
+      { key:'customerRequiredDate', label:'客户要求到货日', value:o => o.customerRequiredDate },
+      { key:'latestShipDate', label:'最晚发货日', value:o => o.latestShipDate },
+      { key:'stage', label:'阶段', value:o => stageDef(o.stage).name },
+      // 物流三列：每批写成「承运商 单号（状态）」用「；」连接；汇总按全部批次（部分签收 1/3 等）；首批发货日取最早一批。
+      { key:'tracking', label:'运单号', value:o => o.logistics.shipments.map(item => `${carrierName(item.carrier)} ${item.trackingNumber}（${item.status}）`).join('；') },
+      { key:'logisticsSummary', label:'物流汇总', value:o => o.logistics.total ? `${o.logistics.label}${o.logistics.partialShipment ? ' · 部分发货' : ''}` : '' },
+      { key:'firstShippedAt', label:'首批发货日', value:o => o.logistics.shipments.map(item => item.shippedAt).filter(Boolean).sort()[0] },
+      { key:'attachments', label:'附件数量', value:o => (o.attachments || []).length },
+      { key:'orderDetail', label:'订单详情', value:o => o.orderDetail },
+      { key:'note', label:'订单备注', value:o => o.note },
+      { key:'updated', label:'更新时间', value:o => o.updated }
+    ],
+    common:['num', 'client', 'country', 'createdAt', 'amount', 'paid', 'currency', 'productType', 'stage', 'tracking', 'orderDetail', 'note']
+  }
+};
+const exportSheetIds = Object.keys(exportSheets);
+// 一张表：第一行是表头。keys 是要导出的列（按表里的固定顺序排，不按点的先后），不传时全部列。
+function exportSheetTable(id, { orders = state.orders, keys = null } = {}) {
+  const sheet = exportSheets[id];
+  const columns = sheet.columns.filter(column => !keys || keys.includes(column.key));
+  const rows = sheet.records(orders).map(record => columns.map(column => {
+    const value = column.value(record);
+    return column.money ? Math.round((Number(value) || 0) * 100) / 100 : value ?? '';
+  }));
+  return { name:sheet.name, money:columns.map(column => Boolean(column.money)), rows:[columns.map(column => column.label), ...rows] };
+}
+// choice 是 exportModalChoice() 的结果。
+function exportTables({ sheets, columns, orders, month, filterOn }) {
   if (!exportSourceReady()) return Promise.resolve(false);
-  const wanted = new Set(columns?.length ? columns : exportCsvColumns.map(column => column.key));
-  const picked = exportCsvColumns.map((column, index) => ({ ...column, index })).filter(column => wanted.has(column.key));
-  const header = picked.map(column => column.label);
-  const list = orders || ordersByMonth(month);
-  // 物流三列：每批写成「承运商 单号（状态）」用「；」连接；汇总按全部批次（部分签收 1/3 等）；首批发货日取最早一批。
-  const logistics = o => {
-    const summary = orderLogisticsSummary(o);
-    return [
-      summary.shipments.map(item => `${carrierName(item.carrier)} ${item.trackingNumber}（${item.status}）`).join('；'),
-      summary.total ? `${summary.label}${summary.partialShipment ? ' · 部分发货' : ''}` : '',
-      summary.shipments.map(item => item.shippedAt).filter(Boolean).sort()[0] || ''
-    ];
+  const scope = !sheets.includes('orders') ? '' : filterOn ? '-当前筛选' : month === 'all' ? '' : `-${monthLabel(month)}`;
+  const name = sheets.map(id => exportSheets[id].name).join('和');
+  return download(`${name}${scope}-${datePickerToday()}.xlsx`, xlsxFile(sheets.map(id => exportSheetTable(id, { orders, keys:columns[id] }))));
+}
+// ---- Excel 文件（.xlsx）----
+// 就是几个 XML 放进一个 zip。这里只写这份导出用得到的部分：文字、数字、两位小数的金额、加粗并冻结的表头、筛选按钮、列宽；zip 不压缩。
+// 文字放共用字符串表（Mac 的 Numbers 和「快速查看」对写在格子里的文字支持不全）；存成文字的内容 Excel 不会当公式执行。
+const xlsxMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+function xmlText(value) {
+  // XML 1.0 不收的控制字符会让 Excel 说文件损坏；一格最多 32767 个字。
+  return String(value).slice(0, 32767).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '').replace(/\r\n?/g, '\n')
+    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+}
+function xlsxColumnName(index) {
+  return (index >= 26 ? xlsxColumnName(Math.floor(index / 26) - 1) : '') + String.fromCharCode(65 + index % 26);
+}
+// sheets：[{ name, rows, money }]，rows 第一行是表头，money 写明哪几列是金额。
+function xlsxFile(sheets) {
+  const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  const main = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const pack = 'http://schemas.openxmlformats.org/package/2006';
+  const strings = new Map();
+  const stringIndex = text => {
+    if (!strings.has(text)) strings.set(text, strings.size);
+    return strings.get(text);
   };
-  const rows = list.map(o => {
-    const row = [o.num,o.client,o.country,normalizeDate(o.createdAt || o.updated),normalizeMonth(o.orderMonth || o.updated),o.amount,orderPaidValue(o),o.currency || 'USD',o.productType || '',o.paymentChannel || '',o.orderType || '',o.isDraft ? '是' : '否',o.urgentOrder ? '是' : '否',o.customerRequiredDate || '',o.latestShipDate || '',stageDef(o.stage).name,...logistics(o),(o.attachments || []).length,o.orderDetail || '',o.note,o.updated];
-    return picked.map(column => row[column.index]);
+  // 样式：0 默认，1 表头（加粗），2 文字（自动换行、靠上），3 数字（靠上），4 金额。
+  const cell = (value, rowIndex, columnIndex, money) => {
+    if (value === '') return '';
+    const ref = `${xlsxColumnName(columnIndex)}${rowIndex + 1}`;
+    if (typeof value === 'number' && Number.isFinite(value)) return `<c r="${ref}" s="${money ? 4 : 3}"><v>${value}</v></c>`;
+    return `<c r="${ref}" s="${rowIndex ? 2 : 1}" t="s"><v>${stringIndex(xmlText(value))}</v></c>`;
+  };
+  // 列宽按最长的一行字算（中文算两格），8 到 48 之间。
+  const width = (rows, column) => Math.min(48, Math.max(8, ...rows.map(row => Math.max(...String(row[column]).split('\n').map(line => [...line].reduce((sum, char) => sum + (char > '\u2e7f' ? 2 : 1), 0)))))) + 3;
+  const worksheets = sheets.map(({ rows, money }) => `${head}<worksheet xmlns="${main}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
+    + `<cols>${rows[0].map((_, index) => `<col min="${index + 1}" max="${index + 1}" width="${width(rows, index)}" customWidth="1"/>`).join('')}</cols>`
+    + `<sheetData>${rows.map((row, r) => `<row r="${r + 1}">${row.map((value, c) => cell(value, r, c, money[c])).join('')}</row>`).join('')}</sheetData>`
+    + `<autoFilter ref="A1:${xlsxColumnName(rows[0].length - 1)}${rows.length}"/></worksheet>`);
+  const top = '<alignment vertical="top"/>';
+  return zipFile({
+    '[Content_Types].xml':`${head}<Types xmlns="${pack}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${xlsxMime}.main+xml"/>${sheets.map((_, index) => `<Override PartName="/xl/worksheets/sheet${index + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>`,
+    '_rels/.rels':`${head}<Relationships xmlns="${pack}/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    'xl/workbook.xml':`${head}<workbook xmlns="${main}" xmlns:r="${rel}"><sheets>${sheets.map(({ name }, index) => `<sheet name="${xmlText(name)}" sheetId="${index + 1}" r:id="rId${index + 1}"/>`).join('')}</sheets></workbook>`,
+    'xl/_rels/workbook.xml.rels':`${head}<Relationships xmlns="${pack}/relationships">${sheets.map((_, index) => `<Relationship Id="rId${index + 1}" Type="${rel}/worksheet" Target="worksheets/sheet${index + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="${rel}/styles" Target="styles.xml"/><Relationship Id="rId${sheets.length + 2}" Type="${rel}/sharedStrings" Target="sharedStrings.xml"/></Relationships>`,
+    'xl/styles.xml':`${head}<styleSheet xmlns="${main}"><fonts count="2"><font><sz val="12"/><name val="Calibri"/></font><font><b/><sz val="12"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1">${top}</xf><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1">${top}</xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
+    ...Object.fromEntries(worksheets.map((xml, index) => [`xl/worksheets/sheet${index + 1}.xml`, xml])),
+    'xl/sharedStrings.xml':`${head}<sst xmlns="${main}" uniqueCount="${strings.size}">${[...strings.keys()].map(text => `<si><t xml:space="preserve">${text}</t></si>`).join('')}</sst>`
   });
-  return download(fileName || `trade-orders-${month}.csv`, '﻿' + [header, ...rows].map(row => row.map(value => csvCell(value, true)).join(',')).join('\n'));
+}
+function crc32(bytes) {
+  let crc = -1;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) crc = crc & 1 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
+  }
+  return ~crc >>> 0;
+}
+// files：{ 路径: 文字 }，不压缩。
+function zipFile(files) {
+  const encoder = new TextEncoder();
+  const parts = [];
+  const directory = [];
+  let offset = 0;
+  // 每个数写成小端：[字节数, 值]。
+  const record = fields => Uint8Array.from(fields.flatMap(([size, value]) => Array.from({ length:size }, (_, index) => (value >>> (index * 8)) & 255)));
+  const entries = Object.entries(files);
+  entries.forEach(([name, text]) => {
+    const path = encoder.encode(name);
+    const data = encoder.encode(text);
+    // 版本 2.0、UTF-8 文件名、不压缩、日期 1980-01-01、校验和、大小两次、文件名长度、没有附加字段。
+    const common = [[2, 20], [2, 0x800], [2, 0], [2, 0], [2, 33], [4, crc32(data)], [4, data.length], [4, data.length], [2, path.length], [2, 0]];
+    directory.push(record([[4, 0x02014b50], [2, 20], ...common, [2, 0], [2, 0], [2, 0], [4, 0], [4, offset]]), path);
+    const local = record([[4, 0x04034b50], ...common]);
+    parts.push(local, path, data);
+    offset += local.length + path.length + data.length;
+  });
+  const size = directory.reduce((sum, part) => sum + part.length, 0);
+  const all = [...parts, ...directory, record([[4, 0x06054b50], [2, 0], [2, 0], [2, entries.length], [2, entries.length], [4, size], [4, offset], [2, 0]])];
+  const out = new Uint8Array(all.reduce((sum, part) => sum + part.length, 0));
+  let at = 0;
+  all.forEach(part => { out.set(part, at); at += part.length; });
+  return out;
+}
+function base64FromBytes(bytes) {
+  let binary = '';
+  // 一次传给 fromCharCode 的参数太多会报错，分段拼。
+  for (let at = 0; at < bytes.length; at += 8192) binary += String.fromCharCode(...bytes.subarray(at, at + 8192));
+  return btoa(binary);
 }
 // ---- 导出弹窗 ----
-// 设置页「导出…」和订单列表「导出」打开同一个弹窗。从订单列表打开时多一个开关「只导出当前筛选的结果」，只对表格生效：
-// 备份文件要能再导入，筛选结果没有月份，按单月那种「只能合并」来标需要新的导入规则，这一版不做。
-const exportColumnsStoreKey = 'ots-export-columns-v1';
+// 设置页「导出…」和订单列表「导出」打开同一个弹窗。设置页打开时客户和订单都勾上；从订单列表打开时只勾订单，
+// 多一个开关「只导出当前筛选的结果」，只对表格里的订单生效：备份文件要能再导入，筛选结果没有月份，
+// 按单月那种「只能合并」来标需要新的导入规则，这一版不做。
 let exportModalFromList = false;
 let exportModalRun = 0;
-// 上次选的列；读不到、值不认识或一列都没有时回到 23 列全选。
-function exportStoredColumns() {
+// 正展开「挑列」的那张表。
+let exportOpenColumns = '';
+// 上次选的列；读不到、值不认识或一列都没有时回到全选。
+function exportStoredColumns(id) {
+  const keys = exportSheets[id].columns.map(column => column.key);
   try {
-    const raw = JSON.parse(safeStorage.getItem(exportColumnsStoreKey) || 'null');
-    const known = Array.isArray(raw) ? exportCsvColumns.map(column => column.key).filter(key => raw.includes(key)) : [];
+    const raw = JSON.parse(safeStorage.getItem(exportSheets[id].columnsKey) || 'null');
+    const known = Array.isArray(raw) ? keys.filter(key => raw.includes(key)) : [];
     if (known.length) return known;
   } catch (_) { /* 坏值当没有 */ }
-  return exportCsvColumns.map(column => column.key);
+  return keys;
+}
+function exportSheetBox(id) {
+  return document.querySelector(`#exportSheets [data-export-sheet="${id}"]`);
+}
+function exportPickedColumns(id) {
+  return [...exportSheetBox(id).querySelectorAll('[data-export-column]:checked')].map(input => input.value);
 }
 function exportModalChoice() {
-  const format = document.querySelector('#exportModal input[name="exportFormat"]:checked')?.value === 'json' ? 'json' : 'csv';
+  const format = document.querySelector('#exportModal input[name="exportFormat"]:checked')?.value === 'json' ? 'json' : 'xlsx';
   const month = document.getElementById('exportMonth')?.value || 'all';
-  const filterOn = exportModalFromList && format === 'csv' && Boolean(document.getElementById('exportFilterToggle')?.checked);
-  const columns = [...document.querySelectorAll('#exportColumns input:checked')].map(input => input.value);
-  return { format, month, filterOn, columns, orders:filterOn ? orderListCurrentOrders() : ordersByMonth(month) };
+  const sheets = exportSheetIds.filter(id => exportSheetBox(id)?.querySelector('[data-export-pick]').checked);
+  const filterOn = exportModalFromList && format === 'xlsx' && Boolean(document.getElementById('exportFilterToggle')?.checked);
+  const columns = Object.fromEntries(sheets.map(id => [id, exportPickedColumns(id)]));
+  return { format, month, sheets, filterOn, columns, orders:filterOn ? orderListCurrentOrders() : ordersByMonth(month) };
 }
 function syncExportModal() {
   const modal = document.getElementById('exportModal');
-  if (!modal) return;
+  if (!modal || !exportSheetBox('orders')) return;
   const choice = exportModalChoice();
   const json = choice.format === 'json';
-  const total = exportCsvColumns.length;
+  const withOrders = json || choice.sheets.includes('orders');
+  const counts = { customers:clientHistory().length, orders:choice.orders.length };
   const scope = choice.filterOn ? '订单列表当前筛选' : choice.month === 'all' ? '全部月份' : monthLabel(choice.month);
-  document.getElementById('exportSub').textContent = `${choice.orders.length} 笔订单 · ${scope}`;
-  document.getElementById('exportMonthField').hidden = choice.filterOn;
-  document.getElementById('exportColumnsField').hidden = json;
+  document.getElementById('exportSub').textContent = [
+    !json && choice.sheets.includes('customers') ? `${counts.customers} 位客户` : '',
+    withOrders ? `${counts.orders} 笔订单 · ${scope}` : ''
+  ].filter(Boolean).join(' · ') || '还没有勾选内容';
+  document.getElementById('exportSheetsField').hidden = json;
+  document.getElementById('exportFilterRow').hidden = !exportModalFromList || !withOrders;
+  document.getElementById('exportMonthField').hidden = choice.filterOn || !withOrders;
+  document.getElementById('exportMonthLabel').textContent = json ? '范围' : '订单范围';
   document.getElementById('exportBackupField').hidden = !json;
   document.getElementById('exportBackupHas').textContent = choice.month === 'all' ? '全部订单（含垃圾箱和已删除）、客户、目标和设置' : '这个月的订单和这些订单的客户档案';
   document.getElementById('exportBackupMonthNote').hidden = choice.month === 'all';
@@ -27457,34 +27623,54 @@ function syncExportModal() {
     document.getElementById('exportFilterDesc').textContent = json ? '备份按月份导出：筛选结果目前只能导出成表格'
       : labels.length ? `订单列表现在筛的是：${labels.join(' · ')}，${count} 笔` : `订单列表现在没有筛选，${count} 笔`;
   }
-  const picked = choice.columns.length;
-  document.getElementById('exportColumnsCount').textContent = `已选 ${picked} / ${total}`;
-  document.getElementById('exportColumnsAll').textContent = picked === total ? '全不选' : '全选';
+  exportSheetIds.forEach(id => {
+    const box = exportSheetBox(id);
+    const on = choice.sheets.includes(id);
+    const open = on && exportOpenColumns === id;
+    const picked = exportPickedColumns(id).length;
+    const total = exportSheets[id].columns.length;
+    const link = box.querySelector('[data-export-action="columns"]');
+    box.querySelector('.pick-count').textContent = `${counts[id]} ${exportSheets[id].unit}`;
+    link.hidden = !on;
+    link.textContent = `${open ? '收起' : '挑列'} · 已选 ${picked} / ${total}`;
+    link.setAttribute('aria-expanded', String(open));
+    box.querySelector('.export-sheet-columns').hidden = !open;
+    box.querySelector('[data-export-action="all"]').textContent = picked === total ? '全不选' : '全选';
+  });
+  const empty = choice.sheets.find(id => !choice.columns[id].length);
+  const problem = json ? '' : !choice.sheets.length ? '客户和订单至少勾一样' : empty ? `「${exportSheets[empty].name}」至少选一列` : '';
   const go = document.getElementById('exportGoBtn');
   if (!go.dataset.morph) {
     go.textContent = json ? '导出备份' : '导出表格';
-    go.disabled = !json && !picked;
+    go.disabled = Boolean(problem);
   }
-  go.title = !json && !picked ? '至少选一列' : '';
+  go.title = problem;
+  document.getElementById('exportFootInfo').textContent = problem || (isMacAppMode() ? '保存到「下载」文件夹' : '下载到浏览器的下载位置');
 }
 function openExportModal({ fromList = false } = {}) {
   const modal = document.getElementById('exportModal');
   if (!modal) return;
   exportModalFromList = fromList;
   exportModalRun += 1;
+  exportOpenColumns = fromList ? 'orders' : '';
   const go = document.getElementById('exportGoBtn');
   if (go.dataset.morph) uiMorph(go, 'idle');
-  go.disabled = false;
-  const stored = new Set(exportStoredColumns());
-  document.getElementById('exportColumns').innerHTML = exportCsvColumns.map(column => `
-    <label class="pick-check"><input type="checkbox" value="${escapeAttr(column.key)}" ${stored.has(column.key) ? 'checked' : ''}><span>${escapeAttr(column.label)}</span></label>`).join('');
-  const csv = modal.querySelector('input[name="exportFormat"][value="csv"]');
-  if (csv) csv.checked = true;
-  document.getElementById('exportFilterRow').hidden = !fromList;
+  document.getElementById('exportSheets').innerHTML = exportSheetIds.map(id => {
+    const { name, columns } = exportSheets[id];
+    const stored = new Set(exportStoredColumns(id));
+    return `<div class="export-sheet" data-export-sheet="${id}">
+      <div class="export-sheet-head"><label class="pick-check"><input type="checkbox" data-export-pick ${!fromList || id === 'orders' ? 'checked' : ''}><span><b>${name}</b><span class="pick-count"></span></span></label><button class="pick-link" type="button" data-export-action="columns" aria-controls="exportColumns-${id}"></button></div>
+      <div class="export-sheet-columns" id="exportColumns-${id}" hidden>
+        <div class="pick-well" role="group" aria-label="${name}导出哪些列">${columns.map(column => `<label class="pick-check"><input type="checkbox" data-export-column value="${column.key}" ${stored.has(column.key) ? 'checked' : ''}><span>${escapeAttr(column.label)}</span></label>`).join('')}</div>
+        <span class="pick-links"><button class="pick-link" type="button" data-export-action="common">只留常用</button><button class="pick-link" type="button" data-export-action="all"></button></span>
+      </div>
+    </div>`;
+  }).join('');
+  const table = modal.querySelector('input[name="exportFormat"][value="xlsx"]');
+  if (table) table.checked = true;
   document.getElementById('exportFilterToggle').checked = fromList;
-  document.getElementById('exportFootInfo').textContent = isMacAppMode() ? '保存到「下载」文件夹' : '下载到浏览器的下载位置';
   syncExportModal();
-  modal.__initialFocus = csv;
+  modal.__initialFocus = table;
   setModalOpenState(modal, true);
   resetModalScroll(modal);
 }
@@ -27495,28 +27681,25 @@ function closeExportModal() {
   setModalOpenState(modal, false);
   resetModalScroll(modal);
 }
-function exportSaveColumns() {
-  try { safeStorage.setItem(exportColumnsStoreKey, JSON.stringify([...document.querySelectorAll('#exportColumns input:checked')].map(input => input.value))); } catch (_) { /* 记不住只是下次回到全选 */ }
+function exportSaveColumns(id) {
+  try { safeStorage.setItem(exportSheets[id].columnsKey, JSON.stringify(exportPickedColumns(id))); } catch (_) { /* 记不住只是下次回到全选 */ }
 }
-function exportSetColumns(keys) {
-  const wanted = new Set(keys);
-  document.querySelectorAll('#exportColumns input').forEach(input => { input.checked = wanted.has(input.value); });
-  exportSaveColumns();
-  syncExportModal();
+function exportSetColumns(id, keys) {
+  exportSheetBox(id).querySelectorAll('[data-export-column]').forEach(input => { input.checked = keys.includes(input.value); });
+  exportSaveColumns(id);
 }
 // 导出成功：按钮先变「已导出」，稍后关掉弹窗；失败（读库失败、写文件失败）弹窗留着，按钮回到原样，提示由导出函数给。
 async function runExportFromModal() {
   const go = document.getElementById('exportGoBtn');
   if (!go || go.disabled || go.dataset.morph) return;
   const choice = exportModalChoice();
-  if (choice.format === 'csv' && !choice.columns.length) return;
   const run = exportModalRun;
   go.disabled = true;
   uiMorph(go, 'busy', '导出中…');
   let ok = false;
   try {
     ok = choice.format === 'json' ? await exportJson(choice.month)
-      : await exportCsv(choice.month, { columns:choice.columns, ...(choice.filterOn ? { orders:choice.orders, fileName:'trade-orders-filtered.csv' } : {}) });
+      : await exportTables(choice);
   } finally {
     if (!ok || run !== exportModalRun) {
       uiMorph(go, 'idle');
@@ -28366,20 +28549,22 @@ async function macShowStorageUsage(btn) {
 }
 // 导出文件，返回是否成功。浏览器里走普通下载；Mac App 的 WebKit 会拦下 blob 下载（以前点了导出只提示「已导出」，
 // 下载文件夹里什么都没有，连保存冲突时的「导出未保存数据」也一样），改由本地服务写进「下载」文件夹并在访达里选中。
-// CSV 的一格（订单、续费、费用三种表格共用）：有逗号、引号、换行才加引号，quote 是每格都加。
+// CSV 的一格（续费、费用两种表格共用）：有逗号、引号、换行才加引号。
 // 文字以 = + - @ 开头时 Excel / Numbers 会当公式执行：前面加 ' 让它只当文字；数字照写。
-function csvCell(value, quote = false) {
+function csvCell(value) {
   const text = String(value ?? '');
   const safe = typeof value === 'string' && /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
-  return quote || /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+  return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
-async function download(name, text) {
+// 内容是文字（CSV、JSON）或字节（Excel 文件，Uint8Array）。
+async function download(name, content) {
+  const bytes = content instanceof Uint8Array;
   if (isMacAppMode()) {
     try {
       const res = await apiFetch('/api/export-file', {
         method:'POST',
         headers:{ 'Content-Type':'application/json' },
-        body:JSON.stringify({ name, text })
+        body:JSON.stringify(bytes ? { name, base64:base64FromBytes(content) } : { name, text:content })
       });
       const result = await res.json().catch(() => ({}));
       if (!res.ok || !result.ok) throw backendError(res, result);
@@ -28390,7 +28575,7 @@ async function download(name, text) {
       return false;
     }
   }
-  const blob = new Blob([text], { type:'text/plain;charset=utf-8' });
+  const blob = new Blob([content], { type:bytes ? xlsxMime : 'text/plain;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -36673,18 +36858,23 @@ document.getElementById('duplicateBtn').addEventListener('click', async () => {
   duplicateOrder();
 });
 document.getElementById('topNewCustomerBtn').addEventListener('click', () => openCustomerModal());
-// 导出弹窗：设置页「导出…」、订单列表「导出」（多一个「只导出当前筛选的结果」）。
+// 导出弹窗：设置页「导出…」（客户、订单都勾上）、订单列表「导出」（只勾订单，多一个「只导出当前筛选的结果」）。
 document.getElementById('openExportBtn').addEventListener('click', () => openExportModal());
 document.getElementById('orderListExportBtn').addEventListener('click', () => openExportModal({ fromList:true }));
 document.getElementById('exportModal').addEventListener('change', e => {
-  if (e.target.closest('#exportColumns')) exportSaveColumns();
+  if (e.target.matches('[data-export-column]')) exportSaveColumns(e.target.closest('[data-export-sheet]').dataset.exportSheet);
   syncExportModal();
 });
-document.getElementById('exportColumnsAll').addEventListener('click', () => {
-  const all = document.querySelectorAll('#exportColumns input:checked').length === exportCsvColumns.length;
-  exportSetColumns(all ? [] : exportCsvColumns.map(column => column.key));
+document.getElementById('exportSheets').addEventListener('click', e => {
+  const action = e.target.closest('[data-export-action]')?.dataset.exportAction;
+  if (!action) return;
+  const id = e.target.closest('[data-export-sheet]').dataset.exportSheet;
+  const { columns, common } = exportSheets[id];
+  if (action === 'columns') exportOpenColumns = exportOpenColumns === id ? '' : id;
+  if (action === 'common') exportSetColumns(id, common);
+  if (action === 'all') exportSetColumns(id, exportPickedColumns(id).length === columns.length ? [] : columns.map(column => column.key));
+  syncExportModal();
 });
-document.getElementById('exportColumnsCommon').addEventListener('click', () => exportSetColumns(exportCommonColumns));
 document.getElementById('exportGoBtn').addEventListener('click', () => { runExportFromModal(); });
 document.getElementById('exportCancelBtn').addEventListener('click', closeExportModal);
 document.getElementById('exportCloseBtn').addEventListener('click', closeExportModal);

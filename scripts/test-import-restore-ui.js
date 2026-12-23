@@ -15,6 +15,7 @@ const { spawn, spawnSync } = require('node:child_process');
 const { launchBrowser, h } = require('./helpers/board-page');
 const { freePortSync } = require('./helpers/free-port');
 const { confirmText } = require('./helpers/confirm-dialog');
+const { readXlsx } = require('./helpers/read-xlsx');
 
 const root = path.resolve(__dirname, '..');
 const token = 'import-restore-ui-test-token';
@@ -129,6 +130,18 @@ const fixture = {
     await openSettings();
     // 默认备份目录下「恢复默认目录」按钮是隐藏的（以前 .btn 的 display 盖过了 hidden）。
     assert.equal(await page.locator('#macResetBackupDirBtn').evaluate(el => getComputedStyle(el).display), 'none');
+
+    // ---- 0. 「导出表格」：真的写出一个 Excel 文件，客户（含没下过单的）和订单都在 ----
+    await h.click(page, '#openExportBtn');
+    await page.waitForFunction(() => document.getElementById('exportModal').classList.contains('open'));
+    await h.click(page, '#exportGoBtn');
+    await page.waitForFunction(() => !document.getElementById('exportModal').classList.contains('open'));
+    const tables = fs.readdirSync(exportDir);
+    assert.equal(tables.length, 1);
+    assert.match(tables[0], /^客户和订单-[\d-]+\.xlsx$/);
+    const workbook = readXlsx(fs.readFileSync(path.join(exportDir, tables[0])).toString('base64'));
+    assert.deepEqual(workbook['客户'].slice(1).map(row => row[0]), ['Alice Baker', 'Bob Lee', 'Cara Diaz', 'Zero Lead']);
+    assert.deepEqual(workbook['订单'].slice(1).map(row => row[0]).sort(), fixture.orders.map(item => item.num).sort());
 
     // ---- 1. 单月「导出备份」再导入：只合并，其他月份的订单都在；导入前有备份 ----
     await h.click(page, '#openExportBtn');

@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { h } = require('./helpers/board-page');
 const { html } = require('./helpers/page-source');
+const { readXlsx } = require('./helpers/read-xlsx');
 
 // Mac App（WKWebView / Safari）里才会出现的交互问题，在 Chromium 里按 WebKit 的规则模拟后逐条回归：
 // - 按钮、链接、summary 不接收鼠标焦点：按下时焦点交给最近的可聚焦祖先，没有就直接失焦（relatedTarget 为空）。
@@ -306,9 +307,8 @@ const webkitFocusSim = () => {
     await page.locator('#exportGoBtn').click();
     await page.waitForFunction(() => document.getElementById('toast').textContent.includes('已导出到「下载」文件夹'));
     assert.equal(exports.length, 1);
-    assert.match(exports[0].name, /^trade-orders-.+\.csv$/);
-    assert.ok(exports[0].text.startsWith('﻿'), 'CSV export lost its BOM');
-    assert.match(exports[0].text, /K2/);
+    assert.match(exports[0].name, /^客户和订单-[\d-]+\.xlsx$/);
+    assert.ok(readXlsx(exports[0].base64)['订单'].some(row => row[0] === 'K2'));
     await page.waitForFunction(() => !document.getElementById('exportModal').classList.contains('open'));
     exportFails = true;
     await page.locator('#openExportBtn').click();

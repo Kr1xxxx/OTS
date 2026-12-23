@@ -6113,7 +6113,15 @@ html[data-theme] .my-task-found button { position:relative; display:grid; flex:n
 html[data-theme] .my-task-found button::after { content:''; position:absolute; inset:-4px -3px; }
 html[data-theme] .my-task-found button:hover { background:color-mix(in srgb, currentColor 16%, transparent); }
 html[data-theme] .my-task-found .ui-icon { width:11px; height:11px; }
+/* 页头右边：分类多了在自己那一格里左右滑，不撑宽页面；窄的时候折行。 */
+html[data-theme] #page-my-tasks .order-list-title-wrap { max-width:100%; }
 html[data-theme] #myTaskSearch { flex:0 1 200px; }
+html[data-theme] #myTaskFilter { flex:0 1 auto; min-width:0; }
+@media (max-width: 820px) {
+  html[data-theme] #page-my-tasks .order-list-title-wrap { flex-wrap:wrap; gap:10px; width:100%; }
+  html[data-theme] #myTaskSearch { flex-basis:100%; }
+  html[data-theme] #myTaskRepeat button { padding:0 10px; }
+}
 /* 抽屉里的小步骤：一个框，里面一行一步，最后一行是加一步。 */
 html[data-theme] .my-task-steps { overflow:hidden; border:1px solid var(--a-border); border-radius:18px; background:var(--a-card); }
 html[data-theme] .my-task-steps:has(input:focus) { border-color:var(--a-accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--a-accent) 20%, transparent); }
@@ -6123,7 +6131,7 @@ html[data-theme] .my-task-steps input::placeholder { color:var(--a-placeholder);
 html[data-theme] .my-task-steps #myTaskStepNew { display:block; padding:0 14px 0 44px; }
 html[data-theme] .my-task-steps #myTaskStepNew[hidden] { display:none; }
 html[data-theme] .my-task-step.my-task-done input { color:var(--a-muted); text-decoration:line-through; }
-html[data-theme] .my-task-step .subs-btn { width:32px; height:32px; }
+html[data-theme] .my-task-step .subs-btn { width:32px; height:32px; color:var(--a-muted); }
 /* 「已过期」那一行右边的按钮：不把这一行撑高。 */
 html[data-theme] .my-task-head:has(> .btn) { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 html[data-theme] .my-task-head > .btn { margin:-8px -8px -8px 0; }
@@ -34547,7 +34555,7 @@ function writeMyTasks(action, body) {
 function readMyTaskQuick(input) {
   return myTaskParseQuick(input.value, datePickerToday(), myTaskNowTime(), { plain:input.__plain, day:input.closest('[data-my-task-day]')?.dataset.myTaskDay });
 }
-// 认出来的几样写在输入框下面，每样一个「×」。只跟着正在打字的那一框；什么都没认出来就没有这一行。
+// 认出来的几样写在输入框下面，每样一个「×」。只有一行，跟着最后打字的那一框；什么都没认出来就没有。
 function showMyTaskFound(input) {
   if (!input.value.trim()) input.__plain = [];
   const { found } = readMyTaskQuick(input);
@@ -34623,10 +34631,10 @@ async function toggleMyTask(id) {
   const data = await moveMyTask(id, 'done', 0);
   if (data) toastMyTaskDone(task, data.spawned);
 }
-// 「都顺延到今天」：看得见的过期任务一起改到今天。撤销时跳过这中间又改过、删掉的。
+// 「都顺延到今天」：看得见的过期任务一起改到今天（一次最多 500 条，服务端的上限）。撤销时跳过这中间又改过、删掉的。
 async function postponeMyTasks() {
   const today = datePickerToday();
-  const late = myTasksShown().filter(task => myTaskLateDays(task, today));
+  const late = myTasksShown().filter(task => myTaskLateDays(task, today)).slice(0, 500);
   const move = items => writeMyTasks('reschedule', { items }).catch(error => toast(`没存进去：${error.message}`, { tone:'error' }));
   if (!late.length || !await move(late.map(({ id }) => ({ id, dueOn:today })))) return;
   toast(`${late.length} 条顺延到今天`, { group:'my-task-postpone', undo:() => {
@@ -35004,11 +35012,13 @@ function endMyTaskCategoryAdd({ keep = false } = {}) {
   root.addEventListener('input', typing);
   root.addEventListener('compositionend', typing);
   root.addEventListener('focusin', event => { if (event.target.matches('.my-tasks-add')) showMyTaskFound(event.target); });
-  root.addEventListener('focusout', event => {
+  // 离开输入框、字还在：这一行也留着。马上收起来的话下面整片往上挪，正在点的那一条就点空了。
+  // 看板和日历的输入框收起来、清空时不派 input：等它们收完再看。
+  root.addEventListener('focusout', () => setTimeout(() => {
     const row = root.querySelector('.my-task-found');
-    const to = event.relatedTarget;
-    if (row && !row.contains(to) && to !== row.previousElementSibling) row.remove();
-  });
+    const input = row?.previousElementSibling;
+    if (row && (input.hidden || !input.value?.trim())) row.remove();
+  }));
   document.getElementById('myTaskSearch').addEventListener('keydown', event => {
     if (event.key !== 'Escape' || isImeKeyEvent(event) || !event.target.value) return;
     event.preventDefault();

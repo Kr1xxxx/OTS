@@ -202,13 +202,14 @@ const at = text => Date.parse(`${text}:00+08:00`);
     assert.equal(await page.locator('.my-task-found').count(), 0);
     let quick = stored('下午3点 交报告 !高');
     assert.deepEqual([quick.dueOn, quick.dueTime, quick.priority, quick.category], ['2026-12-24', '', 0, '工作']);
-    // 框空了就重新开始：上一条点过的「×」不管下一条。离开输入框，那一行收起来，回来还在。
+    // 框空了就重新开始：上一条点过的「×」不管下一条。离开输入框，字还在，那一行也还在（收起来的话，下面正要点的那一条会挪开）。
     await page.keyboard.type('每周五下午3点 写周报');
     assert.deepEqual(await chips(), ['15:00', '每周 · 12月25日 周五起']);
-    await page.evaluate(() => document.activeElement.blur());
-    assert.equal(await page.locator('.my-task-found').count(), 0);
-    await add.focus();
+    await open(row('备份照片').locator('.task-main'));
+    await page.keyboard.press('Escape');
+    await closed();
     assert.equal((await chips()).length, 2);
+    await add.focus();
     await page.keyboard.press('Enter');
     await row('写周报').waitFor();
     quick = stored('写周报');
@@ -376,6 +377,12 @@ const at = text => Date.parse(`${text}:00+08:00`);
     assert.deepEqual([await titles(), await summary()], [['回工厂'], '找到 1 条']);
     await search.fill('硬盘');
     assert.deepEqual(await titles(), ['备份照片']);
+    // 输入法还在选字：先不搜，选好了才搜。
+    await search.fill('');
+    await ime.compose('gong');
+    assert.ok((await titles()).length > 1);
+    await ime.commit('工厂');
+    await h.endsOn(titles, ['回工厂']);
     await search.fill('账');
     assert.deepEqual(await list(), ['做完的 · 1', '去年的账｜2025年12月30日']);
     await search.fill('没有这个');
@@ -438,6 +445,24 @@ const at = text => Date.parse(`${text}:00+08:00`);
     assert.ok((await list()).includes('整理全年发票｜工作 · 逾期 1 天'));
     await setClock('2026-12-25T00:01');
     await h.endsOn(nav, '7', 'the nav count follows the day');
+
+    // 最小的窗口、手机那么窄，分类多、正在打字：页头、清单、认出来的几样都不超出去；抽屉也是。
+    ['采购', '物流', '财务', '展会', '独立站', '家里人的事'].forEach(category => store.save({ task:{ title:`${category}的一条`, category } }));
+    await page.evaluate(() => loadMyTasks());
+    await row('采购的一条').waitFor();
+    for (const width of [1200, 390]) {
+      await page.setViewportSize({ width, height:720 });
+      await add.fill('明天下午3点 交报告 !高 #工作');
+      await open(row('备份照片').locator('.task-main'));
+      const outside = await page.evaluate(() => [...document.querySelectorAll('.order-list-title-wrap > *, .my-task-found, .my-task-found > *, #myTaskList > *, #myTaskForm *')]
+        .filter(el => el.offsetParent && el.closest('#page-my-tasks, #myTaskForm') && !el.closest('#myTaskFilter > *'))
+        .filter(el => { const box = el.getBoundingClientRect(); return box.left < -1 || box.right > innerWidth + 1; }).map(el => el.id || el.className));
+      assert.deepEqual(outside, [], `${width}px`);
+      await page.keyboard.press('Escape');
+      await closed();
+      await add.fill('');
+    }
+    await page.setViewportSize({ width:1440, height:1000 });
 
     // 读不出来：说一声，已经有的还在。
     state.broken = true;

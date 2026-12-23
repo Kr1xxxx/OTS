@@ -35115,8 +35115,10 @@ function endMyTaskCategoryAdd({ keep = false } = {}) {
     event.target.value = '';
     searchMyTasks('');
   });
-  // 定了时间的任务，过了那个点要变红。
-  setInterval(() => renderMyTasks(), 60000);
+  // 每到整分走一次：过了点的任务变红，到点的提醒。
+  (function tick() {
+    setTimeout(() => { tick(); renderMyTasks(); remindMyTasks(); }, 60000 - Date.now() % 60000);
+  })();
   drawer.addEventListener('click', event => {
     if (event.target === drawer || event.target.closest('[data-my-task-close]')) return closeMyTaskGuarded();
     if (event.target.closest('#myTaskMore')) {
@@ -35618,7 +35620,7 @@ async function rescheduleMyTask(id, dueOn) {
   });
 })();
 // #endregion
-// #region My tasks menu
+// #region My tasks menu: right click on a task, reminders
 // 右键一条任务（清单的行、看板的卡片、日历的格子和「没定日期」）：改日期、优先级、挪列、做完、删除，不用打开抽屉。
 // 键盘是 Shift+F10 或菜单键。抽屉开着时不打开：里面可能有没保存的。
 function myTaskMenuHtml(task, today) {
@@ -35707,6 +35709,39 @@ async function pickMyTaskMenu(id, kind, value) {
   if (active !== document.body && !active.closest('#page-my-tasks [data-my-task-id]')) return;
   document.querySelector(`#page-my-tasks [data-my-task-pane]:not([hidden]) [data-my-task-id="${CSS.escape(id)}"]`)?.focus({ preventScroll:true });
 }
+// ----- 到点提醒 -----
+// App 开着的时候，定了时间、还没做完的任务到点就提醒，在哪一页都行。只提醒上次看过以后到点的：打开 App 之前已经过了的不提。
+// 电脑睡着时错过的，醒来补上。任务还没读出来就先不算看过。同一条同一个时间只说一次。
+let myTaskRemindFrom = `${datePickerToday()} ${myTaskNowTime()}`;
+const myTaskReminded = new Set();
+function remindMyTasks() {
+  if (!myTaskState.loaded) return;
+  const now = `${datePickerToday()} ${myTaskNowTime()}`;
+  const from = myTaskRemindFrom;
+  myTaskRemindFrom = now;
+  const due = myTaskState.tasks.filter(task => {
+    const when = `${task.dueOn} ${task.dueTime}`;
+    const key = `${task.id} ${when}`;
+    if (task.status === 'done' || !task.dueOn || !task.dueTime || when <= from || when > now || myTaskReminded.has(key)) return false;
+    myTaskReminded.add(key);
+    return true;
+  });
+  // 人可能没盯着屏幕：比平常的提示留得久。一下子到点的太多就合成一条，打开的是任务页。
+  const say = (text, id = '') => toast(text, { tone:'info', ms:20000, action:() => openRemindedMyTask(id), actionText:'打开', group:id && `my-task-${id}` });
+  if (due.length > 3) say(`到时间了：${due[0].title} 等 ${due.length} 条`);
+  else due.forEach(task => say(`到时间了：${task.title}`, task.id));
+}
+// 从提醒打开：别的任务正开着就先关（改过的会问）；别的窗口开着，不盖住它，也不把后面的页面换掉。
+async function openRemindedMyTask(id) {
+  if (id && myTaskDraft?.id === id) return;
+  if (myTaskDraft) await closeMyTaskGuarded();
+  if (myTaskDraft) return;
+  if (document.querySelector('.modal-backdrop.open')) return toast('先关掉开着的窗口，再打开任务', { tone:'info', ms:20000, action:() => openRemindedMyTask(id), actionText:'打开' });
+  setPage('my-tasks');
+  if (id && !findMyTask(id)) return toast('这条任务已经删掉了', { tone:'info' });
+  openMyTask(id);
+}
+window.addEventListener('focus', remindMyTasks);
 (function bindMyTaskMenu() {
   const root = document.getElementById('page-my-tasks');
   root.addEventListener('contextmenu', event => {
@@ -38712,7 +38747,8 @@ uiApplySkin(safeStorage.getItem('ots-skin-v1'));
 function uiIcon(name) { return `<svg class="ui-icon" aria-hidden="true"><use href="#i-${name}"/></svg>`; }
 // group：同一组（例如同一张订单）只留最新的一条提示，旧的连同它的「撤销」一起收起。
 // detail：只放进悬停提示的排查信息（例如 HTTP 500）；action / actionText：提示上的一个按钮（「打开设置」这类），和撤销同一个样子。
-function uiToast(text, { undo = null, undoText = '撤销', action = null, actionText = '', tone = '', desc = '', group = '', detail = '' } = {}) {
+// ms：留多久，不写就是平常那样（带按钮的 6 秒，别的 4 秒）。
+function uiToast(text, { undo = null, undoText = '撤销', action = null, actionText = '', tone = '', desc = '', group = '', detail = '', ms = 0 } = {}) {
   const stack = document.getElementById('toast');
   if (!stack) return;
   if (group) stack.querySelectorAll('.toast-item:not(.leaving)').forEach(old => { if (old.dataset.toastGroup === group) old.__dismiss?.(); });
@@ -38759,7 +38795,7 @@ function uiToast(text, { undo = null, undoText = '撤销', action = null, action
     });
     item.appendChild(btn);
   }
-  const arm = () => { clearTimeout(timer); timer = setTimeout(dismiss, run ? 6000 : 4000); };
+  const arm = () => { clearTimeout(timer); timer = setTimeout(dismiss, ms || (run ? 6000 : 4000)); };
   // 鼠标真的在提示上移动才暂停计时：提示正好出现在静止的指针下面（刚点完「保存」）不算，照常消失。
   item.addEventListener('pointermove', () => clearTimeout(timer));
   item.addEventListener('mouseleave', arm);

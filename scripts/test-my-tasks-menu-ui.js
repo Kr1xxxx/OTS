@@ -7,7 +7,6 @@ const { myTasksPage } = require('./helpers/my-tasks-page');
 const { h } = require('./helpers/board-page');
 
 const at = text => Date.parse(`${text}:00+08:00`);
-const shots = process.env.OTS_SHOTS;
 
 async function menus() {
   // 2026-12-23 是周三。
@@ -42,7 +41,6 @@ async function menus() {
     await rightClick('交报告');
     assert.deepEqual(await items(), ['今天', '明天', '下周一', '不定日期', '高', '中', '低', '无', '进行中', '已完成', '删除']);
     assert.deepEqual(await checked(), ['今天', '中']);
-    if (shots) await page.screenshot({ path:`${shots}/menu-list-light.png` });
 
     // 键盘：← → 在行里走，↑ ↓ 换行；Esc 关掉，焦点回到这一条，抽屉没开。
     assert.equal(await focusedItem(), '今天');
@@ -179,7 +177,6 @@ async function menus() {
     await view('board');
     await rightClick('订车票');
     assert.deepEqual(await items(), ['今天', '明天', '下周一', '不定日期', '高', '中', '低', '无', '进行中', '已完成', '删除']);
-    if (shots) await page.screenshot({ path:`${shots}/menu-board-light.png` });
     await button('进行中').click();
     await h.endsOn(() => page.locator('[data-my-task-column="doing"] .board-card-title').allTextContents(), ['整理发票', '订车票']);
     await h.endsOn(focusedTask, '订车票');
@@ -194,7 +191,6 @@ async function menus() {
     await rightClick('换打印机');
     const inside = () => menu.evaluate(node => { const box = node.getBoundingClientRect(); return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight; });
     assert.equal(await inside(), true);
-    if (shots) await page.screenshot({ path:`${shots}/menu-calendar-light.png` });
     await button('今天').click();
     await h.endsOn(() => stored('换打印机').dueOn, '2026-12-23');
     await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
@@ -204,7 +200,6 @@ async function menus() {
       for (const title of ['整理发票', '学新课']) {
         await rightClick(title);
         assert.equal(await inside(), true, `the menu fits: ${name} ${width}x${height} ${title}`);
-        if (shots && title === '学新课') await page.screenshot({ path:`${shots}/menu-${name}-dark-${width}x${height}.png` });
         await page.keyboard.press('Escape');
       }
     }
@@ -214,7 +209,88 @@ async function menus() {
   }
 }
 
+async function reminders() {
+  const { page, store, clock, errors, url, close } = await myTasksPage({ now:at('2026-12-23T10:30') });
+  try {
+    const save = task => store.save({ task }).task;
+    save({ title:'早上过了的', dueOn:'2026-12-23', dueTime:'09:00' });
+    save({ title:'正好这一分钟的', dueOn:'2026-12-23', dueTime:'10:30' });
+    const call = save({ title:'打电话', dueOn:'2026-12-23', dueTime:'10:32' });
+    save({ title:'全天的', dueOn:'2026-12-23' });
+    save({ title:'已经做完的', dueOn:'2026-12-23', dueTime:'10:32', status:'done' });
+    const bill = save({ title:'付电费', dueOn:'2026-12-23', dueTime:'10:40' });
+    save({ title:'半夜的', dueOn:'2026-12-24', dueTime:'00:00' });
+    ['甲', '乙', '丙', '丁'].forEach(title => save({ title, dueOn:'2026-12-24', dueTime:'08:00' }));
+    // 这里的钟连计时器一起管：往前拨，每分钟那一下照样走。
+    await page.clock.install({ time:new Date(clock.now + 20000) });
+    await page.goto(url);
+    await page.waitForFunction(() => window.pendingSaveStatus?.().loaded && myTaskState.loaded);
+    await page.evaluate(() => setPage('order-list'));
+    const toasts = () => page.locator('#toast .toast-item:not(.leaving) .toast-text').allInnerTexts().then(list => list.filter(text => /到时间|先关掉/.test(text)));
+    const forward = async ms => { clock.now += ms; await page.clock.runFor(ms); };
+    const open = () => page.evaluate(() => document.querySelector('#toast .toast-item.is-info:not(.leaving):last-child .toast-undo').click());
+    const minute = 60000;
+    const drawer = () => page.evaluate(() => myTaskDraft?.title || '');
+    const onPage = () => page.evaluate(() => document.querySelector('.page.active').id);
+
+    // 打开之前过了的不提；到 10:32 整就提，不用等，在别的页也看得到，留得比平常久。
+    await forward(minute);
+    assert.deepEqual(await toasts(), []);
+    await forward(39000);
+    assert.deepEqual(await toasts(), []);
+    await forward(2000);
+    assert.deepEqual([await toasts(), await onPage()], [['到时间了：打电话'], 'page-order-list']);
+    await forward(15000);
+    assert.deepEqual(await toasts(), ['到时间了：打电话']);
+    // 「打开」：到任务页，开着这一条。
+    await open();
+    assert.deepEqual([await onPage(), await drawer()], ['page-my-tasks', '打电话']);
+    await page.evaluate(() => closeMyTask());
+    // 只说一次。
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await forward(3 * minute);
+    assert.deepEqual(await toasts(), []);
+    // 改到一个新的时间：到点再说一次。
+    await page.evaluate(task => writeMyTasks('save', { task:{ ...task, dueTime:'10:38' }, baseUpdatedAt:task.updatedAt }), call);
+    await forward(3 * minute);
+    assert.deepEqual(await toasts(), ['到时间了：打电话']);
+
+    // 别的任务开着、改了一半：先问，继续编辑就什么都不丢。
+    await page.evaluate(() => { setPage('my-tasks'); openMyTask(myTaskState.tasks.find(task => task.title === '全天的').id); });
+    await page.locator('#myTaskTitle').fill('改了一半');
+    await forward(2 * minute);
+    assert.deepEqual(await toasts(), ['到时间了：付电费']);
+    await open();
+    await page.locator('#confirmModal.open').waitFor();
+    await page.locator('#confirmCancelBtn').click();
+    await forward(1000);
+    assert.deepEqual([await drawer(), await page.locator('#myTaskTitle').inputValue()], ['全天的', '改了一半']);
+    await page.evaluate(() => closeMyTask());
+    // 别的窗口开着：不盖上去，也不换后面的页面，说一声，关掉以后还能从这句话打开。
+    await page.evaluate(() => { setPage('order-list'); setModalOpenState('exportModal', true); });
+    await page.evaluate(id => openRemindedMyTask(id), bill.id);
+    assert.deepEqual([await toasts(), await onPage(), await drawer()], [['先关掉开着的窗口，再打开任务'], 'page-order-list', '']);
+    await page.evaluate(() => setModalOpenState('exportModal', false));
+    await open();
+    assert.deepEqual([await onPage(), await drawer()], ['page-my-tasks', '付电费']);
+    await page.evaluate(() => closeMyTask());
+
+    // 电脑睡过去再醒来：错过的补上，跨过半夜也一样；一下子很多条就合成一条。
+    clock.now = at('2026-12-24T07:59');
+    await page.clock.fastForward(clock.now - await page.evaluate(() => Date.now()));
+    assert.deepEqual(await toasts(), ['到时间了：半夜的']);
+    await forward(minute + 5000);
+    assert.deepEqual(await toasts(), ['到时间了：甲 等 4 条']);
+    await open();
+    assert.deepEqual([await onPage(), await drawer()], ['page-my-tasks', '']);
+    assert.deepEqual(errors, []);
+  } finally {
+    await close();
+  }
+}
+
 (async () => {
   await menus();
+  await reminders();
   console.log('my-tasks menu UI: ok');
 })().catch(error => { console.error(error); process.exit(1); });

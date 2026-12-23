@@ -321,15 +321,16 @@ async function launch() {
     await page.evaluate(async () => { applyTrackingResultToOrder('123456789012', await queryTrackingStatus('123456789012', 'FedEx')); });
     assert.equal((await order('m1')).updated, beforeUpdated, '状态没变的查询不刷新订单「最近更新」');
 
-    // ===== 07 P2：CSV 带物流列 =====
-    const csv = await page.evaluate(() => { let text = ''; window.download = (_name, content) => { text = content; }; exportCsv('all'); return text; });
-    assert.match(csv, /"运单号","物流汇总","首批发货日"/);
-    assert.match(csv, /DHL 1234567890（已签收）；FedEx 123456789012（运输中）；DHL 2222222222（异常）/);
-    assert.match(csv, /异常 1\/3 批/);
+    // ===== 07 P2：导出的表格带物流列 =====
+    const table = await page.evaluate(() => exportSheetTable('orders').rows);
+    const at = table[0].indexOf('运单号');
+    assert.deepEqual(table[0].slice(at, at + 3), ['运单号', '物流汇总', '首批发货日']);
+    const exported = table.find(row => row[at] === 'DHL 1234567890（已签收）；FedEx 123456789012（运输中）；DHL 2222222222（异常）');
+    assert.match(exported?.[at + 1] || '', /异常 1\/3 批/);
 
     assert.ok(trackCalls.every(call => /^(DHL|FedEx|UPS):/.test(call)), '只调用 mock 的 /api/track');
     assert.deepEqual(errors, []);
-    console.log('Multi-shipment / partial shipment UI tests passed: UPS hold, aggregate status, drawer batches, partial shipment, raw carrier status, first tracking on edit, duplicates, carrier re-detect, delete-all, query scope, CSV.');
+    console.log('Multi-shipment / partial shipment UI tests passed: UPS hold, aggregate status, drawer batches, partial shipment, raw carrier status, first tracking on edit, duplicates, carrier re-detect, delete-all, query scope, export.');
   } finally {
     await browser.close();
   }

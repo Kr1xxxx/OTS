@@ -9,7 +9,7 @@ function readJson(file) {
 
 // Written to a temporary file beside the target and renamed over it: a crash or a full disk leaves the
 // old file in place, never half of the new one. The file is readable by the user only.
-function atomicWrite(file, text) {
+function atomicWrite(file, content) {
   const tmp = path.join(
     path.dirname(file),
     `.${path.basename(file)}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`
@@ -17,7 +17,7 @@ function atomicWrite(file, text) {
   let descriptor;
   try {
     descriptor = fs.openSync(tmp, 'wx', 0o600);
-    fs.writeFileSync(descriptor, text);
+    fs.writeFileSync(descriptor, content);
     fs.fsyncSync(descriptor);
     fs.closeSync(descriptor);
     descriptor = undefined;

@@ -45,6 +45,9 @@ async function openApp(browser, store, viewport, errors) {
   });
   await page.goto('http://127.0.0.1:47999/trade-order-system.html#subscriptions');
   await page.locator('#subsHero .subs-tk.front').waitFor();
+  // The app data arrives apart from the subscriptions and draws the hero again: before that drawing the fan can look settled
+  // and then pop in once more under the measurements (WebKit CI, 2026-12-23: the front ticket read at 99.7 % of its size).
+  await page.waitForFunction(() => window.pendingSaveStatus?.().loaded);
   // 票据弹入（subsPop）、挪位（transform 过渡）和整页入场都停稳再量。
   // Every finite animation of the page, not only the tickets': the page's own entry (page-enter, a rise of the whole
   // hero) moves the tickets too, and a box read during its last frames is off by a fraction of a pixel (macOS CI).

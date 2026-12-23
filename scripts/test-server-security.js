@@ -222,6 +222,14 @@ async function main() {
   const secondExport = await request('/api/export-file', { method: 'POST', body: { name: 'trade-orders-all.csv', text: 'second' } });
   assert.equal(secondExport.name, 'trade-orders-all (1).csv', 'a second export overwrote the first file');
   assert.equal(fs.readFileSync(csvExport.path, 'utf8'), '\ufeff"订单号"\n"K1"');
+  // Excel 文件用 base64 传，按原来的字节写盘；不是 zip 开头的、用文字传的都不收。
+  const xlsxBytes = Buffer.from([0x50, 0x4b, 3, 4, 0, 255, 128, 10]);
+  const xlsxExport = await request('/api/export-file', { method: 'POST', body: { name: '客户和订单-2026-01-05.xlsx', base64: xlsxBytes.toString('base64') } });
+  assert.equal(xlsxExport.name, '客户和订单-2026-01-05.xlsx');
+  assert.deepEqual(fs.readFileSync(xlsxExport.path), xlsxBytes);
+  await expectStatus('/api/export-file', 400, { method: 'POST', body: { name: 'a.xlsx', text: 'PK' } });
+  await expectStatus('/api/export-file', 400, { method: 'POST', body: { name: 'a.xlsx', base64: Buffer.from('<html>').toString('base64') } });
+  await expectStatus('/api/export-file', 400, { method: 'POST', body: { name: 'a.csv', base64: xlsxBytes.toString('base64') } });
   const escapedExport = await request('/api/export-file', { method: 'POST', body: { name: '../../escape.json', text: '{}' } });
   assert.equal(path.dirname(escapedExport.path), path.resolve(exportDir), 'export name escaped the downloads folder');
   assert.equal(fs.existsSync(path.join(testDir, 'escape.json')), false);

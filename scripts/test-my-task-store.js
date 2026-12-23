@@ -1,9 +1,22 @@
 #!/usr/bin/env node
 // 任务（Krix 自己记的）的存储（mac-app/my-task-store.js）：校验、增改删、撤销删除、别处改过、栏内和栏间移动后重新排位置、
-// 做完的时间、清单的顺序、条数上限、恢复的备份里的坏行。时钟是假的，不看今天几号。
+// 做完的时间、清单的顺序、条数上限、恢复的备份里的坏行（时钟是假的，不看今天几号）；和真服务器上的 /api/my-tasks 接口：
+// 令牌和 JSON 检查、增改移删、409 带着现在的内容、不进订单数据、备份里有它、恢复备份后读到的是备份里的任务。
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
 const { DatabaseSync } = require('node:sqlite');
 const { createMyTaskStore } = require('../mac-app/my-task-store');
+
+const serverFile = path.resolve(__dirname, '..', 'mac-app', 'server.js');
+const testDir = fs.mkdtempSync(path.join(os.tmpdir(), 'trade-order-my-task-test-'));
+const port = require('./helpers/free-port').freePortSync();
+const baseUrl = `http://127.0.0.1:${port}`;
+const apiToken = `my-task-test-${process.pid}`;
+const instanceNonce = `my-task-instance-${process.pid}`;
+let child = null;
 
 const invalid = (fn, message) => assert.throws(fn, error => error.status === 400 && error.message === message, message);
 const status = (code, message) => error => error.status === code && (!message || error.message === message);
@@ -215,14 +228,101 @@ function failedWrite() {
   db.close();
 }
 
+async function serverTests() {
+  child = spawn(process.execPath, [serverFile], {
+    env:{ ...process.env, TRADE_APP_DATA_DIR:testDir, TRADE_APP_PORT:String(port), TRADE_APP_NO_OPEN:'1', TRADE_API_TOKEN:apiToken, TRADE_INSTANCE_NONCE:instanceNonce },
+    stdio:'ignore'
+  });
+  await waitForHealth();
+  const post = (route, body, allowError = false) => request(`/api/my-tasks/${route}`, { method:'POST', body, allowError });
+  assert.equal((await fetch(`${baseUrl}/api/my-tasks`)).status, 401, 'needs the session token');
+  for (const route of ['save', 'move', 'delete']) {
+    const plain = await fetch(`${baseUrl}/api/my-tasks/${route}`, { method:'POST', headers:{ Authorization:`Bearer ${apiToken}`, 'Content-Type':'text/plain' }, body:'{}' });
+    assert.equal(plain.status, 415, `${route} needs JSON`);
+  }
+  assert.deepEqual(await request('/api/my-tasks'), { ok:true, tasks:[] });
+
+  const first = await post('save', { task:{ title:'约验货时间', category:'工作' } });
+  assert.deepEqual([first.ok, first.task.status, first.tasks.length], [true, 'todo', 1]);
+  assert.ok(first.backup, 'a write makes the automatic backup');
+  const second = (await post('save', { task:{ title:'订机票', category:'个人' } })).task;
+  const moved = await post('move', { id:second.id, status:'todo', index:0 });
+  assert.deepEqual(moved.tasks.map(task => [task.title, task.position]), [['订机票', 0], ['约验货时间', 1]]);
+  const done = await post('move', { id:second.id, status:'done', index:0 });
+  assert.ok(done.tasks[1].doneAt);
+  const edited = (await post('save', { task:{ ...first.task, title:'改过的标题' }, baseUpdatedAt:first.task.updatedAt })).task;
+  const refused = async (route, body, code, message) => {
+    const { status:got, data } = await post(route, body, true);
+    assert.deepEqual([got, data.ok, data.message], [code, false, message]);
+    return data;
+  };
+  await refused('save', { task:{ title:' ' } }, 400, '标题无效');
+  const stale = await refused('save', { task:first.task, baseUpdatedAt:first.task.updatedAt }, 409, '这条任务在别处改过');
+  assert.deepEqual(stale.current, edited, 'the conflict carries the task as it is now');
+  await refused('move', { id:'missing-id', status:'todo', index:0 }, 404, '这条任务不存在');
+  await refused('delete', { id:edited.id }, 428, '请刷新后再删除');
+
+  // Never part of the order data the page saves and exports; a backup has it, and its preview says how many.
+  assert.ok(!JSON.stringify(await request('/api/data')).includes('改过的标题'), 'not in /api/data');
+  const backup = await request('/api/manual-backup', { method:'POST', body:{} });
+  const removed = await post('delete', { id:edited.id, baseUpdatedAt:edited.updatedAt });
+  assert.deepEqual([removed.deleted, removed.task, removed.tasks.length], [1, edited, 1]);
+  const back = await post('save', { task:removed.task, restore:true });
+  assert.deepEqual([back.task.id, back.task.createdAt, back.tasks.length], [edited.id, edited.createdAt, 2]);
+  await post('delete', { id:edited.id, baseUpdatedAt:back.task.updatedAt });
+  const preview = await request('/api/backup-preview', { method:'POST', body:{ name:backup.name } });
+  assert.deepEqual([preview.counts.myTasks, preview.current.myTasks], [2, 1]);
+  // After a restore the routes read the restored database, not the closed one.
+  await request('/api/restore-backup', { method:'POST', body:{ name:backup.name } });
+  assert.deepEqual((await request('/api/my-tasks')).tasks.map(task => task.title), ['改过的标题', '订机票']);
+  assert.equal((await post('save', { task:{ title:'恢复后还能记' } })).tasks.length, 3);
+}
+
+async function waitForHealth() {
+  const deadline = Date.now() + 10000;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(`${baseUrl}/api/health`, { headers:{ Authorization:`Bearer ${apiToken}` } });
+      if (response.ok && (await response.json()).instanceNonce === instanceNonce) return;
+    } catch (_) {}
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  throw new Error('server health check timed out');
+}
+
+async function request(route, { method = 'GET', body, allowError = false } = {}) {
+  const response = await fetch(`${baseUrl}${route}`, {
+    method, headers:{ Authorization:`Bearer ${apiToken}`, ...(body === undefined ? {} : { 'Content-Type':'application/json' }) },
+    body:body === undefined ? undefined : JSON.stringify(body)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok && !allowError) throw new Error(data.message || `${route} HTTP ${response.status}`);
+  return allowError ? { status:response.status, data } : data;
+}
+
+async function stopServer() {
+  if (!child || child.exitCode !== null) return;
+  const processToStop = child;
+  child = null;
+  await new Promise(resolve => {
+    const timer = setTimeout(resolve, 3000);
+    processToStop.once('exit', () => { clearTimeout(timer); resolve(); });
+    processToStop.kill('SIGTERM');
+  });
+}
+
 (async () => {
   fields();
   editDeleteRestore();
   moving();
   capAndBadRows();
   failedWrite();
-  console.log('My task store test passed: fields and their limits, edit and delete versions, undo of a delete, moves inside and between columns with places renumbered, done time, list order, 5000 cap, rows from a restored backup, failed write undone.');
+  await serverTests();
+  console.log('My task store test passed: fields and their limits, edit and delete versions, undo of a delete, moves inside and between columns with places renumbered, done time, list order, 5000 cap, rows from a restored backup, failed write undone; routes: token and JSON guards, round trip, conflict, kept out of order data, backup, preview and restore.');
 })().catch(error => {
   console.error(`My task store test failed: ${error.stack || error.message}`);
   process.exitCode = 1;
+}).finally(async () => {
+  await stopServer();
+  try { fs.rmSync(testDir, { recursive:true, force:true }); } catch (_) {}
 });

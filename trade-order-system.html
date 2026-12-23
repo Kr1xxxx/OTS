@@ -6058,7 +6058,7 @@ html[data-theme] .my-tasks-board .board-column-head > .board-column-top { align-
 html[data-theme] .my-tasks-board .board-column-title > span { overflow:hidden; text-overflow:ellipsis; }
 html[data-theme] .my-task-column-note { flex:none; color:var(--gray-500); font-size:11px; }
 html[data-theme] .my-task-column-more { display:grid; flex:none; place-items:center; width:26px; height:26px; margin-right:-4px; padding:0; border:0; border-radius:50%; background:transparent; color:var(--gray-500); cursor:pointer; }
-html[data-theme] .my-task-column-more:is(:hover, [aria-expanded="true"]) { background:var(--surface-soft); color:var(--gray-900); }
+html[data-theme] :is(.my-task-column-more, .my-task-category-more):is(:hover, [aria-expanded="true"]) { background:var(--surface-soft); color:var(--gray-900); }
 html[data-theme] .my-task-column-more .ui-icon { width:16px; height:16px; }
 html[data-theme] .my-tasks-board .my-task-column-input { width:100%; height:32px; padding:0 12px; }
 html[data-theme] .my-tasks-board .board-column-head .my-task-column-input { height:26px; }
@@ -6151,7 +6151,7 @@ html[data-theme] .my-tasks-empty { padding:16px 4px 14px; color:var(--gray-500);
 /* 圆圈画 20px，能点到的地方大一圈。 */
 html[data-theme] .my-task-check { position:relative; display:grid; place-items:center; width:20px; height:20px; padding:0; border:1.5px solid var(--gray-400); border-radius:50%; background:transparent; color:var(--surface-bg); cursor:pointer; }
 html[data-theme] .my-task-check::after { content:''; position:absolute; inset:-10px; }
-html[data-theme] .my-task-check:hover { border-color:var(--accent); }
+html[data-theme] .my-task-check:hover { border-color:var(--accent); background:color-mix(in srgb, var(--accent) 14%, transparent); }
 html[data-theme] .my-task-check .ui-icon { width:12px; height:12px; stroke-width:2.6; }
 html[data-theme] .my-task-done .my-task-check { background:var(--gray-400); }
 html[data-theme] .my-task-late { color:var(--semantic-danger); font-weight:500; }
@@ -6181,10 +6181,9 @@ html[data-theme] .my-task-due { flex:1 1 140px; min-width:0; }
 html[data-theme] :is(#myTaskRepeat, #myTaskStatus) { flex-wrap:wrap; border-radius:18px; }
 html[data-theme] #myTaskTime:disabled { opacity:.55; cursor:not-allowed; }
 /* 勾选圈的颜色是优先级；指着的时候浅浅填一层。 */
-html[data-theme] .my-task-check.p1 { border-color:var(--accent); }
-html[data-theme] .my-task-check.p2 { border-color:var(--s-amber); }
-html[data-theme] .my-task-check.p3 { border-color:var(--semantic-danger); }
-html[data-theme] .my-task-check:hover { background:color-mix(in srgb, var(--accent) 14%, transparent); }
+html[data-theme] :is(.my-task-check, .my-task-menu-dot).p1 { border-color:var(--accent); }
+html[data-theme] :is(.my-task-check, .my-task-menu-dot).p2 { border-color:var(--s-amber); }
+html[data-theme] :is(.my-task-check, .my-task-menu-dot).p3 { border-color:var(--semantic-danger); }
 html[data-theme] .my-task-check.p2:hover { background:color-mix(in srgb, var(--s-amber) 16%, transparent); }
 html[data-theme] .my-task-check.p3:hover { background:color-mix(in srgb, var(--semantic-danger) 14%, transparent); }
 html[data-theme] .my-task-done .my-task-check:hover { background:var(--gray-500); }
@@ -6208,7 +6207,6 @@ html[data-theme] .my-task-category { position:relative; display:inline-flex; fle
 html[data-theme] .my-task-category > .segment-option.active:has(+ .my-task-category-more) { padding-right:32px; }
 html[data-theme] .my-task-category-more { position:absolute; top:3px; right:4px; display:grid; place-items:center; width:24px; height:24px; padding:0; border:0; border-radius:50%; background:transparent; color:var(--gray-500); cursor:pointer; }
 html[data-theme] .my-task-category-more[hidden] { display:none; }
-html[data-theme] .my-task-category-more:is(:hover, [aria-expanded="true"]) { background:var(--surface-soft); color:var(--gray-900); }
 html[data-theme] .my-task-category-more .ui-icon { width:15px; height:15px; }
 html[data-theme] .my-task-category:has(> input) > button { visibility:hidden; white-space:pre; }
 html[data-theme] .my-task-category-input { position:absolute; inset:0; width:100%; padding:0 13px; border:1px solid var(--accent); border-radius:999px; background:var(--surface-bg); color:var(--gray-900); font:500 13px var(--sans); outline:none; }
@@ -6238,9 +6236,6 @@ html[data-theme] .my-task-menu-row { display:flex; flex:none; gap:2px; }
 html[data-theme] .my-task-menu-row button { flex:1 1 auto; justify-content:center; gap:6px; padding:0 8px; white-space:nowrap; }
 html[data-theme] .my-task-menu-row button[aria-checked="true"] { background:var(--accent-tint); color:var(--accent-ink); font-weight:600; }
 html[data-theme] .my-task-menu-dot { flex:none; box-sizing:border-box; width:11px; height:11px; border:2px solid var(--gray-400); border-radius:50%; }
-html[data-theme] .my-task-menu-dot.p1 { border-color:var(--accent); }
-html[data-theme] .my-task-menu-dot.p2 { border-color:var(--s-amber); }
-html[data-theme] .my-task-menu-dot.p3 { border-color:var(--semantic-danger); }
 html[data-theme] #myTaskDrawer .subs-pill[hidden] { display:none; }
 /* 登录页（公司邮箱，验证码由来财发）：盖住整个窗口，登录之前读不到数据。Day to Day 样式下用玻璃卡和底部光晕。 */
 html[data-theme] .login-gate { position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center; padding:24px; background:var(--page-bg, var(--gray-50)); }
@@ -34459,6 +34454,8 @@ let myTaskWrites = Promise.resolve();
 let myTaskRetry = 0;
 
 function findMyTask(id) { return myTaskState.tasks.find(task => task.id === id); }
+// 看板上的列，加上固定在最后的「已完成」。
+function myTaskAllColumns() { return [...myTaskState.columns, { id:'done', name:'已完成' }]; }
 function myTaskColumnName(id) { return myTaskState.columns.find(column => column.id === id)?.name; }
 // 这条任务现在看得见的那个元素：清单的行、看板的卡片或日历的格子（三种都画过，只露着一种）。
 function shownMyTaskEl(id) {
@@ -35009,7 +35006,7 @@ function openMyTask(id) {
   form.elements.myTaskDue.value = task.dueOn;
   form.elements.myTaskTime.value = task.dueTime;
   document.getElementById('myTaskStatus').innerHTML = '<span class="subs-glide" aria-hidden="true"></span>'
-    + [...myTaskState.columns, { id:'done', name:'已完成' }].map(({ id:value, name }) => `<button type="button" data-value="${escapeAttr(value)}">${escapeAttr(name)}</button>`).join('');
+    + myTaskAllColumns().map(({ id:value, name }) => `<button type="button" data-value="${escapeAttr(value)}">${escapeAttr(name)}</button>`).join('');
   forgetDateInputText(form);
   document.getElementById('myTaskStepNew').value = '';
   drawMyTaskSteps();
@@ -35432,7 +35429,7 @@ function newMyTaskColumn(id) {
 // 列只加减、换位置，不整块重画：正在打字的输入框、每列滚到哪都留着。
 function renderMyTaskBoard(root, tasks, today) {
   const wrap = root.querySelector('.board-columns');
-  const columns = [...myTaskState.columns, { id:'done', name:'已完成' }];
+  const columns = myTaskAllColumns();
   const { recent, older } = myTaskDoneParts(tasks, today);
   const active = document.activeElement;
   wrap.querySelectorAll('[data-my-task-column]').forEach(el => {
@@ -35529,8 +35526,8 @@ function openMyTaskColumnMenu(button) {
 }
 // ----- 拖 -----
 const myTaskDragType = 'application/x-ots-my-task';
-// 看板的卡片、日历的格子和「没定日期」共用：拖起来和放下。
-function bindMyTaskDrag(pane, clearMarks) {
+// 看板的卡片、日历的格子和「没定日期」共用。zone 是能放下的地方，over 画标记，clearMarks 擦掉。
+function bindMyTaskDrag(pane, { zone, over, drop, clearMarks }) {
   pane.addEventListener('dragstart', event => {
     const el = event.target.closest?.('[data-my-task-id]');
     if (!el) return;
@@ -35545,6 +35542,14 @@ function bindMyTaskDrag(pane, clearMarks) {
     event.target.closest?.('[data-my-task-id]')?.classList.remove('dragging');
     clearMarks();
   });
+  // dragenter 和 dragover 一样处理，原因见订单看板的 boardDragOverColumn（WebKit 刚进到另一个元素时只派 dragenter）。
+  pane.addEventListener('dragenter', over);
+  pane.addEventListener('dragover', over);
+  pane.addEventListener('dragleave', event => {
+    // WebKit 的 dragleave 不带 relatedTarget：按指针现在在哪判断。
+    if (!(event.relatedTarget || document.elementFromPoint(event.clientX, event.clientY))?.closest?.(zone)) clearMarks();
+  });
+  pane.addEventListener('drop', drop);
 }
 // 松手会放到哪：哪一列、那一列别的任务里的第几个，和画线的那张卡（在它前面还是后面）。已完成按做完的时间排，不分位置。
 // 看着某个分类时只看得到一部分，所以按旁边那张卡在整列里的位置算。放在原处的 same 是 true。
@@ -35564,7 +35569,6 @@ function myTaskDropPlace(event) {
 function clearMyTaskDropMarks() {
   document.querySelectorAll('#myTaskBoard :is(.drag-over, .drop-before, .drop-after)').forEach(el => el.classList.remove('drag-over', 'drop-before', 'drop-after'));
 }
-// dragenter 和 dragover 一样处理，原因见订单看板的 boardDragOverColumn（WebKit 刚进到另一个元素时只派 dragenter）。
 function myTaskDragOver(event) {
   // 列多的时候拖到两边，看板跟着滚。
   const board = event.currentTarget;
@@ -35631,14 +35635,7 @@ async function dropMyTask(event) {
     // 改名点到别处就存；加一列打了一半的字留着。
     if (input.matches('.my-task-column-input') && (input.closest('[data-my-task-column]') || !input.value.trim())) saveMyTaskColumn(columnBox(input), { leaving:true });
   });
-  bindMyTaskDrag(board, clearMyTaskDropMarks);
-  board.addEventListener('dragenter', myTaskDragOver);
-  board.addEventListener('dragover', myTaskDragOver);
-  board.addEventListener('dragleave', event => {
-    // WebKit 的 dragleave 不带 relatedTarget：按指针现在在哪判断。
-    if (!(event.relatedTarget || document.elementFromPoint(event.clientX, event.clientY))?.closest?.('[data-my-task-column]')) clearMyTaskDropMarks();
-  });
-  board.addEventListener('drop', dropMyTask);
+  bindMyTaskDrag(board, { zone:'[data-my-task-column]', over:myTaskDragOver, drop:dropMyTask, clearMarks:clearMyTaskDropMarks });
 })();
 // #endregion
 // #region My tasks calendar: the month grid
@@ -35759,20 +35756,14 @@ async function rescheduleMyTask(id, dueOn) {
     const box = event.target.closest('.my-task-day-add');
     if (box && !box.querySelector('.my-tasks-add').value.trim() && !box.contains(event.relatedTarget) && document.hasFocus()) box.remove();
   });
-  bindMyTaskDrag(calendar, clearMarks);
-  const dragOver = event => {
+  const over = event => {
     const cell = event.target.closest('[data-my-task-day]');
     if (!cell) return;
     event.preventDefault();
     clearMarks();
     if (myTaskDragId && findMyTask(myTaskDragId).dueOn !== cell.dataset.myTaskDay) cell.classList.add('drag-over');
   };
-  calendar.addEventListener('dragenter', dragOver);
-  calendar.addEventListener('dragover', dragOver);
-  calendar.addEventListener('dragleave', event => {
-    if (!(event.relatedTarget || document.elementFromPoint(event.clientX, event.clientY))?.closest?.('[data-my-task-day]')) clearMarks();
-  });
-  calendar.addEventListener('drop', event => {
+  const drop = event => {
     const cell = event.target.closest('[data-my-task-day]');
     clearMarks();
     if (!cell) return;
@@ -35780,7 +35771,8 @@ async function rescheduleMyTask(id, dueOn) {
     const id = myTaskDragId;
     myTaskDragId = '';
     if (id && findMyTask(id).dueOn !== cell.dataset.myTaskDay) rescheduleMyTask(id, cell.dataset.myTaskDay);
-  });
+  };
+  bindMyTaskDrag(calendar, { zone:'[data-my-task-day]', over, drop, clearMarks });
   // 离开这一页就回到这个月，展开的收起：下次进来看到的是今天。
   window.addEventListener('hashchange', () => {
     if (!document.getElementById('page-my-tasks').classList.contains('active')) myTaskMonth = myTaskOpenDay = myTaskFocusDay = '';

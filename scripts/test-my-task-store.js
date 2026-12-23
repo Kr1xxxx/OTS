@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 任务（Krix 自己记的）的存储（mac-app/my-task-store.js）：校验、增改删、撤销删除、别处改过、栏内和栏间移动后重新排位置、
-// 做完的时间、清单的顺序、条数上限、恢复的备份里的坏行、V3.230 的旧表、重复的任务做完接下一次和撤销、看板的列、一起改日期
+// 做完的时间、清单的顺序、条数上限、恢复的备份里的坏行、V3.230 的旧表、重复的任务做完接下一次和撤销、看板的列、一起改日期、分类改名
 // （时钟是假的，不看今天几号）；和真服务器上的 /api/my-tasks 接口：
 // 令牌和 JSON 检查、增改移删、409 带着现在的内容、不进订单数据、备份里有它、恢复备份后读到的是备份里的任务。
 process.env.TZ = 'Asia/Shanghai';
@@ -479,6 +479,36 @@ function rescheduling() {
   db.close();
 }
 
+function categories() {
+  const { store, db, add, find, clock } = setup();
+  const [a, b, c, d] = [['a', '工做'], ['b', '工作'], ['c', ''], ['d', '工做']].map(([title, category]) => add(title, { category, dueOn:'2024-06-10', priority:2 }));
+  store.move({ id:d.id, status:'done' });
+  const done = find(d.id);
+  clock.at += 60000;
+  const stamp = () => new Date(clock.at).toISOString();
+  const renamed = store.renameCategory({ from:'工做', to:' 上班 ' });
+  assert.deepEqual(renamed, { ...store.list(), changed:2 });
+  assert.deepEqual([find(a.id), find(b.id), find(c.id), find(d.id)], [{ ...a, category:'上班', updatedAt:stamp() }, b, c, { ...done, category:'上班', updatedAt:stamp() }],
+    'every task of it, the done one too; only the category and one version for all');
+  // Refused: nothing is written. '' is no category, so it cannot be renamed; a missing to does not clear anything.
+  const before = store.list();
+  for (const from of ['工做', '', undefined, null, 5, {}]) assert.throws(() => store.renameCategory({ from, to:'x' }), status(404, '这个分类不存在'));
+  for (const to of [undefined, null, 5, {}, '长'.repeat(21)]) invalid(() => store.renameCategory({ from:'上班', to }), '分类无效');
+  assert.equal(store.renameCategory({ from:'上班', to:'上班' }).changed, 0);
+  assert.deepEqual(store.list(), before, 'the same name is not an edit');
+  // Into one that is there: they become one.
+  clock.at += 60000;
+  assert.equal(store.renameCategory({ from:'上班', to:'工作' }).changed, 2);
+  assert.deepEqual([a, b, c, d].map(task => find(task.id).category), ['工作', '工作', '', '工作']);
+  assert.equal(store.renameCategory({ from:'工作', to:'长'.repeat(20) }).changed, 3);
+  // '' (or only spaces) takes the category off; the tasks stay.
+  assert.equal(store.renameCategory({ from:'长'.repeat(20), to:' ' }).changed, 3);
+  assert.deepEqual(store.list().tasks.map(task => task.category), ['', '', '', '']);
+  // An open drawer of a renamed task must not save over it.
+  assert.throws(() => store.save({ task:a, baseUpdatedAt:a.updatedAt }), status(409));
+  db.close();
+}
+
 async function serverTests() {
   child = spawn(process.execPath, [serverFile], {
     env:{ ...process.env, TRADE_APP_DATA_DIR:testDir, TRADE_APP_PORT:String(port), TRADE_APP_NO_OPEN:'1', TRADE_API_TOKEN:apiToken, TRADE_INSTANCE_NONCE:instanceNonce },
@@ -487,7 +517,7 @@ async function serverTests() {
   await waitForHealth();
   const post = (route, body, allowError = false) => request(`/api/my-tasks/${route}`, { method:'POST', body, allowError });
   assert.equal((await fetch(`${baseUrl}/api/my-tasks`)).status, 401, 'needs the session token');
-  for (const route of ['save', 'move', 'delete', 'reschedule', 'columns/save', 'columns/delete']) {
+  for (const route of ['save', 'move', 'delete', 'reschedule', 'columns/save', 'columns/delete', 'categories/rename']) {
     const plain = await fetch(`${baseUrl}/api/my-tasks/${route}`, { method:'POST', headers:{ Authorization:`Bearer ${apiToken}`, 'Content-Type':'text/plain' }, body:'{}' });
     assert.equal(plain.status, 415, `${route} needs JSON`);
   }
@@ -526,6 +556,12 @@ async function serverTests() {
   const shifted = (await post('reschedule', { items:[{ id:weekly.id, dueOn:'2099-02-01' }] })).tasks.find(task => task.id === weekly.id);
   assert.deepEqual([shifted.dueOn, shifted.status], ['2099-02-01', 'todo']);
   await refused('reschedule', { items:[{ id:'missing-id', dueOn:'2099-02-01' }] }, 404, '这条任务不存在');
+  await post('save', { task:{ title:'订展位', category:'展会' } });
+  const relabelled = await post('categories/rename', { from:'展会', to:'会展' });
+  assert.deepEqual([relabelled.changed, relabelled.columns.length, relabelled.tasks.filter(task => task.category === '会展').length], [1, 2, 1]);
+  const stand = relabelled.tasks.find(task => task.category === '会展');
+  await post('delete', { id:stand.id, baseUpdatedAt:stand.updatedAt });
+  await refused('categories/rename', { from:'展会', to:'x' }, 404, '这个分类不存在');
   await refused('columns/save', { column:{ name:'进行中' } }, 400, '已经有这一列了');
   await post('delete', { id:weekly.id, baseUpdatedAt:shifted.updatedAt });
   await post('columns/save', { column:{ id:'todo', name:'收集' } });
@@ -592,6 +628,7 @@ async function stopServer() {
   repeating();
   boardColumns();
   rescheduling();
+  categories();
   await serverTests();
   console.log('My task store test passed: fields and their limits, edit and delete versions, undo of a delete, moves inside and between columns with places renumbered, done time, list order, 5000 cap, rows from a restored backup, failed write undone, a V3.230 table, the next occurrence of a repeating task and its undo, board columns, new dates for several at once; routes: token and JSON guards, round trip, conflict, kept out of order data, backup, preview and restore.');
 })().catch(error => {

@@ -277,6 +277,19 @@ function createMyTaskStore(db, { now = Date.now } = {}) {
       input.items.forEach(item => put({ ...taskIn(before, item?.id), dueOn:isoDate(item?.dueOn, '截止日'), updatedAt }));
       return answer();
     }),
+    // input: { from, to }. A category is only the text on its tasks: to = its new name (one that is already there merges the
+    // two), '' takes it off them. A missing to is refused, so a bad request never clears a category.
+    renameCategory:write(input => {
+      const before = all();
+      const tasks = input.from ? before.filter(task => task.category === input.from) : [];
+      if (!tasks.length) fail('这个分类不存在', 404);
+      if (typeof input.to !== 'string') fail('分类无效');
+      const category = label(input.to, '分类', maxCategory, false);
+      if (category === input.from) return answer({ changed:0 });
+      const updatedAt = nextStamp(before);
+      tasks.forEach(task => put({ ...task, category, updatedAt }));
+      return answer({ changed:tasks.length });
+    }),
     // input: { column:{ id?, name }, index? }. No id = a new column; with one = its new name, and its new place when index is given.
     saveColumn:write(input => {
       const { id, name:text } = input.column && typeof input.column === 'object' ? input.column : {};

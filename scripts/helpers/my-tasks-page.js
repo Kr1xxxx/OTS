@@ -6,7 +6,7 @@ const { createMyTaskStore } = require('../../mac-app/my-task-store');
 const { launchBrowser, html } = require('./board-page');
 
 // 接口路径（/api/my-tasks/ 后面的部分）对存储模块的方法。
-const actions = { save:'save', move:'move', delete:'remove', reschedule:'reschedule', 'columns/save':'saveColumn', 'columns/delete':'removeColumn' };
+const actions = { save:'save', move:'move', delete:'remove', reschedule:'reschedule', 'columns/save':'saveColumn', 'columns/delete':'removeColumn', 'categories/rename':'renameCategory' };
 const url = 'http://127.0.0.1:47999/trade-order-system.html';
 
 // clock.now 是页面和存储共用的钟（毫秒），测试可以改；state.broken 为 true 时每个接口都回 500。

@@ -6230,6 +6230,17 @@ html[data-theme] .my-task-step .subs-btn { width:32px; height:32px; color:var(--
 /* 「已过期」那一行右边的按钮：不把这一行撑高。 */
 html[data-theme] .my-task-head:has(> .btn) { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 html[data-theme] .my-task-head > .btn { margin:-8px -8px -8px 0; }
+/* 任务的右键菜单：日期、优先级各排一行；比窗口还高就在里面滚。 */
+html[data-theme] .my-task-menu { width:272px; max-height:calc(100vh - 16px); overflow-y:auto; }
+html[data-theme] .my-task-menu > :is(button, .board-menu-title) { flex:none; }
+html[data-theme] .my-task-menu > .board-menu-title:first-child { color:var(--gray-900); font-weight:600; }
+html[data-theme] .my-task-menu-row { display:flex; flex:none; gap:2px; }
+html[data-theme] .my-task-menu-row button { flex:1 1 auto; justify-content:center; gap:6px; padding:0 8px; white-space:nowrap; }
+html[data-theme] .my-task-menu-row button[aria-checked="true"] { background:var(--accent-tint); color:var(--accent-ink); font-weight:600; }
+html[data-theme] .my-task-menu-dot { flex:none; box-sizing:border-box; width:11px; height:11px; border:2px solid var(--gray-400); border-radius:50%; }
+html[data-theme] .my-task-menu-dot.p1 { border-color:var(--accent); }
+html[data-theme] .my-task-menu-dot.p2 { border-color:var(--s-amber); }
+html[data-theme] .my-task-menu-dot.p3 { border-color:var(--semantic-danger); }
 html[data-theme] #myTaskDrawer .subs-pill[hidden] { display:none; }
 /* 登录页（公司邮箱，验证码由来财发）：盖住整个窗口，登录之前读不到数据。Day to Day 样式下用玻璃卡和底部光晕。 */
 html[data-theme] .login-gate { position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center; padding:24px; background:var(--page-bg, var(--gray-50)); }
@@ -35151,8 +35162,10 @@ function endMyTaskCategoryAdd({ keep = false } = {}) {
     event.target.value = '';
     searchMyTasks('');
   });
-  // 定了时间的任务，过了那个点要变红。
-  setInterval(() => renderMyTasks(), 60000);
+  // 每到整分走一次：过了点的任务变红，到点的提醒。
+  (function tick() {
+    setTimeout(() => { tick(); renderMyTasks(); remindMyTasks(); }, 60000 - Date.now() % 60000);
+  })();
   drawer.addEventListener('click', event => {
     if (event.target === drawer || event.target.closest('[data-my-task-close]')) return closeMyTaskGuarded();
     if (event.target.closest('#myTaskMore')) {
@@ -35794,6 +35807,144 @@ async function rescheduleMyTask(id, dueOn) {
   // 离开这一页就回到这个月，展开的收起：下次进来看到的是今天。
   window.addEventListener('hashchange', () => {
     if (!document.getElementById('page-my-tasks').classList.contains('active')) myTaskMonth = myTaskOpenDay = myTaskFocusDay = '';
+  });
+})();
+// #endregion
+// #region My tasks menu: right click on a task, reminders
+// 右键一条任务（清单的行、看板的卡片、日历的格子和「没定日期」）：改日期、优先级、挪列、做完、删除，不用打开抽屉。
+// 键盘是 Shift+F10 或菜单键。抽屉开着时不打开：里面可能有没保存的。
+function myTaskMenuHtml(task, today) {
+  const done = task.status === 'done';
+  const home = myTaskHome(task);
+  const tomorrow = shiftPickerDate(today, { days:1 });
+  const monday = comingMyTaskWeekday('一', tomorrow);
+  // 星期天的「下周一」就是明天，只留一个。
+  const days = [['今天', today], ['明天', tomorrow], monday > tomorrow && ['下周一', monday], ['不定日期', '']].filter(Boolean);
+  const choice = (kind, value, text, on) => `<button type="button" role="menuitemradio" aria-checked="${on}" tabindex="-1" data-my-task-menu="${kind}" data-value="${value}">${text}</button>`;
+  const row = (title, html) => `<div class="board-menu-title" aria-hidden="true">${title}</div><div class="my-task-menu-row" role="group" aria-label="${title}">${html}</div>`;
+  const item = (kind, value, icon, text, className = '') => `<button type="button" role="menuitem" tabindex="-1" class="${className}" data-my-task-menu="${kind}" data-value="${escapeAttr(value)}">${uiIcon(icon)}${escapeAttr(text)}</button>`;
+  const homeName = myTaskState.columns.find(column => column.id === home)?.name;
+  return `<div class="board-menu-title" title="${escapeAttr(task.title)}">${escapeAttr(task.title)}</div>`
+    + row('日期', days.map(([text, value]) => choice('date', value, text, task.dueOn === value)).join(''))
+    + row('优先级', [3, 2, 1, 0].map(level => choice('priority', level, `<i class="my-task-menu-dot p${level}"></i>${myTaskPriorityNames[level]}`, task.priority === level)).join(''))
+    + '<div class="board-menu-title" aria-hidden="true">挪到</div>'
+    + (done ? item('toggle', '', 'repeat', `放回去（${homeName}）`) : '')
+    + myTaskState.columns.filter(column => column.id !== (done ? home : task.status)).map(column => item('move', column.id, 'arrow', column.name)).join('')
+    + (done ? '' : item('toggle', '', 'check', '已完成'))
+    + item('delete', '', 'trash', '删除', 'board-menu-danger');
+}
+function openMyTaskMenu(el, at = null) {
+  const task = findMyTask(el.dataset.myTaskId);
+  if (!task || myTaskDraft) return;
+  const menu = uiOpenMoreMenu(el, {
+    className:'my-task-menu', align:'left', at, label:`${task.title} 的操作`, itemsHtml:myTaskMenuHtml(task, datePickerToday()),
+    onPick:item => pickMyTaskMenu(task.id, item.dataset.myTaskMenu, item.dataset.value)
+  });
+  // 菜单开着时这一页可能重画过（每分钟一次）：关的时候按编号找回这一条。
+  menu.__again = `#page-my-tasks [data-my-task-pane]:not([hidden]) [data-my-task-id="${CSS.escape(task.id)}"]`;
+  // 日期和优先级各是一行：← → 在行里走，↑ ↓ 换行。
+  menu.addEventListener('keydown', event => {
+    const step = { ArrowUp:-1, ArrowLeft:-1, ArrowDown:1, ArrowRight:1 }[event.key];
+    if (!step || isImeKeyEvent(event)) return;
+    const items = uiBoardMenuItems(menu);
+    const rows = [...new Set(items.map(item => item.closest('.my-task-menu-row') || item))];
+    const cells = line => items.filter(item => line.contains(item));
+    const row = rows.findIndex(cell => cell.contains(document.activeElement));
+    const from = cells(rows[Math.max(row, 0)]);
+    const column = from.indexOf(document.activeElement);
+    const next = (list, index) => list[(index + step + list.length) % list.length];
+    event.preventDefault();
+    event.stopPropagation();
+    if (/Left|Right/.test(event.key)) next(from, column).focus();
+    else {
+      const to = cells(next(rows, row));
+      to[Math.min(Math.max(column, 0), to.length - 1)].focus();
+    }
+  }, true);
+}
+// 没存成：说清楚。别处改过、删掉的，读回最新的再说。
+async function tryMyTaskWrite(action, body) {
+  try {
+    return await writeMyTasks(action, body);
+  } catch (error) {
+    if (error.status === 409 || error.status === 404) loadMyTasks();
+    toast(error.status === 409 ? '这条任务在别处改过，已读回最新的，请再试一次' : error.status === 404 ? '这条任务已在别处删掉了' : `没存进去：${error.message}`, { tone:'error' });
+    return null;
+  }
+}
+// 只改几样，别的照旧。撤销把这几样改回去，中间改过的别的内容不动。
+async function patchMyTask(id, patch, text = '') {
+  const task = findMyTask(id);
+  if (!task) return;
+  const old = Object.fromEntries(Object.keys(patch).map(key => [key, task[key]]));
+  if (await tryMyTaskWrite('save', { task:{ ...task, ...patch }, baseUpdatedAt:task.updatedAt }) && text) toast(text, { undo:() => patchMyTask(id, old), group:`my-task-${id}` });
+}
+async function pickMyTaskMenu(id, kind, value) {
+  // 前面还有没存完的：等它存完，按最新的改。
+  await myTaskWrites;
+  const task = findMyTask(id);
+  if (!task) return toast('这条任务已在别处删掉了', { tone:'error' });
+  if (kind === 'date' && value !== task.dueOn) await (value ? rescheduleMyTask(id, value) : patchMyTask(id, { dueOn:'', dueTime:'', repeat:'' }, '日期去掉了'));
+  if (kind === 'priority' && Number(value) !== task.priority) await patchMyTask(id, { priority:Number(value) }, Number(value) ? `优先级改成${myTaskPriorityNames[value]}` : '优先级去掉了');
+  if (kind === 'toggle') await toggleMyTask(id);
+  if (kind === 'move' && await moveMyTask(id, value, myTaskState.tasks.length)) {
+    toast(`挪到「${myTaskState.columns.find(column => column.id === value)?.name}」`, { undo:() => moveMyTask(id, task.status, task.position), group:`my-task-${id}` });
+  }
+  if (kind === 'delete') {
+    const data = await tryMyTaskWrite('delete', { id, baseUpdatedAt:task.updatedAt });
+    if (data) toast(`已删除：${data.task.title}`, { undo:() => restoreMyTask(data.task) });
+  }
+  // 换了地方的，焦点跟过去；这中间人已经去了别处就不抢。
+  const active = document.activeElement;
+  if (active !== document.body && !active.closest('#page-my-tasks [data-my-task-id]')) return;
+  document.querySelector(`#page-my-tasks [data-my-task-pane]:not([hidden]) [data-my-task-id="${CSS.escape(id)}"]`)?.focus({ preventScroll:true });
+}
+// ----- 到点提醒 -----
+// App 开着的时候，定了时间、还没做完的任务到点就提醒，在哪一页都行。只提醒上次看过以后到点的：打开 App 之前已经过了的不提。
+// 电脑睡着时错过的，醒来补上。任务还没读出来就先不算看过。同一条同一个时间只说一次。
+let myTaskRemindFrom = `${datePickerToday()} ${myTaskNowTime()}`;
+const myTaskReminded = new Set();
+function remindMyTasks() {
+  if (!myTaskState.loaded) return;
+  const now = `${datePickerToday()} ${myTaskNowTime()}`;
+  const from = myTaskRemindFrom;
+  myTaskRemindFrom = now;
+  const due = myTaskState.tasks.filter(task => {
+    const when = `${task.dueOn} ${task.dueTime}`;
+    const key = `${task.id} ${when}`;
+    if (task.status === 'done' || !task.dueOn || !task.dueTime || when <= from || when > now || myTaskReminded.has(key)) return false;
+    myTaskReminded.add(key);
+    return true;
+  });
+  // 人可能没盯着屏幕：比平常的提示留得久。一下子到点的太多就合成一条，打开的是任务页。
+  const say = (text, id = '') => toast(text, { tone:'info', ms:20000, action:() => openRemindedMyTask(id), actionText:'打开', group:id && `my-task-${id}` });
+  if (due.length > 3) say(`到时间了：${due[0].title} 等 ${due.length} 条`);
+  else due.forEach(task => say(`到时间了：${task.title}`, task.id));
+}
+// 从提醒打开：别的任务正开着就先关（改过的会问）；别的窗口开着，不盖住它，也不把后面的页面换掉。
+async function openRemindedMyTask(id) {
+  if (id && myTaskDraft?.id === id) return;
+  if (myTaskDraft) await closeMyTaskGuarded();
+  if (myTaskDraft) return;
+  if (document.querySelector('.modal-backdrop.open')) return toast('先关掉开着的窗口，再打开任务', { tone:'info', ms:20000, action:() => openRemindedMyTask(id), actionText:'打开' });
+  setPage('my-tasks');
+  if (id && !findMyTask(id)) return toast('这条任务已经删掉了', { tone:'info' });
+  openMyTask(id);
+}
+window.addEventListener('focus', remindMyTasks);
+(function bindMyTaskMenu() {
+  const root = document.getElementById('page-my-tasks');
+  root.addEventListener('contextmenu', event => {
+    const el = event.target.closest('[data-my-task-id]');
+    // 列和格子的空白处也不弹浏览器自带的菜单（里面有「重新载入」）；输入框里的留着，要粘贴。
+    if (el || (event.target.closest('.board-column, .my-task-day') && !event.target.matches('input'))) event.preventDefault();
+    if (el) openMyTaskMenu(el, { x:event.clientX, y:event.clientY });
+  });
+  root.addEventListener('keydown', event => {
+    const el = event.target.closest('[data-my-task-id]');
+    if (!el || isImeKeyEvent(event) || !(event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey))) return;
+    event.preventDefault();
+    openMyTaskMenu(el);
   });
 })();
 // #endregion
@@ -38786,7 +38937,8 @@ uiApplySkin(safeStorage.getItem('ots-skin-v1'));
 function uiIcon(name) { return `<svg class="ui-icon" aria-hidden="true"><use href="#i-${name}"/></svg>`; }
 // group：同一组（例如同一张订单）只留最新的一条提示，旧的连同它的「撤销」一起收起。
 // detail：只放进悬停提示的排查信息（例如 HTTP 500）；action / actionText：提示上的一个按钮（「打开设置」这类），和撤销同一个样子。
-function uiToast(text, { undo = null, undoText = '撤销', action = null, actionText = '', tone = '', desc = '', group = '', detail = '' } = {}) {
+// ms：留多久，不写就是平常那样（带按钮的 6 秒，别的 4 秒）。
+function uiToast(text, { undo = null, undoText = '撤销', action = null, actionText = '', tone = '', desc = '', group = '', detail = '', ms = 0 } = {}) {
   const stack = document.getElementById('toast');
   if (!stack) return;
   if (group) stack.querySelectorAll('.toast-item:not(.leaving)').forEach(old => { if (old.dataset.toastGroup === group) old.__dismiss?.(); });
@@ -38833,7 +38985,7 @@ function uiToast(text, { undo = null, undoText = '撤销', action = null, action
     });
     item.appendChild(btn);
   }
-  const arm = () => { clearTimeout(timer); timer = setTimeout(dismiss, run ? 6000 : 4000); };
+  const arm = () => { clearTimeout(timer); timer = setTimeout(dismiss, ms || (run ? 6000 : 4000)); };
   // 鼠标真的在提示上移动才暂停计时：提示正好出现在静止的指针下面（刚点完「保存」）不算，照常消失。
   item.addEventListener('pointermove', () => clearTimeout(timer));
   item.addEventListener('mouseleave', arm);
@@ -39034,14 +39186,16 @@ function uiCloseBoardMenu({ restoreFocus = false } = {}) {
   if (!menu) return;
   // 菜单关了，里面正在按住的「按住删除」一起放弃（以前按住时按 Esc，菜单没了，1.5 秒后订单照样被删）。
   uiCancelAllHolds(menu);
+  const held = menu.contains(document.activeElement);
   menu.remove();
   if (menu.__card?.hasAttribute?.('aria-expanded')) menu.__card.setAttribute('aria-expanded', 'false');
-  if (!restoreFocus) return;
-  const card = menu.__card?.isConnected ? menu.__card : document.querySelector(`#pipeline .board-card[data-id="${CSS.escape(menu.dataset.orderId || '')}"]`);
+  // __again：打开它的那一条重画过以后怎么找回来（任务的右键菜单）。这种菜单不管怎么关，焦点还在菜单里就交回去。
+  if (!restoreFocus && !(menu.__again && held)) return;
+  const card = menu.__card?.isConnected ? menu.__card : document.querySelector(menu.__again || `#pipeline .board-card[data-id="${CSS.escape(menu.dataset.orderId || '')}"]`);
   card?.focus({ preventScroll:true });
 }
 function uiBoardMenuItems(menu) {
-  return [...menu.querySelectorAll('[role="menuitem"]:not([disabled])')];
+  return [...menu.querySelectorAll('[role^="menuitem"]:not([disabled])')];
 }
 function uiOpenBoardMenu(card, { x = 0, y = 0 } = {}) {
   uiCloseBoardMenu();
@@ -39123,8 +39277,8 @@ function uiBoardMenuBindKeys(menu) {
   });
 }
 // 「⋯」按钮打开的小菜单：和看板右键菜单同一套（样式、键盘、点外面 / 滚动 / 失焦就关）。
-// 点了哪一项交给 onPick；按 align 说的那一边和按钮对齐，下面放不下就放上面。
-function uiOpenMoreMenu(btn, { className = '', align = 'right', label, itemsHtml, onPick }) {
+// 点了哪一项交给 onPick；按 align 说的那一边和按钮对齐，下面放不下就放上面。at：右键点的位置 { x, y }，菜单从那里打开。
+function uiOpenMoreMenu(btn, { className = '', align = 'right', label, itemsHtml, onPick, at = null }) {
   // 菜单开着时再点「⋯」：按下那一刻菜单已经被关掉了（见 pointerdown），这一下不再打开。
   if (btn._menuClosedAt && performance.now() - btn._menuClosedAt < 1000) { btn._menuClosedAt = 0; return; }
   uiCloseBoardMenu();
@@ -39133,7 +39287,7 @@ function uiOpenMoreMenu(btn, { className = '', align = 'right', label, itemsHtml
   menu.setAttribute('role', 'menu');
   menu.setAttribute('aria-label', label);
   menu.__card = btn;
-  const box = btn.getBoundingClientRect();
+  const box = at ? { left:at.x, right:at.x, top:at.y + 6, bottom:at.y - 6 } : btn.getBoundingClientRect();
   menu.__anchor = { left:box.left, top:box.top, vw:window.innerWidth, vh:window.innerHeight };
   menu.__scrolls = uiBoardMenuScrollSnapshot(btn);
   menu.innerHTML = itemsHtml;
@@ -39146,15 +39300,16 @@ function uiOpenMoreMenu(btn, { className = '', align = 'right', label, itemsHtml
   menu.style.left = `${Math.max(8, Math.min(align === 'left' ? box.left : box.right - width, window.innerWidth - width - 8))}px`;
   menu.style.top = `${Math.max(8, top)}px`;
   menu.style.transformOrigin = `top ${align}`;
-  btn.setAttribute('aria-expanded', 'true');
+  if (btn.matches('button')) btn.setAttribute('aria-expanded', 'true');
   menu.addEventListener('click', ev => {
-    const item = ev.target.closest('[role="menuitem"]');
+    const item = ev.target.closest('[role^="menuitem"]');
     if (!item) return;
     uiCloseBoardMenu({ restoreFocus:true });
     onPick(item);
   });
   uiBoardMenuBindKeys(menu);
   uiBoardMenuItems(menu)[0]?.focus({ preventScroll:true });
+  return menu;
 }
 // 客户档案（只读）右上角的「⋯」：合并到其他客户、删除客户。
 // 删除的判断全在 deleteCustomerProfile 里（有订单不能直接删 → 合并到其他客户…），这里只换了入口。

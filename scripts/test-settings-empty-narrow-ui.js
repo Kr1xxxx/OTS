@@ -97,13 +97,21 @@ const orders = [];
     // ---- 窄窗口（1100×720 的窗口在 90% 缩放下是 1222×800，比现在的最小窗口还窄一些；最小窗口本身见 test-min-window-ui.js）----
     const narrow = await openBoard(browser, { orders, customers }, { port:47963, width:1222, height:800 });
     page = narrow.page;
-    const oneRow = selector => page.evaluate(selector => [...new Set([...document.querySelectorAll(selector)].filter(el => el.getClientRects().length).map(el => { const box = el.getBoundingClientRect(); return Math.round(box.top + box.height / 2); }))], selector);
+    // How far apart the middles of a row's controls are. Measured once the page has stopped sliding in: halfway through, two
+    // controls on the same row could round to different pixels (WebKit CI, 2026-12-23).
+    const rowSpread = async selector => {
+      await h.settle(page, selector);
+      return page.evaluate(selector => {
+        const middles = [...document.querySelectorAll(selector)].filter(el => el.getClientRects().length).map(el => { const box = el.getBoundingClientRect(); return box.top + box.height / 2; });
+        return Math.max(...middles) - Math.min(...middles);
+      }, selector);
+    };
     await page.evaluate(() => setPage('order-list'));
     await page.waitForSelector('#page-order-list .order-table tbody tr');
-    assert.equal((await oneRow('#page-order-list .order-list-controls > *')).length, 1, 'the order filters stay on one row at the smallest window');
+    assert.ok(await rowSpread('#page-order-list .order-list-controls > *') <= 1, 'the order filters stay on one row at the smallest window');
     await page.evaluate(() => setPage('customers'));
     await page.waitForSelector('#page-customers .customer-row:not(.head)');
-    assert.equal((await oneRow('#page-customers .customer-toolbar > *')).length, 1, 'the customer toolbar stays on one row at the smallest window');
+    assert.ok(await rowSpread('#page-customers .customer-toolbar > *') <= 1, 'the customer toolbar stays on one row at the smallest window');
     const table = await page.evaluate(() => {
       const el = document.querySelector('#page-customers .customer-table');
       return { overflow:el.scrollWidth - el.clientWidth, toolbar:getComputedStyle(document.querySelector('#page-customers .customer-toolbar')).backgroundColor };

@@ -34459,6 +34459,11 @@ let myTaskWrites = Promise.resolve();
 let myTaskRetry = 0;
 
 function findMyTask(id) { return myTaskState.tasks.find(task => task.id === id); }
+function myTaskColumnName(id) { return myTaskState.columns.find(column => column.id === id)?.name; }
+// 这条任务现在看得见的那个元素：清单的行、看板的卡片或日历的格子（三种都画过，只露着一种）。
+function shownMyTaskEl(id) {
+  return [...document.querySelectorAll(`#page-my-tasks [data-my-task-id="${CSS.escape(id)}"]`)].find(el => el.offsetParent);
+}
 function myTaskView() {
   const view = safeStorage.getItem(myTaskViewKey);
   return ['board', 'calendar'].includes(view) ? view : 'list';
@@ -34545,7 +34550,7 @@ function myTaskMetaHtml(task, today) {
 // 勾选圈：清单的行、看板的卡片、日历的格子都用它。圈的颜色是优先级（p1 低、p2 中、p3 高）。
 function myTaskCheckHtml(task) {
   const done = task.status === 'done';
-  const back = done && myTaskState.columns.find(column => column.id === myTaskHome(task))?.name;
+  const back = done && myTaskColumnName(myTaskHome(task));
   return `<button class="my-task-check${!done && task.priority ? ` p${task.priority}` : ''}" type="button" aria-label="${done ? `放回${escapeAttr(back)}` : '做完了'}：${escapeAttr(task.title)}">${done ? uiIcon('check') : ''}</button>`;
 }
 // 做完的放回哪一列：做完之前在的那一列；不知道的放第一列。
@@ -34722,7 +34727,7 @@ async function addMyTask(input) {
   showMyTaskFound(input);
   try {
     const { task } = await writeMyTasks('save', { task:{ ...values, category:values.category || myTaskCategory, status } });
-    const shown = [...document.querySelectorAll(`#page-my-tasks [data-my-task-id="${CSS.escape(task.id)}"]`)].find(el => el.offsetParent);
+    const shown = shownMyTaskEl(task.id);
     if (shown) shown.scrollIntoView({ block:'nearest' });
     // 记到了别的分类、别的月份，眼前看不到：说一声。
     else toast(`记下了：${task.title}`, { action:() => openMyTask(task.id), actionText:'打开' });
@@ -34735,15 +34740,23 @@ async function addMyTask(input) {
     toast(`没记下：${error.message}`, { tone:'error' });
   }
 }
-// 换一列或换个位置，成功返回服务端的回答，没成返回 null。index 是那一列里别的任务中的第几个。
-async function moveMyTask(id, status, index, extra = {}) {
+// 没存成：说清楚。别处改过、删掉的，读回最新的。said 是某个错误码换一句说法。
+function toastMyTaskFailed(error, said = {}) {
+  if (error.status === 409 || error.status === 404) loadMyTasks();
+  toast(said[error.status] || `没存进去：${error.message}`, { tone:'error' });
+}
+// 写一次，成功返回服务端的回答，没成就提示，返回 null。
+async function tryMyTaskWrite(action, body, said) {
   try {
-    return await writeMyTasks('move', { id, status, index, ...extra });
+    return await writeMyTasks(action, body);
   } catch (error) {
-    if (error.status === 404) loadMyTasks();
-    toast(`没存进去：${error.message}`, { tone:'error' });
+    toastMyTaskFailed(error, said);
     return null;
   }
+}
+// 换一列或换个位置。index 是那一列里别的任务中的第几个。
+function moveMyTask(id, status, index, extra = {}) {
+  return tryMyTaskWrite('move', { id, status, index, ...extra });
 }
 // 做完一条以后的提示：会重复的写下一次是哪天。撤销回到原来的地方，刚长出来的下一次也收回。task 是做完之前的样子。
 function toastMyTaskDone(task, spawned) {
@@ -35012,9 +35025,7 @@ function closeMyTask() {
   setModalOpenState('myTaskDrawer', false);
   myTaskDraft = null;
   // 保存后那一行重画过，焦点回到新画的那一行。
-  if (document.activeElement === document.body) {
-    [...document.querySelectorAll(`#page-my-tasks [data-my-task-id="${CSS.escape(id)}"]`)].find(el => el.offsetParent)?.focus({ preventScroll:true });
-  }
+  if (document.activeElement === document.body) shownMyTaskEl(id)?.focus({ preventScroll:true });
 }
 async function closeMyTaskGuarded() {
   if (!myTaskDraft || myTaskDraft.saving) return;
@@ -35268,10 +35279,8 @@ function myTaskFilterHtml(categories) {
   return chip('') + categories.map(name => `<span class="my-task-category">${chip(name)}${more(name)}</span>`).join('');
 }
 function countMyTasksIn(category) { return myTaskState.tasks.filter(task => task.category === category).length; }
-function focusMyTaskCategory(name) {
-  const buttons = [...document.querySelectorAll('#myTaskFilter [data-my-task-filter]')];
-  (buttons.find(button => button.dataset.myTaskFilter === name) || buttons[0]).focus({ preventScroll:true });
-}
+function myTaskCategoryEl(name) { return document.querySelector(`#myTaskFilter [data-my-task-filter="${CSS.escape(name)}"]`); }
+function focusMyTaskCategory(name) { (myTaskCategoryEl(name) || myTaskCategoryEl('')).focus({ preventScroll:true }); }
 // 把 from 改成 to（空的 = 去掉）。正在看的就是它，就跟着换过去。没成返回 null。
 async function writeMyTaskCategory(from, to) {
   const watching = myTaskCategory === from;
@@ -35283,18 +35292,15 @@ async function writeMyTaskCategory(from, to) {
     }
     return data;
   } catch (error) {
-    // 别的窗口已经改掉了：读回最新的。
-    if (error.status === 404) {
-      endMyTaskCategoryEdit();
-      loadMyTasks();
-    }
-    toast(`没存进去：${error.message}`, { tone:'error' });
+    // 别的窗口已经改掉了：不留着接着改。
+    if (error.status === 404) endMyTaskCategoryEdit();
+    toastMyTaskFailed(error);
     return null;
   }
 }
 // 改名就在那个按钮原来的地方打字：按钮还占着位置，字跟着输入框走，宽窄就正好。
 function editMyTaskCategory(name) {
-  const chip = [...document.querySelectorAll('#myTaskFilter .my-task-category > [data-my-task-filter]')].find(button => button.dataset.myTaskFilter === name);
+  const chip = myTaskCategoryEl(name);
   if (!chip) return;
   const input = document.createElement('input');
   Object.assign(input, { className:'my-task-category-input', type:'text', maxLength:20, autocomplete:'off', value:name });
@@ -35473,34 +35479,18 @@ async function saveMyTaskColumn(box, { leaving = false } = {}) {
   if (input.readOnly) return;
   if (!name || name === old?.name) return toggleMyTaskColumnInput(box, false);
   input.readOnly = true;
-  try {
-    const { column } = await writeMyTasks('columns/save', { column:old ? { id:old.id, name } : { name } });
-    const held = document.activeElement === input || document.activeElement === document.body;
-    toggleMyTaskColumnInput(box, false);
-    if (old) return;
-    const el = myTaskColumnEl(column.id);
-    (box.hidden ? el : box).scrollIntoView({ block:'nearest', inline:'nearest' });
-    // 加满了，「加一列」已经收走：焦点放到新的那一列上。
-    if (held && box.hidden) el.querySelector('.my-task-column-more').focus({ preventScroll:true });
-  } catch (error) {
-    toastMyTaskColumn(error);
-    if (leaving) toggleMyTaskColumnInput(box, false);
-  } finally {
-    input.readOnly = false;
-  }
+  const data = await tryMyTaskWrite('columns/save', { column:old ? { id:old.id, name } : { name } });
+  const held = document.activeElement === input || document.activeElement === document.body;
+  if (data || leaving) toggleMyTaskColumnInput(box, false);
+  input.readOnly = false;
+  if (!data || old) return;
+  const el = myTaskColumnEl(data.column.id);
+  (box.hidden ? el : box).scrollIntoView({ block:'nearest', inline:'nearest' });
+  // 加满了，「加一列」已经收走：焦点放到新的那一列上。
+  if (held && box.hidden) el.querySelector('.my-task-column-more').focus({ preventScroll:true });
 }
-function toastMyTaskColumn(error) {
-  // 别的窗口已经删了这一列：读回最新的。
-  if (error.status === 404) loadMyTasks();
-  toast(`没存进去：${error.message}`, { tone:'error' });
-}
-async function shiftMyTaskColumn(column, index) {
-  try {
-    await writeMyTasks('columns/save', { column:{ id:column.id, name:column.name }, index });
-    myTaskColumnEl(column.id)?.scrollIntoView({ block:'nearest', inline:'nearest' });
-  } catch (error) {
-    toastMyTaskColumn(error);
-  }
+async function shiftMyTaskColumn({ id, name }, index) {
+  if (await tryMyTaskWrite('columns/save', { column:{ id, name }, index })) myTaskColumnEl(id)?.scrollIntoView({ block:'nearest', inline:'nearest' });
 }
 async function deleteMyTaskColumn(column) {
   const next = myTaskState.columns.find(other => other.id !== column.id);
@@ -35511,13 +35501,9 @@ async function deleteMyTaskColumn(column) {
     });
     if (!answer.confirmed) return;
   }
-  try {
-    await writeMyTasks('columns/delete', { id:column.id, moveTo:next.id });
-    toast(count ? `已删除「${column.name}」，${count} 条挪到「${next.name}」` : `已删除「${column.name}」`);
-    myTaskColumnEl(next.id)?.querySelector('.my-task-column-more').focus({ preventScroll:true });
-  } catch (error) {
-    toastMyTaskColumn(error);
-  }
+  if (!await tryMyTaskWrite('columns/delete', { id:column.id, moveTo:next.id })) return;
+  toast(count ? `已删除「${column.name}」，${count} 条挪到「${next.name}」` : `已删除「${column.name}」`);
+  myTaskColumnEl(next.id)?.querySelector('.my-task-column-more').focus({ preventScroll:true });
 }
 function openMyTaskColumnMenu(button) {
   const el = button.closest('[data-my-task-column]');
@@ -35712,20 +35698,11 @@ function openMyTaskDay(date) {
 // 改日期。撤销：原来有日期的改回去，原来没定日期的把日期去掉。
 async function rescheduleMyTask(id, dueOn) {
   const from = findMyTask(id).dueOn;
-  const write = async run => {
-    try {
-      return await run();
-    } catch (error) {
-      if (error.status === 404 || error.status === 409) loadMyTasks();
-      toast(`没存进去：${error.message}`, { tone:'error' });
-      return null;
-    }
-  };
-  const data = await write(() => writeMyTasks('reschedule', { items:[{ id, dueOn }] }));
+  const data = await tryMyTaskWrite('reschedule', { items:[{ id, dueOn }] });
   if (!data) return;
   const moved = data.tasks.find(task => task.id === id);
   toast(`改到 ${subscriptionShortDate(dueOn)}`, {
-    undo:() => write(() => from ? writeMyTasks('reschedule', { items:[{ id, dueOn:from }] }) : writeMyTasks('save', { task:{ ...moved, dueOn:'' }, baseUpdatedAt:moved.updatedAt })),
+    undo:() => from ? tryMyTaskWrite('reschedule', { items:[{ id, dueOn:from }] }) : tryMyTaskWrite('save', { task:{ ...moved, dueOn:'' }, baseUpdatedAt:moved.updatedAt }),
     group:`my-task-${id}`
   });
 }
@@ -35823,12 +35800,11 @@ function myTaskMenuHtml(task, today) {
   const choice = (kind, value, text, on) => `<button type="button" role="menuitemradio" aria-checked="${on}" tabindex="-1" data-my-task-menu="${kind}" data-value="${value}">${text}</button>`;
   const row = (title, html) => `<div class="board-menu-title" aria-hidden="true">${title}</div><div class="my-task-menu-row" role="group" aria-label="${title}">${html}</div>`;
   const item = (kind, value, icon, text, className = '') => `<button type="button" role="menuitem" tabindex="-1" class="${className}" data-my-task-menu="${kind}" data-value="${escapeAttr(value)}">${uiIcon(icon)}${escapeAttr(text)}</button>`;
-  const homeName = myTaskState.columns.find(column => column.id === home)?.name;
   return `<div class="board-menu-title" title="${escapeAttr(task.title)}">${escapeAttr(task.title)}</div>`
     + row('日期', days.map(([text, value]) => choice('date', value, text, task.dueOn === value)).join(''))
     + row('优先级', [3, 2, 1, 0].map(level => choice('priority', level, `<i class="my-task-menu-dot p${level}"></i>${myTaskPriorityNames[level]}`, task.priority === level)).join(''))
     + '<div class="board-menu-title" aria-hidden="true">挪到</div>'
-    + (done ? item('toggle', '', 'repeat', `放回去（${homeName}）`) : '')
+    + (done ? item('toggle', '', 'repeat', `放回去（${myTaskColumnName(home)}）`) : '')
     + myTaskState.columns.filter(column => column.id !== (done ? home : task.status)).map(column => item('move', column.id, 'arrow', column.name)).join('')
     + (done ? '' : item('toggle', '', 'check', '已完成'))
     + item('delete', '', 'trash', '删除', 'board-menu-danger');
@@ -35862,42 +35838,33 @@ function openMyTaskMenu(el, at = null) {
     }
   }, true);
 }
-// 没存成：说清楚。别处改过、删掉的，读回最新的再说。
-async function tryMyTaskWrite(action, body) {
-  try {
-    return await writeMyTasks(action, body);
-  } catch (error) {
-    if (error.status === 409 || error.status === 404) loadMyTasks();
-    toast(error.status === 409 ? '这条任务在别处改过，已读回最新的，请再试一次' : error.status === 404 ? '这条任务已在别处删掉了' : `没存进去：${error.message}`, { tone:'error' });
-    return null;
-  }
-}
+const myTaskMenuFailed = { 409:'这条任务在别处改过，已读回最新的，请再试一次', 404:'这条任务已在别处删掉了' };
 // 只改几样，别的照旧。撤销把这几样改回去，中间改过的别的内容不动。
 async function patchMyTask(id, patch, text = '') {
   const task = findMyTask(id);
   if (!task) return;
   const old = Object.fromEntries(Object.keys(patch).map(key => [key, task[key]]));
-  if (await tryMyTaskWrite('save', { task:{ ...task, ...patch }, baseUpdatedAt:task.updatedAt }) && text) toast(text, { undo:() => patchMyTask(id, old), group:`my-task-${id}` });
+  if (await tryMyTaskWrite('save', { task:{ ...task, ...patch }, baseUpdatedAt:task.updatedAt }, myTaskMenuFailed) && text) toast(text, { undo:() => patchMyTask(id, old), group:`my-task-${id}` });
 }
 async function pickMyTaskMenu(id, kind, value) {
   // 前面还有没存完的：等它存完，按最新的改。
   await myTaskWrites;
   const task = findMyTask(id);
-  if (!task) return toast('这条任务已在别处删掉了', { tone:'error' });
+  if (!task) return toast(myTaskMenuFailed[404], { tone:'error' });
   if (kind === 'date' && value !== task.dueOn) await (value ? rescheduleMyTask(id, value) : patchMyTask(id, { dueOn:'', dueTime:'', repeat:'' }, '日期去掉了'));
   if (kind === 'priority' && Number(value) !== task.priority) await patchMyTask(id, { priority:Number(value) }, Number(value) ? `优先级改成${myTaskPriorityNames[value]}` : '优先级去掉了');
   if (kind === 'toggle') await toggleMyTask(id);
   if (kind === 'move' && await moveMyTask(id, value, myTaskState.tasks.length)) {
-    toast(`挪到「${myTaskState.columns.find(column => column.id === value)?.name}」`, { undo:() => moveMyTask(id, task.status, task.position), group:`my-task-${id}` });
+    toast(`挪到「${myTaskColumnName(value)}」`, { undo:() => moveMyTask(id, task.status, task.position), group:`my-task-${id}` });
   }
   if (kind === 'delete') {
-    const data = await tryMyTaskWrite('delete', { id, baseUpdatedAt:task.updatedAt });
+    const data = await tryMyTaskWrite('delete', { id, baseUpdatedAt:task.updatedAt }, myTaskMenuFailed);
     if (data) toast(`已删除：${data.task.title}`, { undo:() => restoreMyTask(data.task) });
   }
   // 换了地方的，焦点跟过去；这中间人已经去了别处就不抢。
   const active = document.activeElement;
   if (active !== document.body && !active.closest('#page-my-tasks [data-my-task-id]')) return;
-  document.querySelector(`#page-my-tasks [data-my-task-pane]:not([hidden]) [data-my-task-id="${CSS.escape(id)}"]`)?.focus({ preventScroll:true });
+  shownMyTaskEl(id)?.focus({ preventScroll:true });
 }
 // ----- 到点提醒 -----
 // App 开着的时候，定了时间、还没做完的任务到点就提醒，在哪一页都行。只提醒上次看过以后到点的：打开 App 之前已经过了的不提。

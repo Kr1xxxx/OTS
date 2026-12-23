@@ -1,0 +1,167 @@
+#!/usr/bin/env node
+// 一句话识别（myTaskParseQuick）：日期、时间、优先级、分类、重复从一行字里认出来，剩下的是标题；
+// 认不准的宁可不认；点过「×」的留在标题里。页面里的函数单独拿出来跑，「今天」和「现在」都由测试给。
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const { html, extractFunction } = require('./helpers/page-source');
+
+// 2026-12-23 是周三。日期的写法（「今年不带年份」）也按这一天算。
+const fixed = Date.parse('2026-12-23T10:30:00');
+class FixedDate extends Date { constructor(...args) { super(...(args.length ? args : [fixed])); } }
+const context = vm.createContext({ Date:FixedDate });
+const constant = name => html.match(new RegExp(`^const ${name} = .*;$`, 'm'))[0].replace('const', 'var');
+['datePickerWeekdays', 'myTaskPriorityNames', 'myTaskRepeatNames', 'myTaskNumberPattern'].forEach(name => vm.runInContext(constant(name), context));
+[
+  'datePickerIso', 'datePickerToday', 'datePickerParts', 'shiftPickerDate', 'costDaysBetween', 'subscriptionShortDate', 'myTaskDayText',
+  'myTaskNumber', 'firstMyTaskMatch', 'findMyTaskTime', 'comingMyTaskWeekday', 'comingMyTaskDate', 'endOfMyTaskMonth', 'myTaskRepeatStart',
+  'findMyTaskDate', 'findMyTaskRepeat', 'myTaskParseQuick', 'parseMyTaskTime'
+].forEach(name => vm.runInContext(extractFunction(name), context));
+const parse = (text, { today = '2026-12-23', now = '10:30', ...more } = {}) => JSON.parse(JSON.stringify(context.myTaskParseQuick(text, today, now, more)));
+
+// 只写认出来的几样，别的都应该是空的。
+function check(text, expected, options) {
+  const { found, ...task } = parse(text, options);
+  assert.deepEqual(task, { title:text, dueOn:'', dueTime:'', priority:0, category:'', repeat:'', ...expected }, text);
+  return found;
+}
+const day = (word, dueOn, options) => check(`${word} 交报告`, { title:'交报告', dueOn }, options);
+
+// 日期。
+day('今天', '2026-12-23');
+day('今晚', '2026-12-23');
+day('明天', '2026-12-24');
+day('明早', '2026-12-24');
+day('明晚', '2026-12-24');
+day('后天', '2026-12-25');
+day('大后天', '2026-12-26');
+// 星期：接下来的那一个，今天也算；「下周」是下一个周一开始的那一周。
+day('周三', '2026-12-23');
+day('周二', '2026-12-29');
+day('星期五', '2026-12-25');
+day('礼拜天', '2026-12-27');
+day('周日', '2026-12-27');
+day('下周一', '2026-12-28');
+day('下周三', '2026-12-30');
+day('下周日', '2027-01-03');
+day('下个星期五', '2027-01-01');
+day('下下周一', '2027-01-04');
+day('下周一', '2026-12-28', { today:'2026-12-27' });
+day('下周日', '2027-01-03', { today:'2026-12-27' });
+day('下周一', '2027-01-04', { today:'2026-12-28' });
+// 几月几号：今年的，过了就是明年。
+day('12月25日', '2026-12-25');
+day('12月23号', '2026-12-23');
+day('12月22号', '2027-12-22');
+day('2月3日', '2027-02-03');
+day('十二月三十一号', '2026-12-31');
+day('2027年1月5日', '2027-01-05');
+day('12/25', '2026-12-25');
+day('1/5', '2027-01-05');
+day('2月29日', '2028-02-29');
+// 几号：这个月的，过了就是下个月；没有这一天的月份跳过去。
+day('25号', '2026-12-25');
+day('20号', '2027-01-20');
+day('5日', '2027-01-05');
+day('31号', '2027-01-31', { today:'2027-01-31' });
+day('30号', '2027-03-30', { today:'2027-01-31' });
+day('下个月5号', '2027-01-05');
+day('下月31号', '2027-02-28', { today:'2027-01-15' });
+day('3天后', '2026-12-26');
+day('三天后', '2026-12-26');
+day('10天后', '2027-01-02');
+day('两周后', '2027-01-06');
+day('月底', '2026-12-31');
+day('下个月底', '2027-01-31');
+
+// 时间。没说哪天就是今天，今天这个点过了就是明天。
+const at = (word, dueTime, dueOn = '2026-12-24') => check(`明天${word}开会`, { title:'开会', dueOn, dueTime });
+at('14:00', '14:00');
+at('9:05', '09:05');
+at('上午9点', '09:00');
+at('早上8点半', '08:30');
+at('中午12点', '12:00');
+at('中午1点', '13:00');
+at('下午3点', '15:00');
+at('下午三点', '15:00');
+at('下午3:30', '15:30');
+at('下午3点15分', '15:15');
+at('晚上8点', '20:00');
+at('晚上12点', '23:59');
+at('3点', '15:00');
+at('6点半', '18:30');
+at('7点', '07:00');
+at('15点', '15:00');
+at('12点', '12:00');
+check('今晚8点 看电影', { title:'看电影', dueOn:'2026-12-23', dueTime:'20:00' });
+check('明早九点去机场', { title:'去机场', dueOn:'2026-12-24', dueTime:'09:00' });
+check('明晚 回邮件 7点半', { title:'回邮件', dueOn:'2026-12-24', dueTime:'19:30' });
+check('下午3点打电话', { title:'打电话', dueOn:'2026-12-23', dueTime:'15:00' });
+check('9点打电话', { title:'打电话', dueOn:'2026-12-24', dueTime:'09:00' });
+check('10:30 打电话', { title:'打电话', dueOn:'2026-12-23', dueTime:'10:30' });
+check('周三三点开会', { title:'三点开会', dueOn:'2026-12-23' });
+
+// 优先级、分类。
+check('回邮件 !高', { title:'回邮件', priority:3 });
+check('！中 回邮件', { title:'回邮件', priority:2 });
+check('回邮件!低', { title:'回邮件', priority:1 });
+check('寄样品 #工作', { title:'寄样品', category:'工作' });
+check('#家里 换灯泡', { title:'换灯泡', category:'家里' });
+
+// 重复：带着星期几、几号的，日期也定了；没带的从今天开始。
+check('每天 吃药', { title:'吃药', repeat:'daily', dueOn:'2026-12-23' });
+check('每天9点吃药', { title:'吃药', repeat:'daily', dueOn:'2026-12-24', dueTime:'09:00' });
+check('工作日 打卡', { title:'打卡', repeat:'weekdays', dueOn:'2026-12-23' });
+check('每个工作日打卡', { title:'打卡', repeat:'weekdays', dueOn:'2026-12-28' }, { today:'2026-12-26' });
+check('每周 写周报', { title:'写周报', repeat:'weekly', dueOn:'2026-12-23' });
+check('每周五下午4点写周报', { title:'写周报', repeat:'weekly', dueOn:'2026-12-25', dueTime:'16:00' });
+check('每周三9点例会', { title:'例会', repeat:'weekly', dueOn:'2026-12-30', dueTime:'09:00' });
+check('每月10号交房租', { title:'交房租', repeat:'monthly', dueOn:'2027-01-10' });
+check('每月 对账 25号', { title:'对账', repeat:'monthly', dueOn:'2026-12-25' });
+check('每月最后一天对账', { title:'对账', repeat:'monthly', dueOn:'2026-12-31' });
+check('每年3月8日 体检', { title:'体检', repeat:'yearly', dueOn:'2027-03-08' });
+
+// 一起写。
+const found = check('明天下午3点 交报告 !高 #工作', { title:'交报告', dueOn:'2026-12-24', dueTime:'15:00', priority:3, category:'工作' });
+assert.deepEqual(found, [
+  { kind:'date', text:'明天', label:'12月24日 周四' }, { kind:'time', text:'下午3点', label:'15:00' },
+  { kind:'priority', text:'!高', label:'优先级 高' }, { kind:'category', text:'#工作', label:'分类 工作' }
+]);
+assert.deepEqual(check('每周五 写周报', { title:'写周报', repeat:'weekly', dueOn:'2026-12-25' }), [{ kind:'repeat', text:'每周五', label:'每周 · 12月25日 周五起' }]);
+assert.deepEqual(check('下午3点打电话', { title:'打电话', dueOn:'2026-12-23', dueTime:'15:00' }), [{ kind:'time', text:'下午3点', label:'今天 15:00' }]);
+// 认出来的从标题里拿掉：空格收拢，中文中间不多空格，英文单词不粘在一起，前后的标点不留，后面的「的」一起去掉。
+check('给工厂明天回电话', { title:'给工厂回电话', dueOn:'2026-12-24' });
+check('买菜 明天 带袋子', { title:'买菜 带袋子', dueOn:'2026-12-24' });
+check('call明天Bob', { title:'call Bob', dueOn:'2026-12-24' });
+check('明天，交报告', { title:'交报告', dueOn:'2026-12-24' });
+check('准备周五的选品会', { title:'准备选品会', dueOn:'2026-12-25' });
+check('25号之前发货', { title:'发货', dueOn:'2026-12-25' });
+check('下午3点前寄出', { title:'寄出', dueOn:'2026-12-23', dueTime:'15:00' });
+check('周五前台值班', { title:'前台值班', dueOn:'2026-12-25' });
+// 一段时间：没有地方记结束，时间留在标题里，日期照样认。
+check('明天下午3点到5点开会', { title:'下午3点到5点开会', dueOn:'2026-12-24' });
+check('明天 11:00-12:00 开会', { title:'11:00-12:00 开会', dueOn:'2026-12-24' });
+check('明天3点半到5点开会', { title:'3点半到5点开会', dueOn:'2026-12-24' });
+
+// 不认的：不是日期、不是时间的；一处不止一天的；全是认得出的字（整句就是标题）。
+[
+  '交报告', '明天', '每天', '周一到周五值班', '每周一三五健身', '上周三的账', '寄到3号楼', '给3号客户报价', '25号到30号出差', '12月25日至28日放假', '12/25-12/28 放假', '9点5个人开会', '下午3点15分到4点开会', '坐10号线', '第3点写错了', '提3点意见', '有三点建议',
+  '早一点出门', '下午开会', '写工作日报', '交每日报表', '太好了!中午吃面', '跟进订单 #1023', '学 C#语言', '良率 99.5', '比例 24/70', '13月5日', '32号', '25:00 开会', '生日礼物'
+].forEach(text => assert.deepEqual(check(text, {}), [], text));
+
+// 点过「×」的按原样留在标题里，里面的字也不再认；别的照样认。
+check('明天下午3点 交报告', { title:'明天 交报告', dueOn:'2026-12-23', dueTime:'15:00' }, { plain:['明天'] });
+check('明天下午3点 交报告', { title:'下午3点 交报告', dueOn:'2026-12-24' }, { plain:['下午3点'] });
+check('每周五 写周报', {}, { plain:['每周五'] });
+check('明天 交报告 !高', {}, { plain:['明天', '!高'] });
+// 日历的格子里：没写日期就是那一天，写了的算数。
+check('交报告', { dueOn:'2026-12-30' }, { day:'2026-12-30' });
+check('9点交报告', { title:'交报告', dueOn:'2026-12-23', dueTime:'09:00' }, { day:'2026-12-23' });
+check('每天 交报告', { title:'交报告', dueOn:'2026-12-30', repeat:'daily' }, { day:'2026-12-30' });
+check('明天交报告', { title:'交报告', dueOn:'2026-12-24' }, { day:'2026-12-30' });
+
+// 抽屉里手打的时间。
+const time = text => context.parseMyTaskTime(text);
+assert.deepEqual(['', '14:30', '9:05', '930', '1430', '9', '14.30', '下午3点半', '3点'].map(time), ['', '14:30', '09:05', '09:30', '14:30', '09:00', '14:30', '15:30', '15:00']);
+assert.deepEqual(['25', '14:70', '下午', '3点开会', 'abc'].map(time), [null, null, null, null, null]);
+
+console.log('my-task quick text: ok');

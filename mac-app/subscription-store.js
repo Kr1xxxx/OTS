@@ -1,6 +1,6 @@
 'use strict';
 const crypto = require('node:crypto');
-const { fail, bounded, decimal, localDate, isoDate, transaction } = require('./store-fields');
+const { fail, bounded, decimal, localDate, addMonths, isoDate, transaction } = require('./store-fields');
 
 // Personal subscriptions live only in the subscription tables. Orders, reports, search and the JSON
 // data file never read them; the hourly SQLite backup copies them with the rest of the database.
@@ -68,14 +68,6 @@ function cleanCycle(unit, count) {
 function dayNumber(text) {
   const [year, month, day] = text.split('-').map(Number);
   return Math.round(Date.UTC(year, month - 1, day) / 86400000);
-}
-function addMonths(text, months, anchorDay) {
-  const [year, month, day] = text.split('-').map(Number);
-  const index = month - 1 + months;
-  const targetYear = year + Math.floor(index / 12);
-  const targetMonth = index - Math.floor(index / 12) * 12;
-  const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
-  return `${targetYear}-${String(targetMonth + 1).padStart(2, '0')}-${String(Math.min(anchorDay || day, lastDay)).padStart(2, '0')}`;
 }
 // Same schedule as the page: every charge is counted from the start date, so month ends do not drift.
 function cleanAnchorDay(value, startDate, cycle) {

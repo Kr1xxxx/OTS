@@ -46,6 +46,13 @@
 | 来财 | `mac-app/company-login.js` 里的 laicrm.com | 公司团队的云端客户管理系统；OTS 登录的验证码由它发 | — |
 | 登录 / 退出登录 | `/api/login`、`/api/login/code`、`/api/login/verify`、`/api/login/logout` | 打开 OTS 先用公司邮箱登录；一台 Mac 登一次就记住，设置 › 数据管理 › 账号里退出 | 登入、注销、登出 |
 | 验证码 | 来财 `/api/device/code` 发的 6 位数字 | 发到公司邮箱，10 分钟内有效 | 校验码、动态码 |
+| 任务 | `my_tasks` 表、`/api/my-tasks`、`mac-app/my-task-store.js`；页面里叫 `myTask*` | Krix 自己打字记的事，在「任务」页，不进订单和报表 | 待办（那是另一样） |
+| 待办 / 今日待办 | `buildTaskItems()`；代码里叫 `task*` | 按订单算出来的提醒（收款、跟进、发货…），不是自己记的 | 任务 |
+| 清单 / 看板 | 偏好 `ots-my-tasks-view-v1`（`list` / `board`） | 「任务」页看同一批任务的两种样子 | — |
+| 待开始 / 进行中 / 已完成 | 任务的 `status`：`todo` / `doing` / `done` | 一条任务做到哪了；清单最后一行把已完成的叫「做完的」 | — |
+| 截止日 | 任务的 `dueOn` | 这条任务哪天要做完；可以不定（「没定日期」），过了没做完写「逾期 N 天」 | 到期日（续费用） |
+| 分类 | 任务的 `category` | 任务归哪一类：工作、个人，或自己加的；可以不选 | — |
+| 重要 | 任务的 `important` | 任务上的开关，标题旁边一个黄色的「重要」 | — |
 
 ## 日期写法（现状）
 

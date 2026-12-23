@@ -147,12 +147,13 @@ async function startServer(env) {
 async function serverChecks(laicai) {
   const gated = await startServer({ TRADE_LOGIN_REQUIRED:'1', TRADE_LAICAI_URL:laicai.url, TRADE_LOGIN_ALLOWED_EMAILS:allowed });
   try {
-    for (const route of ['/api/data', '/api/revision', '/api/subscriptions', '/api/backups', '/attachments/x.png']) {
+    for (const route of ['/api/data', '/api/revision', '/api/subscriptions', '/api/my-tasks', '/api/backups', '/attachments/x.png']) {
       const { status, data } = await gated.call(route);
       assert.equal(status, 401, `${route} is closed before the login`);
       assert.equal(data.code, 'login_required');
     }
     assert.equal((await gated.call('/api/save', { state:{}, baseRevision:0 })).status, 401);
+    for (const route of ['save', 'move', 'delete']) assert.equal((await gated.call(`/api/my-tasks/${route}`, {})).status, 401, `my-tasks/${route} is closed before the login`);
     const first = await gated.call('/api/login?check=1');
     assert.equal(first.status, 200);
     assert.equal(first.data.required, true);

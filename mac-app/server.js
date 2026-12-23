@@ -9,6 +9,7 @@ const { createWhatsAppStore, renameWhatsAppCustomer, renameWhatsAppCustomers, mo
 const { createAiUsageStore } = require('./ai-usage-store');
 const { createSubscriptionStore } = require('./subscription-store');
 const { createCostStore } = require('./cost-store');
+const { createMyTaskStore } = require('./my-task-store');
 const { readFeishuSettings, writeFeishuSettings } = require('./feishu-settings');
 const { createAttachmentCopier } = require('./backup-attachments');
 const { measureStorage } = require('./storage-usage');
@@ -1335,6 +1336,12 @@ function costStore() {
   if (costStoreCache?.db !== database) costStoreCache = { db:database, store:createCostStore(database) };
   return costStoreCache.store;
 }
+let myTaskStoreCache = null;
+function myTaskStore() {
+  if (!database || storageMode !== 'sqlite') throw httpError(503, '任务数据库暂不可用');
+  if (myTaskStoreCache?.db !== database) myTaskStoreCache = { db:database, store:createMyTaskStore(database) };
+  return myTaskStoreCache.store;
+}
 // 平台费用和公司成本的笔数 + 记了数的月份格子：恢复备份前比数量用。还没搬过的旧库（第一版的阿里费用表）也算上。
 function costCount(db) {
   return ['cost_items', 'cost_months', 'alibaba_costs', 'alibaba_ad_months'].reduce((sum, table) => sum + tableCount(db, table), 0);
@@ -1472,8 +1479,8 @@ function backupPreview(name) {
     try { missingAttachments = Number(readJson(file + '.missing.json').count) || 0; } catch (_) {}
     return {
       ok:true, name, at:info.at, reason:info.reason,
-      counts:{ ...payloadCounts(payload.data), subscriptions:tableCount(db, 'subscriptions'), costs:costCount(db), whatsappMessages:tableCount(db, 'whatsapp_messages') },
-      current:current ? { ...payloadCounts(current), subscriptions:tableCount(database, 'subscriptions'), costs:costCount(database), whatsappMessages:tableCount(database, 'whatsapp_messages') } : null,
+      counts:{ ...payloadCounts(payload.data), subscriptions:tableCount(db, 'subscriptions'), costs:costCount(db), myTasks:tableCount(db, 'my_tasks'), whatsappMessages:tableCount(db, 'whatsapp_messages') },
+      current:current ? { ...payloadCounts(current), subscriptions:tableCount(database, 'subscriptions'), costs:costCount(database), myTasks:tableCount(database, 'my_tasks'), whatsappMessages:tableCount(database, 'whatsapp_messages') } : null,
       diff:current ? diffStateData(current, payload.data) : null,
       hasAttachments:fs.existsSync(file + '.attachments'),
       missingAttachments,
@@ -1612,6 +1619,7 @@ function restoreFromBackup(name) {
     }
     subscriptionStoreCache = null;
     costStoreCache = null;
+    myTaskStoreCache = null;
     integrityCache = null;
     storageMode = 'restoring';
     let revision = 0;
@@ -1886,6 +1894,15 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && costRoute) {
       const body = await readJsonBody(req);
       const result = costStore()[costRoute](body);
+      return send(res, 200, JSON.stringify({ ...result, backup: automaticBackup() }));
+    }
+    if (req.method === 'GET' && url.pathname === '/api/my-tasks') {
+      return send(res, 200, JSON.stringify(myTaskStore().list()));
+    }
+    const myTaskRoute = { '/api/my-tasks/save':'save', '/api/my-tasks/move':'move', '/api/my-tasks/delete':'remove' }[url.pathname];
+    if (req.method === 'POST' && myTaskRoute) {
+      const body = await readJsonBody(req);
+      const result = myTaskStore()[myTaskRoute](body);
       return send(res, 200, JSON.stringify({ ...result, backup: automaticBackup() }));
     }
     if (req.method === 'POST' && url.pathname === '/api/order-notification') {

@@ -18,6 +18,7 @@ assert.deepEqual(modalIds, [
   'customerMergeModal',
   'confirmModal',
   'attachmentPreviewModal',
+  'myTaskDrawer',
   'subscriptionDrawer',
   'subscriptionEditModal',
   'subscriptionPriceModal',
@@ -56,6 +57,7 @@ assert.equal(fakeModal.attributes['aria-hidden'], 'true', '关闭弹窗时辅助
   'openCustomerModal', 'closeCustomerModal',
   'openCombinedCustomerOrderModal', 'closeCombinedCustomerOrderModal',
   'openOrder', 'closeOrder',
+  'openMyTask', 'closeMyTask',
   'openSubscriptionDetail', 'closeSubscriptionDetail',
   'openSubscriptionEditor', 'closeSubscriptionEditor',
   'openSubscriptionWallet', 'closeSubscriptionWallet'

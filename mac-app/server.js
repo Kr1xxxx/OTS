@@ -168,7 +168,7 @@ function chooseBackupFolder() {
     });
   });
 }
-// 导出 CSV / JSON：Mac App 的 WebKit 不处理网页下载（blob 链接被拦下，点了导出什么都没有），
+// 导出表格（Excel、CSV）和 JSON：Mac App 的 WebKit 不处理网页下载（blob 链接被拦下，点了导出什么都没有），
 // 由本地服务直接写进「下载」文件夹，再在访达里选中它。重名时加 (1)、(2)，不覆盖已有文件。
 function exportDirectory() {
   return path.resolve(process.env.TRADE_EXPORT_DIR || path.join(os.homedir(), 'Downloads'));
@@ -180,11 +180,22 @@ function safeExportName(name = '') {
     .replace(/^[.\s]+/, '')
     .trim();
   // 按字节限长：macOS 文件名上限 255 字节，中文一个字 3 字节（以前按字符数，85 个中文字以上写盘时 500）。
-  if (!/\.(csv|json|txt)$/i.test(base) || Buffer.byteLength(base) > 200) throw httpError(400, '导出文件名不支持');
+  if (!/\.(csv|json|txt|xlsx)$/i.test(base) || Buffer.byteLength(base) > 200) throw httpError(400, '导出文件名不支持');
   return base;
 }
-function writeExportFile(name, text) {
-  const fileName = safeExportName(name);
+// Excel 文件是 zip，页面用 base64 传；开头必须是 zip 的 PK\3\4，别的内容不写成 .xlsx。其他格式只收文字。
+function exportContent(fileName, { text, base64 }) {
+  if (!/\.xlsx$/i.test(fileName)) {
+    if (typeof text !== 'string') throw httpError(400, '导出内容必须是文字');
+    return text;
+  }
+  const bytes = Buffer.from(typeof base64 === 'string' ? base64 : '', 'base64');
+  if (bytes.length < 4 || bytes.readUInt32BE(0) !== 0x504b0304) throw httpError(400, '导出内容不是 Excel 文件');
+  return bytes;
+}
+function writeExportFile(body) {
+  const fileName = safeExportName(body.name);
+  const content = exportContent(fileName, body);
   const dir = exportDirectory();
   fs.mkdirSync(dir, { recursive: true });
   const ext = path.extname(fileName);
@@ -195,8 +206,7 @@ function writeExportFile(name, text) {
     if (!fs.existsSync(candidate)) target = candidate;
   }
   if (!target) throw httpError(409, '下载文件夹里同名文件太多');
-  if (typeof text !== 'string') throw httpError(400, '导出内容必须是文字');
-  try { atomicWrite(target, text); } catch (error) {
+  try { atomicWrite(target, content); } catch (error) {
     // 错误里不带绝对路径和临时文件名，常见原因翻成中文。
     const friendly = friendlyStorageError(error, '「下载」文件夹');
     throw friendly === error ? httpError(500, '导出文件没有写成功') : friendly;
@@ -1954,7 +1964,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && url.pathname === '/api/export-file') {
       const body = await readJsonBody(req);
-      return send(res, 200, JSON.stringify(writeExportFile(body.name, body.text)));
+      return send(res, 200, JSON.stringify(writeExportFile(body)));
     }
     if (req.method === 'POST' && url.pathname === '/api/open-data-folder') {
       ensureStorage();

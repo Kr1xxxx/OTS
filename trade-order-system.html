@@ -28400,7 +28400,7 @@ async function macToggleRestoreList(btn) {
 function listWithMore(list = [], total = list.length) {
   return list.length ? `${list.join('、')}${total > list.length ? ' 等' : ''}` : '';
 }
-const restoreCountRows = [['orders', '订单'], ['trashOrders', '垃圾箱'], ['deletedOrders', '已删除订单'], ['customers', '客户'], ['subscriptions', '续费'], ['costs', '平台费用和公司成本'], ['whatsappMessages', 'WhatsApp 消息']];
+const restoreCountRows = [['orders', '订单'], ['trashOrders', '垃圾箱'], ['deletedOrders', '已删除订单'], ['customers', '客户'], ['subscriptions', '续费'], ['costs', '平台费用和公司成本'], ['myTasks', '任务'], ['whatsappMessages', 'WhatsApp 消息']];
 function restorePreviewBlocks(preview) {
   const backup = preview.counts || {};
   const now = preview.current && preview.diff ? preview.current : null;
@@ -28422,15 +28422,17 @@ function restorePreviewBlocks(preview) {
         const items = [];
     if (orders.removed) items.push({ text:`少 ${orders.removed} 张订单`, detail:listWithMore(orders.removedNums || [], orders.removed), tone:'bad' });
     if (customers.removed) items.push({ text:`少 ${customers.removed} 位客户`, detail:listWithMore(customers.removedNames || [], customers.removed), tone:'bad' });
-    // 续费和 WhatsApp 消息没有逐条对比，只比数量。
+    // 续费、费用、任务和 WhatsApp 消息没有逐条对比，只比数量。
     const subscriptionsGone = number(now.subscriptions) - number(backup.subscriptions);
     const messagesGone = number(now.whatsappMessages) - number(backup.whatsappMessages);
     const costsGone = number(now.costs) - number(backup.costs);
+    const myTasksGone = number(now.myTasks) - number(backup.myTasks);
     if (subscriptionsGone > 0) items.push({ text:`少 ${subscriptionsGone} 条续费`, tone:'bad' });
     if (costsGone > 0) items.push({ text:`少 ${costsGone} 条平台费用和公司成本`, tone:'bad' });
+    if (myTasksGone > 0) items.push({ text:`少 ${myTasksGone} 条任务`, tone:'bad' });
     if (messagesGone > 0) items.push({ text:`少 ${messagesGone} 条 WhatsApp 消息`, tone:'bad' });
     const counted = (orderCount, customerCount, ...extra) => [orderCount ? `${orderCount} 张订单` : '', customerCount ? `${customerCount} 位客户` : '', ...extra].filter(Boolean).join('、');
-    const added = counted(orders.added, customers.added, subscriptionsGone < 0 ? `${-subscriptionsGone} 条续费` : '', costsGone < 0 ? `${-costsGone} 条平台费用和公司成本` : '', messagesGone < 0 ? `${-messagesGone} 条 WhatsApp 消息` : '');
+    const added = counted(orders.added, customers.added, subscriptionsGone < 0 ? `${-subscriptionsGone} 条续费` : '', costsGone < 0 ? `${-costsGone} 条平台费用和公司成本` : '', myTasksGone < 0 ? `${-myTasksGone} 条任务` : '', messagesGone < 0 ? `${-messagesGone} 条 WhatsApp 消息` : '');
     if (added) items.push({ text:`多出 ${added}` });
     const changed = counted(orders.changed, customers.changed);
     if (changed) items.push({ text:`${changed}改回备份时的内容` });
@@ -28440,7 +28442,7 @@ function restorePreviewBlocks(preview) {
     blocks.push({ type:'text', text:'现在的数据库没有读出来（只读保护），没法逐项对比；恢复后以这份备份为准。' });
   }
   if (preview.missingAttachments) blocks.push({ type:'text', text:`这份备份做的时候有 ${preview.missingAttachments} 个附件文件已经找不到，恢复后这些图片仍然打不开。` });
-  blocks.push({ type:'text', fine:true, text:'恢复会换掉整个数据库（订单、客户、设置、续费、平台费用和公司成本、WhatsApp 聊天），页面会重新加载。' });
+  blocks.push({ type:'text', fine:true, text:'恢复会换掉整个数据库（订单、客户、设置、续费、平台费用和公司成本、任务、WhatsApp 聊天），页面会重新加载。' });
   return blocks;
 }
 async function macRestoreBackup(name) {

@@ -320,6 +320,8 @@ const fixture = {
     assert.ok(saved.customers['Zero Lead'] && saved.customers['Alice Baker']?.note === 'VIP 永久备注', 'own customer profiles are kept');
     assert.ok(saved.paymentMethods.includes('自定义收款A') && saved.customerTags.includes('老客户自定义标签'), 'settings are kept');
     assert.equal(backups('reset').length, 1, 'a before-reset backup is taken');
+    // 备份之后记的一条任务：恢复那份备份会把它带走，预览里要写出来。
+    await page.evaluate(() => writeMyTasks('save', { task:{ title:'备份之后记的任务' } }));
 
     // ---- 5. 从备份恢复：列表 → 预览对比 → 恢复 → 重新加载，提示带「撤销恢复」 ----
     await h.clearToasts(page);
@@ -336,7 +338,9 @@ const fixture = {
     assert.match(restoreText, /^垃圾箱、已删除订单、续费、平台费用和公司成本 · 0 · 0$/m, 'rows that are 0 on both sides share one row');
     assert.match(restoreText, /^少 14 张订单 SO\d+(、SO\d+){7} 等$/m, 'the orders that would be lost are named');
     assert.match(restoreText, /^多出 4 张订单$/m);
-    assert.match(restoreText, /恢复会换掉整个数据库（订单、客户、设置、续费、平台费用和公司成本、WhatsApp 聊天），页面会重新加载/);
+    assert.match(restoreText, /^任务 · 1 · 0$/m);
+    assert.match(restoreText, /^少 1 条任务$/m, 'tasks written after the backup are named as lost');
+    assert.match(restoreText, /恢复会换掉整个数据库（订单、客户、设置、续费、平台费用和公司成本、任务、WhatsApp 聊天），页面会重新加载/);
     // 变了的行加粗，两边一样的行变淡；会少的那几行标红。
     const looks = await page.evaluate(() => {
       const rows = [...document.querySelectorAll('#confirmBlocks .confirm-table tbody tr')];
@@ -350,7 +354,7 @@ const fixture = {
     });
     assert.ok(looks.changedWeight > looks.sameWeight, 'changed rows are bold');
     assert.notEqual(looks.changedColor, looks.sameColor, 'unchanged rows are dimmed');
-    assert.deepEqual(looks.red, ['少 14 张订单', '少 14 位客户']);
+    assert.deepEqual(looks.red, ['少 14 张订单', '少 14 位客户', '少 1 条任务']);
     assert.equal(await page.locator('#confirmNote').textContent(), '恢复前先把现在的数据另存为一份「恢复前」备份，恢复后可以撤销');
     await page.waitForFunction(() => document.activeElement?.id === 'confirmCancelBtn');
     await Promise.all([page.waitForNavigation(), h.click(page, '#confirmOkBtn')]);

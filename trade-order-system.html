@@ -34767,7 +34767,7 @@ async function toggleMyTask(id) {
 async function postponeMyTasks() {
   const today = datePickerToday();
   const late = myTasksShown().filter(task => myTaskLateDays(task, today)).slice(0, 500);
-  const move = items => writeMyTasks('reschedule', { items }).catch(error => toast(`没存进去：${error.message}`, { tone:'error' }));
+  const move = items => tryMyTaskWrite('reschedule', { items });
   if (!late.length || !await move(late.map(({ id }) => ({ id, dueOn:today })))) return;
   toast(`${late.length} 条顺延到今天`, { group:'my-task-postpone', undo:() => {
     const back = late.filter(({ id }) => findMyTask(id)?.dueOn === today).map(({ id, dueOn }) => ({ id, dueOn }));

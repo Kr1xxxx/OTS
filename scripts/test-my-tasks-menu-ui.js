@@ -221,10 +221,12 @@ async function reminders() {
     const bill = save({ title:'付电费', dueOn:'2026-12-23', dueTime:'10:40' });
     save({ title:'半夜的', dueOn:'2026-12-24', dueTime:'00:00' });
     ['甲', '乙', '丙', '丁'].forEach(title => save({ title, dueOn:'2026-12-24', dueTime:'08:00' }));
-    // 这里的钟连计时器一起管：往前拨，每分钟那一下照样走。
-    await page.clock.install({ time:new Date(clock.now + 20000) });
+    // 这里的钟连计时器一起管：往前拨，每分钟那一下照样走。读完页面就停在 10:31 整，机器慢也不会自己走过去。
+    await page.clock.install({ time:new Date(clock.now) });
     await page.goto(url);
     await page.waitForFunction(() => window.pendingSaveStatus?.().loaded && myTaskState.loaded);
+    clock.now = at('2026-12-23T10:31');
+    await page.clock.pauseAt(new Date(clock.now));
     await page.evaluate(() => setPage('order-list'));
     const toasts = () => page.locator('#toast .toast-item:not(.leaving) .toast-text').allInnerTexts().then(list => list.filter(text => /到时间|先关掉/.test(text)));
     const forward = async ms => { clock.now += ms; await page.clock.runFor(ms); };
@@ -234,9 +236,7 @@ async function reminders() {
     const onPage = () => page.evaluate(() => document.querySelector('.page.active').id);
 
     // 打开之前过了的不提；到 10:32 整就提，不用等，在别的页也看得到，留得比平常久。
-    await forward(minute);
-    assert.deepEqual(await toasts(), []);
-    await forward(39000);
+    await forward(minute - 1000);
     assert.deepEqual(await toasts(), []);
     await forward(2000);
     assert.deepEqual([await toasts(), await onPage()], [['到时间了：打电话'], 'page-order-list']);

@@ -6107,6 +6107,7 @@ html[data-theme] .my-task-repeat { display:inline-block; margin-left:5px; vertic
 html[data-theme] .my-task-repeat .ui-icon { display:block; width:13px; height:13px; }
 /* 输入框下面认出来的几样，每样一个 ×。 */
 html[data-theme] .my-task-found { display:flex; flex-wrap:wrap; gap:6px; min-width:0; }
+html[data-theme] [data-my-task-day] .my-task-found { gap:4px; margin-top:6px; }
 html[data-theme] .my-task-found .oc-pill { gap:2px; max-width:100%; padding-right:3px; }
 html[data-theme] .my-task-found .oc-pill > span { overflow:hidden; text-overflow:ellipsis; }
 html[data-theme] .my-task-found button { position:relative; display:grid; flex:none; place-items:center; width:18px; height:18px; padding:0; border:0; border-radius:50%; background:none; color:inherit; cursor:pointer; }
@@ -34662,13 +34663,14 @@ function firstMyTaskMatch(text, pattern, read) {
 }
 // 时间：14:30、下午3点、晚上8点半、9点15分。没说上午下午的 1 到 6 点算下午。period 是「今晚」「明早」带来的上下午。
 function findMyTaskTime(text, period = '') {
-  const pattern = new RegExp(`(?:(凌晨|清晨|早上|早晨|上午|中午|下午|傍晚|晚上)\\s*)?(?:(\\d{1,2})[:：]([0-5]\\d)(?!\\d)|(${myTaskNumberPattern})点(?:钟|(半|一刻|三刻)|([0-5]?\\d)分|([0-5]\\d)(?!\\d))?(?!意见|建议|要求|问题|原因|内容))`, 'g');
+  const pattern = new RegExp(`(?:(凌晨|清晨|早上|早晨|上午|中午|下午|傍晚|晚上)\\s*)?(?:(\\d{1,2})[:：]([0-5]\\d)(?!\\d)|(${myTaskNumberPattern})点(?:钟|(半|一刻|三刻)|([0-5]?\\d)分|([0-5]\\d)(?!\\d))?(?!钟|半|一刻|三刻|分|[0-5]?\\d|意见|建议|要求|问题|原因|内容))(?!\\s*[-~—到至]\\s*(?:上午|中午|下午|晚上)?\\d)`, 'g');
   return firstMyTaskMatch(text, pattern, ([, said, clockHour, clockMinute, spoken, part, minute, bareMinute], before) => {
     const word = said || period;
     const digits = clockHour || spoken;
     let hour = myTaskNumber(digits);
     // 「早一点」「三点建议」里的不是时间：汉字的几点要带上下午。
-    if (/[\d.:：/第]/.test(before) || !(hour <= 23) || (!word && !/^\d/.test(digits))) return null;
+    // 「3点到5点」没有地方记结束的时间：不认，整段留在标题里。
+    if (/[\d.:：/第~—到至-]/.test(before) || !(hour <= 23) || (!word && !/^\d/.test(digits))) return null;
     if (word === '晚上' && hour === 12) return { time:'23:59' };
     if (word === '晚上' && hour < 5) return null;
     if (word === '凌晨') hour %= 12;
@@ -34703,7 +34705,7 @@ function myTaskRepeatStart(repeat, today) {
 // 日期：回 { dueOn, period }。period 是「今晚」「明早」里的晚上、早上。
 function findMyTaskDate(text, today) {
   const n = `(${myTaskNumberPattern})`;
-  const notDay = '(?!楼|线|店|机|色|门|仓|柜|房|院|桌|车|游|元|码)';
+  const notDay = '(?!楼|线|店|机|色|门|仓|柜|房|院|桌|车|箱|游|元|码|客户|订单|样品|\\s*[-~—到至]\\s*\\d)';
   const find = (pattern, read) => firstMyTaskMatch(text, new RegExp(pattern, 'g'), (match, before) => {
     const dueOn = read(match, before);
     return dueOn ? { dueOn } : null;
@@ -34728,7 +34730,7 @@ function findMyTaskDate(text, today) {
     })
     || find(`(?:(下)个?月|这个?月|本月)?${n}([日号])${notDay}`, ([, next, day, unit], before) => {
       const d = myTaskNumber(day);
-      if (/[\dA-Za-z第月#.-]/.test(before) || (unit === '日' && !/^\d/.test(day)) || !(d >= 1 && d <= 31)) return '';
+      if (/[\dA-Za-z第月#.~—到至-]/.test(before) || (unit === '日' && !/^\d/.test(day)) || !(d >= 1 && d <= 31)) return '';
       if (!next) return comingMyTaskDate(d, today);
       const end = endOfMyTaskMonth(today, 1);
       return `${end.slice(0, 8)}${String(Math.min(d, Number(end.slice(8)))).padStart(2, '0')}`;
@@ -34738,7 +34740,7 @@ function findMyTaskDate(text, today) {
       return /[\d.]/.test(before) || !many ? '' : shiftPickerDate(today, unit === '个月' ? { months:many } : { days:many * (unit === '周' ? 7 : 1) });
     })
     || find('(?:(下)个?|本|这个?)?月底', ([, next]) => endOfMyTaskMonth(today, next ? 1 : 0))
-    || find('(\\d{1,2})/(\\d{1,2})(?![\\d/.%])', ([, month, day], before) => /[\d/.]/.test(before) || !(Number(month) >= 1 && Number(month) <= 12) ? '' : comingMyTaskDate(day, today, Number(month)));
+    || find('(\\d{1,2})/(\\d{1,2})(?![\\d/.%]|\\s*[-~—到至]\\s*\\d)', ([, month, day], before) => /[\d/.~—到至-]/.test(before) || !(Number(month) >= 1 && Number(month) <= 12) ? '' : comingMyTaskDate(day, today, Number(month)));
 }
 // 重复：回 { repeat, dueOn }。带着星期几、几号的，日期也就定了。
 function findMyTaskRepeat(text, today) {
@@ -34747,7 +34749,7 @@ function findMyTaskRepeat(text, today) {
   return find('每天|每日(?!报)', () => ({ repeat:'daily', dueOn:'' }))
     || find('(?:每个?)?工作日(?![报志程记])', () => ({ repeat:'weekdays', dueOn:'' }))
     || find('每个?(?:周|星期|礼拜)([一二三四五六日天](?!报))?(?![、到至末]|[一二三四五六日天](?!报|点|十))', ([, char]) => ({ repeat:'weekly', dueOn:char ? comingMyTaskWeekday(char, today) : '' }))
-    || find(`每个?月(?:${n}[日号]|(月?底))?`, ([, day, end]) => {
+    || find(`每个?月(?:${n}[日号]|(月?底|最后一天))?`, ([, day, end]) => {
       const dueOn = end ? endOfMyTaskMonth(today) : day ? comingMyTaskDate(myTaskNumber(day), today) : '';
       return day && !dueOn ? null : { repeat:'monthly', dueOn };
     })
@@ -34763,19 +34765,20 @@ function myTaskParseQuick(text, today, nowTime, { plain = [], day = '' } = {}) {
   // 留在标题里的先换成占位的字，别的规则就看不见它们，最后再换回来。
   const kept = part => String.fromCharCode(0xE000 + plain.indexOf(part));
   let rest = plain.reduce((line, part) => line.replace(part, () => kept(part)), text);
-  const take = (hit, tail = '') => {
+  // 「周五的选品会」「25号之前发货」：日期、时间后面的「的」「之前」一起去掉。
+  const link = /^(?:的|之前|以前|前(?![台面后]))(?=\S)/;
+  const take = (hit, tail = null) => {
     if (!hit) return null;
     const after = rest.slice(hit.at + hit.text.length);
-    // 「周五的选品会」：日期后面的「的」一起去掉。
-    rest = rest.slice(0, hit.at) + gone + (tail && after.startsWith(tail) && after.trim() !== tail ? after.slice(tail.length) : after);
+    rest = rest.slice(0, hit.at) + gone + (tail ? after.replace(tail, '') : after);
     return hit;
   };
   const category = take(firstMyTaskMatch(rest, /[#＃]([^\s#＃，,。；;]{1,20})(?=[\s，,。；;]|$)/g, ([, name], before) => /[\w&]/.test(before) || /^\d+$/.test(name) ? null : { name }));
   // 「太好了!中午」不算：叹号前面或者「高」后面要断开。
   const priority = take(firstMyTaskMatch(rest, /[!！]([高中低])/g, (match, before) => !before.trim() || !(rest[match.index + 2] || '').trim() ? { level:myTaskPriorityNames.indexOf(match[1]) } : null));
-  const repeat = take(findMyTaskRepeat(rest, today), '的');
-  const date = take(findMyTaskDate(rest, today), '的');
-  const time = take(findMyTaskTime(rest, date?.period), '的');
+  const repeat = take(findMyTaskRepeat(rest, today), link);
+  const date = take(findMyTaskDate(rest, today), link);
+  const time = take(findMyTaskTime(rest, date?.period), link);
   const title = plain.reduce((line, part) => line.replace(kept(part), () => part), rest
     .replace(new RegExp(`(\\w)${gone}+(?=\\w)`, 'g'), '$1 ').replaceAll(gone, '')
     .replace(/\s+/g, ' ').replace(/^[\s，,、。；;：:]+|[\s，,、；;：:]+$/g, ''));

@@ -6047,9 +6047,9 @@ html[data-theme]:not([data-theme="dark"])[data-skin="day"] .cost-stat { -webkit-
 html[data-theme][data-skin="day"] .cost-stat > span::before { content:attr(data-sticker); content:attr(data-sticker) / ''; display:inline-block; margin-right:6px; font-size:16px; line-height:1; transform:rotate(-6deg);
   filter:drop-shadow(1.3px 0 0 #fff) drop-shadow(-1.3px 0 0 #fff) drop-shadow(0 1.3px 0 #fff) drop-shadow(0 -1.3px 0 #fff) drop-shadow(0 1.5px 2px oklch(0% 0 0 / .25)); }
 html[data-theme][data-skin="day"] .cost-stat > b { font-size:min(34px, 7.5vw); }
-/* 任务页：清单一行是勾选圆圈加两层字（和工作台待办同一个样子），看板是三列等高的卡片。颜色圆角都用现有变量。 */
+/* 任务页：清单一行是勾选圆圈加两层字（和工作台待办同一个样子），看板是等高的卡片。颜色圆角都用现有变量。 */
 /* 任务页的看板：列由用户自己定，一样宽，放不下就左右滚；最后一条窄的是「加一列」。 */
-html[data-theme] #page-my-tasks .order-list-title-wrap { flex-wrap:wrap; row-gap:10px; }
+html[data-theme] #page-my-tasks .order-list-title-wrap { flex-wrap:wrap; row-gap:10px; max-width:100%; }
 html[data-theme] #myTaskView .segment-option { gap:5px; }
 html[data-theme] #myTaskView .ui-icon { flex:none; width:14px; height:14px; }
 html[data-theme] .my-tasks-board .board-columns { display:flex; align-items:flex-start; width:auto; min-width:0; }
@@ -6065,7 +6065,6 @@ html[data-theme] .my-tasks-board .board-column-head .my-task-column-input { heig
 html[data-theme] .my-task-column-add { flex:none; padding:8px 0; }
 html[data-theme] .my-task-column-add .btn { color:var(--gray-600); }
 html[data-theme] .my-task-column-add .my-task-column-input { width:200px; }
-html[data-theme] .my-tasks-board :is(.my-task-column-add, [data-my-task-column-face], .my-task-column-input)[hidden] { display:none; }
 html[data-theme] .board-menu .my-task-flip { transform:scaleX(-1); }
 /* 卡片：左边勾选圈，右边两层字。 */
 html[data-theme] .board-card.oc-card.my-task-card { display:grid; grid-template-columns:20px minmax(0,1fr); align-items:start; gap:4px 9px; }
@@ -6106,7 +6105,6 @@ html[data-theme] .my-task-day-add { min-width:0; }
 html[data-theme] .my-task-day-add .my-tasks-add { width:100%; height:28px; padding:0 9px; border-radius:8px; font-size:12px; }
 html[data-theme] .my-task-day.drag-over { background:var(--accent-tint); box-shadow:inset 0 0 0 1.5px var(--accent); }
 html[data-theme] .my-task-undated { display:flex; flex:0 0 212px; flex-direction:column; gap:8px; padding:14px 12px; contain:size; }
-html[data-theme] .my-task-undated[hidden] { display:none; }
 html[data-theme] .my-task-undated-head { padding:0 4px; color:var(--gray-600); font-size:12px; font-weight:600; }
 html[data-theme] .my-task-undated-list { flex:1; min-height:0; margin:0 -4px; padding:2px 4px; gap:5px; overflow-y:auto; scrollbar-width:thin; }
 html[data-theme] .my-task-undated .my-task-chip { height:28px; line-height:28px; }
@@ -6131,14 +6129,13 @@ html[data-theme] .my-task-undated .my-task-chip { height:28px; line-height:28px;
   html[data-theme] .my-task-day-more { padding:0 2px; font-size:10px; }
   html[data-theme] .my-task-day-add .my-tasks-add { padding:0 4px; }
 }
-html[data-theme] #page-my-tasks [data-my-task-pane][hidden] { display:none; }
+html[data-theme] #page-my-tasks [hidden] { display:none; }
 html[data-theme] .my-tasks-add { flex:none; height:44px; }
 html[data-theme] .my-tasks-panel { padding:4px 20px 6px; }
 html[data-theme] #myTaskList .task { grid-template-columns:20px minmax(0,1fr); padding:4px; cursor:pointer; }
 html[data-theme] #myTaskList .task-title { display:flex; align-items:center; gap:8px; }
 html[data-theme] #myTaskList .task-title > span:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; }
 html[data-theme] .my-task-group-by { display:flex; align-items:center; justify-content:flex-end; gap:10px; margin-right:-8px; padding:8px 0 2px; color:var(--gray-600); font-size:12px; }
-html[data-theme] .my-task-group-by[hidden] { display:none; }
 html[data-theme] .my-task-group-by .segment-option { height:26px; min-height:26px; padding:0 12px; font-size:12px; }
 html[data-theme] .my-task-head { padding:11px 4px 4px; color:var(--gray-600); font-size:12px; font-weight:600; }
 html[data-theme] #myTaskList .task + .my-task-head { border-top:1px solid var(--surface-border); }
@@ -6168,7 +6165,6 @@ html[data-theme] .my-tasks-board { overflow-x:auto; }
 html[data-theme] .my-tasks-board .board-card-list { margin-top:-8px; padding-top:8px; }
 html[data-theme] .my-tasks-board .board-column > .btn { align-self:flex-start; flex:none; color:var(--gray-600); }
 html[data-theme] .my-tasks-board .my-tasks-add { height:36px; }
-html[data-theme] .my-tasks-board .board-column > .btn[hidden] { display:none; }
 /* 拖到两张卡中间：那条缝里画一条线。卡片自己裁掉外面的东西，拖着的时候放开。 */
 html[data-theme] .my-tasks-board .board-card:is(.drop-before, .drop-after) { overflow:visible; }
 html[data-theme] .my-tasks-board .board-card:is(.drop-before, .drop-after)::before { content:''; position:absolute; left:4px; right:4px; height:3px; border-radius:999px; background:var(--accent); }
@@ -6199,19 +6195,17 @@ html[data-theme] .my-task-found button::after { content:''; position:absolute; i
 html[data-theme] .my-task-found button:hover { background:color-mix(in srgb, currentColor 16%, transparent); }
 html[data-theme] .my-task-found .ui-icon { width:11px; height:11px; }
 /* 页头右边：分类多了在自己那一格里左右滑，不撑宽页面；窄的时候折行。 */
-html[data-theme] #page-my-tasks .order-list-title-wrap { max-width:100%; }
 html[data-theme] #myTaskSearch { flex:0 1 200px; }
 html[data-theme] #myTaskFilter { flex:0 1 auto; min-width:0; }
 /* 分类按钮：正在看的那个里面右边带「⋯」；改名时输入框盖在按钮上，按钮撑着宽度。 */
 html[data-theme] .my-task-category { position:relative; display:inline-flex; flex:none; }
 html[data-theme] .my-task-category > .segment-option.active:has(+ .my-task-category-more) { padding-right:32px; }
 html[data-theme] .my-task-category-more { position:absolute; top:3px; right:4px; display:grid; place-items:center; width:24px; height:24px; padding:0; border:0; border-radius:50%; background:transparent; color:var(--gray-500); cursor:pointer; }
-html[data-theme] .my-task-category-more[hidden] { display:none; }
 html[data-theme] .my-task-category-more .ui-icon { width:15px; height:15px; }
 html[data-theme] .my-task-category:has(> input) > button { visibility:hidden; white-space:pre; }
 html[data-theme] .my-task-category-input { position:absolute; inset:0; width:100%; padding:0 13px; border:1px solid var(--accent); border-radius:999px; background:var(--surface-bg); color:var(--gray-900); font:500 13px var(--sans); outline:none; }
 @media (max-width: 820px) {
-  html[data-theme] #page-my-tasks .order-list-title-wrap { flex-wrap:wrap; gap:10px; width:100%; }
+  html[data-theme] #page-my-tasks .order-list-title-wrap { gap:10px; width:100%; }
   html[data-theme] #myTaskSearch { flex-basis:100%; }
   html[data-theme] #myTaskRepeat button { padding:0 10px; }
 }
@@ -34436,7 +34430,7 @@ document.addEventListener('keydown', event => {
 const myTaskState = { loaded:false, error:'', tasks:[], columns:[] };
 const myTaskPriorityNames = ['无', '低', '中', '高'];
 const myTaskRepeatNames = { daily:'每天', weekdays:'工作日', weekly:'每周', monthly:'每月', yearly:'每年' };
-// 看清单还是看板：界面偏好，和订单列表行距存在一起（见 serverPrefKeys）。
+// 看清单、看板还是日历：界面偏好，和订单列表行距存在一起（见 serverPrefKeys）。
 const myTaskViewKey = 'ots-my-tasks-view-v1';
 // 清单怎么分组：按时间（默认）、按优先级、按分类。也是界面偏好。
 const myTaskGroupKey = 'ots-my-tasks-group-v1';
@@ -34752,7 +34746,7 @@ async function tryMyTaskWrite(action, body, said) {
   }
 }
 // 换一列或换个位置。index 是那一列里别的任务中的第几个。
-function moveMyTask(id, status, index, extra = {}) {
+function moveMyTask(id, status, index, extra) {
   return tryMyTaskWrite('move', { id, status, index, ...extra });
 }
 // 做完一条以后的提示：会重复的写下一次是哪天。撤销回到原来的地方，刚长出来的下一次也收回。task 是做完之前的样子。

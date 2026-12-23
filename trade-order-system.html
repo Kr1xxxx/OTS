@@ -6048,6 +6048,89 @@ html[data-theme][data-skin="day"] .cost-stat > span::before { content:attr(data-
   filter:drop-shadow(1.3px 0 0 #fff) drop-shadow(-1.3px 0 0 #fff) drop-shadow(0 1.3px 0 #fff) drop-shadow(0 -1.3px 0 #fff) drop-shadow(0 1.5px 2px oklch(0% 0 0 / .25)); }
 html[data-theme][data-skin="day"] .cost-stat > b { font-size:min(34px, 7.5vw); }
 /* 任务页：清单一行是勾选圆圈加两层字（和工作台待办同一个样子），看板是三列等高的卡片。颜色圆角都用现有变量。 */
+/* 任务页的看板：列由用户自己定，一样宽，放不下就左右滚；最后一条窄的是「加一列」。 */
+html[data-theme] #page-my-tasks .order-list-title-wrap { flex-wrap:wrap; row-gap:10px; }
+html[data-theme] #myTaskView .segment-option { gap:5px; }
+html[data-theme] #myTaskView .ui-icon { flex:none; width:14px; height:14px; }
+html[data-theme] .my-tasks-board .board-columns { display:flex; align-items:flex-start; width:auto; min-width:0; }
+html[data-theme] .my-tasks-board .board-column { flex:1 0 260px; }
+html[data-theme] .my-tasks-board .board-column-head > .board-column-top { align-items:center; min-height:26px; }
+html[data-theme] .my-tasks-board .board-column-title > span { overflow:hidden; text-overflow:ellipsis; }
+html[data-theme] .my-task-column-note { flex:none; color:var(--gray-500); font-size:11px; }
+html[data-theme] .my-task-column-more { display:grid; flex:none; place-items:center; width:26px; height:26px; margin-right:-4px; padding:0; border:0; border-radius:50%; background:transparent; color:var(--gray-500); cursor:pointer; }
+html[data-theme] .my-task-column-more:is(:hover, [aria-expanded="true"]) { background:var(--surface-soft); color:var(--gray-900); }
+html[data-theme] .my-task-column-more .ui-icon { width:16px; height:16px; }
+html[data-theme] .my-tasks-board .my-task-column-input { width:100%; height:32px; padding:0 12px; }
+html[data-theme] .my-tasks-board .board-column-head .my-task-column-input { height:26px; }
+html[data-theme] .my-task-column-add { flex:none; padding:8px 0; }
+html[data-theme] .my-task-column-add .btn { color:var(--gray-600); }
+html[data-theme] .my-task-column-add .my-task-column-input { width:200px; }
+html[data-theme] .my-tasks-board :is(.my-task-column-add, [data-my-task-column-face], .my-task-column-input)[hidden] { display:none; }
+html[data-theme] .board-menu .my-task-flip { transform:scaleX(-1); }
+/* 卡片：左边勾选圈，右边两层字。 */
+html[data-theme] .board-card.oc-card.my-task-card { display:grid; grid-template-columns:20px minmax(0,1fr); align-items:start; gap:4px 9px; }
+html[data-theme] .my-task-card .oc-meta { grid-column:2; font-size:12px; font-variant-numeric:tabular-nums; }
+@media (max-width: 820px) {
+  html[data-theme] .my-tasks-board .board-column { flex:0 0 min(300px, 78vw); scroll-snap-align:start; }
+}
+/* 任务页的日历：只有自己的任务。一天一格，格子跟着窗口高，任务多的那一周自己长高。 */
+html[data-theme] .my-tasks-calendar { display:flex; flex-direction:column; gap:14px; }
+html[data-theme] .my-task-calendar-hint { color:var(--gray-500); font-size:12px; }
+html[data-theme] .my-task-calendar-body { display:flex; align-items:stretch; gap:14px; }
+html[data-theme] .my-task-month { display:flex; flex:1; min-width:0; padding:8px 12px 12px; }
+html[data-theme] .my-task-month-grid { display:grid; flex:1; grid-template-columns:repeat(7, minmax(0,1fr)); grid-template-rows:30px; grid-auto-rows:minmax(100px, auto); gap:6px; min-width:0; }
+html[data-theme] .my-task-month-grid .calendar-weekday { height:30px; padding:0 9px; border:0; }
+html[data-theme] .my-task-day { display:flex; flex-direction:column; gap:4px; min-width:0; padding:7px 6px 8px; border-radius:14px; background:color-mix(in oklab, var(--gray-900) 4%, transparent); cursor:pointer; }
+html[data-theme] .my-task-day:hover { background:color-mix(in oklab, var(--gray-900) 7%, transparent); }
+html[data-theme] .my-task-day.out { background:transparent; }
+html[data-theme] .my-task-day.out > * { opacity:.5; }
+html[data-theme] .my-task-day:focus-visible { outline:2px solid var(--accent); outline-offset:-1px; }
+html[data-theme] .my-task-day-num { display:inline-grid; align-self:flex-start; place-items:center; min-width:22px; height:22px; border-radius:11px; color:var(--gray-700); font-size:12.5px; font-weight:600; font-variant-numeric:tabular-nums; }
+html[data-theme] .my-task-day.past:not(.today) .my-task-day-num { color:var(--gray-500); font-weight:500; }
+html[data-theme] .my-task-day.today .my-task-day-num { background:var(--accent); color:var(--on-accent, #fff); }
+html[data-theme] :is(.my-task-day-list, .my-task-undated-list) { display:flex; flex-direction:column; gap:3px; min-width:0; }
+html[data-theme] .my-task-chip { flex:none; box-sizing:border-box; min-width:0; height:22px; padding:0 6px 0 10px; border-radius:3px 6px 6px 3px; background:var(--surface-bg); box-shadow:inset 3px 0 0 var(--edge, var(--gray-300)), 0 1px 2px oklch(0% 0 0 / .06); color:var(--gray-900); font-size:12px; line-height:22px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; user-select:none; -webkit-user-select:none; }
+html[data-theme="dark"] .my-task-chip { background:color-mix(in oklab, var(--gray-900) 9%, transparent); }
+html[data-theme] .my-task-chip:hover { box-shadow:inset 3px 0 0 var(--edge, var(--gray-300)), 0 1px 4px oklch(0% 0 0 / .16); }
+html[data-theme] .my-task-chip:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+html[data-theme] .my-task-chip time { font-variant-numeric:tabular-nums; }
+html[data-theme] .my-task-chip.p1 { --edge:var(--accent); }
+html[data-theme] .my-task-chip.p2 { --edge:var(--s-amber); }
+html[data-theme] .my-task-chip.p3 { --edge:var(--semantic-danger); }
+html[data-theme] .my-task-chip.late { color:var(--semantic-danger); }
+html[data-theme] .my-task-chip.my-task-done { background:transparent; box-shadow:inset 3px 0 0 var(--gray-300); color:var(--gray-500); text-decoration:line-through; }
+html[data-theme] .my-task-chip.dragging { opacity:.4; }
+html[data-theme] .my-task-day-more { height:20px; padding:0 7px; border:0; border-radius:6px; background:transparent; color:var(--gray-600); font:500 11.5px/20px var(--sans); text-align:left; white-space:nowrap; overflow:hidden; cursor:pointer; }
+html[data-theme] .my-task-day-more:hover { color:var(--gray-900); }
+html[data-theme] .my-task-day-add { min-width:0; }
+html[data-theme] .my-task-day-add .my-tasks-add { width:100%; height:28px; padding:0 9px; border-radius:8px; font-size:12px; }
+html[data-theme] .my-task-day.drag-over { background:var(--accent-tint); box-shadow:inset 0 0 0 1.5px var(--accent); }
+html[data-theme] .my-task-undated { display:flex; flex:0 0 212px; flex-direction:column; gap:8px; padding:14px 12px; contain:size; }
+html[data-theme] .my-task-undated[hidden] { display:none; }
+html[data-theme] .my-task-undated-head { padding:0 4px; color:var(--gray-600); font-size:12px; font-weight:600; }
+html[data-theme] .my-task-undated-list { flex:1; min-height:0; margin:0 -4px; padding:2px 4px; gap:5px; overflow-y:auto; scrollbar-width:thin; }
+html[data-theme] .my-task-undated .my-task-chip { height:28px; line-height:28px; }
+/* 最小的窗口：格子窄，把字让出来。 */
+@media (max-width: 1320px) {
+  html[data-theme] .my-task-undated { flex-basis:172px; }
+  html[data-theme] .my-task-day { padding-inline:4px; }
+  html[data-theme] .my-task-month .my-task-chip { padding:0 3px 0 7px; font-size:11.5px; }
+}
+@media (min-width: 821px) {
+  html[data-theme] .my-task-month { min-height:calc(100vh - 208px); }
+}
+@media (max-width: 820px) {
+  html[data-theme] .my-task-calendar-hint { display:none; }
+  html[data-theme] .my-task-calendar-body { flex-direction:column; }
+  html[data-theme] .my-task-undated { flex:none; contain:none; }
+  html[data-theme] .my-task-month { padding:4px; }
+  html[data-theme] .my-task-month-grid { grid-auto-rows:minmax(72px, auto); gap:2px; }
+  html[data-theme] .my-task-month-grid .calendar-weekday { padding:0; justify-content:center; }
+  html[data-theme] .my-task-day { padding:3px 2px; border-radius:8px; }
+  html[data-theme] .my-task-month .my-task-chip { height:18px; padding:0 2px 0 5px; border-radius:2px 4px 4px 2px; font-size:10px; line-height:18px; text-overflow:clip; }
+  html[data-theme] .my-task-day-more { padding:0 2px; font-size:10px; }
+  html[data-theme] .my-task-day-add .my-tasks-add { padding:0 4px; }
+}
 html[data-theme] #page-my-tasks [data-my-task-pane][hidden] { display:none; }
 html[data-theme] .my-tasks-add { flex:none; height:44px; }
 html[data-theme] .my-tasks-panel { padding:4px 20px 6px; }
@@ -6071,19 +6154,18 @@ html[data-theme] .my-task-done .my-task-check { background:var(--gray-400); }
 html[data-theme] .my-task-late { color:var(--semantic-danger); font-weight:500; }
 html[data-theme] #myTaskList .my-task-done .task-title, html[data-theme] .my-task-done .board-card-title.oc-client { color:var(--gray-500); font-weight:500; }
 /* 看板：没有数字卡，列高跟着页面多出来的地方走。 */
+html[data-theme] .my-tasks-board { overflow-x:auto; }
 @media (min-width: 821px) {
   html[data-theme] .my-tasks-board .board-column { height:calc(100vh - 160px); min-height:480px; }
 }
 @media (max-width: 820px) {
-  html[data-theme] .my-tasks-board { overflow-x:auto; scroll-snap-type:x proximity; }
-  html[data-theme] .my-tasks-board .board-columns { grid-template-columns:repeat(3, min(300px, 78vw)); min-width:0; }
+  html[data-theme] .my-tasks-board { scroll-snap-type:x proximity; }
 }
 /* 列表顶上留出插入线的位置（第一张卡上面那条不被裁掉）。 */
 html[data-theme] .my-tasks-board .board-card-list { margin-top:-8px; padding-top:8px; }
 html[data-theme] .my-tasks-board .board-column > .btn { align-self:flex-start; flex:none; color:var(--gray-600); }
 html[data-theme] .my-tasks-board .my-tasks-add { height:36px; }
 html[data-theme] .my-tasks-board .board-column > .btn[hidden] { display:none; }
-html[data-theme] .my-tasks-board .oc-r1 { flex-wrap:nowrap; }
 /* 拖到两张卡中间：那条缝里画一条线。卡片自己裁掉外面的东西，拖着的时候放开。 */
 html[data-theme] .my-tasks-board .board-card:is(.drop-before, .drop-after) { overflow:visible; }
 html[data-theme] .my-tasks-board .board-card:is(.drop-before, .drop-after)::before { content:''; position:absolute; left:4px; right:4px; height:3px; border-radius:999px; background:var(--accent); }
@@ -6415,6 +6497,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
 <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
 <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
 <symbol id="i-layout" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="10" height="6" rx="2"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></symbol>
+<symbol id="i-board" viewBox="0 0 24 24"><rect x="3" y="4" width="4.6" height="16" rx="1.6"/><rect x="9.7" y="4" width="4.6" height="10" rx="1.6"/><rect x="16.4" y="4" width="4.6" height="13" rx="1.6"/></symbol>
 <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 6.2A9.6 9.6 0 0 1 12 6c5 0 8.5 4.2 9.5 6-.4.8-1.3 2-2.6 3.2M6.3 7.8C4.3 9.1 3 10.9 2.5 12c1 1.8 4.5 6 9.5 6 1.4 0 2.7-.3 3.8-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
 <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></symbol>
 <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
@@ -6808,9 +6891,9 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           <input class="order-list-search" id="myTaskSearch" type="search" maxlength="60" placeholder="搜任务" autocomplete="off" aria-label="搜任务">
           <div class="segment-control compact order-list-quick" id="myTaskFilter" role="group" aria-label="按分类筛选"></div>
           <div class="segment-control compact order-list-density" id="myTaskView" role="group" aria-label="清单还是看板">
-            <button class="segment-option" type="button" data-my-task-view="list">清单</button>
-            <button class="segment-option" type="button" data-my-task-view="board">看板</button>
-            <button class="segment-option" type="button" data-my-task-view="calendar">日历</button>
+            <button class="segment-option" type="button" data-my-task-view="list"><svg class="ui-icon" aria-hidden="true"><use href="#i-list"/></svg>清单</button>
+            <button class="segment-option" type="button" data-my-task-view="board"><svg class="ui-icon" aria-hidden="true"><use href="#i-board"/></svg>看板</button>
+            <button class="segment-option" type="button" data-my-task-view="calendar"><svg class="ui-icon" aria-hidden="true"><use href="#i-cal"/></svg>日历</button>
           </div>
         </div>
       </div>
@@ -6819,35 +6902,29 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
       <section class="panel my-tasks-panel" data-my-task-pane="list">
         <div class="calendar-task-list" id="myTaskList"></div>
       </section>
-      <div class="my-tasks-calendar" id="myTaskCalendar" data-my-task-pane="calendar" hidden></div>
+      <div class="my-tasks-calendar" id="myTaskCalendar" data-my-task-pane="calendar" hidden>
+        <div class="calendar-toolbar">
+          <div class="calendar-nav">
+            <button class="calendar-arrow" type="button" data-my-task-month="-1" title="上月" aria-label="上月">‹</button>
+            <div class="calendar-month-title" id="myTaskMonthTitle" aria-live="polite"></div>
+            <button class="calendar-arrow" type="button" data-my-task-month="1" title="下月" aria-label="下月">›</button>
+            <button class="btn btn-small calendar-today-btn" type="button" data-my-task-month="0">今天</button>
+          </div>
+          <span class="my-task-calendar-hint">点一天的空白处就能记，拖到别的日子就是改日期</span>
+        </div>
+        <div class="my-task-calendar-body">
+          <section class="panel my-task-month"><div class="my-task-month-grid" id="myTaskMonthGrid"></div></section>
+          <section class="panel my-task-undated" id="myTaskUndated" aria-label="没定日期的任务" hidden>
+            <div class="my-task-undated-head">没定日期 · <span id="myTaskUndatedCount"></span></div>
+            <div class="my-task-undated-list" id="myTaskUndatedList"></div>
+          </section>
+        </div>
+      </div>
       <div class="my-tasks-board" id="myTaskBoard" data-my-task-pane="board" hidden>
         <div class="board-columns">
-          <div class="board-column" data-my-task-column="todo">
-            <div class="board-column-head">
-              <div class="board-column-top"><div class="board-column-title">待开始</div><div class="board-column-meta"><span class="board-count"></span></div></div>
-              <small class="board-column-sub">还没动的</small>
-            </div>
-            <div class="board-card-list"></div>
-            <button class="btn btn-ghost btn-small" type="button" data-my-task-add disabled><svg class="ui-icon" aria-hidden="true"><use href="#i-plus"/></svg>加一条</button>
-            <input class="order-list-search my-tasks-add" type="text" maxlength="200" placeholder="回车就记下，Esc 收起" autocomplete="off" aria-label="加一条到待开始" hidden>
-          </div>
-          <div class="board-column" data-my-task-column="doing">
-            <div class="board-column-head">
-              <div class="board-column-top"><div class="board-column-title">进行中</div><div class="board-column-meta"><span class="board-count"></span></div></div>
-              <small class="board-column-sub">正在做的</small>
-            </div>
-            <div class="board-card-list"></div>
-            <button class="btn btn-ghost btn-small" type="button" data-my-task-add disabled><svg class="ui-icon" aria-hidden="true"><use href="#i-plus"/></svg>加一条</button>
-            <input class="order-list-search my-tasks-add" type="text" maxlength="200" placeholder="回车就记下，Esc 收起" autocomplete="off" aria-label="加一条到进行中" hidden>
-          </div>
-          <div class="board-column" data-my-task-column="done">
-            <div class="board-column-head">
-              <div class="board-column-top"><div class="board-column-title">已完成</div><div class="board-column-meta"><span class="board-count"></span></div></div>
-              <small class="board-column-sub">最近 7 天做完的</small>
-            </div>
-            <div class="board-card-list"></div>
-            <button class="btn btn-ghost btn-small" type="button" data-my-task-add disabled><svg class="ui-icon" aria-hidden="true"><use href="#i-plus"/></svg>加一条</button>
-            <input class="order-list-search my-tasks-add" type="text" maxlength="200" placeholder="回车就记下，Esc 收起" autocomplete="off" aria-label="加一条到已完成" hidden>
+          <div class="my-task-column-add" hidden>
+            <button class="btn btn-ghost btn-small" type="button" data-my-task-column-add data-my-task-column-face><svg class="ui-icon" aria-hidden="true"><use href="#i-plus"/></svg>加一列</button>
+            <input class="order-list-search my-task-column-input" type="text" maxlength="12" placeholder="列名，回车就加" autocomplete="off" aria-label="新一列的名字" hidden>
           </div>
         </div>
       </div>
@@ -34423,7 +34500,6 @@ function myTaskMetaHtml(task, today) {
     steps
   ].filter(Boolean).join(' · ');
 }
-function myTaskPillHtml() { return ''; }
 // 勾选圈：清单的行、看板的卡片、日历的格子都用它。圈的颜色是优先级（p1 低、p2 中、p3 高）。
 function myTaskCheckHtml(task) {
   const done = task.status === 'done';
@@ -35124,23 +35200,163 @@ document.addEventListener('keydown', event => {
 // #endregion
 // #region My tasks board: columns, cards, drag
 let myTaskDragId = '';
+const myTaskColumnLimit = 8;
 function myTaskCardHtml(task, today, index) {
   const title = escapeAttr(task.title);
-  return `<article class="board-card oc-card${task.status === 'done' ? ' my-task-done' : ''}" data-my-task-id="${escapeAttr(task.id)}" tabindex="0" draggable="true" title="${title}" style="--i:${index}"><div class="oc-r1"><div class="board-card-title oc-client">${title}</div>${myTaskPillHtml(task)}</div><div class="oc-r3"><span class="oc-meta">${myTaskMetaHtml(task, today) || '&nbsp;'}</span></div></article>`;
+  return `<article class="board-card oc-card my-task-card${task.status === 'done' ? ' my-task-done' : ''}" data-my-task-id="${escapeAttr(task.id)}" tabindex="0" draggable="true" title="${title}" style="--i:${index}">${myTaskCheckHtml(task)}<div class="board-card-title oc-client">${title}</div><span class="oc-meta">${myTaskMetaHtml(task, today) || '&nbsp;'}</span></article>`;
 }
+function newMyTaskColumn(id) {
+  const column = document.createElement('div');
+  column.className = 'board-column';
+  column.dataset.myTaskColumn = id;
+  // 已完成是固定的最后一列：没有「⋯」，不能改名、挪动、删除。
+  const own = id !== 'done';
+  column.innerHTML = `<div class="board-column-head">
+      <div class="board-column-top" data-my-task-column-face><div class="board-column-title"><span></span></div>${own ? '' : '<small class="my-task-column-note"></small>'}<div class="board-column-meta"><span class="board-count"></span></div>${own ? `<button class="my-task-column-more" type="button" aria-haspopup="menu" aria-expanded="false" title="改名、挪动、删除">${uiIcon('more')}</button>` : ''}</div>
+      ${own ? '<input class="order-list-search my-task-column-input" type="text" maxlength="12" autocomplete="off" aria-label="列名" hidden>' : ''}
+    </div>
+    <div class="board-card-list"></div>
+    <button class="btn btn-ghost btn-small" type="button" data-my-task-add>${uiIcon('plus')}加一条</button>
+    <input class="order-list-search my-tasks-add" type="text" maxlength="200" placeholder="回车就记下，Esc 收起" autocomplete="off" hidden>`;
+  return column;
+}
+// 列只加减、换位置，不整块重画：正在打字的输入框、每列滚到哪都留着。
 function renderMyTaskBoard(root, tasks, today) {
+  const wrap = root.querySelector('.board-columns');
+  const columns = [...myTaskState.columns, { id:'done', name:'已完成' }];
   const { recent, older } = myTaskDoneParts(tasks, today);
-  root.querySelectorAll('[data-my-task-column]').forEach(column => {
-    const status = column.dataset.myTaskColumn;
-    const done = status === 'done';
-    const items = done ? [...recent, ...(myTaskOlder ? older : [])] : tasks.filter(task => task.status === status);
+  const active = document.activeElement;
+  wrap.querySelectorAll('[data-my-task-column]').forEach(el => {
+    if (!columns.some(column => column.id === el.dataset.myTaskColumn)) el.remove();
+  });
+  columns.forEach(({ id, name }, index) => {
+    const el = myTaskColumnEl(id) || newMyTaskColumn(id);
+    if (wrap.children[index] !== el) wrap.insertBefore(el, wrap.children[index]);
+    const done = id === 'done';
+    const items = done ? [...recent, ...(myTaskOlder ? older : [])] : tasks.filter(task => task.status === id);
     const more = done && older.length ? `<button class="btn btn-ghost btn-small" type="button" data-my-task-action="older">${myTaskOlder ? '收起更早的' : `更早的 ${older.length} 条`}</button>` : '';
-    column.querySelector('.board-count').textContent = items.length;
-    if (done) column.querySelector('.board-column-sub').textContent = myTaskOlder ? '全部做完的' : '最近 7 天做完的';
-    redrawMyTasks(column.querySelector('.board-card-list'), items.map((task, index) => myTaskCardHtml(task, today, index)).join('') + more);
+    el.querySelector('.board-column-title > span').textContent = name;
+    el.querySelector('.board-column-title').title = name;
+    el.querySelector('.board-count').textContent = items.length;
+    el.querySelector('.my-tasks-add').setAttribute('aria-label', `加一条到${name}`);
+    el.querySelector('.my-task-column-more')?.setAttribute('aria-label', `「${name}」这一列的更多操作`);
+    if (done) el.querySelector('.my-task-column-note').textContent = myTaskOlder ? '全部' : '最近 7 天';
+    redrawMyTasks(el.querySelector('.board-card-list'), items.map((task, at) => myTaskCardHtml(task, today, at)).join('') + more);
+  });
+  wrap.querySelector('.my-task-column-add').hidden = myTaskState.columns.length >= myTaskColumnLimit;
+  // 挪了位置的那一列里有焦点的话会丢，放回去。
+  if (active !== document.activeElement && wrap.contains(active)) active.focus({ preventScroll:true });
+}
+function myTaskColumnEl(id) { return document.querySelector(`#myTaskBoard [data-my-task-column="${CSS.escape(id)}"]`); }
+// ----- 列：改名、加一列、挪动、删除 -----
+// 改名和加一列共用一个输入框的开和关。box 是列头，或者最后那条「加一列」。
+function toggleMyTaskColumnInput(box, open, value = '') {
+  const input = box.querySelector('.my-task-column-input');
+  const held = document.activeElement === input;
+  input.hidden = !open;
+  input.value = value;
+  box.querySelector('[data-my-task-column-face]').hidden = open;
+  if (open) {
+    input.focus({ preventScroll:true });
+    input.select();
+    input.scrollIntoView({ block:'nearest', inline:'nearest' });
+  } else if (held) box.querySelector('button').focus({ preventScroll:true });
+}
+// 回车：存好了才收起，没存成就留着接着改。leaving：改名时点到了别处，也存，没存成就用回原来的名字。
+async function saveMyTaskColumn(box, { leaving = false } = {}) {
+  const input = box.querySelector('.my-task-column-input');
+  const old = myTaskState.columns.find(column => column.id === box.closest('[data-my-task-column]')?.dataset.myTaskColumn);
+  const name = input.value.trim();
+  if (input.readOnly) return;
+  if (!name || name === old?.name) return toggleMyTaskColumnInput(box, false);
+  input.readOnly = true;
+  try {
+    const { column } = await writeMyTasks('columns/save', { column:old ? { id:old.id, name } : { name } });
+    const held = document.activeElement === input || document.activeElement === document.body;
+    toggleMyTaskColumnInput(box, false);
+    if (old) return;
+    const el = myTaskColumnEl(column.id);
+    (box.hidden ? el : box).scrollIntoView({ block:'nearest', inline:'nearest' });
+    // 加满了，「加一列」已经收走：焦点放到新的那一列上。
+    if (held && box.hidden) el.querySelector('.my-task-column-more').focus({ preventScroll:true });
+  } catch (error) {
+    toastMyTaskColumn(error);
+    if (leaving) toggleMyTaskColumnInput(box, false);
+  } finally {
+    input.readOnly = false;
+  }
+}
+function toastMyTaskColumn(error) {
+  // 别的窗口已经删了这一列：读回最新的。
+  if (error.status === 404) loadMyTasks();
+  toast(`没存进去：${error.message}`, { tone:'error' });
+}
+async function shiftMyTaskColumn(column, index) {
+  try {
+    await writeMyTasks('columns/save', { column:{ id:column.id, name:column.name }, index });
+    myTaskColumnEl(column.id)?.scrollIntoView({ block:'nearest', inline:'nearest' });
+  } catch (error) {
+    toastMyTaskColumn(error);
+  }
+}
+async function deleteMyTaskColumn(column) {
+  const next = myTaskState.columns.find(other => other.id !== column.id);
+  const count = myTaskState.tasks.filter(task => task.status === column.id).length;
+  if (count) {
+    const answer = await appConfirm({
+      title:`删除「${column.name}」这一列？`, sub:'任务不会删', message:`里面 ${count} 条任务会挪到「${next.name}」。`, confirmText:'删除这一列', danger:true
+    });
+    if (!answer.confirmed) return;
+  }
+  try {
+    await writeMyTasks('columns/delete', { id:column.id, moveTo:next.id });
+    toast(count ? `已删除「${column.name}」，${count} 条挪到「${next.name}」` : `已删除「${column.name}」`);
+    myTaskColumnEl(next.id)?.querySelector('.my-task-column-more').focus({ preventScroll:true });
+  } catch (error) {
+    toastMyTaskColumn(error);
+  }
+}
+function openMyTaskColumnMenu(button) {
+  const el = button.closest('[data-my-task-column]');
+  const at = myTaskState.columns.findIndex(column => column.id === el.dataset.myTaskColumn);
+  const column = myTaskState.columns[at];
+  const last = myTaskState.columns.length - 1;
+  const item = (action, text, icon, className = '') => `<button type="button" role="menuitem" tabindex="-1" data-my-task-column-menu="${action}" class="${className}">${icon}${text}</button>`;
+  uiOpenMoreMenu(button, {
+    label:`「${column.name}」这一列的更多操作`,
+    itemsHtml:[
+      item('rename', '改名', uiIcon('edit')),
+      at > 0 && item('left', '往左挪', `<span class="my-task-flip">${uiIcon('arrow')}</span>`),
+      at < last && item('right', '往右挪', uiIcon('arrow')),
+      last > 0 && item('delete', '删除这一列', uiIcon('trash'), 'board-menu-danger')
+    ].filter(Boolean).join(''),
+    onPick:picked => {
+      const action = picked.dataset.myTaskColumnMenu;
+      if (action === 'rename') toggleMyTaskColumnInput(el.querySelector('.board-column-head'), true, column.name);
+      else if (action === 'delete') deleteMyTaskColumn(column);
+      else shiftMyTaskColumn(column, action === 'left' ? at - 1 : at + 1);
+    }
   });
 }
+// ----- 拖 -----
 const myTaskDragType = 'application/x-ots-my-task';
+// 看板的卡片、日历的格子和「没定日期」共用：拖起来和放下。
+function bindMyTaskDrag(pane, clearMarks) {
+  pane.addEventListener('dragstart', event => {
+    const el = event.target.closest?.('[data-my-task-id]');
+    if (!el) return;
+    myTaskDragId = el.dataset.myTaskId;
+    el.classList.add('dragging');
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData(myTaskDragType, myTaskDragId);
+    event.dataTransfer.setData('text/plain', findMyTask(myTaskDragId).title);
+  });
+  pane.addEventListener('dragend', event => {
+    myTaskDragId = '';
+    event.target.closest?.('[data-my-task-id]')?.classList.remove('dragging');
+    clearMarks();
+  });
+}
 // 松手会放到哪：哪一列、那一列别的任务里的第几个，和画线的那张卡（在它前面还是后面）。已完成按做完的时间排，不分位置。
 // 看着某个分类时只看得到一部分，所以按旁边那张卡在整列里的位置算。放在原处的 same 是 true。
 function myTaskDropPlace(event) {
@@ -35161,6 +35377,11 @@ function clearMyTaskDropMarks() {
 }
 // dragenter 和 dragover 一样处理，原因见订单看板的 boardDragOverColumn（WebKit 刚进到另一个元素时只派 dragenter）。
 function myTaskDragOver(event) {
+  // 列多的时候拖到两边，看板跟着滚。
+  const board = event.currentTarget;
+  const box = board.getBoundingClientRect();
+  if (myTaskDragId && event.clientX > box.right - 40) board.scrollLeft += 16;
+  else if (myTaskDragId && event.clientX < box.left + 40) board.scrollLeft -= 16;
   const place = myTaskDropPlace(event);
   if (!place) return;
   // 外面拖进来的文件也拦下，别让浏览器打开它。
@@ -35177,8 +35398,10 @@ async function dropMyTask(event) {
   event.preventDefault();
   const id = myTaskDragId;
   myTaskDragId = '';
-  if (place.same || !await moveMyTask(id, place.status, place.index)) return;
-  place.column.querySelector(`[data-my-task-id="${CSS.escape(id)}"]`)?.classList.add('just-landed');
+  if (place.same) return;
+  // 拖进已完成就是做完了：提示、撤销和点勾选圈一样。
+  await (place.status === 'done' ? toggleMyTask(id) : moveMyTask(id, place.status, place.index));
+  if (findMyTask(id)?.status === place.status) place.column.querySelector(`[data-my-task-id="${CSS.escape(id)}"]`)?.classList.add('just-landed');
 }
 (function bindMyTaskBoard() {
   const board = document.getElementById('myTaskBoard');
@@ -35190,34 +35413,36 @@ async function dropMyTask(event) {
     column.querySelector('[data-my-task-add]').hidden = open;
     return input;
   };
+  const columnBox = input => input.closest('.board-column-head, .my-task-column-add');
   board.addEventListener('click', event => {
     const add = event.target.closest('[data-my-task-add]');
+    const more = event.target.closest('.my-task-column-more');
     if (add) toggleAdd(add.closest('[data-my-task-column]'), true).focus();
+    else if (more) openMyTaskColumnMenu(more);
+    else if (event.target.closest('[data-my-task-column-add]')) toggleMyTaskColumnInput(board.querySelector('.my-task-column-add'), true);
   });
   board.addEventListener('keydown', event => {
+    if (isImeKeyEvent(event)) return;
+    if (event.target.matches('.my-task-column-input') && ['Enter', 'Escape'].includes(event.key)) {
+      event.preventDefault();
+      if (event.key === 'Enter') saveMyTaskColumn(columnBox(event.target));
+      else if (!event.target.readOnly) toggleMyTaskColumnInput(columnBox(event.target), false);
+      return;
+    }
     const column = event.target.closest('.my-tasks-add')?.closest('[data-my-task-column]');
-    if (!column || event.key !== 'Escape' || isImeKeyEvent(event)) return;
+    if (!column || event.key !== 'Escape') return;
     event.preventDefault();
     toggleAdd(column, false);
     column.querySelector('[data-my-task-add]').focus({ preventScroll:true });
   });
   board.addEventListener('focusout', event => {
-    if (event.target.matches('.my-tasks-add') && !event.target.value.trim() && document.hasFocus()) toggleAdd(event.target.closest('[data-my-task-column]'), false);
+    const input = event.target;
+    if (input.hidden || !document.hasFocus()) return;
+    if (input.matches('.my-tasks-add') && !input.value.trim()) toggleAdd(input.closest('[data-my-task-column]'), false);
+    // 改名点到别处就存；加一列打了一半的字留着。
+    if (input.matches('.my-task-column-input') && (input.closest('[data-my-task-column]') || !input.value.trim())) saveMyTaskColumn(columnBox(input), { leaving:true });
   });
-  board.addEventListener('dragstart', event => {
-    const card = event.target.closest?.('[data-my-task-id]');
-    if (!card) return;
-    myTaskDragId = card.dataset.myTaskId;
-    card.classList.add('dragging');
-    event.dataTransfer.effectAllowed = 'move';
-    event.dataTransfer.setData(myTaskDragType, myTaskDragId);
-    event.dataTransfer.setData('text/plain', findMyTask(myTaskDragId).title);
-  });
-  board.addEventListener('dragend', event => {
-    myTaskDragId = '';
-    event.target.closest?.('.board-card')?.classList.remove('dragging');
-    clearMyTaskDropMarks();
-  });
+  bindMyTaskDrag(board, clearMyTaskDropMarks);
   board.addEventListener('dragenter', myTaskDragOver);
   board.addEventListener('dragover', myTaskDragOver);
   board.addEventListener('dragleave', event => {
@@ -35228,7 +35453,159 @@ async function dropMyTask(event) {
 })();
 // #endregion
 // #region My tasks calendar: the month grid
-function renderMyTaskCalendar() {}
+// 只有自己记的任务。一天一格，格子里最多露 4 条。空的 = 看这个月。
+let myTaskMonth = '';
+// 展开看全部的那一天；键盘走到的那一天（只有它 tabindex=0，方向键移动）。
+let myTaskOpenDay = '';
+let myTaskFocusDay = '';
+const myTaskDayLimit = 4;
+function myTaskChipHtml(task, today) {
+  const text = `${task.dueTime ? `${task.dueTime} ` : ''}${task.title}`;
+  const look = [task.priority ? `p${task.priority}` : '', task.status === 'done' ? 'my-task-done' : myTaskIsLate(task, today) ? 'late' : ''].filter(Boolean).join(' ');
+  return `<div class="my-task-chip ${look}" data-my-task-id="${escapeAttr(task.id)}" role="button" tabindex="0" draggable="true" title="${escapeAttr(text)}">${task.dueTime ? `<time>${task.dueTime}</time> ` : ''}${escapeAttr(task.title)}</div>`;
+}
+// 没做完的在前（有时间的按时间，全天的在后，再按优先级），做完的垫底。
+function myTaskDayOrder(a, b) {
+  return (a.status === 'done') - (b.status === 'done') || (a.dueTime || '99').localeCompare(b.dueTime || '99') || b.priority - a.priority || a.position - b.position;
+}
+function renderMyTaskCalendar(root, tasks, today) {
+  const month = myTaskMonth || today.slice(0, 7);
+  const grid = document.getElementById('myTaskMonthGrid');
+  document.getElementById('myTaskMonthTitle').textContent = subscriptionMonthLabel(month, true);
+  // 换了月份才重搭格子；同一个月只换格子里的任务，正在打字的输入框不动。打了一半就翻页：照样记下，字不丢。
+  if (grid.dataset.month !== month) {
+    grid.querySelectorAll('.my-tasks-add').forEach(input => addMyTask(input));
+    grid.dataset.month = month;
+    grid.innerHTML = ['一', '二', '三', '四', '五', '六', '日'].map(day => `<div class="calendar-weekday">周${day}</div>`).join('')
+      + subscriptionCalGrid(month).map(date => `<div class="my-task-day${date.startsWith(month) ? '' : ' out'}" data-my-task-day="${date}" role="group"><span class="my-task-day-num">${Number(date.slice(8))}</span><div class="my-task-day-list"></div></div>`).join('');
+  }
+  if (!myTaskFocusDay.startsWith(month)) myTaskFocusDay = today.startsWith(month) ? today : `${month}-01`;
+  grid.querySelectorAll('[data-my-task-day]').forEach(cell => {
+    const date = cell.dataset.myTaskDay;
+    const items = tasks.filter(task => task.dueOn === date).sort(myTaskDayOrder);
+    const open = date === myTaskOpenDay;
+    const rest = items.length - myTaskDayLimit;
+    const day = `${subscriptionShortDate(date)} ${subscriptionWeekday(date)}`;
+    const more = rest > 0 ? `<button class="my-task-day-more" type="button" aria-expanded="${open}" aria-label="${day}${open ? '，收起' : `还有 ${rest} 条，全部显示`}">${open ? '收起' : `还有 ${rest} 条`}</button>` : '';
+    cell.classList.toggle('today', date === today);
+    cell.classList.toggle('past', date < today);
+    cell.tabIndex = date === myTaskFocusDay ? 0 : -1;
+    cell.setAttribute('aria-label', `${day}${date === today ? '（今天）' : ''}，${items.length ? `${items.length} 条任务` : '没有任务'}，按回车记一条`);
+    redrawMyTasks(cell.querySelector('.my-task-day-list'), (open ? items : items.slice(0, myTaskDayLimit)).map(task => myTaskChipHtml(task, today)).join('') + more);
+  });
+  const undated = tasks.filter(task => task.status !== 'done' && !task.dueOn).sort(myTaskDayOrder);
+  document.getElementById('myTaskUndated').hidden = !undated.length;
+  document.getElementById('myTaskUndatedCount').textContent = undated.length;
+  redrawMyTasks(document.getElementById('myTaskUndatedList'), undated.map(task => myTaskChipHtml(task, today)).join(''));
+}
+function myTaskDayEl(date) { return document.querySelector(`#myTaskMonthGrid [data-my-task-day="${date}"]`); }
+// 展开或收起一天。WebKit 里点按钮不会得到焦点，所以自己放过去，Esc 才收得起来。
+function openMyTaskDay(date) {
+  const cell = myTaskDayEl(date || myTaskOpenDay);
+  myTaskOpenDay = date;
+  renderMyTasks();
+  cell?.querySelector('.my-task-day-more')?.focus({ preventScroll:true });
+}
+// 改日期。撤销：原来有日期的改回去，原来没定日期的把日期去掉。
+async function rescheduleMyTask(id, dueOn) {
+  const from = findMyTask(id).dueOn;
+  const write = async run => {
+    try {
+      return await run();
+    } catch (error) {
+      if (error.status === 404 || error.status === 409) loadMyTasks();
+      toast(`没存进去：${error.message}`, { tone:'error' });
+      return null;
+    }
+  };
+  const data = await write(() => writeMyTasks('reschedule', { items:[{ id, dueOn }] }));
+  if (!data) return;
+  const moved = data.tasks.find(task => task.id === id);
+  toast(`改到 ${subscriptionShortDate(dueOn)}`, {
+    undo:() => write(() => from ? writeMyTasks('reschedule', { items:[{ id, dueOn:from }] }) : writeMyTasks('save', { task:{ ...moved, dueOn:'' }, baseUpdatedAt:moved.updatedAt })),
+    group:`my-task-${id}`
+  });
+}
+(function bindMyTaskCalendar() {
+  const calendar = document.getElementById('myTaskCalendar');
+  const clearMarks = () => calendar.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+  const openAdd = cell => {
+    if (!cell.querySelector('.my-task-day-add')) {
+      // 这一天有藏着的就都露出来：记完看得到。
+      myTaskOpenDay = myTaskFocusDay = cell.dataset.myTaskDay;
+      renderMyTasks();
+      cell.insertAdjacentHTML('beforeend', `<div class="my-task-day-add"><input class="order-list-search my-tasks-add" type="text" maxlength="200" placeholder="回车就记下" autocomplete="off" aria-label="加一条到${subscriptionShortDate(cell.dataset.myTaskDay)}"></div>`);
+    }
+    cell.querySelector('.my-tasks-add').focus({ preventScroll:true });
+    cell.scrollIntoView({ block:'nearest' });
+  };
+  // 翻回这个月就记成空的：过了月底日历自己跟着翻。
+  const showMonth = month => {
+    myTaskMonth = month === datePickerToday().slice(0, 7) ? '' : month;
+    renderMyTasks();
+  };
+  calendar.addEventListener('click', event => {
+    const step = event.target.closest('[data-my-task-month]')?.dataset.myTaskMonth;
+    const cell = event.target.closest('[data-my-task-day]');
+    if (step === '0') {
+      myTaskFocusDay = datePickerToday();
+      showMonth('');
+    } else if (step) showMonth(subscriptionMonthShift(myTaskMonth || datePickerToday().slice(0, 7), Number(step)));
+    else if (event.target.closest('.my-task-day-more')) openMyTaskDay(cell.dataset.myTaskDay === myTaskOpenDay ? '' : cell.dataset.myTaskDay);
+    else if (cell && !event.target.closest('[data-my-task-id], .my-task-day-add')) openAdd(cell);
+  });
+  calendar.addEventListener('keydown', event => {
+    if (isImeKeyEvent(event)) return;
+    const cell = event.target.closest('[data-my-task-day]');
+    if (event.key === 'Escape' && event.target.matches('.my-tasks-add')) {
+      event.preventDefault();
+      // 先清空再把焦点交回这一天：离开空的输入框，下面的 focusout 会把它收走。
+      event.target.value = '';
+      cell.focus({ preventScroll:true });
+    } else if (event.key === 'Escape' && myTaskOpenDay) {
+      event.preventDefault();
+      openMyTaskDay('');
+    } else if (cell && event.target === cell && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      openAdd(cell);
+    } else if (cell && event.target === cell && /^Arrow/.test(event.key)) {
+      event.preventDefault();
+      myTaskFocusDay = shiftPickerDate(cell.dataset.myTaskDay, { days:{ ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7 }[event.key] });
+      showMonth(myTaskFocusDay.slice(0, 7));
+      myTaskDayEl(myTaskFocusDay).focus();
+    }
+  });
+  calendar.addEventListener('focusout', event => {
+    const box = event.target.closest('.my-task-day-add');
+    if (box && !box.querySelector('.my-tasks-add').value.trim() && !box.contains(event.relatedTarget) && document.hasFocus()) box.remove();
+  });
+  bindMyTaskDrag(calendar, clearMarks);
+  const dragOver = event => {
+    const cell = event.target.closest('[data-my-task-day]');
+    if (!cell) return;
+    event.preventDefault();
+    clearMarks();
+    if (myTaskDragId && findMyTask(myTaskDragId).dueOn !== cell.dataset.myTaskDay) cell.classList.add('drag-over');
+  };
+  calendar.addEventListener('dragenter', dragOver);
+  calendar.addEventListener('dragover', dragOver);
+  calendar.addEventListener('dragleave', event => {
+    if (!(event.relatedTarget || document.elementFromPoint(event.clientX, event.clientY))?.closest?.('[data-my-task-day]')) clearMarks();
+  });
+  calendar.addEventListener('drop', event => {
+    const cell = event.target.closest('[data-my-task-day]');
+    clearMarks();
+    if (!cell) return;
+    event.preventDefault();
+    const id = myTaskDragId;
+    myTaskDragId = '';
+    if (id && findMyTask(id).dueOn !== cell.dataset.myTaskDay) rescheduleMyTask(id, cell.dataset.myTaskDay);
+  });
+  // 离开这一页就回到这个月，展开的收起：下次进来看到的是今天。
+  window.addEventListener('hashchange', () => {
+    if (!document.getElementById('page-my-tasks').classList.contains('active')) myTaskMonth = myTaskOpenDay = myTaskFocusDay = '';
+  });
+})();
 // #endregion
 // #region Dashboard layout: the 12-column grid, the saved layout and the edit mode
 // 工作台的四个模块（指标卡、订单进度、待办、最近订单）排在 12 格网格里，宽、高、先后和收起由用户点「布局」调整。

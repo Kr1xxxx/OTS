@@ -3,11 +3,11 @@ const { launchBrowser, openBoard, h, base, day } = require('./helpers/board-page
 
 // 订单弹窗三栏和「订单详情」字段：
 // - 新建订单：左粘贴识别、中表单、右订单预览排成一行，订单号和创建日期在标题栏；常用字段一屏放下，中栏不用滚；
-//   没有分步导航，只有一个「保存订单」，起始焦点在它上面；
+//   没有分步导航，只有一个「保存订单」；起始焦点在粘贴框里，直接打字进粘贴框、订单号不变；
 // - 订单预览跟着表单走：客户、等级、金额、定金、已收、待收、保存后进哪个阶段；右栏写着的两句说明（定金比例、按收款进哪个阶段）
 //   宽屏不再重复占一行，窗口窄到右栏收成按钮条时照常显示；
 // - 订单详情：一行一项，保存时去掉空行和首尾空格；抽屉里看得到、改得了，改了写操作记录；搜索搜得到；CSV 有这一列；
-// - 编辑已有订单：分区全部展开，复制 / 删除在右栏。
+// - 编辑已有订单：分区全部展开，复制 / 删除在右栏，起始焦点在「保存订单」上。
 const orders = [
   { ...base, id:'d1', num:'K701', client:'Mila Lash Studio', productType:'睫毛', orderType:'定金订单', amount:1000, depositAmount:300, depositPercent:30, paidAmount:300, stage:'production', orderDetail:'C 卷 0.07 × 100 盒\nD 卷 0.05 × 60 盒', updated:`${day(4)} 09:01` }
 ];
@@ -32,6 +32,11 @@ const saved = page => page.waitForFunction(() => { const s = window.pendingSaveS
     await page.locator('#newOrderBtn').click();
     await page.waitForFunction(() => document.getElementById('orderModal').classList.contains('open'));
     await h.settle(page, '#orderModal .order-modal');
+    await page.waitForFunction(() => document.activeElement?.id === 'pasteAssistInput');
+    const newNum = await field(page, 'num').inputValue();
+    await page.keyboard.type('Hi');
+    assert.deepEqual([await page.locator('#pasteAssistInput').inputValue(), await field(page, 'num').inputValue()], ['Hi', newNum], '打开就打字：进粘贴框，不改订单号');
+    await page.locator('#pasteAssistInput').fill('');
     const layout = await page.evaluate(() => {
       const rect = selector => { const r = document.querySelector(selector).getBoundingClientRect(); return { left:r.left, right:r.right, top:r.top, bottom:r.bottom }; };
       const main = document.querySelector('#orderModal .order-main');
@@ -55,7 +60,6 @@ const saved = page => page.waitForFunction(() => { const s = window.pendingSaveS
     assert(layout.overflow <= 1, `新建订单的常用字段一屏放下，中栏不用滚（多出 ${layout.overflow}px）`);
     assert.equal(layout.nav, 0, '订单弹窗没有分步导航');
     assert.deepEqual(layout.submits, ['保存订单'], '只有一个保存按钮');
-    await page.waitForFunction(() => document.activeElement?.matches?.('#orderModal button[type="submit"]'));
 
     // ===== 2. 订单预览跟着表单走 =====
     assert.match(await preview(page), /还没选客户/);
@@ -117,6 +121,7 @@ const saved = page => page.waitForFunction(() => { const s = window.pendingSaveS
     // ===== 4. 编辑已有订单：带出订单详情，分区全部展开，复制 / 删除在右栏 =====
     await page.evaluate(() => openOrder('d1'));
     await page.waitForFunction(() => document.getElementById('orderModal').classList.contains('open'));
+    await page.waitForFunction(() => document.activeElement?.id === 'orderSaveBtn');
     assert.equal(await field(page, 'orderDetail').inputValue(), 'C 卷 0.07 × 100 盒\nD 卷 0.05 × 60 盒');
     assert.equal(await shown(page, '#orderForm [name="note"]'), true, '编辑时备注等分区都展开');
     assert.equal(await shown(page, '#orderForm .order-more-toggle'), false);

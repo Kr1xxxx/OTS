@@ -289,9 +289,16 @@ const waitIdle = page => page.evaluate(() => new Promise(resolve => {
       assert.ok(chip.width >= 20 && chip.height >= 20, `the delete × is ${chip.width}×${chip.height}`);
       assert.equal(chip.label, `删除 ${chip.chipText}`);
       assert.ok(chip.chipHeight <= 32, `the chip does not grow taller (${chip.chipHeight}px)`);
-      const box = await chipBtn.boundingBox();
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-      const hoverColor = await chipBtn.evaluate(el => window.__rgba(getComputedStyle(el).color));
+      // The settings tab is still sliding in when the chip first appears, so one move can land where the × was a frame
+      // ago (seen once on the macOS runner). Aim at where it is now, and again on the next frame, until it is hovered.
+      const isRed = color => color[0] > color[1] + 40 && color[0] > color[2] + 40;
+      let hoverColor = [];
+      for (let tries = 0; tries < 60 && !isRed(hoverColor); tries += 1) {
+        const box = await chipBtn.boundingBox();
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
+        hoverColor = await chipBtn.evaluate(el => window.__rgba(getComputedStyle(el).color));
+      }
       assert.ok(hoverColor[0] > hoverColor[1] + 40 && hoverColor[0] > hoverColor[2] + 40, `hovering the × turns it red (${hoverColor})`);
       await page.mouse.move(5, 5);
       const levelSmall = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.level-rule-row .level-rule-input small')).fontSize));

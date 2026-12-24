@@ -1559,7 +1559,6 @@ html[data-theme="dark"] .image-upload-card[data-state="error"] { --upload-color:
 }
 .customer-toolbar .search,
 .customer-toolbar .segment-control,
-.customer-toolbar .btn,
 .customer-toolbar .inline-select:not(.segment-source) { height: 42px; min-height: 42px; }
 .customer-toolbar .segment-control { align-items: center; padding: 4px; }
 .customer-toolbar .segment-option { height: 34px; min-height: 34px; }
@@ -2301,8 +2300,7 @@ html[data-theme="dark"] .app-refresh-btn:focus-visible {
     gap: 8px;
   }
   .customer-toolbar .search,
-  .customer-toolbar .segment-control,
-  .customer-toolbar .btn {
+  .customer-toolbar .segment-control {
     width: 100%;
     flex-basis: 100%;
   }
@@ -2789,7 +2787,7 @@ html[data-theme] #page-subscriptions.page-enter > .subs-list { animation:none; }
 .subs-meta:empty { display:none; }
 .subs-search { position:relative; display:flex; align-items:center; min-width:0; }
 .subs-search .subs-i { position:absolute; left:13px; width:16px; height:16px; color:var(--a-muted); pointer-events:none; }
-.subs-search input { -webkit-appearance:none; appearance:none; width:220px; max-width:100%; height:36px; padding:0 14px 0 35px; border:1px solid var(--a-border); border-radius:9999px; background:var(--a-card); color:var(--a-ink); font:14px var(--a-sans); outline:none; transition:border-color .16s, box-shadow .2s var(--a-ease), width .4s var(--a-spring); }
+.subs-search input { -webkit-appearance:none; appearance:none; width:220px; max-width:100%; height:36px; padding:0 14px 0 35px; border:1px solid var(--a-border); border-radius:9999px; background:var(--a-card); color:var(--a-ink); font:13px var(--a-sans); outline:none; transition:border-color .16s, box-shadow .2s var(--a-ease), width .4s var(--a-spring); }
 .subs-search input::placeholder { color:var(--a-placeholder); }
 .subs-search input:focus { width:280px; border-color:var(--a-accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--a-accent) 20%, transparent); }
 .subs-list { display:grid; grid-template-columns:minmax(0, 1fr); gap:10px; }
@@ -3006,7 +3004,7 @@ html[data-theme] :is(#page-subs-analysis, #page-subs-history).page-enter > :is(.
 .subs-an-sk { height:120px; border-radius:22px; background:linear-gradient(90deg, var(--a-panel) 25%, var(--a-hairline) 50%, var(--a-panel) 75%); background-size:200% 100%; }
 .subs-an-sk.tall { height:300px; }
 .subs-kpis { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; }
-.subs-panel { display:flex; flex-direction:column; gap:14px; min-width:0; padding:18px 20px; border:1px solid var(--a-border); border-radius:22px; background:var(--a-card); box-shadow:var(--a-shadow-card); }
+.subs-panel { display:flex; flex-direction:column; gap:14px; min-width:0; padding:18px 20px; border:1px solid var(--a-border); border-radius:var(--radius-panel); background:var(--a-card); box-shadow:var(--a-shadow-card); }
 .subs-panel > header { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:8px 16px; }
 .subs-panel h3 { margin:0; color:var(--a-ink); line-height:1.3; }
 .subs-panel p { margin:3px 0 0; color:var(--a-muted); font-size:12px; }
@@ -3538,7 +3536,7 @@ html[data-theme] .app-update-btn:focus-visible { outline:2px solid var(--accent)
 html[data-theme] .analysis-page { display:flex; flex-direction:column; gap:16px; }
 html[data-theme] .analysis-page .business-toolbar { flex-direction:row; align-items:center; flex-wrap:wrap; }
 html[data-theme] .analysis-page .business-month-nav { gap:8px; }
-html[data-theme] .analysis-page .business-month-nav .btn { height:32px; min-height:32px; padding:0 14px; border-radius:999px; }
+html[data-theme] .analysis-page .business-month-nav .btn { height:36px; min-height:36px; padding:0 14px; border-radius:999px; font-size:13px; }
 /* 月份用下拉选（Mac App 的 WebKit 不支持 type=month，以前是一个只能手打 2026-11 的文本框） */
 html[data-theme] .analysis-page .business-month-nav :is(select.inline-select, .app-select) { width:auto; min-width:128px; height:36px; min-height:36px; border:1px solid var(--surface-border); border-radius:999px; background:var(--surface-bg); color:var(--gray-900); font-size:13px; }
 html[data-theme] .analysis-page .business-toolbar .segment-control { display:inline-flex; width:auto; flex:none; grid-template-columns:none !important; }
@@ -4062,8 +4060,9 @@ html[data-theme] .subs-row-done .subs-i { width:13px; height:13px; stroke-width:
 #page-subs-calendar { gap:16px; }
 #page-subs-calendar.active { animation:none; }
 html[data-theme] .subs-cal-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
-html[data-theme] .subs-cal-head h2 { margin:0; color:var(--a-ink); line-height:1.3; }
-html[data-theme] .subs-cal-ctl { display:flex; align-items:center; gap:8px; }
+/* 年月夹在两个箭头中间、有最小宽度：翻月时箭头不左右跳（和日历页一样）。 */
+html[data-theme] .subs-cal-head h2 { min-width:118px; margin:0; color:var(--a-ink); line-height:1.3; text-align:center; }
+html[data-theme] .subs-cal-nav { display:flex; align-items:center; gap:8px; }
 html[data-theme] .subs-flip { transform:rotate(180deg); }
 html[data-theme] .subs-cal { display:grid; grid-template-columns:minmax(0, 1fr) minmax(280px, 340px); gap:16px; align-items:start; }
 html[data-theme] .subs-cal-l, html[data-theme] .subs-cal-side { display:flex; flex-direction:column; gap:12px; min-width:0; }
@@ -4230,12 +4229,10 @@ html[data-theme] #customerDuplicateAlerts:empty { display:none; }
 /* 多写一层 .customer-main：前面那条 :is(…, .price-history-row.pinned, …) 的优先级按最重的一项算，
    把这里的「透明」盖掉了，工具栏后面一直垫着一块白底方块。 */
 html[data-theme] .customer-main .customer-toolbar { padding:0; border:0; background:transparent; gap:10px; flex-wrap:wrap; }
-html[data-theme] .customer-toolbar .search { flex:1 1 220px; width:auto; height:40px; min-height:40px; border-radius:999px; }
+html[data-theme] .customer-toolbar .search { flex:1 1 220px; width:auto; height:36px; min-height:36px; border-radius:999px; }
+html[data-theme] :is(.customer-toolbar, .price-history-tools) .search input { font-size:13px; }
 html[data-theme] .customer-toolbar .search-action { display:none; }
-html[data-theme] .customer-toolbar select.inline-select, html[data-theme] .customer-toolbar .app-select { flex:none; width:auto; min-width:120px; height:40px; min-height:40px; border-radius:999px; }
-/* 统计文字可以被压短（省略号），不把「新建客户」挤到下一行。 */
-html[data-theme] .customer-toolbar .customer-toolbar-new { height:40px; min-height:40px; padding:0 16px; border-radius:999px; gap:6px; }
-html[data-theme] .customer-toolbar .customer-toolbar-new:hover { background:color-mix(in srgb, var(--gray-900) 86%, transparent); }
+html[data-theme] .customer-toolbar select.inline-select, html[data-theme] .customer-toolbar .app-select { flex:none; width:auto; min-width:120px; height:36px; min-height:36px; border-radius:999px; font-size:13px; }
 /* 重复客户提醒：琥珀横幅 */
 html[data-theme] .customer-duplicate-alerts { grid-template-columns:minmax(0,1fr); gap:8px; margin:0; padding:14px 18px; border:1px solid color-mix(in srgb, var(--s-amber) 30%, transparent); border-radius:22px; background:color-mix(in srgb, var(--s-amber) 12%, var(--surface-bg)); }
 html[data-theme] .customer-duplicate-head { justify-content:flex-start; gap:10px; }
@@ -4245,7 +4242,7 @@ html[data-theme] .customer-duplicate-row { padding:0; border:0; background:trans
 html[data-theme] .customer-duplicate-main strong { font-weight:500; font-size:13px; }
 html[data-theme] .customer-duplicate-actions .btn { border-radius:999px; }
 /* 列表 */
-html[data-theme] .customer-table { border:1px solid var(--surface-border); border-radius:22px; background:var(--surface-bg); }
+html[data-theme] .customer-table { border:1px solid var(--surface-border); background:var(--surface-bg); }
 html[data-theme] .customer-list { min-width:880px; }
 html[data-theme] .customer-row { grid-template-columns:minmax(0,1.85fr) minmax(0,.95fr) minmax(0,1.05fr) minmax(0,1.05fr) minmax(0,.8fr) minmax(0,.8fr); gap:12px; min-height:68px; padding:10px 18px; border-bottom:1px solid var(--hairline); background:transparent; }
 html[data-theme] .customer-row:last-child { border-bottom:0; }
@@ -4264,7 +4261,7 @@ html[data-theme] .customer-row:last-child { border-bottom:0; }
 @media (max-width:1250px) {
   html[data-theme] .customer-row { grid-template-columns:minmax(0,1.34fr) minmax(0,.8fr) minmax(0,.98fr) minmax(0,1.2fr) minmax(0,.95fr) minmax(0,.8fr); }
 }
-html[data-theme] .customer-row.head { min-height:38px; padding-block:0; background:var(--surface-bg); color:var(--gray-500); font-size:12px; font-weight:400; border-radius:22px 22px 0 0; }
+html[data-theme] .customer-row.head { min-height:38px; padding-block:0; background:var(--surface-bg); color:var(--gray-500); font-size:12px; font-weight:400; border-radius:var(--radius-panel) var(--radius-panel) 0 0; }
 html[data-theme] .customer-row.head > :nth-child(5) { text-align:right; }
 html[data-theme] .customer-row:not(.head):hover { background:var(--surface-soft); box-shadow:none; }
 html[data-theme] .customer-cell-main { display:flex; align-items:center; gap:12px; min-width:0; }
@@ -4819,7 +4816,7 @@ html[data-theme] .logistics-query-panel textarea { min-height:84px; height:84px;
 html[data-theme] .logistics-query-side { display:flex; flex-direction:column; gap:12px; }
 html[data-theme] .tracking-detect { display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-height:24px; color:var(--gray-500); font-size:12px; }
 html[data-theme] .tracking-detect-empty { color:var(--gray-500); }
-html[data-theme] #trackingLookupBtn { width:100%; height:38px; border-radius:999px; gap:6px; }
+html[data-theme] #trackingLookupBtn { width:100%; height:36px; border-radius:999px; gap:6px; }
 html[data-theme] .logistics-query-panel .logistics-result { grid-column:1 / -1; }
 html[data-theme] .logistics-query-panel .logistics-result:empty { display:none; }
 /* 数字卡 */
@@ -4863,7 +4860,7 @@ html[data-theme] .price-history-tools { display:flex; gap:10px; margin-bottom:6p
 /* 物流页：状态筛选、含已完成、行上的批次 / 查询结果、再显示更多 */
 html[data-theme] .clear-tracking-btn[hidden] { display:none !important; }
 html[data-theme] .logistics-filters { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin:-2px 0 8px; }
-html[data-theme] .logistics-filters :is(select.inline-select, .app-select) { flex:none; width:auto; min-width:150px; height:34px; min-height:34px; border-radius:999px; }
+html[data-theme] .logistics-filters :is(select.inline-select, .app-select) { flex:none; width:auto; min-width:150px; height:36px; min-height:36px; border-radius:999px; font-size:13px; }
 html[data-theme] .logistics-done-toggle { display:inline-flex; align-items:center; gap:6px; color:var(--gray-600); font-size:12.5px; cursor:pointer; }
 html[data-theme] .ship-row-tags { display:inline-flex; align-items:center; gap:6px; flex:none; }
 html[data-theme] .ship-batch { color:var(--gray-500); white-space:nowrap; }
@@ -4895,8 +4892,8 @@ html[data-theme] .logistics-result .paste-result-card.is-skipped { opacity:.75; 
   /* 最近查询：以前悬停时操作按钮把这一行撑高，下面的行和「全部显示」跟着往下跳；鼠标移向按钮时一行展开、一行收起，来回抖 */
   html[data-theme] .recent-tracking-actions { width:auto; max-width:calc(100% - 12px); height:auto; overflow:visible; flex-wrap:wrap; justify-content:flex-end; }
 }
-html[data-theme] .price-history-tools .search { flex:1; height:38px; min-height:38px; border-radius:999px; }
-html[data-theme] .price-history-tools :is(select.inline-select, .app-select) { flex:none; width:auto; min-width:128px; height:38px; min-height:38px; border-radius:999px; }
+html[data-theme] .price-history-tools .search { flex:1; height:36px; min-height:36px; border-radius:999px; }
+html[data-theme] .price-history-tools :is(select.inline-select, .app-select) { flex:none; width:auto; min-width:128px; height:36px; min-height:36px; border-radius:999px; font-size:13px; }
 @media (max-width: 1100px) { html[data-theme] .logistics-grid { grid-template-columns:1fr; } }
 @media (max-width: 820px) {
   html[data-theme] .logistics-query-panel .logistics-query { grid-template-columns:1fr; }
@@ -5034,26 +5031,26 @@ html[data-theme] .order-list-deleted-link .ui-icon { width:16px; height:16px; }
 html[data-theme] .order-list-controls { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:0; border:0; background:transparent; }
 /* min-width:0：输入框默认不比它的 size 宽度更窄，最小窗口下工具栏（多了「导出」）会折成两行；让搜索框先让出位置。
    基准 120px：默认 90% 缩放下最小窗口只有 1222px 宽，180px 时「导出」会单独掉到第二行。 */
-html[data-theme] .order-list-search { flex:1 1 120px; width:auto; min-width:0; height:38px; padding:0 16px; border-radius:999px; border:1px solid var(--surface-border); background:var(--surface-bg); font-size:13px; text-overflow:ellipsis; }
+html[data-theme] .order-list-search { flex:1 1 120px; width:auto; min-width:0; height:36px; padding:0 16px; border-radius:999px; border:1px solid var(--surface-border); background:var(--surface-bg); font-size:13px; text-overflow:ellipsis; }
 html[data-theme] .order-list-search::placeholder { text-overflow:ellipsis; }
 html[data-theme] .order-list-primary-filters { flex-wrap:nowrap; gap:10px; }
-html[data-theme] .order-list-primary-filters > .inline-select { width:auto; min-width:104px; height:38px; padding:0 34px 0 16px; border-radius:999px; font-size:13px; color:var(--gray-900); text-align:left; }
+html[data-theme] .order-list-primary-filters > .inline-select { width:auto; min-width:104px; height:36px; padding:0 34px 0 16px; border-radius:999px; font-size:13px; color:var(--gray-900); text-align:left; }
 html[data-theme] .order-list-more { position:relative; margin:0; }
-html[data-theme] .order-list-more summary { display:flex; align-items:center; gap:6px; height:38px; padding:0 16px; border:1px solid var(--surface-border); border-radius:999px; background:var(--surface-bg); color:var(--gray-900); font-size:13px; list-style:none; }
+html[data-theme] .order-list-more summary { display:flex; align-items:center; gap:6px; height:36px; padding:0 16px; border:1px solid var(--surface-border); border-radius:999px; background:var(--surface-bg); color:var(--gray-900); font-size:13px; list-style:none; }
 html[data-theme] .order-list-more summary::-webkit-details-marker { display:none; }
 html[data-theme] .order-list-more summary::before { content:''; width:6px; height:6px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(-45deg); transition:transform var(--motion-fast) var(--ease); }
 html[data-theme] .order-list-more[open] summary { margin:0; }
 html[data-theme] .order-list-more[open] summary::before { transform:rotate(45deg); }
 html[data-theme] .order-list-more .order-list-filter-grid { position:absolute; right:0; top:calc(100% + 8px); z-index:30; width:min(520px, 80vw); grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; padding:12px; border:1px solid var(--surface-border); border-radius:18px; background:var(--surface-bg); box-shadow:var(--floating-shadow); animation:uiRise .24s var(--ease-out); }
-/* 面板里的六个下拉框和工具栏上的三个一个样：胶囊形、38px 高、13px 深色字（以前是 10px 圆角、12px 灰字）。 */
-html[data-theme] .order-list-more .order-list-filter-grid .inline-select { height:38px; min-height:38px; padding-left:6px; border-radius:999px; font-size:13px; color:var(--gray-900); }
-html[data-theme] :is(#orderListResetBtn, #orderListExportBtn) { height:38px; padding:0 14px; border-radius:999px; }
+/* 面板里的六个下拉框和工具栏上的三个一个样：胶囊形、36px 高、13px 深色字（以前是 10px 圆角、12px 灰字）。 */
+html[data-theme] .order-list-more .order-list-filter-grid .inline-select { height:36px; min-height:36px; padding-left:6px; border-radius:999px; font-size:13px; color:var(--gray-900); }
+html[data-theme] :is(#orderListResetBtn, #orderListExportBtn) { height:36px; padding:0 14px; border-radius:999px; font-size:13px; }
 html[data-theme] .order-list-active-filters:not(:empty) { flex-basis:100%; margin:0; }
 html[data-theme] .order-list-filter-chip { animation:uiPop .4s var(--ease-spring) both; border-radius:999px; padding:4px 10px; }
 
-/* 表格卡片 */
-html[data-theme] .order-table-scroll { border:1px solid var(--surface-border); border-radius:22px 22px 0 0; border-bottom:0; background:var(--surface-bg); max-height:calc(100vh - 322px); scrollbar-gutter:auto; }
-html[data-theme] .order-list-pagination { border:1px solid var(--surface-border); border-top:0; border-radius:0 0 22px 22px; background:var(--surface-bg); margin-top:-14px; }
+/* 表格卡片：圆角和别的面板一样（--radius-panel），表头、翻页条跟着它。 */
+html[data-theme] .order-table-scroll { border:1px solid var(--surface-border); border-radius:var(--radius-panel) var(--radius-panel) 0 0; border-bottom:0; background:var(--surface-bg); max-height:calc(100vh - 322px); scrollbar-gutter:auto; }
+html[data-theme] .order-list-pagination { border:1px solid var(--surface-border); border-top:0; border-radius:0 0 var(--radius-panel) var(--radius-panel); background:var(--surface-bg); margin-top:-14px; }
 /* 翻页按钮和别的按钮一样是胶囊形（以前是 8px 圆角的小方块）。 */
 html[data-theme] .order-list-page-buttons button { min-width:30px; padding:0 12px; border-color:var(--surface-border); border-radius:999px; font-size:12px; font-weight:500; }
 html[data-theme] .order-list-page-buttons button.active { padding:0; font-weight:600; }
@@ -5061,7 +5058,7 @@ html[data-theme] .order-table { min-width:960px; font-size:13px; }
 /* 表头只有一条下边线（以前边线上再叠一条 1px 阴影，「客户」「操作」两列又没有阴影，线一段粗一段细）。 */
 html[data-theme] .order-table thead th { height:38px; padding:0 10px; box-shadow:none; }
 /* 一张订单都没有：翻页条不显示，表格卡片自己收底（以前下边没有边线和圆角，像被切掉一截）。 */
-html[data-theme] .order-table-panel.no-orders .order-table-scroll { min-height:0; border-bottom:1px solid var(--surface-border); border-radius:22px; }
+html[data-theme] .order-table-panel.no-orders .order-table-scroll { min-height:0; border-bottom:1px solid var(--surface-border); border-radius:var(--radius-panel); }
 html[data-theme] .order-table td.order-table-empty { border-bottom:0; }
 html[data-theme] .order-table td { height:68px; padding:10px; }
 html[data-theme] .order-table :is(th, td):first-child { padding-left:16px; }
@@ -5479,7 +5476,7 @@ html[data-theme] .target-history-row[data-target-pick] { cursor:pointer; transit
 html[data-theme] .target-history-row[data-target-pick]:hover { background:var(--surface-soft); }
 html[data-theme] .target-history-row[data-target-pick]:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
 html[data-theme] .target-history-values .pending { color:var(--gray-500); }
-html[data-theme] .target-form .btn { height:38px; min-height:38px; padding:0 18px; border-radius:999px; }
+html[data-theme] .target-form .btn { height:36px; min-height:36px; padding:0 18px; border-radius:999px; }
 /* 完成度圆环 */
 html[data-theme] .target-summary { justify-content:flex-start; }
 html[data-theme] .target-ring-wrap { display:flex; align-items:center; gap:24px; flex:1; }
@@ -5582,19 +5579,19 @@ html[data-theme] .segment-control { background:color-mix(in oklab, var(--surface
 /* 数字统一用等宽数字 */
 html[data-theme] :is(.money, .order-table-money, .board-card-amount, .stat-value, .breakdown-row strong, .analysis-rank strong, .customer-summary-item strong, .agenda-date, .oc-date) { font-variant-numeric:tabular-nums; }
 /* 其他「主操作」按钮也用强调色（原来是黑底） */
-html[data-theme] :is(.customer-toolbar .customer-toolbar-new, #trackingLookupBtn, .target-form .btn, .order-list-page-buttons button.active) { background:linear-gradient(180deg, color-mix(in oklab, var(--ui-primary) 88%, white), var(--ui-primary)); color:var(--ui-primary-ink); border-color:transparent; box-shadow:var(--ui-primary-shadow); }
-html[data-theme] :is(.customer-toolbar .customer-toolbar-new, #trackingLookupBtn, .target-form .btn):hover { background:var(--ui-primary-hover); }
+html[data-theme] :is(#trackingLookupBtn, .target-form .btn, .order-list-page-buttons button.active) { background:linear-gradient(180deg, color-mix(in oklab, var(--ui-primary) 88%, white), var(--ui-primary)); color:var(--ui-primary-ink); border-color:transparent; box-shadow:var(--ui-primary-shadow); }
+html[data-theme] :is(#trackingLookupBtn, .target-form .btn):hover { background:var(--ui-primary-hover); }
 /* 订单列表字重和原型对齐：产品不加粗，日期用正文字体 */
 html[data-theme] .order-table-product strong { font-size:13.5px; font-weight:400; }
 html[data-theme] .order-table-customer { font-size:14px; font-weight:500; }
 html[data-theme] .order-table-date { font-family:var(--sans); }
-/* 物流和金额统计页的第一张数字卡也做成强调色主卡（和原型一致） */
-html[data-theme] :is(.logistics-kpis > .logistics-kpi:first-child, .amount-kpi-board > .report-stat:first-child) { position:relative; overflow:hidden; color:#fff; border-color:transparent;
+/* 「原来的样子」：物流和金额统计页的第一张数字卡也做成强调色主卡（和原型一致）。Day to Day 里它和别的卡一样是玻璃卡。 */
+html[data-theme]:not([data-skin="day"]) :is(.logistics-kpis > .logistics-kpi:first-child, .amount-kpi-board > .report-stat:first-child) { position:relative; overflow:hidden; color:#fff; border-color:transparent;
   background:radial-gradient(120% 140% at 100% 0%, var(--acc-2), transparent 55%), linear-gradient(135deg, var(--acc-l), color-mix(in oklab, var(--acc-l) 70%, black));
   box-shadow:0 1px 0 oklch(100% 0 0 / .25) inset, 0 14px 32px color-mix(in oklab, var(--acc-l) 35%, transparent); }
-html[data-theme] :is(.logistics-kpis > .logistics-kpi:first-child, .amount-kpi-board > .report-stat:first-child) :is(span, small, .report-label, .report-sub, div:not(.report-value)) { color:oklch(100% 0 0 / .78); }
-html[data-theme] :is(.logistics-kpis > .logistics-kpi:first-child strong, .amount-kpi-board > .report-stat:first-child .report-value) { color:#fff; }
-html[data-theme] :is(.logistics-kpis > .logistics-kpi:first-child, .amount-kpi-board > .report-stat:first-child)::after { content:''; position:absolute; right:-30px; bottom:-40px; width:140px; height:140px; border-radius:50%; border:22px solid oklch(100% 0 0 / .08); pointer-events:none; }
+html[data-theme]:not([data-skin="day"]) :is(.logistics-kpis > .logistics-kpi:first-child, .amount-kpi-board > .report-stat:first-child) :is(span, small, .report-label, .report-sub, div:not(.report-value)) { color:oklch(100% 0 0 / .78); }
+html[data-theme]:not([data-skin="day"]) :is(.logistics-kpis > .logistics-kpi:first-child strong, .amount-kpi-board > .report-stat:first-child .report-value) { color:#fff; }
+html[data-theme]:not([data-skin="day"]) :is(.logistics-kpis > .logistics-kpi:first-child, .amount-kpi-board > .report-stat:first-child)::after { content:''; position:absolute; right:-30px; bottom:-40px; width:140px; height:140px; border-radius:50%; border:22px solid oklch(100% 0 0 / .08); pointer-events:none; }
 html[data-theme] :is(.logistics-kpis > .logistics-kpi:not(:first-child), .amount-kpi-board > .report-stat:not(:first-child), .analysis-compare > .report-stat) { background:radial-gradient(140px 90px at 100% 0%, color-mix(in oklab, var(--accent) 9%, transparent), transparent 70%), var(--surface-bg); }
 /* 看板列表头统一：第一行 圆点+列名 / 数量·金额（同一行右对齐），第二行 短副标题；四列结构和高度一致 */
 html[data-theme] .board-column-head { display:grid; grid-template-columns:minmax(0,1fr); gap:2px; padding:2px 4px 6px; }
@@ -5789,7 +5786,7 @@ html[data-theme] .ai-usage-pagination[hidden] { display:none; }
 /* ===== 样式「Day to Day」（设置 › 外观 › 样式，<html data-skin="day">，默认就是它）=====
    米白暖底、大圆角半透明玻璃卡、页面和数字卡底部的蓝绿光晕、粗大数字配浅灰小字、带白边的贴纸 emoji。
    只换样子：布局、数字、按钮位置都不动。选「原来的样子」时 <html> 上没有 data-skin，下面的规则一条都不生效。
-   模糊（backdrop-filter）只给顶栏和五张数字卡，大面板、看板列、看板卡片、待办行用半透明白（滚动卡顿的教训）。 */
+   模糊（backdrop-filter）只给顶栏和各页顶上的几张数字卡，大面板、看板列、看板卡片、待办行用半透明白（滚动卡顿的教训）。 */
 html[data-theme] .task-sticker { display:none; }
 html[data-theme]:not([data-theme="dark"])[data-skin="day"] {
   --page-bg:oklch(96.6% .014 82); --surface-soft:oklch(94.6% .012 80); --gray-100:oklch(94.6% .012 80);
@@ -6016,10 +6013,10 @@ html[data-theme] .cost-paste-list li.skip em { color:var(--gray-600); }
 html[data-theme] .cost-paste-kind { padding:0; border:0; border-bottom:1px dotted var(--gray-400, var(--gray-500)); background:none; color:var(--gray-700, var(--gray-800)); font:inherit; cursor:pointer; }
 html[data-theme] .cost-paste-kind:hover { color:var(--accent); }
 html[data-theme] .cost-paste-amount { flex:none; color:var(--gray-900); font:700 13px/1.3 var(--sans); font-variant-numeric:tabular-nums; }
-/* Day to Day 外观：四张数字卡和工作台数字卡同一套小组件玻璃卡，标题前贴纸。 */
-html[data-theme][data-skin="day"] .cost-stat { border-radius:30px; border-color:var(--day-widget-border); background:var(--day-widget-glow); box-shadow:var(--day-widget-shadow); }
-html[data-theme]:not([data-theme="dark"])[data-skin="day"] .cost-stat { -webkit-backdrop-filter:blur(24px) saturate(1.6); backdrop-filter:blur(24px) saturate(1.6); }
-html[data-theme][data-skin="day"] .cost-stat > span::before { content:attr(data-sticker); content:attr(data-sticker) / ''; display:inline-block; margin-right:6px; font-size:16px; line-height:1; transform:rotate(-6deg);
+/* Day to Day 外观：各页的数字卡和工作台数字卡同一套小组件玻璃卡。新页面的数字卡加进这两条名单。标题前的贴纸写在标题元素的 data-sticker 上。 */
+html[data-theme][data-skin="day"] :is(.cost-stat, .amount-kpi-board > .report-stat, .analysis-compare > .report-stat, .logistics-kpis > .logistics-kpi, .customer-summary-item, .arc-metric) { border-radius:30px; border-color:var(--day-widget-border); background:var(--day-widget-glow); box-shadow:var(--day-widget-shadow); }
+html[data-theme]:not([data-theme="dark"])[data-skin="day"] :is(.cost-stat, .amount-kpi-board > .report-stat, .analysis-compare > .report-stat, .logistics-kpis > .logistics-kpi, .customer-summary-item, .arc-metric) { -webkit-backdrop-filter:blur(24px) saturate(1.6); backdrop-filter:blur(24px) saturate(1.6); }
+html[data-theme][data-skin="day"] :is(.cost-stat > span, .report-label, .customer-summary-item > span, .logistics-kpi > span, .arc-metric-top > span)[data-sticker]::before { content:attr(data-sticker); content:attr(data-sticker) / ''; display:inline-block; margin-right:6px; font-size:16px; line-height:1; transform:rotate(-6deg);
   filter:drop-shadow(1.3px 0 0 #fff) drop-shadow(-1.3px 0 0 #fff) drop-shadow(0 1.3px 0 #fff) drop-shadow(0 -1.3px 0 #fff) drop-shadow(0 1.5px 2px oklch(0% 0 0 / .25)); }
 /* 任务页：清单一行是勾选圆圈加两层字（和工作台待办同一个样子），看板是等高的卡片。颜色圆角都用现有变量。 */
 /* 任务页的看板：列由用户自己定，一样宽，放不下就左右滚；最后一条窄的是「加一列」。 */
@@ -7207,11 +7204,11 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           </div>
         </div>
         <div class="amount-kpi-board" id="amountKpiBoard">
-          <div class="report-stat"><div class="report-label">订单额</div><div class="report-value" id="reportUsd">$0 USD</div><div class="report-sub">草稿和报价不计</div></div>
-          <div class="report-stat paid"><div class="report-label">已收</div><div class="report-value" id="reportPaid">$0 USD</div><div class="report-sub" id="reportPaidSub">收款率 0%</div></div>
-          <div class="report-stat due"><div class="report-label">待收</div><div class="report-value" id="reportDue">$0 USD</div><div class="report-sub">按订单归属月份</div></div>
-          <div class="report-stat risk"><div class="report-label">下单超 30 天未收</div><div class="report-value" id="reportOverdue">$0 USD</div><div class="report-sub" id="reportOverdueSub" title="全部订单里下单超过 30 天、还没收齐的欠款，不跟上面选的时间范围走（和工作台待收款卡同一个数）。订单上没有尾款到期日，这里按下单日算账龄，不是付款逾期">全部订单 · 不跟时间范围</div></div>
-          <div class="report-stat"><div class="report-label">订单数量</div><div class="report-value" id="reportCount">0</div><div class="report-sub" id="reportCountSub">平均 -</div></div>
+          <div class="report-stat"><div class="report-label" data-sticker="💰">订单额</div><div class="report-value" id="reportUsd">$0 USD</div><div class="report-sub">草稿和报价不计</div></div>
+          <div class="report-stat paid"><div class="report-label" data-sticker="💵">已收</div><div class="report-value" id="reportPaid">$0 USD</div><div class="report-sub" id="reportPaidSub">收款率 0%</div></div>
+          <div class="report-stat due"><div class="report-label" data-sticker="⏳">待收</div><div class="report-value" id="reportDue">$0 USD</div><div class="report-sub">按订单归属月份</div></div>
+          <div class="report-stat risk"><div class="report-label" data-sticker="⚠️">下单超 30 天未收</div><div class="report-value" id="reportOverdue">$0 USD</div><div class="report-sub" id="reportOverdueSub" title="全部订单里下单超过 30 天、还没收齐的欠款，不跟上面选的时间范围走（和工作台待收款卡同一个数）。订单上没有尾款到期日，这里按下单日算账龄，不是付款逾期">全部订单 · 不跟时间范围</div></div>
+          <div class="report-stat"><div class="report-label" data-sticker="📦">订单数量</div><div class="report-value" id="reportCount">0</div><div class="report-sub" id="reportCountSub">平均 -</div></div>
         </div>
         <div class="amount-main-grid">
           <section class="panel chart-panel">
@@ -7385,7 +7382,6 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
               <option value="orders">订单数量</option>
               <option value="name">客户名称</option>
             </select>
-            <button class="btn btn-primary customer-toolbar-new" type="button" data-new-customer><svg class="ui-icon" aria-hidden="true"><use href="#i-user-plus"/></svg><span>新建客户</span></button>
           </div>
           <div class="customer-table">
             <div class="customer-list" id="customerList"></div>
@@ -7426,13 +7422,13 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
       <nav class="subs-subnav" aria-label="续费子页"><button type="button" data-page="subscriptions">列表</button><button type="button" data-page="subs-calendar" aria-current="page">日历</button><button type="button" data-page="subs-analysis">分析</button><button type="button" data-page="subs-history">历史</button></nav>
       <div data-sub-refresh-error role="status" hidden><span></span> <button class="subs-btn sm" type="button">重试</button></div>
       <div class="subs-cal-head">
-        <h2 id="subsCalTitle"></h2>
-        <div class="subs-cal-ctl">
-          <div class="subs-seg" id="subsCalMode" role="group" aria-label="按月或按年看"><span class="subs-glide" aria-hidden="true"></span><button type="button" data-subs-cal-mode="month">月</button><button type="button" data-subs-cal-mode="year">年</button></div>
+        <div class="subs-cal-nav">
           <button class="subs-btn icon" type="button" data-subs-cal-shift="-1" aria-label="上一页" title="上一页"><svg class="subs-i subs-flip" aria-hidden="true"><use href="#i-chev"/></svg></button>
-          <button class="subs-btn sm" type="button" data-subs-cal-shift="0">今天</button>
+          <h2 id="subsCalTitle"></h2>
           <button class="subs-btn icon" type="button" data-subs-cal-shift="1" aria-label="下一页" title="下一页"><svg class="subs-i" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <button class="subs-btn sm" type="button" data-subs-cal-shift="0">今天</button>
         </div>
+        <div class="subs-seg" id="subsCalMode" role="group" aria-label="按月或按年看"><span class="subs-glide" aria-hidden="true"></span><button type="button" data-subs-cal-mode="month">月</button><button type="button" data-subs-cal-mode="year">年</button></div>
       </div>
       <div id="subsCalendar"></div>
     </section>
@@ -12863,7 +12859,7 @@ function renderCalendarPage() {
       if (document.getElementById('page-calendar')?.classList.contains('active')) renderCalendarPage();
     });
   }
-  title.textContent = monthLabel(activeCalendarMonth).replace(/(\d+)年(\d+)月/, '$1 年 $2 月');
+  title.textContent = monthLabel(activeCalendarMonth);
   const [year, monthNum] = activeCalendarMonth.split('-').map(Number);
   const first = new Date(year, monthNum - 1, 1);
   const start = new Date(first);
@@ -13112,9 +13108,9 @@ function renderAnalysisCompare(cur, prev, month, currentMonth) {
   const missingRate = Boolean(cur.missingRateCount || prev.missingRateCount);
   const money = value => summaryMoney(value, 'USD');
   const cards = [
-    { key:'total', label:'订单额', value:money(cur.total), compare:!notStarted && !missingRate, change:() => analysisCompareChange(cur.total, prev.total), previous:money(prev.total) },
-    { key:'count', label:'订单数', value:`${cur.orderCount} 单`, compare:!notStarted, change:() => analysisCompareChange(cur.orderCount, prev.orderCount, { unit:'count' }), previous:`${prev.orderCount} 单` },
-    { key:'average', label:'平均订单额', value:cur.convertedOrderCount ? money(cur.average) : '—', compare:!notStarted && !missingRate, change:() => analysisCompareChange(cur.average, prev.average), previous:prev.convertedOrderCount ? money(prev.average) : '—' }
+    { key:'total', sticker:'💰', label:'订单额', value:money(cur.total), compare:!notStarted && !missingRate, change:() => analysisCompareChange(cur.total, prev.total), previous:money(prev.total) },
+    { key:'count', sticker:'📦', label:'订单数', value:`${cur.orderCount} 单`, compare:!notStarted, change:() => analysisCompareChange(cur.orderCount, prev.orderCount, { unit:'count' }), previous:`${prev.orderCount} 单` },
+    { key:'average', sticker:'🧮', label:'平均订单额', value:cur.convertedOrderCount ? money(cur.average) : '—', compare:!notStarted && !missingRate, change:() => analysisCompareChange(cur.average, prev.average), previous:prev.convertedOrderCount ? money(prev.average) : '—' }
   ];
   box.innerHTML = cards.map(card => {
     let sub = '';
@@ -13125,7 +13121,7 @@ function renderAnalysisCompare(cur, prev, month, currentMonth) {
         ? `<span class="flat">${change.text}</span>`
         : `<span class="${change.trend}">${change.text}</span><span class="prev">上月 ${escapeAttr(card.previous)}</span>`;
     }
-    return `<div class="report-stat" data-compare="${card.key}"><div class="report-label">${card.label}</div><div class="report-value">${escapeAttr(card.value)}</div><div class="report-sub">${sub || '&nbsp;'}</div></div>`;
+    return `<div class="report-stat" data-compare="${card.key}"><div class="report-label" data-sticker="${card.sticker}">${card.label}</div><div class="report-value">${escapeAttr(card.value)}</div><div class="report-sub">${sub || '&nbsp;'}</div></div>`;
   }).join('');
   const notes = [];
   if (notStarted) notes.push('这个月还没开始，不做环比。');
@@ -22846,12 +22842,12 @@ function renderLogisticsKpis() {
     .map(shipment => shipment.trackingNumber))).size;
   const waiting = rows.filter(row => !row.shipment).length;
   const cards = [
-    { label:'运输中', value:parcels(logisticsInTransit), sub:'进行中订单的包裹，含已发货和派送中' },
-    { label:'异常', value:parcels(['异常']), sub:'需要联系承运商', tone:'red' },
-    { label:'近 7 天签收', value:delivered, sub:'客户已收到' },
-    { label:'待补运单号', value:waiting, sub:'已发货还没填运单号' }
+    { sticker:'🚚', label:'运输中', value:parcels(logisticsInTransit), sub:'进行中订单的包裹，含已发货和派送中' },
+    { sticker:'⚠️', label:'异常', value:parcels(['异常']), sub:'需要联系承运商', tone:'red' },
+    { sticker:'✅', label:'近 7 天签收', value:delivered, sub:'客户已收到' },
+    { sticker:'✏️', label:'待补运单号', value:waiting, sub:'已发货还没填运单号' }
   ];
-  el.innerHTML = cards.map(card => `<div class="logistics-kpi ${card.tone && card.value ? `tone-${card.tone}` : ''}"><span>${card.label}</span><strong>${card.value}</strong><small>${card.sub}</small></div>`).join('');
+  el.innerHTML = cards.map(card => `<div class="logistics-kpi ${card.tone && card.value ? `tone-${card.tone}` : ''}"><span data-sticker="${card.sticker}">${card.label}</span><strong>${card.value}</strong><small>${card.sub}</small></div>`).join('');
 }
 function trackingCheckCodeLabel(code = '') {
   return { rate_limited:'限流', not_found:'查不到单号', timeout:'超时', auth:'未授权', server:'承运商故障', network:'网络不通' }[code] || '失败';
@@ -24721,11 +24717,11 @@ function renderCustomerWorkspaceSummary(customers = []) {
   const followups = customers.filter(c => repurchaseDue.has(c.client)).length;
   const dueCustomers = customers.filter(c => Number(c.due || 0) > 0).length;
   el.innerHTML = `
-    <div class="customer-summary-item"><span>客户数</span><strong>${customers.length}</strong><small>当前筛选结果</small></div>
-    <div class="customer-summary-item"><span>订单数</span><strong>${orderCount}</strong><small>人均 ${customers.length ? (orderCount / customers.length).toFixed(1) : '0'} 单</small></div>
-    <div class="customer-summary-item"><span>成交额 USD</span><strong class="summary-money">${summaryMoney(total, 'USD')}</strong><small title="全部币种折算 USD">已收 ${summaryMoney(paid, 'USD')}</small></div>
-    <div class="customer-summary-item"><span>待收</span><strong class="summary-money ${due > 0 ? 'customer-due-amount' : ''}">${summaryMoney(due, 'USD')}</strong><small>${dueCustomers ? `${dueCustomers} 个客户` : '没有待收款'}</small></div>
-    <div class="customer-summary-item"><span>待跟进</span><strong>${followups}</strong><small>${followups ? '复购日期已到' : '暂无到期提醒'}</small></div>
+    <div class="customer-summary-item"><span data-sticker="👥">客户数</span><strong>${customers.length}</strong><small>当前筛选结果</small></div>
+    <div class="customer-summary-item"><span data-sticker="📦">订单数</span><strong>${orderCount}</strong><small>人均 ${customers.length ? (orderCount / customers.length).toFixed(1) : '0'} 单</small></div>
+    <div class="customer-summary-item"><span data-sticker="💰">成交额 USD</span><strong class="summary-money">${summaryMoney(total, 'USD')}</strong><small title="全部币种折算 USD">已收 ${summaryMoney(paid, 'USD')}</small></div>
+    <div class="customer-summary-item"><span data-sticker="⏳">待收</span><strong class="summary-money ${due > 0 ? 'customer-due-amount' : ''}">${summaryMoney(due, 'USD')}</strong><small>${dueCustomers ? `${dueCustomers} 个客户` : '没有待收款'}</small></div>
+    <div class="customer-summary-item"><span data-sticker="🗓️">待跟进</span><strong>${followups}</strong><small>${followups ? '复购日期已到' : '暂无到期提醒'}</small></div>
   `;
 }
 // 客户列表「复购 / 更新」格：今年的写 MM-DD，别的年份写 YYYY-MM-DD。
@@ -26659,8 +26655,9 @@ function openOrder(id) {
   }).join('') || '<div class="muted">保存后会生成操作记录。</div>';
   const modal = document.getElementById('orderModal');
   const wasOpen = !!modal?.classList?.contains?.('open');
-  // 起始焦点放在「保存订单」上（和以前标题栏的「保存」一样）：不落在订单号上，免得顺手打字把号改了。
-  if (modal && !wasOpen) modal.__initialFocus = document.getElementById('orderSaveBtn');
+  // 起始焦点不落在订单号上，免得顺手打字把号改了。新订单放在粘贴框里：打开就能直接粘贴，打的字也只进粘贴框，碰不到订单号；
+  // 已有的订单放在「保存订单」上（和以前标题栏的「保存」一样）。
+  if (modal && !wasOpen) modal.__initialFocus = document.getElementById(id ? 'orderSaveBtn' : 'pasteAssistInput');
   setModalOpenState('orderModal', true);
   resetModalScroll('#orderModal');
   // 弹窗本来就开着、换成另一张单：遮罩的 class 没变，观察器不会重新取快照，这里自己取，免得拿上一张单来比、误报改动。
@@ -30921,15 +30918,15 @@ function renderSubscriptionAnalysisPage({ entering = false } = {}) {
   const change = lastMonth?.total ? (monthTotal - lastMonth.total) / lastMonth.total : null;
   const changePill = change === null ? '' : `<small class="arc-change" data-trend="${change > 0 ? 'up' : change < 0 ? 'down' : ''}">${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(Math.round(change * 100))}% 较上月</small>`;
   const cards = [
-    ['本月扣费', monthTotal, `已扣 ${subscriptionWhole(data.monthPaid)} · 待扣 ${subscriptionWhole(data.monthDue)}`, changePill],
-    [`${year} 年已付`, data.yearPaid, '今年 1 月 1 日到今天', `<small class="arc-change">${data.yearCount} 笔</small>`],
-    ['未来 12 个月预计', data.next12, '按进行中的续费项推算（含手动续费）', ''],
-    ['累计已付', data.lifetime, '所有续费项从开始到今天', '']
+    ['💳', '本月扣费', monthTotal, `已扣 ${subscriptionWhole(data.monthPaid)} · 待扣 ${subscriptionWhole(data.monthDue)}`, changePill],
+    ['📅', `${year} 年已付`, data.yearPaid, '今年 1 月 1 日到今天', `<small class="arc-change">${data.yearCount} 笔</small>`],
+    ['🔮', '未来 12 个月预计', data.next12, '按进行中的续费项推算（含手动续费）', ''],
+    ['🧾', '累计已付', data.lifetime, '所有续费项从开始到今天', '']
   ];
   box.classList.toggle('subs-entering', entering);
   box.innerHTML = `
-    <div class="subs-kpis">${cards.map(([label, value, context, pill], i) => `<article class="arc-metric subs-enter" style="--i:${i}">
-      <div class="arc-metric-top"><span>${escapeAttr(label)}</span>${pill}</div>
+    <div class="subs-kpis">${cards.map(([sticker, label, value, context, pill], i) => `<article class="arc-metric subs-enter" style="--i:${i}">
+      <div class="arc-metric-top"><span data-sticker="${sticker}">${escapeAttr(label)}</span>${pill}</div>
       <b class="arc-metric-v" data-target="${value}">${subscriptionMoney(0)}</b>
       <p>${escapeAttr(context)}</p></article>`).join('')}</div>
     <section class="subs-panel subs-enter wide" style="--i:4">
@@ -33561,7 +33558,7 @@ function renderCostPage(book, { entering = false } = {}) {
   if (entering && !costState.loading) loadCosts(book);
   const year = costState.year[book];
   const range = costYearRange(book);
-  root.querySelector('.cost-year-title').textContent = `${year} 年`;
+  root.querySelector('.cost-year-title').textContent = `${year}年`;
   root.querySelector('[data-cost-year="-1"]').disabled = year <= range.min;
   root.querySelector('[data-cost-year="1"]').disabled = year >= range.max;
   const error = root.querySelector('.cost-error');
@@ -36675,7 +36672,7 @@ function setPage(page) {
   const changed = current !== target;
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === `page-${target}`));
   document.querySelectorAll('[data-page]').forEach(btn => btn.classList.toggle('active', btn.dataset.page === target));
-  const names = { dashboard:'工作台', 'my-tasks':'任务', 'order-list':'订单', 'search-results':'搜索结果', logistics:'物流', amount:'数据与目标', targets:'数据与目标', calendar:'日历', analysis:'数据与目标', platform:'费用', company:'费用', customers:'客户', deleted:'已删除订单', subscriptions:'续费', 'subs-calendar':'续费日历', 'subs-analysis':'续费分析', 'subs-history':'续费历史', settings:'设置' };
+  const names = { dashboard:'工作台', 'my-tasks':'任务', 'order-list':'订单', 'search-results':'搜索结果', logistics:'物流', amount:'金额统计', targets:'业绩目标', calendar:'日历', analysis:'经营分析', platform:'平台费用', company:'公司成本', customers:'客户', deleted:'已删除订单', subscriptions:'续费列表', 'subs-calendar':'续费日历', 'subs-analysis':'续费分析', 'subs-history':'续费历史', settings:'设置' };
   document.querySelector('.page-title').textContent = names[target] || '工作台';
   const activeNav = document.querySelector(`.nav-item[data-page="${target}"]`);
   if (activeNav && window.matchMedia('(max-width: 820px)').matches) {
@@ -41021,8 +41018,7 @@ window.addEventListener('focus', () => {
   if (typeof window.pendingSaveStatus === 'function' && window.pendingSaveStatus().loaded) return setTimeout(uiGreetOnce, 900);
   if (tries > 0) setTimeout(() => uiGreetWhenLoaded(tries - 1), 500);
 })(40);
-// 新版 UI：客户页工具栏里的“新建客户”沿用顶栏按钮的流程。
-// 客户页空状态里的按钮是重画出来的，所以挂在 document 上。
+// 客户页一个客户都没有时，空状态里的「新建客户」沿用顶栏按钮的流程；按钮是重画出来的，所以挂在 document 上。
 document.addEventListener('click', e => { if (e.target.closest?.('[data-new-customer]')) document.getElementById('topNewCustomerBtn')?.click(); });
 // 新版 UI：物流查询输入框实时显示识别到几个单号、各承运商几个。
 function uiTrackingDetect() {

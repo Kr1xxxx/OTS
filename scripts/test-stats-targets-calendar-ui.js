@@ -271,7 +271,7 @@ const freePort = () => new Promise((resolve, reject) => {
     assert.equal(await night.page.evaluate(() => activeCalendarMonth), '2026-11');
     for (let i = 0; i < 180 && await night.page.evaluate(() => activeCalendarMonth) !== '2026-12'; i += 1) await night.page.clock.runFor(1000);
     assert.equal(await night.page.evaluate(() => activeCalendarMonth), '2026-12', '跨月后日历跟到新的一个月');
-    assert.match(await text(night.page, '#calendarMonthTitle'), /12/);
+    assert.match(await text(night.page, '#calendarMonthTitle'), /^\d{4}年12月$/);
     assert.equal(await night.page.locator('#calendarGrid .calendar-day.today').getAttribute('data-calendar-date'), '2026-12-01');
     assert.deepEqual(night.errors, [], night.errors.join('\n'));
     await night.context.close();

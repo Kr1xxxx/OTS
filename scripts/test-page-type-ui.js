@@ -2,8 +2,10 @@
 // 各页顶部的字只有四种（用户 2026-12-24 选定）：页名、大数字卡、区块标题、年月，字体、字号、粗细、字距每一页都一样。
 // 1. Day to Day：数字 Geist 32 / 700，标签 13 / 600，说明 12 / 500，区块标题 18 / 700，年月 20 / 700。
 // 2. 原来的样子：字体一样，字号粗细用那套样式自己的（数字 28 / 600，标题和年月 600）。
-// 3. 紫色的第一张卡，标签和说明还是浅色字，不会被刷成灰色。
-// 4. 窗口最小、金额到七八位数时，数字按卡宽缩小，不出卡、不换行。
+// 3. 原来的样子里紫色的第一张卡，标签和说明还是浅色字，不会被刷成灰色。Day to Day 里每一页的数字卡都是同一张玻璃卡，没有紫色的。
+// 4. Day to Day 里每张数字卡的标题前有一个贴纸，不算进标题文字；原来的样子里没有。
+// 5. 页顶那一排的搜索框、下拉、按钮都是 36 高、13 号字（紫色的主按钮 14 号字）。
+// 6. 窗口最小、金额到七八位数时，数字按卡宽缩小，不出卡、不换行。
 const assert = require('node:assert/strict');
 const { DatabaseSync } = require('node:sqlite');
 const { createCostStore } = require('../mac-app/cost-store');
@@ -23,6 +25,19 @@ const groups = {
 const numbers = { dashboard:5, customers:5, logistics:4, amount:5, analysis:3, platform:4, company:4, subscriptions:1, 'subs-calendar':1, 'subs-analysis':4 };
 const months = ['calendar', 'platform', 'company', 'subs-calendar'];
 const titles = ['dashboard', 'calendar', 'logistics', 'amount', 'analysis', 'targets', 'platform', 'company', 'subs-calendar', 'subs-analysis', 'settings', 'search-results'];
+
+// 每一页页顶那一排里看得见边框的那一层（下拉是外面的胶囊，不是里面的按钮）。
+const controls = {
+  'order-list':['#orderListSearch', '.order-list-primary-filters > .app-select', '.order-list-more > summary', '#orderListResetBtn', '#orderListExportBtn'],
+  'my-tasks':['#myTaskSearch'],
+  customers:['.customer-toolbar .search', '.customer-toolbar .app-select'],
+  logistics:['.logistics-filters .app-select', '.price-history-tools .search', '.price-history-tools .app-select'],
+  amount:['.amount-filter-row .app-select'],
+  analysis:['#businessPrevBtn', '.business-month-nav .app-select', '#businessNextBtn', '#businessCurrentBtn'],
+  subscriptions:['#subsSearch'],
+  'subs-history':['#subsHistorySearch']
+};
+const primary = { logistics:'#trackingLookupBtn', targets:'#saveTargetBtn' };
 
 const order = (id, amount) => ({ ...base, id, num:id.toUpperCase(), client:`Type ${id}`, amount, paidAmount:0, stage:'production', createdAt:day(1) });
 
@@ -56,6 +71,9 @@ async function measure(page, name) {
       return {
         text:el.textContent.trim().slice(0, 20), size, color:style.color,
         look:`${style.fontFamily.split(',')[0].replace(/"/g, '')} ${size}/${style.fontWeight} ${(parseFloat(style.letterSpacing) / size || 0).toFixed(3)}`,
+        card:card ? (({ borderTopLeftRadius, borderTopColor, backgroundImage, boxShadow }) => ({ borderTopLeftRadius, borderTopColor, backgroundImage, boxShadow }))(getComputedStyle(card)) : null,
+        circle:card ? getComputedStyle(card, '::after').content : 'none',
+        sticker:getComputedStyle(el, '::before').content,
         lines:Math.round(el.getBoundingClientRect().height / parseFloat(style.lineHeight)),
         over:card ? text.getBoundingClientRect().right - (card.getBoundingClientRect().right - parseFloat(getComputedStyle(card).paddingRight)) : 0
       };
@@ -65,7 +83,8 @@ async function measure(page, name) {
 (async () => {
   const browser = await launchBrowser();
   try {
-    // 1、2、3：宽窗口，两套样式。
+    // 1、2、3、4：宽窗口，两套样式。
+    let glass = null;
     const wide = await open(browser, 7500, 1600);
     for (const [skin, want] of Object.entries({
       day:{ number:'Geist 32/700 -0.025', label:'13/600', sub:'12/500', title:'Geist 18/700 -0.010', month:'Geist 20/700 -0.020' },
@@ -81,16 +100,39 @@ async function measure(page, name) {
         for (const group of ['number', 'title', 'month']) found[group].forEach(item => assert.equal(item.look, want[group], `${where}: ${group}「${item.text}」`));
         for (const group of ['label', 'sub']) found[group].forEach(item => assert.equal(item.look.split(' ')[1], want[group], `${where}: ${group}「${item.text}」`));
         found.page.forEach(item => assert.match(item.look, /^Geist 22\//, `${where}: page title`));
-        if (['logistics', 'amount'].includes(name)) for (const group of ['label', 'sub']) {
+        // 工作台和续费列表的大数字卡贴纸另有写法，这里看其余各页。
+        if (numbers[name] && !['dashboard', 'subscriptions', 'subs-calendar'].includes(name)) found.label.forEach(item => {
+          if (skin === 'day') assert.match(item.sticker, /\p{Extended_Pictographic}/u, `${where}: sticker before「${item.text}」`);
+          else assert.equal(item.sticker, 'none', `${where}: no sticker before「${item.text}」`);
+          assert.doesNotMatch(item.text, /\p{Extended_Pictographic}/u, `${where}: the sticker is not part of「${item.text}」`);
+        });
+        if (skin === 'day') {
+          if (name === 'dashboard') glass = found.number[0].card;
+          found.number.filter(item => item.card && name !== 'dashboard').forEach(item => {
+            assert.deepEqual(item.card, glass, `${where}:「${item.text}」 sits on the same glass card as on the dashboard`);
+            assert.equal(item.circle, 'none', `${where}:「${item.text}」 has no circle behind it`);
+          });
+          if (['logistics', 'amount'].includes(name)) for (const group of ['number', 'label', 'sub']) assert.equal(found[group][0].color, found[group][1].color, `${where}: ${group} of the first card is as dark as on the others`);
+        } else if (['logistics', 'amount'].includes(name)) for (const group of ['label', 'sub']) {
           assert.match(found[group][0].color, /0\.78\)$/, `${where}: light ${group} on the purple first card`);
           assert.doesNotMatch(found[group][1].color, /0\.78\)$/, `${where}: grey ${group} on the other cards`);
         }
       }
     }
+    // 5：字号看真正显示文字的那一层（搜索框里的输入框、下拉里的按钮）。
+    for (const [name, selectors] of [...Object.entries(controls), ...Object.entries(primary).map(([name, selector]) => [name, [selector]])]) {
+      await wide.page.evaluate(name => setPage(name), name);
+      await wide.page.waitForFunction(([name, selectors]) => selectors.every(selector => document.querySelector(`#page-${name} ${selector}`)?.getClientRects().length), [name, selectors]);
+      const sizes = await wide.page.evaluate(([name, selectors]) => selectors.flatMap(selector => [...document.querySelectorAll(`#page-${name} ${selector}`)].filter(el => el.getClientRects().length).map(el => {
+        const inner = el.querySelector('input, .app-select-button') || el;
+        return [selector, el.offsetHeight, getComputedStyle(inner).fontSize];
+      })), [name, selectors]);
+      sizes.forEach(([selector, height, font]) => assert.deepEqual([height, font], [36, selector === primary[name] ? '14px' : '13px'], `${name} ${selector}`));
+    }
     assert.deepEqual(wide.errors, []);
     await wide.context.close();
 
-    // 4：最小窗口，大金额。
+    // 6：最小窗口，大金额。
     const small = await open(browser, 4860000, 1222);
     for (const name of Object.keys(numbers)) {
       const found = await measure(small.page, name);

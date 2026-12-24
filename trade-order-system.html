@@ -6252,6 +6252,50 @@ html[data-theme] .login-links { display:flex; gap:16px; font-size:13px; }
 html[data-theme] .login-links button { padding:0; border:0; background:none; color:var(--accent-ink); font:inherit; cursor:pointer; }
 html[data-theme] .login-links button:disabled { color:var(--gray-500); cursor:default; }
 html[data-theme] .login-note { color:var(--gray-500); font-size:12px; }
+/* ===== 动效：离开、移动、换主题、图标 =====
+   参数来自 AutoAnimate、Magic UI、Lucide Animated（都是 MIT，见 THIRD_PARTY_NOTICES.md）。只用 transform / opacity，不拖慢滚动。 */
+@keyframes uiFadeOut { to { opacity:0; } }
+@keyframes uiPopOut { to { opacity:0; transform:scale(.97); } }
+@keyframes uiDrawerOut { to { opacity:0; transform:translateX(48px); } }
+html[data-theme] .modal-backdrop.closing:not(.open, .subs-backdrop) { display:flex; pointer-events:none; animation:uiFadeOut .19s ease-out forwards; }
+html[data-theme] .modal-backdrop.closing:not(.open, .subs-backdrop) .modal { animation:uiPopOut .19s ease-out forwards; }
+html[data-theme] :is(.drawer-backdrop, .order-detail-backdrop).closing:not(.open) .modal { animation:uiDrawerOut .19s ease-in forwards; }
+.notif-panel[hidden].closing { display:flex; pointer-events:none; animation:uiDrawerOut .19s ease-in forwards; }
+.notif-scrim[hidden].closing { display:block; pointer-events:none; animation:uiFadeOut .19s ease-out forwards; }
+html[data-theme] .ui-ghost { z-index:5; box-sizing:border-box; pointer-events:none; }
+/* 飞的卡片在页面最上面，但在抽屉和弹窗（50）下面。 */
+html[data-theme] body > .ui-ghost { z-index:49; }
+/* 换主题：两张快照叠着，新的那张由脚本从按钮处铺开。 */
+::view-transition-old(root), ::view-transition-new(root) { animation:none; mix-blend-mode:normal; }
+/* 任务打勾：圈填上颜色弹一下，勾画出来，标题从左到右划掉。 */
+@keyframes uiCheckPop { 40% { transform:scale(1.25); } }
+@keyframes uiStrike { to { background-size:100% 1px; } }
+html[data-theme] .my-task-checking .my-task-check { border-color:var(--accent); background:var(--accent); animation:uiCheckPop .32s var(--ease); }
+html[data-theme] .my-task-checking .my-task-check .ui-icon { stroke-dasharray:30; stroke-dashoffset:30; animation:uiDraw .3s .04s var(--ease-out) forwards; }
+html[data-theme] .my-task-checking :is(.task-title > span:first-child, .board-card-title) { background:linear-gradient(currentColor, currentColor) no-repeat 0 55% / 0 1px; animation:uiStrike .22s var(--ease-out) forwards; }
+/* 页签滑块：滑的时候选中项自己的底色先收起，由 ::before 从上一个选项的位置滑过来；字都在它上面。 */
+@keyframes uiGlide { from { left:var(--glide-x); width:var(--glide-w); } }
+html[data-theme] .segment-control.gliding { isolation:isolate; }
+html[data-theme] .segment-control.gliding .segment-option { position:relative; z-index:1; }
+html[data-theme] .segment-control.gliding .segment-option.active { z-index:0; background:transparent; box-shadow:none; }
+html[data-theme] .segment-control.gliding .segment-option.active::before { content:''; position:absolute; left:0; top:0; z-index:-1; width:100%; height:100%; border-radius:inherit; background:var(--surface-bg); box-shadow:0 1px 2px oklch(0% 0 0 / .08), 0 0 0 .5px oklch(0% 0 0 / .04); animation:uiGlide .3s var(--ease); }
+html[data-theme="dark"] .segment-control.gliding .segment-option.active::before { background:var(--surface-raised); }
+/* 费用：柱子从底下长出来，一行行跟着浮上来。 */
+html[data-theme] .page-enter .cost-stack { transform-origin:bottom; animation:uiBarGrow .6s var(--ease-out) backwards; }
+html[data-theme] .page-enter .cost-table tbody tr:not(.cost-bars) { animation:uiRise .4s .1s var(--ease-out) backwards; }
+/* 客户档案换页签、空状态的图标 */
+html[data-theme] [data-customer-detail-panel] { animation:uiRise .3s var(--ease-out); }
+html[data-theme] .page-enter :is(.empty-state-ic, .subs-empty-ic) { animation:uiPop .5s var(--ease-spring) backwards; }
+/* 按钮里的图标，鼠标指上去动一下（侧栏的不在这里）。 */
+@keyframes uiNudge { 50% { transform:translateX(3px); } }
+@keyframes uiHop { 50% { transform:translateY(-2px); } }
+html[data-theme] :is(.btn, .subs-btn, .oc-act) :is(.ui-icon, .subs-i) { transition:transform .4s var(--ease-spring); }
+html[data-theme] :is(.btn, .subs-btn, .oc-act):hover:not(:disabled) :is(.ui-icon, .subs-i):has(> :is([href="#i-plus"], [href="#i-gear"], [href="#i-x"])) { transform:rotate(90deg); }
+html[data-theme] :is(.btn, .subs-btn, .oc-act):hover:not(:disabled) :is(.ui-icon, .subs-i):has(> [href="#i-repeat"]) { transform:rotate(180deg); }
+html[data-theme] :is(.btn, .subs-btn, .oc-act):hover:not(:disabled) :is(.ui-icon, .subs-i):has(> :is([href="#i-arrow"], [href="#i-truck"])) { animation:uiNudge .45s var(--ease); }
+html[data-theme] :is(.btn, .subs-btn, .oc-act):hover:not(:disabled) :is(.ui-icon, .subs-i):has(> :is([href="#i-trash"], [href="#i-edit"], [href="#i-moon"])) { animation:uiWiggle .5s var(--ease); }
+html[data-theme] :is(.btn, .subs-btn, .oc-act):hover:not(:disabled) :is(.ui-icon, .subs-i):has(> :is([href="#i-cash"], [href="#i-copy"], [href="#i-user-plus"], [href="#i-spark"], [href="#i-bolt"])) { animation:uiHop .4s var(--ease); }
+html[data-theme] :is(.btn, .subs-btn):hover:not(:disabled) :is(.ui-icon, .subs-i):has(> [href="#i-sun"]) { transform:rotate(45deg); }
 </style>
 <style id="ots-form-v3">
 /* 表单字段统一（V3.109）：标签 12px/600、标签到控件 6px、控件高 40px、列距 12px、行距 14px。
@@ -11311,18 +11355,20 @@ function applyTheme(theme) {
   // Mac App：原生弹窗、菜单、附件窗口跟页面用同一套深浅色。
   try { window.webkit?.messageHandlers?.appTheme?.postMessage({ theme:mode === 'system' ? 'system' : safeTheme }); } catch (_) {}
 }
-function setThemeMode(mode) {
+// 选了哪个当场就记下；颜色从 button 那里铺开，下一帧才换。
+function setThemeMode(mode, button) {
   if (mode === 'dark' || mode === 'light') safeStorage.setItem(themeKey, mode);
   else safeStorage.removeItem(themeKey);
-  initTheme();
+  uiRevealTheme(button, themeToShow(), initTheme);
 }
-function initTheme() {
+function themeToShow() {
   const mode = themeMode();
-  applyTheme(mode === 'system' ? (themeSystemQuery?.matches ? 'dark' : 'light') : mode);
+  return mode === 'system' ? (themeSystemQuery?.matches ? 'dark' : 'light') : mode;
 }
+function initTheme() { applyTheme(themeToShow()); }
 themeSystemQuery?.addEventListener?.('change', () => { if (themeMode() === 'system') initTheme(); });
 function toggleTheme() {
-  setThemeMode(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  setThemeMode(themeToShow() === 'dark' ? 'light' : 'dark', document.getElementById('themeBtn'));
 }
 // #endregion
 // #region Settings normalizers: AI, tracking API, exchange, board cards, order options
@@ -14744,6 +14790,8 @@ function setModalOpenState(modalOrId, open) {
   const canManageFocus = typeof document === 'object' && typeof window === 'object' && typeof window.requestAnimationFrame === 'function' && typeof modal.querySelector === 'function';
   // 抽屉 / 弹窗关掉时，里面正在按住的「按住删除」一起放弃：以前按住时按 Esc 关了抽屉，1.5 秒后订单照样被删。
   if (!isOpen && typeof uiCancelAllHolds === 'function') uiCancelAllHolds(modal);
+  // 在摘掉 open 之前：中间不露出 display:none，里面的入场动画才不会重播一遍。
+  if (canManageFocus && !isOpen && wasOpen) uiLeave(modal);
   modal.classList.toggle('open', isOpen);
   modal.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
   // 弹窗开 / 关时重新摆提示条：以前只在新提示出现时摆一次，先出了提示（开机问候、「已恢复」）再开弹窗，
@@ -19156,6 +19204,11 @@ function resetScrollNode(el, behavior = 'auto') {
 function resetModalScroll(modalOrSelector) {
   const modal = typeof modalOrSelector === 'string' ? document.querySelector(modalOrSelector) : modalOrSelector;
   if (!modal) return;
+  // 正在淡出：等它看不见了再回顶，不然淡出的是跳回顶上的内容。这会儿又打开了，由打开的那边回顶。
+  if (modal.classList.contains('closing') && !modal.classList.contains('open')) {
+    setTimeout(() => { if (!modal.classList.contains('open')) resetModalScroll(modal); }, 210);
+    return;
+  }
   resetScrollNode(modal, 'auto');
   modal.querySelectorAll('.modal-body, .drawer, .attachment-preview-stage, .client-menu, .customer-groups, .settings-menu').forEach(el => resetScrollNode(el, 'auto'));
 }
@@ -20729,8 +20782,12 @@ function closeAttachmentPreview() {
   resetModalScroll(modal);
   if (img) {
     img.onload = null;
-    img.removeAttribute('style');
-    img.src = '';
+    // 图跟着弹窗一起淡出，看不见了再清掉。
+    setTimeout(() => {
+      if (modal.classList.contains('open')) return;
+      img.removeAttribute('style');
+      img.src = '';
+    }, 210);
   }
   attachmentPreviewFolderUrl = '';
   attachmentPreviewFit = { width: 0, height: 0 };
@@ -22379,7 +22436,7 @@ function renderPipeline() {
       </div>
     </div>
   `; }).join('');
-  el.innerHTML = !(state.trashOrders || []).length ? columns : `
+  uiFlow(el, '.board-card[data-id]', card => card.dataset.id, () => { el.innerHTML = !(state.trashOrders || []).length ? columns : `
     ${columns}
     <aside class="activity-column trash-column" id="trashColumn">
       <div class="activity-head">
@@ -22390,7 +22447,7 @@ function renderPipeline() {
       </div>
       <div class="trash-drop" id="trashDrop"></div>
     </aside>
-  `;
+  `; });
 }
 // #endregion
 // #region Order list page, trash, recent and deleted orders
@@ -22631,7 +22688,7 @@ function renderOrderListPage() {
     body.innerHTML = `<tr><td class="order-table-empty" colspan="8">${emptyStateHtml({ icon:'search', title:'没有符合条件的订单', text:'换个关键词，或者清掉筛选再看。',
       action:'<button class="btn btn-small" type="button" data-order-list-reset>重置筛选</button>' })}</td></tr>`;
   } else {
-    body.innerHTML = page.items.map(order => {
+    const rows = page.items.map(order => {
       const stage = stageDef(order.stage);
       const product = productTypeDef(order.productType);
       const payment = paymentChannelDef(order.paymentChannel);
@@ -22670,6 +22727,7 @@ function renderOrderListPage() {
           })()}</td>
         </tr>`;
     }).join('');
+    uiFlow(body, '[data-order-list-id]', row => row.dataset.orderListId, () => { body.innerHTML = rows; });
   }
   const rangeStart = page.total ? page.start + 1 : 0;
   const rangeEnd = Math.min(page.start + orderListPageSize, page.total);
@@ -23886,7 +23944,7 @@ function renderTasks() {
   const more = hidden > 0
     ? `<button class="task-more" type="button" data-task-more="expand">还有 ${hidden} 条 · 全部显示</button>`
     : taskListExpanded && ordered.length > taskListLimit ? '<button class="task-more" type="button" data-task-more="collapse">收起</button>' : '';
-  el.innerHTML = rows.join('') + more;
+  uiFlow(el, '[data-task-id]', row => row.dataset.taskId, () => { el.innerHTML = rows.join('') + more; });
 }
 // 待办的文字：第一行客户名，第二行事由开头、后面跟细节。写不下时截行尾：客户名太长截客户名，细节太长截细节，事由（欠多少、逾期几天）留着。
 // 整条的完整文字放在 title 上。
@@ -34635,13 +34693,16 @@ function renderMyTasks({ entering = false } = {}) {
   error.textContent = myTaskState.error;
   root.querySelectorAll('.my-tasks-add, [data-my-task-add]').forEach(el => { el.disabled = !myTaskState.loaded; });
   if (!myTaskState.loaded) return;
-  // 只画正在看的那一种：清单、看板、日历各管各的。
-  if (view === 'list') {
-    redrawMyTasks(document.getElementById('myTaskList'), myTaskListHtml(tasks, today));
-    showMyTaskPane(tasks);
-  }
-  else if (view === 'board') renderMyTaskBoard(root, tasks, today);
-  else renderMyTaskCalendar(root, tasks, today);
+  // 只画正在看的那一种：清单、看板、日历各管各的。任务换了位置就滑过去，分组的标题跟着一起让开。
+  const key = el => el.dataset.myTaskId || el.textContent.split(' · ')[0];
+  uiFlow(root, '[data-my-task-id], #myTaskList .my-task-head', key, () => {
+    if (view === 'list') {
+      redrawMyTasks(document.getElementById('myTaskList'), myTaskListHtml(tasks, today));
+      // 选中的那一条左右各宽 10px，要在量新位置之前选好。
+      showMyTaskPane(tasks);
+    } else if (view === 'board') renderMyTaskBoard(root, tasks, today);
+    else renderMyTaskCalendar(root, tasks, today);
+  });
 }
 async function myTaskRequest(resource, body) {
   let response;
@@ -34775,8 +34836,21 @@ async function toggleMyTask(id) {
   const task = findMyTask(id);
   if (!task) return;
   if (task.status === 'done') return moveMyTask(id, myTaskHome(task), myTaskState.tasks.length);
+  // 先在原来的地方打上勾、划掉，再滑走（见 uiFlow）；没存成就擦掉。
+  const row = shownMyTaskEl(id);
+  const check = row?.querySelector('.my-task-check');
+  row?.classList.add('my-task-checking');
+  if (check) check.innerHTML = uiIcon('check');
   const data = await moveMyTask(id, 'done', 0);
-  if (data) toastMyTaskDone(task, data.spawned);
+  if (!data) {
+    row?.classList.remove('my-task-checking');
+    check?.replaceChildren();
+    return;
+  }
+  toastMyTaskDone(task, data.spawned);
+  // 今天的（连同逾期的）做完最后一条：撒彩纸，和订单完成一样。
+  const today = datePickerToday();
+  if (task.dueOn && task.dueOn <= today && !myTasksDueToday(data.tasks, today).length) uiConfetti(...uiLastPointer());
 }
 // 「都顺延到今天」：看得见的过期任务一起改到今天（一次最多 500 条，服务端的上限）。撤销时跳过这中间又改过、删掉的。
 async function postponeMyTasks() {
@@ -35221,7 +35295,7 @@ function discardMyTask() {
 function showMyTaskPane(tasks) {
   if (!myTaskDocked()) return;
   const split = document.getElementById('myTaskSplit');
-  const rows = [...document.querySelectorAll('#myTaskList .task')];
+  const rows = [...document.querySelectorAll('#myTaskList [data-my-task-id]')];
   const ids = rows.map(row => row.dataset.myTaskId);
   if (!myTaskDraft?.saving && !myTaskDirty() && !tasks.some(task => task.id === myTaskPicked)) {
     // 删掉的接着看原来在它下面的，没有就上面的；筛掉的从第一条开始。
@@ -35371,9 +35445,9 @@ function endMyTaskCategoryAdd({ keep = false } = {}) {
     } else if (event.target.matches('[data-my-task-id]') && (event.key === 'Enter' || event.key === ' ')) {
       event.preventDefault();
       openMyTask(event.target.dataset.myTaskId);
-    } else if (myTaskDocked() && event.target.matches('#myTaskList .task') && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
+    } else if (myTaskDocked() && event.target.matches('#myTaskList [data-my-task-id]') && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
       event.preventDefault();
-      const rows = [...document.querySelectorAll('#myTaskList .task')];
+      const rows = [...document.querySelectorAll('#myTaskList [data-my-task-id]')];
       const next = rows[rows.indexOf(event.target) + (event.key === 'ArrowUp' ? -1 : 1)];
       next?.focus();
       if (next) openMyTask(next.dataset.myTaskId);
@@ -35786,7 +35860,7 @@ function bindMyTaskDrag(pane, { zone, over, drop, clearMarks }) {
     // WebKit 的 dragleave 不带 relatedTarget：按指针现在在哪判断。
     if (!(event.relatedTarget || document.elementFromPoint(event.clientX, event.clientY))?.closest?.(zone)) clearMarks();
   });
-  pane.addEventListener('drop', drop);
+  pane.addEventListener('drop', event => { uiFlow.dropped = myTaskDragId; drop(event); });
 }
 // 松手会放到哪：哪一列、那一列别的任务里的第几个，和画线的那张卡（在它前面还是后面）。已完成按做完的时间排，不分位置。
 // 看着某个分类时只看得到一部分，所以按旁边那张卡在整列里的位置算。放在原处的 same 是 true。
@@ -35797,7 +35871,7 @@ function myTaskDropPlace(event) {
   const task = findMyTask(myTaskDragId);
   if (!task || status === 'done') return { column, status, index:0, same:!task || task.status === 'done' };
   const others = myTaskState.tasks.filter(other => other.status === status && other.id !== task.id);
-  const cards = [...column.querySelectorAll('.board-card')].filter(card => card.dataset.myTaskId !== task.id);
+  const cards = [...column.querySelectorAll('[data-my-task-id]')].filter(card => card.dataset.myTaskId !== task.id);
   const next = cards.find(card => { const box = card.getBoundingClientRect(); return event.clientY < box.top + box.height / 2; });
   const card = next || cards.at(-1);
   const index = card ? others.findIndex(other => other.id === card.dataset.myTaskId) + (next ? 0 : 1) : others.length;
@@ -38521,9 +38595,11 @@ document.getElementById('pipeline').addEventListener('drop', e => {
   if (!droppedId) return;
   if (target.id === 'trashDrop') { moveOrderToTrash(droppedId); return; }
   // 只有真的移动成功才播「落地」动画；被拒绝、同列松手不再看起来像成功了。
+  uiFlow.dropped = droppedId;
   if (moveOrderToStage(droppedId, target.dataset.stage)) {
     document.querySelector(`#pipeline .board-card[data-id="${CSS.escape(droppedId)}"]`)?.classList.add('just-landed');
   }
+  uiFlow.dropped = '';
 });
 const workspaceBoard = document.querySelector('.workspace-board');
 let workspaceBoardDrag = null;
@@ -39927,6 +40003,7 @@ function uiToggleNotifs(open) {
     if (typeof closeGlobalSearchPanel === 'function') closeGlobalSearchPanel();
     if (typeof closeTransientLayers === 'function') closeTransientLayers({ keepNotifs:true });
   }
+  if (!next && !panel.hidden) [panel, scrim].forEach(uiLeave);
   panel.hidden = !next;
   scrim.hidden = !next;
   document.getElementById('notifBtn')?.setAttribute('aria-expanded', String(next));
@@ -40139,7 +40216,7 @@ uiApplyUiZoom(window.__otsUiZoom);
 document.querySelector('.theme-mode-seg')?.addEventListener('click', e => {
   const btn = e.target.closest('[data-theme-mode-choice]');
   if (!btn) return;
-  setThemeMode(btn.dataset.themeModeChoice);
+  setThemeMode(btn.dataset.themeModeChoice, btn);
   uiToast(`深浅色：${btn.textContent}`);
 });
 initTheme();
@@ -41341,7 +41418,7 @@ document.getElementById('orderDetailBody')?.addEventListener('change', e => {
 function uiStaggerPage(page) {
   if (!page) return;
   const seen = new Map();
-  page.querySelectorAll('.order-table tbody > tr, .customer-row, .ship-row, .recent-tracking-row, .agenda-row, .deleted-row, .analysis-rank, .target-history-row, .breakdown-row, .data-action').forEach(row => {
+  page.querySelectorAll('.order-table tbody > tr, .customer-row, .ship-row, .recent-tracking-row, .agenda-row, .deleted-row, .analysis-rank, .target-history-row, .breakdown-row, .data-action, .cost-stat, #myTaskList > *').forEach(row => {
     const i = seen.get(row.parentNode) || 0;
     seen.set(row.parentNode, i + 1);
     row.style.setProperty('--i', String(i));
@@ -41417,6 +41494,137 @@ function uiBellRing(unread) {
   bell.classList.remove('ring'); void bell.offsetWidth; bell.classList.add('ring');
   setTimeout(() => bell.classList.remove('ring'), 800);
 }
+// #endregion
+// #region Motion: lists that move, layers that fade out, theme reveal, month turns
+// 列表整块重画时，还在的滑到新位置、新来的浮现、没了的淡出。做法和参数照 AutoAnimate（MIT，见 THIRD_PARTY_NOTICES.md）：
+// 它靠节点还在不在判断增减，这里每次重画节点都是新的，所以改成按 keyOf 认同一条。draw 负责画，不管播不播都会执行一次。
+// uiFlow.dropped 是刚用鼠标拖过来放下的那一条：它已经在手底下，不再从原来的地方飞一遍。
+function uiFlow(root, selector, keyOf, draw) {
+  if (document.hidden || !root.getClientRects().length || root.closest('.page-enter')) return draw();
+  // 看得见：在窗口里，也没被自己那一列滚出去。
+  const shown = ({ box, within }) => box.bottom > Math.max(0, within.top) && box.top < Math.min(innerHeight, within.bottom);
+  const before = new Map();
+  root.querySelectorAll(selector).forEach(el => {
+    const box = el.getBoundingClientRect();
+    if (box.width) before.set(keyOf(el), { el, box, parent:el.parentElement, within:el.parentElement.getBoundingClientRect() });
+  });
+  draw();
+  if (!before.size) return;
+  const dropped = uiFlow.dropped;
+  uiFlow.dropped = '';
+  // 先量完再动，免得边量边改来回重排。
+  const after = [...root.querySelectorAll(selector)].map(el => ({ el, key:keyOf(el), box:el.getBoundingClientRect(), within:el.parentElement.getBoundingClientRect() })).filter(item => item.box.width);
+  const gone = new Map(before);
+  after.forEach(item => gone.delete(item.key));
+  const checking = [...before.values()].some(({ el }) => !el.isConnected && el.classList.contains('my-task-checking'));
+  const timing = { duration:280, easing:'cubic-bezier(.22,1,.36,1)', delay:checking ? 240 : 0, fill:'backwards' };
+  after.forEach(item => {
+    const { el, key, box } = item;
+    const old = before.get(key), from = old?.box;
+    const here = shown(item), was = Boolean(old && shown(old));
+    if (key === dropped || !(here || was)) return;
+    // 换了一列，有一头被滚出去了：没有路可飞，看得见的那一头浮现。
+    if (!from || (Math.abs(from.left - box.left) > 40 && !(here && was))) { el.animate([{ opacity:0, transform:'scale(.98)' }, { opacity:1, transform:'none' }], { ...timing, duration:220 }); return; }
+    const x = from.left - box.left, y = from.top - box.top;
+    if (Math.abs(x) < 2 && Math.abs(y) < 2) return;
+    // 换了一列：列自己会滚，飞出去的部分被它裁掉，所以让一张替身在最上面飞，原件等它到了再露出来。
+    if (Math.abs(x) > 40) {
+      uiFlowGhost(el.cloneNode(true), box, document.body).animate([{ transform:`translate(${x}px, ${y}px)` }, { transform:'none' }], { ...timing, duration:360 }).onfinish = event => event.target.effect.target.remove();
+      el.animate([{ opacity:0 }, { opacity:0 }], { ...timing, duration:360 });
+    } else el.animate([{ transform:`translate(${x}px, ${y}px)` }, { transform:'none' }], timing);
+  });
+  // 一次少了很多是换了筛选，直接换掉；一两条才是做完、删掉，在原地淡出。
+  if (gone.size > 2) return;
+  gone.forEach(({ el, box, parent, within }, key) => {
+    // 表格的行离开表格就没有列宽了，不留替身。
+    if (el.isConnected || key === dropped || el.tagName === 'TR' || !shown({ box, within })) return;
+    const checked = el.classList.contains('my-task-checking');
+    uiFlowGhost(el, box, parent.isConnected ? parent : document.body)
+      .animate(checked ? [{ opacity:1, offset:.5 }, { opacity:0, transform:'translateX(18px)' }] : [{ opacity:1 }, { opacity:0, transform:'scale(.98)' }], { duration:checked ? 420 : 180, easing:'ease-out' })
+      .onfinish = event => event.target.effect.target.remove();
+  });
+}
+// 替身：只给眼睛看，点不到、读屏不念、按 id 或 data- 找不到它（客户等级的字母是样式从 data-level-letter 画的，留着）。
+function uiFlowGhost(el, box, parent) {
+  [el, ...el.querySelectorAll('*')].forEach(node => [...node.attributes].forEach(({ name }) => { if (/^(id|tabindex|draggable|role)$|^(data(?!-level-letter)|aria)-/.test(name)) node.removeAttribute(name); }));
+  el.setAttribute('aria-hidden', 'true');
+  el.inert = true;
+  el.classList.add('ui-ghost');
+  Object.assign(el.style, { position:parent === document.body ? 'fixed' : 'absolute', margin:'0', left:'0px', top:'0px', width:`${box.width}px`, height:`${box.height}px` });
+  parent.append(el);
+  const at = el.getBoundingClientRect();
+  Object.assign(el.style, { left:`${box.left - at.left}px`, top:`${box.top - at.top}px` });
+  return el;
+}
+// 弹窗、抽屉、通知面板关掉时淡出：状态当场就是关的（open / hidden 已经改了），.closing 只多画 200 毫秒，点不到。
+function uiLeave(el) {
+  clearTimeout(el.__leaving);
+  el.classList.add('closing');
+  el.__leaving = setTimeout(() => el.classList.remove('closing'), 200);
+}
+// 换深浅色：新的颜色从按钮那里像水波一样铺开。照 Magic UI 的 animated-theme-toggler（MIT）。
+// 系统太旧、没有 View Transitions 的（macOS 15 之前）直接换。
+function uiRevealTheme(button, next, change) {
+  if (!button || typeof document.startViewTransition !== 'function' || document.hidden || document.documentElement.dataset.theme === next) return change();
+  const box = button.getBoundingClientRect();
+  const x = box.left + box.width / 2, y = box.top + box.height / 2;
+  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const turn = document.startViewTransition(change);
+  // 铺开的时候页面收不到点击，全落在 <html> 上：点了就直接换完，把这一下补给指着的那个按钮。
+  const pass = ({ target, clientX, clientY }) => {
+    if (target !== document.documentElement) return;
+    turn.skipTransition();
+    requestAnimationFrame(() => {
+      const under = document.elementFromPoint(clientX, clientY);
+      if (under !== document.documentElement) under?.dispatchEvent(new MouseEvent('click', { bubbles:true, cancelable:true, clientX, clientY }));
+    });
+  };
+  document.addEventListener('click', pass, true);
+  turn.finished.finally(() => document.removeEventListener('click', pass, true));
+  turn.ready.then(() => {
+    document.documentElement.animate({ clipPath:[`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+      { duration:450, easing:'ease-in-out', pseudoElement:'::view-transition-new(root)' });
+  }).catch(() => {});
+}
+// 翻月、翻年：内容从翻过去的那一边滑进来；换看法、换设置页：浮上来。点按钮的处理函数先画好，这里只管动。
+const uiTurns = [
+  ['#calendarPrevBtn', '#calendarGrid', -1],
+  ['#calendarNextBtn', '#calendarGrid', 1],
+  ['[data-my-task-month="-1"]', '#myTaskMonthGrid', -1],
+  ['[data-my-task-month="1"]', '#myTaskMonthGrid', 1],
+  ['[data-subs-cal-shift="-1"]', '#subsCalendar', -1],
+  ['[data-subs-cal-shift="1"]', '#subsCalendar', 1],
+  ['[data-cost-year="-1"]', '.page.active .cost-table', -1],
+  ['[data-cost-year="1"]', '.page.active .cost-table', 1],
+  ['[data-my-task-view]', '#page-my-tasks [data-my-task-pane]:not([hidden])', 0],
+  ['[data-settings-tab]', '.settings-panel.active', 0]
+];
+document.addEventListener('click', event => {
+  const turn = uiTurns.find(([button]) => event.target.closest?.(button));
+  if (!turn || uiTurns.same) return;
+  document.querySelector(turn[1])?.animate([{ opacity:0, transform:turn[2] ? `translateX(${turn[2] * 28}px)` : 'translateY(10px)' }, { opacity:1, transform:'none' }], { duration:300, easing:'cubic-bezier(.16,1,.3,1)' });
+});
+// 页签的白色滑块从上一个选项滑过来。按下前记住它在哪，点按钮的处理函数换好 .active 以后再从那里开始。
+document.addEventListener('click', event => {
+  const option = event.target.closest?.('.segment-option, [data-settings-tab]');
+  uiTurns.same = Boolean(option?.classList.contains('active'));
+  const group = option?.closest('.segment-control');
+  const old = group?.querySelector('.segment-option.active');
+  if (!old || uiTurns.same) return;
+  const from = old.getBoundingClientRect();
+  setTimeout(() => {
+    const now = group.querySelector('.segment-option.active');
+    const to = now?.getBoundingClientRect();
+    if (!to?.width || Math.abs(to.top - from.top) > 4 || Math.abs(to.left - from.left) < 2) return;
+    now.style.setProperty('--glide-x', `${from.left - to.left}px`);
+    now.style.setProperty('--glide-w', `${from.width}px`);
+    group.classList.remove('gliding');
+    void group.offsetWidth;
+    group.classList.add('gliding');
+    clearTimeout(group.__gliding);
+    group.__gliding = setTimeout(() => group.classList.remove('gliding'), 320);
+  });
+}, true);
 // #endregion
 // #region App update status and native dialogs
 // ===== 新版 UI 交互 结束 =====

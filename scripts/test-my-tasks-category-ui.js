@@ -37,7 +37,7 @@ const at = text => Date.parse(`${text}:00+08:00`);
     };
     const undo = () => page.locator('#toast .toast-undo', { hasText:'撤销' }).last().click();
     const categoryOf = title => store.list().tasks.find(task => task.title === title).category;
-    const list = () => page.locator('#myTaskList').evaluate(el => [...el.children].map(row => row.matches('.task')
+    const list = () => page.locator('#myTaskList').evaluate(el => [...el.children].filter(row => !row.matches('.ui-ghost')).map(row => row.matches('.task')
       ? row.querySelector('.task-title > span').textContent : (row.querySelector('span') || row).textContent.trim()));
 
     // 一条都没有分类：先给「工作」「个人」，它们没有东西可改，没有「⋯」，右键也没有菜单。
@@ -104,7 +104,7 @@ const at = text => Date.parse(`${text}:00+08:00`);
     // 抽屉里的分类也是新的。窗口要窄到清单右边放不下详情，才有抽屉。
     await page.setViewportSize({ width:1150, height:1000 });
     await page.waitForFunction(() => !myTaskDocked());
-    await page.locator('#myTaskList .task').click();
+    await page.locator('#myTaskList [data-my-task-id]').click();
     await page.waitForFunction(() => document.getElementById('myTaskDrawer').classList.contains('open'));
     assert.deepEqual(await page.locator('#myTaskCategories [data-value]').allInnerTexts(), ['工厂', '工作', '家里的事', '工做']);
     assert.equal(await page.locator('#myTaskCategories [aria-pressed="true"]').innerText(), '家里的事');
@@ -190,7 +190,7 @@ const at = text => Date.parse(`${text}:00+08:00`);
     assert.deepEqual([await pressed(), await open7()], ['按优先级',
       ['高优先级 · 3', '回邮件', '报价单', '打样', '低优先级 · 1', '验货', '没定优先级 · 3', '寄合同', '没分类的一条', '整理相册']]);
     // 逾期的还是红的；「都顺延到今天」只在按时间里。
-    assert.equal(await page.locator('#myTaskList .task', { hasText:'验货' }).locator('.my-task-late').innerText(), '逾期 1 天');
+    assert.equal(await page.locator('#myTaskList [data-my-task-id]', { hasText:'验货' }).locator('.my-task-late').innerText(), '逾期 1 天');
     assert.equal(await page.locator('[data-my-task-action="postpone"]').count(), 0);
     await group('按分类').focus();
     await page.keyboard.press('Enter');

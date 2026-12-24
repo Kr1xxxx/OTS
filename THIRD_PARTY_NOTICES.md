@@ -9,6 +9,9 @@ The interface styles in trade-order-system.html (`ots-ui-v2`) port design tokens
 - Arc UI library (https://github.com/kuratlielia/arc-library), MIT License: color, spacing, radius, shadow and motion tokens, including the spring easing curve.
 - Evil Buttons (https://github.com/radiumcoders/evil-buttons), Apache-2.0: hold-to-confirm and morph-status button behavior.
 - Calends (https://github.com/imetn/calends), MIT License, Copyright (c) 2026 Calends contributors: the layout of the renewals calendar page (month grid with day totals and stacked icons, picked-day cards, month report with the change against last month and six monthly bars, the month's charge list grouped by day, the year view of twelve small months) and the smaller cents in large amounts.
+- AutoAnimate (https://github.com/formkit/auto-animate), MIT License, Copyright 2022 FormKit Inc.: how rows and cards slide, appear and fade when a list is drawn again (`uiFlow`).
+- Magic UI, animated-theme-toggler (https://github.com/magicuidesign/magicui), MIT License, Copyright (c) Magic UI: the circle that spreads the new theme from the button (`uiRevealTheme`).
+- Lucide Animated (https://github.com/pqoqubbw/icons), MIT License, Copyright (c) 2024-2026 pqoqubbw: the hover movements of the button icons and the drawn check mark.
 
 The brand marks on the renewals page (the `#b-…` symbols in trade-order-system.html) are SVG paths from the sources below. Since 2026-12-10 every path is rewritten by SVGO with fewer decimals (one, or two where one would change how the mark looks at 48 px); the shapes are otherwise unchanged except where noted.
 
@@ -20,7 +23,7 @@ The marks themselves are trademarks of their owners and are shown only to name t
 
 No source files from any of these projects are bundled. The Geist and Inter font names appear in the font stack but the fonts are not bundled; macOS system fonts are used when they are not installed.
 
-Calends, Lobe Icons and Ant Design Icons are used under the MIT License:
+Calends, AutoAnimate, Magic UI, Lucide Animated, Lobe Icons and Ant Design Icons are used under the MIT License:
 
 > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 >

@@ -20,7 +20,7 @@ const at = text => Date.parse(`${text}:00+08:00`);
     seed('戊');
     seed('做过的', { status:'done' });
     // 页头、清单、详情里能碰到的几样。
-    const row = title => page.locator('#myTaskList .task').filter({ has:page.locator('.task-title', { hasText:new RegExp(`^${title}$`) }) });
+    const row = title => page.locator('#myTaskList [data-my-task-id]').filter({ has:page.locator('.task-title', { hasText:new RegExp(`^${title}$`) }) });
     const pane = page.locator('#myTaskSlot > .subs-drawer');
     const field = name => page.locator(`#myTask${name}`);
     const view = name => page.locator(`[data-my-task-view="${name}"]`);
@@ -29,7 +29,7 @@ const at = text => Date.parse(`${text}:00+08:00`);
     // 右边开着哪一条（没有右边是 null）；抽屉开着没有。
     const shown = () => page.evaluate(() => document.querySelector('#myTaskSlot:not([hidden]) > .subs-drawer:not([hidden])') && document.getElementById('myTaskTitle').value);
     const drawerOpen = () => page.evaluate(() => document.getElementById('myTaskDrawer').classList.contains('open'));
-    const onRow = () => page.evaluate(() => document.activeElement.closest('#myTaskList .task')?.querySelector('.task-title').textContent || '');
+    const onRow = () => page.evaluate(() => document.activeElement.closest('#myTaskList [data-my-task-id]')?.querySelector('.task-title').textContent || '');
     const unsaved = () => page.evaluate(() => otsUnsavedForms());
     const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     const width = value => page.setViewportSize({ width:value, height:1000 });

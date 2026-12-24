@@ -39,10 +39,10 @@ const at = text => Date.parse(`${text}:00+08:00`);
     const nav = () => page.locator('[data-nav-count="my-tasks"]').innerText();
     const summary = () => page.locator('#myTaskSummary').innerText();
     // 清单从上到下：分组行只取分组的字，任务是「标题｜第二行」。
-    const list = () => page.locator('#myTaskList').evaluate(el => [...el.children].map(row => row.matches('.task')
+    const list = () => page.locator('#myTaskList').evaluate(el => [...el.children].filter(row => !row.matches('.ui-ghost')).map(row => row.matches('.task')
       ? `${row.querySelector('.task-title > span').textContent}｜${row.querySelector('.task-sub').textContent}` : (row.querySelector('span') || row).textContent.trim()));
     const titles = async () => (await list()).filter(line => line.includes('｜')).map(line => line.split('｜')[0]);
-    const row = title => page.locator('#myTaskList .task', { hasText:title });
+    const row = title => page.locator('#myTaskList [data-my-task-id]', { hasText:title });
     const open = async target => {
       await target.click();
       await page.waitForFunction(() => document.getElementById('myTaskDrawer').classList.contains('open'));
@@ -66,7 +66,7 @@ const at = text => Date.parse(`${text}:00+08:00`);
     await page.goto(`${url}#dashboard`);
     await page.waitForFunction(() => window.pendingSaveStatus?.().loaded);
     await h.endsOn(nav, '7', 'the nav count is there before the page is opened');
-    assert.deepEqual(await page.locator('.sidebar .nav-item').evaluateAll(items => items.slice(0, 3).map(el => el.dataset.page)), ['dashboard', 'my-tasks', 'order-list']);
+    assert.deepEqual(await page.locator('.sidebar .nav-item').evaluateAll(items => items.slice(0, 3).map(el => el.dataset.page)), ['dashboard', 'my-tasks', 'calendar']);
     await page.locator('.nav-item[data-page="my-tasks"]').click();
     await row('学新课').waitFor();
     assert.equal(new URL(page.url()).hash, '#my-tasks');
@@ -85,7 +85,7 @@ const at = text => Date.parse(`${text}:00+08:00`);
     // 会重复的有图标，说得出是哪种。
     assert.deepEqual(await page.locator('#myTaskList .my-task-repeat').evaluateAll(els => els.map(el => [el.closest('.task').querySelector('.task-title').textContent, el.title])), [['开周会', '每周重复']]);
     // 圈的颜色：高红、中黄、低强调色、没有灰，四种都不一样，两种主题都是。
-    const rings = () => page.evaluate(() => ['回工厂的样品意见', '预约体检', '给客户回电话', '整理发票'].map(title => getComputedStyle([...document.querySelectorAll('#myTaskList .task')].find(el => el.textContent.includes(title)).querySelector('.my-task-check')).borderColor));
+    const rings = () => page.evaluate(() => ['回工厂的样品意见', '预约体检', '给客户回电话', '整理发票'].map(title => getComputedStyle([...document.querySelectorAll('#myTaskList [data-my-task-id]')].find(el => el.textContent.includes(title)).querySelector('.my-task-check')).borderColor));
     const light = await rings();
     assert.equal(new Set(light).size, 4);
     await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });

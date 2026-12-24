@@ -2,7 +2,7 @@
 // 各页顶部的字只有四种（用户 2026-12-24 选定）：页名、大数字卡、区块标题、年月，字体、字号、粗细、字距每一页都一样。
 // 1. Day to Day：数字 Geist 32 / 700，标签 13 / 600，说明 12 / 500，区块标题 18 / 700，年月 20 / 700。
 // 2. 原来的样子：字体一样，字号粗细用那套样式自己的（数字 28 / 600，标题和年月 600）。
-// 3. 紫色的第一张卡，标签和说明还是浅色字，不会被刷成灰色。
+// 3. 原来的样子里紫色的第一张卡，标签和说明还是浅色字，不会被刷成灰色。Day to Day 里每一页的数字卡都是同一张玻璃卡，没有紫色的。
 // 4. 窗口最小、金额到七八位数时，数字按卡宽缩小，不出卡、不换行。
 const assert = require('node:assert/strict');
 const { DatabaseSync } = require('node:sqlite');
@@ -56,6 +56,8 @@ async function measure(page, name) {
       return {
         text:el.textContent.trim().slice(0, 20), size, color:style.color,
         look:`${style.fontFamily.split(',')[0].replace(/"/g, '')} ${size}/${style.fontWeight} ${(parseFloat(style.letterSpacing) / size || 0).toFixed(3)}`,
+        card:card ? (({ borderTopLeftRadius, borderTopColor, backgroundImage, boxShadow }) => ({ borderTopLeftRadius, borderTopColor, backgroundImage, boxShadow }))(getComputedStyle(card)) : null,
+        circle:card ? getComputedStyle(card, '::after').content : 'none',
         lines:Math.round(el.getBoundingClientRect().height / parseFloat(style.lineHeight)),
         over:card ? text.getBoundingClientRect().right - (card.getBoundingClientRect().right - parseFloat(getComputedStyle(card).paddingRight)) : 0
       };
@@ -66,6 +68,7 @@ async function measure(page, name) {
   const browser = await launchBrowser();
   try {
     // 1、2、3：宽窗口，两套样式。
+    let glass = null;
     const wide = await open(browser, 7500, 1600);
     for (const [skin, want] of Object.entries({
       day:{ number:'Geist 32/700 -0.025', label:'13/600', sub:'12/500', title:'Geist 18/700 -0.010', month:'Geist 20/700 -0.020' },
@@ -81,7 +84,14 @@ async function measure(page, name) {
         for (const group of ['number', 'title', 'month']) found[group].forEach(item => assert.equal(item.look, want[group], `${where}: ${group}「${item.text}」`));
         for (const group of ['label', 'sub']) found[group].forEach(item => assert.equal(item.look.split(' ')[1], want[group], `${where}: ${group}「${item.text}」`));
         found.page.forEach(item => assert.match(item.look, /^Geist 22\//, `${where}: page title`));
-        if (['logistics', 'amount'].includes(name)) for (const group of ['label', 'sub']) {
+        if (skin === 'day') {
+          if (name === 'dashboard') glass = found.number[0].card;
+          found.number.filter(item => item.card && name !== 'dashboard').forEach(item => {
+            assert.deepEqual(item.card, glass, `${where}:「${item.text}」 sits on the same glass card as on the dashboard`);
+            assert.equal(item.circle, 'none', `${where}:「${item.text}」 has no circle behind it`);
+          });
+          if (['logistics', 'amount'].includes(name)) for (const group of ['number', 'label', 'sub']) assert.equal(found[group][0].color, found[group][1].color, `${where}: ${group} of the first card is as dark as on the others`);
+        } else if (['logistics', 'amount'].includes(name)) for (const group of ['label', 'sub']) {
           assert.match(found[group][0].color, /0\.78\)$/, `${where}: light ${group} on the purple first card`);
           assert.doesNotMatch(found[group][1].color, /0\.78\)$/, `${where}: grey ${group} on the other cards`);
         }

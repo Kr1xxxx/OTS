@@ -5588,13 +5588,13 @@ html[data-theme] :is(.customer-toolbar .customer-toolbar-new, #trackingLookupBtn
 html[data-theme] .order-table-product strong { font-size:13.5px; font-weight:400; }
 html[data-theme] .order-table-customer { font-size:14px; font-weight:500; }
 html[data-theme] .order-table-date { font-family:var(--sans); }
-/* 物流和金额统计页的第一张数字卡也做成强调色主卡（和原型一致） */
-html[data-theme] :is(.logistics-kpis > .logistics-kpi:first-child, .amount-kpi-board > .report-stat:first-child) { position:relative; overflow:hidden; color:#fff; border-color:transparent;
+/* 「原来的样子」：物流和金额统计页的第一张数字卡也做成强调色主卡（和原型一致）。Day to Day 里它和别的卡一样是玻璃卡。 */
+html[data-theme]:not([data-skin="day"]) :is(.logistics-kpis > .logistics-kpi:first-child, .amount-kpi-board > .report-stat:first-child) { position:relative; overflow:hidden; color:#fff; border-color:transparent;
   background:radial-gradient(120% 140% at 100% 0%, var(--acc-2), transparent 55%), linear-gradient(135deg, var(--acc-l), color-mix(in oklab, var(--acc-l) 70%, black));
   box-shadow:0 1px 0 oklch(100% 0 0 / .25) inset, 0 14px 32px color-mix(in oklab, var(--acc-l) 35%, transparent); }
-html[data-theme] :is(.logistics-kpis > .logistics-kpi:first-child, .amount-kpi-board > .report-stat:first-child) :is(span, small, .report-label, .report-sub, div:not(.report-value)) { color:oklch(100% 0 0 / .78); }
-html[data-theme] :is(.logistics-kpis > .logistics-kpi:first-child strong, .amount-kpi-board > .report-stat:first-child .report-value) { color:#fff; }
-html[data-theme] :is(.logistics-kpis > .logistics-kpi:first-child, .amount-kpi-board > .report-stat:first-child)::after { content:''; position:absolute; right:-30px; bottom:-40px; width:140px; height:140px; border-radius:50%; border:22px solid oklch(100% 0 0 / .08); pointer-events:none; }
+html[data-theme]:not([data-skin="day"]) :is(.logistics-kpis > .logistics-kpi:first-child, .amount-kpi-board > .report-stat:first-child) :is(span, small, .report-label, .report-sub, div:not(.report-value)) { color:oklch(100% 0 0 / .78); }
+html[data-theme]:not([data-skin="day"]) :is(.logistics-kpis > .logistics-kpi:first-child strong, .amount-kpi-board > .report-stat:first-child .report-value) { color:#fff; }
+html[data-theme]:not([data-skin="day"]) :is(.logistics-kpis > .logistics-kpi:first-child, .amount-kpi-board > .report-stat:first-child)::after { content:''; position:absolute; right:-30px; bottom:-40px; width:140px; height:140px; border-radius:50%; border:22px solid oklch(100% 0 0 / .08); pointer-events:none; }
 html[data-theme] :is(.logistics-kpis > .logistics-kpi:not(:first-child), .amount-kpi-board > .report-stat:not(:first-child), .analysis-compare > .report-stat) { background:radial-gradient(140px 90px at 100% 0%, color-mix(in oklab, var(--accent) 9%, transparent), transparent 70%), var(--surface-bg); }
 /* 看板列表头统一：第一行 圆点+列名 / 数量·金额（同一行右对齐），第二行 短副标题；四列结构和高度一致 */
 html[data-theme] .board-column-head { display:grid; grid-template-columns:minmax(0,1fr); gap:2px; padding:2px 4px 6px; }
@@ -5789,7 +5789,7 @@ html[data-theme] .ai-usage-pagination[hidden] { display:none; }
 /* ===== 样式「Day to Day」（设置 › 外观 › 样式，<html data-skin="day">，默认就是它）=====
    米白暖底、大圆角半透明玻璃卡、页面和数字卡底部的蓝绿光晕、粗大数字配浅灰小字、带白边的贴纸 emoji。
    只换样子：布局、数字、按钮位置都不动。选「原来的样子」时 <html> 上没有 data-skin，下面的规则一条都不生效。
-   模糊（backdrop-filter）只给顶栏和五张数字卡，大面板、看板列、看板卡片、待办行用半透明白（滚动卡顿的教训）。 */
+   模糊（backdrop-filter）只给顶栏和各页顶上的几张数字卡，大面板、看板列、看板卡片、待办行用半透明白（滚动卡顿的教训）。 */
 html[data-theme] .task-sticker { display:none; }
 html[data-theme]:not([data-theme="dark"])[data-skin="day"] {
   --page-bg:oklch(96.6% .014 82); --surface-soft:oklch(94.6% .012 80); --gray-100:oklch(94.6% .012 80);
@@ -6016,9 +6016,9 @@ html[data-theme] .cost-paste-list li.skip em { color:var(--gray-600); }
 html[data-theme] .cost-paste-kind { padding:0; border:0; border-bottom:1px dotted var(--gray-400, var(--gray-500)); background:none; color:var(--gray-700, var(--gray-800)); font:inherit; cursor:pointer; }
 html[data-theme] .cost-paste-kind:hover { color:var(--accent); }
 html[data-theme] .cost-paste-amount { flex:none; color:var(--gray-900); font:700 13px/1.3 var(--sans); font-variant-numeric:tabular-nums; }
-/* Day to Day 外观：四张数字卡和工作台数字卡同一套小组件玻璃卡，标题前贴纸。 */
-html[data-theme][data-skin="day"] .cost-stat { border-radius:30px; border-color:var(--day-widget-border); background:var(--day-widget-glow); box-shadow:var(--day-widget-shadow); }
-html[data-theme]:not([data-theme="dark"])[data-skin="day"] .cost-stat { -webkit-backdrop-filter:blur(24px) saturate(1.6); backdrop-filter:blur(24px) saturate(1.6); }
+/* Day to Day 外观：各页的数字卡和工作台数字卡同一套小组件玻璃卡。新页面的数字卡加进这两条名单。费用的四张标题前有贴纸。 */
+html[data-theme][data-skin="day"] :is(.cost-stat, .amount-kpi-board > .report-stat, .analysis-compare > .report-stat, .logistics-kpis > .logistics-kpi, .customer-summary-item, .arc-metric) { border-radius:30px; border-color:var(--day-widget-border); background:var(--day-widget-glow); box-shadow:var(--day-widget-shadow); }
+html[data-theme]:not([data-theme="dark"])[data-skin="day"] :is(.cost-stat, .amount-kpi-board > .report-stat, .analysis-compare > .report-stat, .logistics-kpis > .logistics-kpi, .customer-summary-item, .arc-metric) { -webkit-backdrop-filter:blur(24px) saturate(1.6); backdrop-filter:blur(24px) saturate(1.6); }
 html[data-theme][data-skin="day"] .cost-stat > span::before { content:attr(data-sticker); content:attr(data-sticker) / ''; display:inline-block; margin-right:6px; font-size:16px; line-height:1; transform:rotate(-6deg);
   filter:drop-shadow(1.3px 0 0 #fff) drop-shadow(-1.3px 0 0 #fff) drop-shadow(0 1.3px 0 #fff) drop-shadow(0 -1.3px 0 #fff) drop-shadow(0 1.5px 2px oklch(0% 0 0 / .25)); }
 /* 任务页：清单一行是勾选圆圈加两层字（和工作台待办同一个样子），看板是等高的卡片。颜色圆角都用现有变量。 */

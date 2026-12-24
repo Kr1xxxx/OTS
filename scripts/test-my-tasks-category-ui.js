@@ -101,13 +101,16 @@ const at = text => Date.parse(`${text}:00+08:00`);
     await h.endsOn(chips, ['全部', '工厂', '工作', '家里的事', '工做']);
     await h.waitToast(page, '「家里」改名为「家里的事」');
     assert.deepEqual([await active(), await focused(), await list(), categoryOf('整理相册')], ['家里的事', '家里的事', ['没定日期 · 1', '整理相册'], '家里的事']);
-    // 抽屉里的分类也是新的。
+    // 抽屉里的分类也是新的。窗口要窄到清单右边放不下详情，才有抽屉。
+    await page.setViewportSize({ width:1150, height:1000 });
+    await page.waitForFunction(() => !myTaskDocked());
     await page.locator('#myTaskList .task').click();
     await page.waitForFunction(() => document.getElementById('myTaskDrawer').classList.contains('open'));
     assert.deepEqual(await page.locator('#myTaskCategories [data-value]').allInnerTexts(), ['工厂', '工作', '家里的事', '工做']);
     assert.equal(await page.locator('#myTaskCategories [aria-pressed="true"]').innerText(), '家里的事');
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.getElementById('myTaskDrawer').classList.contains('open'));
+    await page.setViewportSize({ width:1440, height:1000 });
     // 撤销：名字回来，还看着它。
     await undo();
     await h.endsOn(chips, ['全部', '工厂', '工作', '家里', '工做']);

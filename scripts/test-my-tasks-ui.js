@@ -92,7 +92,7 @@ const at = text => Date.parse(`${text}:00+08:00`);
     assert.equal(new Set(await rings()).size, 4);
     await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
     // 字是红的只有逾期和过了点的。
-    const reds = await page.locator('#page-my-tasks').evaluate(el => {
+    const reds = await page.locator('.my-tasks-left').evaluate(el => {
       const red = getComputedStyle(el.querySelector('.my-task-late')).color;
       return [...el.querySelectorAll('*')].filter(node => node.offsetParent && node.textContent.trim() && getComputedStyle(node).color === red).map(node => node.textContent);
     });
@@ -205,6 +205,9 @@ const at = text => Date.parse(`${text}:00+08:00`);
     // 框空了就重新开始：上一条点过的「×」不管下一条。离开输入框，字还在，那一行也还在（收起来的话，下面正要点的那一条会挪开）。
     await page.keyboard.type('每周五下午3点 写周报');
     assert.deepEqual(await chips(), ['15:00', '每周 · 12月25日 周五起']);
+    // 从这里起看的是弹出的抽屉：窗口窄到清单右边放不下详情（放得下的在 test-my-tasks-split-ui.js）。
+    await page.setViewportSize({ width:1150, height:1000 });
+    await page.waitForFunction(() => !myTaskDocked());
     await open(row('备份照片').locator('.task-main'));
     await page.keyboard.press('Escape');
     await closed();
@@ -409,6 +412,9 @@ const at = text => Date.parse(`${text}:00+08:00`);
     await row('新记的一条').waitFor({ state:'detached' });
     await h.clearToasts(page);
 
+    // 抽屉看完了，回到原来的宽度。
+    await page.setViewportSize({ width:1440, height:1000 });
+
     // 按分类看：先用过的在前。看着某个分类时记的就是那个分类，两种看法都跟着筛。
     const filters = page.locator('#myTaskFilter [data-my-task-filter]');
     assert.deepEqual(await filters.allInnerTexts(), ['全部', '工厂', '工作', '个人', '学习']);
@@ -450,16 +456,22 @@ const at = text => Date.parse(`${text}:00+08:00`);
     ['采购', '物流', '财务', '展会', '独立站', '家里人的事'].forEach(category => store.save({ task:{ title:`${category}的一条`, category } }));
     await page.evaluate(() => loadMyTasks());
     await row('采购的一条').waitFor();
+    // 1200 是软件最小的窗口，详情在清单右边；390 是抽屉。
     for (const width of [1200, 390]) {
+      const docked = width === 1200;
       await page.setViewportSize({ width, height:720 });
+      await page.waitForFunction(docked => myTaskDocked() === docked, docked);
       await add.fill('明天下午3点 交报告 !高 #工作');
-      await open(row('备份照片').locator('.task-main'));
+      if (docked) await row('备份照片').click();
+      else await open(row('备份照片').locator('.task-main'));
       const outside = await page.evaluate(() => [...document.querySelectorAll('.order-list-title-wrap > *, .my-task-found, .my-task-found > *, #myTaskList > *, #myTaskForm *')]
         .filter(el => el.offsetParent && el.closest('#page-my-tasks, #myTaskForm') && !el.closest('#myTaskFilter > *'))
         .filter(el => { const box = el.getBoundingClientRect(); return box.left < -1 || box.right > innerWidth + 1; }).map(el => el.id || el.className));
       assert.deepEqual(outside, [], `${width}px`);
-      await page.keyboard.press('Escape');
-      await closed();
+      if (!docked) {
+        await page.keyboard.press('Escape');
+        await closed();
+      }
       await add.fill('');
     }
     await page.setViewportSize({ width:1440, height:1000 });

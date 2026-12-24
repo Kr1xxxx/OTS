@@ -4,7 +4,8 @@
 // 2. 原来的样子：字体一样，字号粗细用那套样式自己的（数字 28 / 600，标题和年月 600）。
 // 3. 原来的样子里紫色的第一张卡，标签和说明还是浅色字，不会被刷成灰色。Day to Day 里每一页的数字卡都是同一张玻璃卡，没有紫色的。
 // 4. Day to Day 里每张数字卡的标题前有一个贴纸，不算进标题文字；原来的样子里没有。
-// 5. 窗口最小、金额到七八位数时，数字按卡宽缩小，不出卡、不换行。
+// 5. 页顶那一排的搜索框、下拉、按钮都是 36 高、13 号字（紫色的主按钮 14 号字）。
+// 6. 窗口最小、金额到七八位数时，数字按卡宽缩小，不出卡、不换行。
 const assert = require('node:assert/strict');
 const { DatabaseSync } = require('node:sqlite');
 const { createCostStore } = require('../mac-app/cost-store');
@@ -24,6 +25,19 @@ const groups = {
 const numbers = { dashboard:5, customers:5, logistics:4, amount:5, analysis:3, platform:4, company:4, subscriptions:1, 'subs-calendar':1, 'subs-analysis':4 };
 const months = ['calendar', 'platform', 'company', 'subs-calendar'];
 const titles = ['dashboard', 'calendar', 'logistics', 'amount', 'analysis', 'targets', 'platform', 'company', 'subs-calendar', 'subs-analysis', 'settings', 'search-results'];
+
+// 每一页页顶那一排里看得见边框的那一层（下拉是外面的胶囊，不是里面的按钮）。
+const controls = {
+  'order-list':['#orderListSearch', '.order-list-primary-filters > .app-select', '.order-list-more > summary', '#orderListResetBtn', '#orderListExportBtn'],
+  'my-tasks':['#myTaskSearch'],
+  customers:['.customer-toolbar .search', '.customer-toolbar .app-select'],
+  logistics:['.logistics-filters .app-select', '.price-history-tools .search', '.price-history-tools .app-select'],
+  amount:['.amount-filter-row .app-select'],
+  analysis:['#businessPrevBtn', '.business-month-nav .app-select', '#businessNextBtn', '#businessCurrentBtn'],
+  subscriptions:['#subsSearch'],
+  'subs-history':['#subsHistorySearch']
+};
+const primary = { logistics:'#trackingLookupBtn', targets:'#saveTargetBtn' };
 
 const order = (id, amount) => ({ ...base, id, num:id.toUpperCase(), client:`Type ${id}`, amount, paidAmount:0, stage:'production', createdAt:day(1) });
 
@@ -105,10 +119,20 @@ async function measure(page, name) {
         }
       }
     }
+    // 5：字号看真正显示文字的那一层（搜索框里的输入框、下拉里的按钮）。
+    for (const [name, selectors] of [...Object.entries(controls), ...Object.entries(primary).map(([name, selector]) => [name, [selector]])]) {
+      await wide.page.evaluate(name => setPage(name), name);
+      await wide.page.waitForFunction(([name, selectors]) => selectors.every(selector => document.querySelector(`#page-${name} ${selector}`)?.getClientRects().length), [name, selectors]);
+      const sizes = await wide.page.evaluate(([name, selectors]) => selectors.flatMap(selector => [...document.querySelectorAll(`#page-${name} ${selector}`)].filter(el => el.getClientRects().length).map(el => {
+        const inner = el.querySelector('input, .app-select-button') || el;
+        return [selector, el.offsetHeight, getComputedStyle(inner).fontSize];
+      })), [name, selectors]);
+      sizes.forEach(([selector, height, font]) => assert.deepEqual([height, font], [36, selector === primary[name] ? '14px' : '13px'], `${name} ${selector}`));
+    }
     assert.deepEqual(wide.errors, []);
     await wide.context.close();
 
-    // 5：最小窗口，大金额。
+    // 6：最小窗口，大金额。
     const small = await open(browser, 4860000, 1222);
     for (const name of Object.keys(numbers)) {
       const found = await measure(small.page, name);

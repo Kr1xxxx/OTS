@@ -57,7 +57,8 @@ async function capture(page, name, options = {}) {
 
       // Alignment: two lines per row. Names and meta lines start at the same x in every row; the countdowns (second line,
       // left of the pencil) end at the same x in every row, and so do the prices in the stub; every row is as tall.
-      const geometry = await page.evaluate(() => [...document.querySelectorAll('#subsList .subs-row')].map(row => {
+      // A redraw that comes in late starts the entry of the second line (8px lower) again: put every entry at its end first.
+      const geometry = await page.evaluate(() => document.getAnimations().forEach(a => { if (a.effect.getComputedTiming().endTime !== Infinity) a.finish(); }) || [...document.querySelectorAll('#subsList .subs-row')].map(row => {
         const box = selector => row.querySelector(selector).getBoundingClientRect();
         const rowBox = row.getBoundingClientRect();
         const name = row.querySelector('.subs-name');

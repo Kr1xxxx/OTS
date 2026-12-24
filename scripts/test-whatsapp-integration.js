@@ -22,7 +22,7 @@ function native(action, payload = {}) {
   return JSON.parse(result.stdout.subarray(4));
 }
 async function request(route, body) {
-  const response = await fetch(base + route, { method:body ? 'POST' : 'GET', headers:{ Authorization:`Bearer ${token}`, 'Content-Type':'application/json' }, ...(body ? { body:JSON.stringify(body) } : {}) });
+  const response = await fetch(base + route, { method:body ? 'POST' : 'GET', headers:{ Authorization:`Bearer ${token}`, 'Content-Type':'application/json', Connection:'close' }, ...(body ? { body:JSON.stringify(body) } : {}) });
   assert.equal(response.status, 200);
   return response.json();
 }
@@ -58,8 +58,10 @@ async function request(route, body) {
   const messages = [{ id:'fixture-1', direction:'in', kind:'text', timestamp:'[10:20, 21/09/2026]', text:'<img src=x onerror="window.injected=true"> Hello from fixture' }];
   assert.equal(native('sync', { ...chat, messages }).inserted, 1);
   assert.equal(native('sync', { ...chat, messages }).inserted, 0);
-  assert.equal((await fetch(base + '/api/whatsapp/messages?customer=Alice')).status, 401);
-  assert.equal((await fetch(base + '/api/whatsapp/messages?customer=Alice', { headers:{ Authorization:`Bearer ${token}`, Origin:'https://untrusted.example' } })).status, 403);
+  // Every request on its own connection: the native host calls above block this process past the server's 5 s keep-alive,
+  // and a request on a connection the server has just closed ends in ECONNRESET (2026-12-24, twice on macOS).
+  assert.equal((await fetch(base + '/api/whatsapp/messages?customer=Alice', { headers:{ Connection:'close' } })).status, 401);
+  assert.equal((await fetch(base + '/api/whatsapp/messages?customer=Alice', { headers:{ Authorization:`Bearer ${token}`, Origin:'https://untrusted.example', Connection:'close' } })).status, 403);
   const beforeSave = await request('/api/data');
   await request('/api/save', { state:beforeSave, baseRevision:beforeSave.revision });
   assert.equal((await request('/api/whatsapp/messages?customer=Alice')).total, 1, 'normal save must preserve chats');

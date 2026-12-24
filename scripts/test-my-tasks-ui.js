@@ -66,7 +66,7 @@ const at = text => Date.parse(`${text}:00+08:00`);
     await page.goto(`${url}#dashboard`);
     await page.waitForFunction(() => window.pendingSaveStatus?.().loaded);
     await h.endsOn(nav, '7', 'the nav count is there before the page is opened');
-    assert.deepEqual(await page.locator('.sidebar .nav-item').evaluateAll(items => items.slice(0, 3).map(el => el.dataset.page)), ['dashboard', 'my-tasks', 'order-list']);
+    assert.deepEqual(await page.locator('.sidebar .nav-item').evaluateAll(items => items.slice(0, 3).map(el => el.dataset.page)), ['dashboard', 'my-tasks', 'calendar']);
     await page.locator('.nav-item[data-page="my-tasks"]').click();
     await row('学新课').waitFor();
     assert.equal(new URL(page.url()).hash, '#my-tasks');

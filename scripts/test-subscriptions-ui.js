@@ -116,7 +116,7 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     await rows.first().waitFor();
 
     // List: sorted by next charge, converted with the page rate, isolated from order data.
-    assert.equal(await page.locator('.page-title').innerText(), '续费');
+    assert.equal(await page.locator('.page-title').innerText(), '续费列表');
     assert.equal(await page.locator('.nav-item[data-page="subscriptions"]').getAttribute('class'), 'nav-item active');
     assert.deepEqual(await rows.locator('.subs-name').allInnerTexts(), ['ChatGPT Plus', '阿里云域名', '1Password']);
     assert.match(await rows.nth(0).innerText(), /^ChatGPT Plus\nAI · 个人账号\n今天扣费\n已扣费\n\$20\.00\n月付 · ≈¥142\.00$/, 'a charge due today has its 已扣费 button');

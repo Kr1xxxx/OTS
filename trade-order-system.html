@@ -36677,7 +36677,7 @@ function setPage(page) {
   const changed = current !== target;
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === `page-${target}`));
   document.querySelectorAll('[data-page]').forEach(btn => btn.classList.toggle('active', btn.dataset.page === target));
-  const names = { dashboard:'工作台', 'my-tasks':'任务', 'order-list':'订单', 'search-results':'搜索结果', logistics:'物流', amount:'数据与目标', targets:'数据与目标', calendar:'日历', analysis:'数据与目标', platform:'费用', company:'费用', customers:'客户', deleted:'已删除订单', subscriptions:'续费', 'subs-calendar':'续费日历', 'subs-analysis':'续费分析', 'subs-history':'续费历史', settings:'设置' };
+  const names = { dashboard:'工作台', 'my-tasks':'任务', 'order-list':'订单', 'search-results':'搜索结果', logistics:'物流', amount:'金额统计', targets:'业绩目标', calendar:'日历', analysis:'经营分析', platform:'平台费用', company:'公司成本', customers:'客户', deleted:'已删除订单', subscriptions:'续费列表', 'subs-calendar':'续费日历', 'subs-analysis':'续费分析', 'subs-history':'续费历史', settings:'设置' };
   document.querySelector('.page-title').textContent = names[target] || '工作台';
   const activeNav = document.querySelector(`.nav-item[data-page="${target}"]`);
   if (activeNav && window.matchMedia('(max-width: 820px)').matches) {

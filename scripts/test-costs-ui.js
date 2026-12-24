@@ -110,7 +110,7 @@ async function capture(page, name) {
     const root = page.locator('.cost-page[data-cost-book="platform"]');
     await root.locator('.cost-table').waitFor();
     assert.equal(new URL(page.url()).hash, '#platform');
-    assert.equal(await page.locator('.page-title').innerText(), '费用');
+    assert.equal(await page.locator('.page-title').innerText(), '平台费用');
     assert.deepEqual(await page.locator('#navCosts .nav-sub-item').allInnerTexts(), ['平台费用', '公司成本']);
     assert.ok(await page.locator('.nav-item[data-nav-group="costs"]').evaluate(el => el.classList.contains('active')));
     assert.equal(await page.locator('.nav-item[data-nav-group="insights"]').evaluate(el => el.classList.contains('active')), false);

@@ -10,6 +10,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
 const { freePortSync } = require('./helpers/free-port');
+const { h } = require('./helpers/board-page');
 
 const root = path.resolve(__dirname, '..');
 const allowed = 'info@example.com';
@@ -99,6 +100,9 @@ function startLaicai() {
     await page.evaluate(() => { setPage('settings'); uiSettingsTab('data'); });
     await page.waitForSelector('#loginAccountRow', { state:'visible' });
     assert.match(await page.textContent('#loginAccountText'), /info@example\.com（来财：Kris）/);
+    // The settings page rises, stands still for about 100 ms and rises again (its cards come in later): a click started in
+    // that pause was lost on a slow WebKit runner (2026-12-24).
+    await h.quiet(page);
     await page.click('#loginLogoutBtn');
     await page.waitForSelector('#confirmOkBtn', { state:'visible' });
     await Promise.all([page.waitForEvent('load'), page.click('#confirmOkBtn')]);

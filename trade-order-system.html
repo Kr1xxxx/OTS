@@ -11352,19 +11352,20 @@ function applyTheme(theme) {
   // Mac App：原生弹窗、菜单、附件窗口跟页面用同一套深浅色。
   try { window.webkit?.messageHandlers?.appTheme?.postMessage({ theme:mode === 'system' ? 'system' : safeTheme }); } catch (_) {}
 }
-function setThemeMode(mode) {
+// 选了哪个当场就记下；颜色从 button 那里铺开，下一帧才换。
+function setThemeMode(mode, button) {
   if (mode === 'dark' || mode === 'light') safeStorage.setItem(themeKey, mode);
   else safeStorage.removeItem(themeKey);
-  initTheme();
+  uiRevealTheme(button, themeToShow(), initTheme);
 }
-function initTheme() {
+function themeToShow() {
   const mode = themeMode();
-  applyTheme(mode === 'system' ? (themeSystemQuery?.matches ? 'dark' : 'light') : mode);
+  return mode === 'system' ? (themeSystemQuery?.matches ? 'dark' : 'light') : mode;
 }
+function initTheme() { applyTheme(themeToShow()); }
 themeSystemQuery?.addEventListener?.('change', () => { if (themeMode() === 'system') initTheme(); });
 function toggleTheme() {
-  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  uiRevealTheme(document.getElementById('themeBtn'), next, () => setThemeMode(next));
+  setThemeMode(themeToShow() === 'dark' ? 'light' : 'dark', document.getElementById('themeBtn'));
 }
 // #endregion
 // #region Settings normalizers: AI, tracking API, exchange, board cards, order options
@@ -40216,8 +40217,7 @@ uiApplyUiZoom(window.__otsUiZoom);
 document.querySelector('.theme-mode-seg')?.addEventListener('click', e => {
   const btn = e.target.closest('[data-theme-mode-choice]');
   if (!btn) return;
-  const mode = btn.dataset.themeModeChoice;
-  uiRevealTheme(btn, mode === 'system' ? (themeSystemQuery?.matches ? 'dark' : 'light') : mode, () => setThemeMode(mode));
+  setThemeMode(btn.dataset.themeModeChoice, btn);
   uiToast(`深浅色：${btn.textContent}`);
 });
 initTheme();
@@ -41566,7 +41566,7 @@ function uiLeave(el) {
 // 换深浅色：新的颜色从按钮那里像水波一样铺开。照 Magic UI 的 animated-theme-toggler（MIT）。
 // 系统太旧、没有 View Transitions 的（macOS 15 之前）直接换。
 function uiRevealTheme(button, next, change) {
-  if (typeof document.startViewTransition !== 'function' || document.hidden || document.documentElement.dataset.theme === next) return change();
+  if (!button || typeof document.startViewTransition !== 'function' || document.hidden || document.documentElement.dataset.theme === next) return change();
   const box = button.getBoundingClientRect();
   const x = box.left + box.width / 2, y = box.top + box.height / 2;
   const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));

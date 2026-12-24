@@ -522,6 +522,8 @@ async function checkThemeFollowsSystem(browser, server) {
   await setServerPrefs(server, { 'trade-order-system-theme':null });
   const { context, page, errors } = await openShell(browser, server, { colorScheme:'dark', theme:'' });
   const stored = () => page.evaluate(() => localStorage.getItem('trade-order-system-theme'));
+  // A click stores the choice at once; the page changes colour with the next frame, when the reveal starts.
+  const shows = theme => page.waitForFunction(theme => document.documentElement.dataset.theme === theme, theme);
   assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark', 'no choice yet: follows the system (dark)');
   assert.equal(await stored(), null, 'following the system writes nothing');
   await page.emulateMedia({ colorScheme:'light' });
@@ -531,7 +533,7 @@ async function checkThemeFollowsSystem(browser, server) {
   await page.evaluate(() => { setPage('settings'); uiSettingsTab('appearance'); });
   await h.click(page, '[data-theme-mode-choice="dark"]', '深色');
   assert.equal(await stored(), 'dark');
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+  await shows('dark');
   assert.deepEqual(await page.evaluate(() => window.__messages.filter(m => m.name === 'appTheme').at(-1).body), { theme:'dark' });
   await page.emulateMedia({ colorScheme:'light' });
   // The media query's change event is delivered with the next frame after the switch.
@@ -540,7 +542,7 @@ async function checkThemeFollowsSystem(browser, server) {
   assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark', 'a chosen theme stays');
   await h.click(page, '[data-theme-mode-choice="system"]', '跟随系统');
   assert.equal(await stored(), null);
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
+  await shows('light');
   assert.equal(await page.locator('[data-theme-mode-choice="system"]').getAttribute('aria-pressed'), 'true');
   // The moon/sun button still works and is remembered.
   await h.click(page, '#themeBtn', 'theme button');

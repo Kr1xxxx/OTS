@@ -150,6 +150,10 @@ async function board() {
 
     // 换深浅色：换好了，按钮还能再点回来；颜色还在铺开时点别的，也算数。
     const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+    // 选了当场就记下：马上关掉软件也不丢。连点两下回到原来的。
+    assert.deepEqual(await page.evaluate(() => { const kept = () => localStorage.getItem('trade-order-system-theme'); toggleTheme(); const once = kept(); toggleTheme(); return [once, kept()]; }), ['dark', 'light']);
+    await h.frames(page);
+    assert.equal(await theme(), 'light');
     await page.click('#themeBtn');
     await h.endsOn(theme, 'dark');
     await page.waitForFunction(() => !document.getAnimations().some(a => a.effect?.pseudoElement?.startsWith('::view-transition')));

@@ -6262,7 +6262,8 @@ html[data-theme] :is(.drawer-backdrop, .order-detail-backdrop).closing:not(.open
 .notif-panel[hidden].closing { display:flex; pointer-events:none; animation:uiDrawerOut .19s ease-in forwards; }
 .notif-scrim[hidden].closing { display:block; pointer-events:none; animation:uiFadeOut .19s ease-out forwards; }
 html[data-theme] .ui-ghost { z-index:5; box-sizing:border-box; pointer-events:none; }
-html[data-theme] body > .ui-ghost { z-index:80; }
+/* 飞的卡片在页面最上面，但在抽屉和弹窗（50）下面。 */
+html[data-theme] body > .ui-ghost { z-index:49; }
 /* 换主题：两张快照叠着，新的那张由脚本从按钮处铺开。 */
 ::view-transition-old(root), ::view-transition-new(root) { animation:none; mix-blend-mode:normal; }
 /* 任务打勾：圈填上颜色弹一下，勾画出来，标题从左到右划掉。 */
@@ -6283,7 +6284,7 @@ html[data-theme] .page-enter .cost-stack { transform-origin:bottom; animation:ui
 html[data-theme] .page-enter .cost-table tbody tr:not(.cost-bars) { animation:uiRise .4s .1s var(--ease-out) backwards; }
 /* 客户档案换页签、空状态的图标 */
 html[data-theme] [data-customer-detail-panel] { animation:uiRise .3s var(--ease-out); }
-html[data-theme] :is(.empty-state-ic, .subs-empty-ic) { animation:uiPop .5s var(--ease-spring) backwards; }
+html[data-theme] .page-enter :is(.empty-state-ic, .subs-empty-ic) { animation:uiPop .5s var(--ease-spring) backwards; }
 /* 按钮里的图标，鼠标指上去动一下（侧栏的不在这里）。 */
 @keyframes uiNudge { 50% { transform:translateX(3px); } }
 @keyframes uiHop { 50% { transform:translateY(-2px); } }
@@ -19199,6 +19200,11 @@ function resetScrollNode(el, behavior = 'auto') {
 function resetModalScroll(modalOrSelector) {
   const modal = typeof modalOrSelector === 'string' ? document.querySelector(modalOrSelector) : modalOrSelector;
   if (!modal) return;
+  // 正在淡出：等它看不见了再回顶，不然淡出的是跳回顶上的内容。这会儿又打开了，由打开的那边回顶。
+  if (modal.classList.contains('closing') && !modal.classList.contains('open')) {
+    setTimeout(() => { if (!modal.classList.contains('open')) resetModalScroll(modal); }, 210);
+    return;
+  }
   resetScrollNode(modal, 'auto');
   modal.querySelectorAll('.modal-body, .drawer, .attachment-preview-stage, .client-menu, .customer-groups, .settings-menu').forEach(el => resetScrollNode(el, 'auto'));
 }
@@ -20772,8 +20778,12 @@ function closeAttachmentPreview() {
   resetModalScroll(modal);
   if (img) {
     img.onload = null;
-    img.removeAttribute('style');
-    img.src = '';
+    // 图跟着弹窗一起淡出，看不见了再清掉。
+    setTimeout(() => {
+      if (modal.classList.contains('open')) return;
+      img.removeAttribute('style');
+      img.src = '';
+    }, 210);
   }
   attachmentPreviewFolderUrl = '';
   attachmentPreviewFit = { width: 0, height: 0 };
@@ -34682,11 +34692,13 @@ function renderMyTasks({ entering = false } = {}) {
   // 只画正在看的那一种：清单、看板、日历各管各的。任务换了位置就滑过去，分组的标题跟着一起让开。
   const key = el => el.dataset.myTaskId || el.textContent.split(' · ')[0];
   uiFlow(root, '[data-my-task-id], #myTaskList .my-task-head', key, () => {
-    if (view === 'list') redrawMyTasks(document.getElementById('myTaskList'), myTaskListHtml(tasks, today));
-    else if (view === 'board') renderMyTaskBoard(root, tasks, today);
+    if (view === 'list') {
+      redrawMyTasks(document.getElementById('myTaskList'), myTaskListHtml(tasks, today));
+      // 选中的那一条左右各宽 10px，要在量新位置之前选好。
+      showMyTaskPane(tasks);
+    } else if (view === 'board') renderMyTaskBoard(root, tasks, today);
     else renderMyTaskCalendar(root, tasks, today);
   });
-  if (view === 'list') showMyTaskPane(tasks);
 }
 async function myTaskRequest(resource, body) {
   let response;
@@ -38583,6 +38595,7 @@ document.getElementById('pipeline').addEventListener('drop', e => {
   if (moveOrderToStage(droppedId, target.dataset.stage)) {
     document.querySelector(`#pipeline .board-card[data-id="${CSS.escape(droppedId)}"]`)?.classList.add('just-landed');
   }
+  uiFlow.dropped = '';
 });
 const workspaceBoard = document.querySelector('.workspace-board');
 let workspaceBoardDrag = null;
@@ -41489,26 +41502,30 @@ function uiBellRing(unread) {
 // uiFlow.dropped 是刚用鼠标拖过来放下的那一条：它已经在手底下，不再从原来的地方飞一遍。
 function uiFlow(root, selector, keyOf, draw) {
   if (document.hidden || !root.getClientRects().length || root.closest('.page-enter')) return draw();
-  const shown = box => box.width && box.bottom > 0 && box.top < innerHeight;
+  // 看得见：在窗口里，也没被自己那一列滚出去。
+  const shown = ({ box, within }) => box.bottom > Math.max(0, within.top) && box.top < Math.min(innerHeight, within.bottom);
   const before = new Map();
   root.querySelectorAll(selector).forEach(el => {
     const box = el.getBoundingClientRect();
-    if (box.width) before.set(keyOf(el), { el, box, parent:el.parentElement });
+    if (box.width) before.set(keyOf(el), { el, box, parent:el.parentElement, within:el.parentElement.getBoundingClientRect() });
   });
   draw();
   if (!before.size) return;
   const dropped = uiFlow.dropped;
   uiFlow.dropped = '';
   // 先量完再动，免得边量边改来回重排。
-  const after = [...root.querySelectorAll(selector)].map(el => ({ el, key:keyOf(el), box:el.getBoundingClientRect() })).filter(item => item.box.width);
+  const after = [...root.querySelectorAll(selector)].map(el => ({ el, key:keyOf(el), box:el.getBoundingClientRect(), within:el.parentElement.getBoundingClientRect() })).filter(item => item.box.width);
   const gone = new Map(before);
   after.forEach(item => gone.delete(item.key));
   const checking = [...before.values()].some(({ el }) => !el.isConnected && el.classList.contains('my-task-checking'));
   const timing = { duration:280, easing:'cubic-bezier(.22,1,.36,1)', delay:checking ? 240 : 0, fill:'backwards' };
-  after.forEach(({ el, key, box }) => {
-    const from = before.get(key)?.box;
-    if (key === dropped || !(shown(box) || (from && shown(from)))) return;
-    if (!from) { el.animate([{ opacity:0, transform:'scale(.98)' }, { opacity:1, transform:'none' }], { ...timing, duration:220 }); return; }
+  after.forEach(item => {
+    const { el, key, box } = item;
+    const old = before.get(key), from = old?.box;
+    const here = shown(item), was = Boolean(old && shown(old));
+    if (key === dropped || !(here || was)) return;
+    // 换了一列，有一头被滚出去了：没有路可飞，看得见的那一头浮现。
+    if (!from || (Math.abs(from.left - box.left) > 40 && !(here && was))) { el.animate([{ opacity:0, transform:'scale(.98)' }, { opacity:1, transform:'none' }], { ...timing, duration:220 }); return; }
     const x = from.left - box.left, y = from.top - box.top;
     if (Math.abs(x) < 2 && Math.abs(y) < 2) return;
     // 换了一列：列自己会滚，飞出去的部分被它裁掉，所以让一张替身在最上面飞，原件等它到了再露出来。
@@ -41519,18 +41536,18 @@ function uiFlow(root, selector, keyOf, draw) {
   });
   // 一次少了很多是换了筛选，直接换掉；一两条才是做完、删掉，在原地淡出。
   if (gone.size > 2) return;
-  gone.forEach(({ el, box, parent }, key) => {
+  gone.forEach(({ el, box, parent, within }, key) => {
     // 表格的行离开表格就没有列宽了，不留替身。
-    if (el.isConnected || key === dropped || el.tagName === 'TR' || !shown(box)) return;
+    if (el.isConnected || key === dropped || el.tagName === 'TR' || !shown({ box, within })) return;
     const checked = el.classList.contains('my-task-checking');
     uiFlowGhost(el, box, parent.isConnected ? parent : document.body)
       .animate(checked ? [{ opacity:1, offset:.5 }, { opacity:0, transform:'translateX(18px)' }] : [{ opacity:1 }, { opacity:0, transform:'scale(.98)' }], { duration:checked ? 420 : 180, easing:'ease-out' })
       .onfinish = event => event.target.effect.target.remove();
   });
 }
-// 替身：只给眼睛看，点不到、读屏不念、按 id 或 data- 找不到它。
+// 替身：只给眼睛看，点不到、读屏不念、按 id 或 data- 找不到它（客户等级的字母是样式从 data-level-letter 画的，留着）。
 function uiFlowGhost(el, box, parent) {
-  [el, ...el.querySelectorAll('*')].forEach(node => [...node.attributes].forEach(({ name }) => { if (/^(id|tabindex|draggable|role)$|^(data|aria)-/.test(name)) node.removeAttribute(name); }));
+  [el, ...el.querySelectorAll('*')].forEach(node => [...node.attributes].forEach(({ name }) => { if (/^(id|tabindex|draggable|role)$|^(data(?!-level-letter)|aria)-/.test(name)) node.removeAttribute(name); }));
   el.setAttribute('aria-hidden', 'true');
   el.inert = true;
   el.classList.add('ui-ghost');
@@ -41553,7 +41570,19 @@ function uiRevealTheme(button, next, change) {
   const box = button.getBoundingClientRect();
   const x = box.left + box.width / 2, y = box.top + box.height / 2;
   const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  document.startViewTransition(change).ready.then(() => {
+  const turn = document.startViewTransition(change);
+  // 铺开的时候页面收不到点击，全落在 <html> 上：点了就直接换完，把这一下补给指着的那个按钮。
+  const pass = ({ target, clientX, clientY }) => {
+    if (target !== document.documentElement) return;
+    turn.skipTransition();
+    requestAnimationFrame(() => {
+      const under = document.elementFromPoint(clientX, clientY);
+      if (under !== document.documentElement) under?.dispatchEvent(new MouseEvent('click', { bubbles:true, cancelable:true, clientX, clientY }));
+    });
+  };
+  document.addEventListener('click', pass, true);
+  turn.finished.finally(() => document.removeEventListener('click', pass, true));
+  turn.ready.then(() => {
     document.documentElement.animate({ clipPath:[`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
       { duration:450, easing:'ease-in-out', pseudoElement:'::view-transition-new(root)' });
   }).catch(() => {});

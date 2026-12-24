@@ -58,6 +58,13 @@ async function tasks() {
     await page.evaluate(() => renderMyTasks());
     assert.deepEqual(await played(page), []);
 
+    // 右边开着的那一条左右各宽 10px：清单重画时它本来就在原处，不许左右抖。
+    assert.equal(await page.locator('#myTaskList .picked').count(), 1);
+    await page.locator('#page-my-tasks .my-tasks-add').first().fill('戊 今天');
+    await page.keyboard.press('Enter');
+    await h.endsOn(() => row('戊').count(), 1);
+    assert.deepEqual((await played(page)).filter(item => Math.abs(parseFloat(item.from.split('(')[1])) > 5), []);
+
     // 换看法：滑块从「清单」出发，新的一块浮上来；再点一次已经选中的，不再播。
     await page.click('[data-my-task-view="calendar"]');
     await h.endsOn(() => page.locator('#page-my-tasks .segment-control.gliding').count(), 1);
@@ -91,6 +98,38 @@ async function board() {
     assert.equal(await page.locator('[data-id="K102"].board-card').count(), 1);
     await h.endsOn(() => ghosts(page), 0);
 
+    // 被自己那一列滚出去的卡片不在页面别的地方飞过、淡出。
+    await page.evaluate(() => {
+      const [first] = state.orders;
+      for (let i = 0; i < 24; i++) state.orders.push({ ...first, id:`M${i}`, num:`M${i}`, stage:'quote' });
+      renderPipeline();
+    });
+    await h.endsOn(() => ghosts(page), 0);
+    const hidden = await page.evaluate(() => {
+      const list = document.querySelector('#pipeline .board-card[data-id="M0"]').parentElement;
+      const card = list.querySelector('.board-card');
+      list.scrollTop = card.offsetHeight + 12;
+      const box = card.getBoundingClientRect();
+      const above = box.bottom < list.getBoundingClientRect().top && box.bottom > 0;
+      window.played.length = 0;
+      state.orders.find(o => o.id === card.dataset.id).stage = 'production';
+      renderPipeline();
+      return [above, window.played.filter(item => item.ghost).length];
+    });
+    assert.deepEqual(hidden, [true, 0]);
+
+    // 关抽屉：淡出的时候内容停在原来滚到的地方，收完再回顶。
+    await page.evaluate(() => { openOrderDetail('K101'); });
+    await page.waitForFunction(() => { const el = document.querySelector('#orderDetailDrawer.open'); return el && !el.getAnimations({ subtree:true }).some(a => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity); });
+    const scrolled = await page.evaluate(() => {
+      const box = [...document.querySelectorAll('#orderDetailDrawer .modal-body, #orderDetailDrawer .drawer')].find(el => { el.scrollTop = 40; return el.scrollTop > 0; });
+      const was = box?.scrollTop;
+      closeOrderDetail();
+      return box ? box.scrollTop - was : 'nothing scrolls';
+    });
+    assert.equal(scrolled, 0);
+    await page.waitForFunction(() => !document.querySelector('.closing'));
+
     // 抽屉和弹窗：关的当场状态就是关的，只多画一会儿，这一会儿点得到后面的页面。
     const leave = async (selector, close) => {
       const seen = await page.evaluate(([selector, close]) => { (0, eval)(close); const el = document.querySelector(selector); return [el.classList.contains('open') && !el.hidden, el.classList.contains('closing'), getComputedStyle(el).pointerEvents]; }, [selector, close]);
@@ -109,13 +148,16 @@ async function board() {
     await page.evaluate(() => uiToggleNotifs(false));
     await page.waitForFunction(() => !document.querySelector('.closing'));
 
-    // 换深浅色：换好了，按钮还能再点回来。
+    // 换深浅色：换好了，按钮还能再点回来；颜色还在铺开时点别的，也算数。
     const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
     await page.click('#themeBtn');
     await h.endsOn(theme, 'dark');
     await page.waitForFunction(() => !document.getAnimations().some(a => a.effect?.pseudoElement?.startsWith('::view-transition')));
     await page.click('#themeBtn');
     await h.endsOn(theme, 'light');
+    const box = await page.locator('#newOrderBtn').boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForSelector('#orderModal.open');
     assert.deepEqual([errors, dialogs], [[], []]);
   } finally { await browser.close(); }
 }

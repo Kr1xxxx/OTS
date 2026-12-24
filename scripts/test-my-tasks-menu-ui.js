@@ -166,12 +166,15 @@ async function menus() {
     state.broken = false;
     await h.clearToasts(page);
 
-    // 抽屉开着、改了一半：菜单不开，改的字还在。
+    // 抽屉开着、改了一半：菜单不开，改的字还在。窗口要窄到清单右边放不下详情，才有抽屉。
+    await page.setViewportSize({ width:1150, height:1000 });
+    await page.waitForFunction(() => !myTaskDocked());
     await el('订车票').click();
     await page.locator('#myTaskTitle').fill('订高铁票');
     await el('订车票').dispatchEvent('contextmenu', { bubbles:true, cancelable:true, clientX:300, clientY:300 });
     assert.deepEqual([await menu.count(), await page.locator('#myTaskTitle').inputValue()], [0, '订高铁票']);
     await page.evaluate(() => closeMyTask());
+    await page.setViewportSize({ width:1440, height:1000 });
 
     // 看板：卡片一样；挪过去以后焦点跟着。列的空白处不弹浏览器自带的菜单，也没有这个菜单。
     await view('board');
@@ -210,7 +213,8 @@ async function menus() {
 }
 
 async function reminders() {
-  const { page, store, clock, errors, url, close } = await myTasksPage({ now:at('2026-12-23T10:30') });
+  // 看的是提醒打开的抽屉：窗口窄到清单右边放不下详情（放得下时打开到右边，在 test-my-tasks-split-ui.js）。
+  const { page, store, clock, errors, url, close } = await myTasksPage({ now:at('2026-12-23T10:30'), viewport:{ width:1150, height:1000 } });
   try {
     const save = task => store.save({ task }).task;
     save({ title:'早上过了的', dueOn:'2026-12-23', dueTime:'09:00' });

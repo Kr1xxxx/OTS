@@ -26661,8 +26661,9 @@ function openOrder(id) {
   }).join('') || '<div class="muted">保存后会生成操作记录。</div>';
   const modal = document.getElementById('orderModal');
   const wasOpen = !!modal?.classList?.contains?.('open');
-  // 起始焦点放在「保存订单」上（和以前标题栏的「保存」一样）：不落在订单号上，免得顺手打字把号改了。
-  if (modal && !wasOpen) modal.__initialFocus = document.getElementById('orderSaveBtn');
+  // 起始焦点不落在订单号上，免得顺手打字把号改了。新订单放在粘贴框里：打开就能直接粘贴，打的字也只进粘贴框，碰不到订单号；
+  // 已有的订单放在「保存订单」上（和以前标题栏的「保存」一样）。
+  if (modal && !wasOpen) modal.__initialFocus = document.getElementById(id ? 'orderSaveBtn' : 'pasteAssistInput');
   setModalOpenState('orderModal', true);
   resetModalScroll('#orderModal');
   // 弹窗本来就开着、换成另一张单：遮罩的 class 没变，观察器不会重新取快照，这里自己取，免得拿上一张单来比、误报改动。

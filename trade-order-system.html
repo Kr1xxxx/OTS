@@ -6177,7 +6177,9 @@ html[data-theme] .my-tasks-split.docked { display:grid; grid-template-columns:cl
    页面底下本来就空着 80px，负的下边距让它用上这一块，清单短的时候整页不会多出一截可滚的。 */
 html[data-theme] .my-task-slot { position:sticky; top:calc(var(--topbar) + 16px); display:flex; flex-direction:column; min-width:0; max-height:max(320px, calc(100vh - var(--top, 142px) - 24px)); margin-bottom:-56px; padding:0; overflow:hidden; }
 html[data-theme] .my-task-slot .subs-drawer { position:static; width:auto; min-height:0; border:0; border-radius:0; background:none; box-shadow:none; transform:none; transition:none; }
-html[data-theme] .my-task-slot :is(.subs-dh, .subs-df) { background:none; }
+/* 页面的标题已经写着「任务」，右边不再重复一遍，省下的高度给表单。 */
+html[data-theme] .my-task-slot .subs-dh { display:none; }
+html[data-theme] .my-task-slot .subs-df { background:none; }
 /* 出错的那句话占一整行，不和按钮挤。 */
 html[data-theme] .my-task-slot .subs-df { flex-wrap:wrap; }
 html[data-theme] .my-task-slot .subs-ferr.in { flex:1 0 100%; order:-1; }

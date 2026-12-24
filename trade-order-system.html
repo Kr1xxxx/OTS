@@ -34755,7 +34755,8 @@ async function addMyTask(input) {
     const shown = shownMyTaskEl(task.id);
     if (shown) shown.scrollIntoView({ block:'nearest' });
     // 记到了别的分类、别的月份，眼前看不到：说一声。
-    else toast(`记下了：${task.title}`, { action:() => openMyTask(task.id), actionText:'打开' });
+    // 点「打开」时可能正改着别的一条，和到点提醒的「打开」走同一条路：没保存的先问。
+    else toast(`记下了：${task.title}`, { action:() => openRemindedMyTask(task.id), actionText:'打开' });
   } catch (error) {
     if (!input.value) {
       input.value = text;
@@ -35094,6 +35095,8 @@ async function closeMyTaskGuarded() {
 // 保存和删除，回存成了没有。body 轮到写的时候才取。409 / 404：别的窗口改过或删了，读一遍最新的再让人决定。
 function submitMyTask(action, body, done, said = {}) {
   const draft = myTaskDraft;
+  // 上一次没存成的那句话不留到这一次后面。
+  if (!draft.saving) showMyTaskError('');
   draft.saving ||= (async () => {
     let data = null;
     try {
@@ -35181,7 +35184,8 @@ function dockMyTaskPane() {
   Object.entries(dock ? { role:'region', 'aria-label':'任务详情' } : { role:'dialog', 'aria-modal':'true', 'aria-labelledby':'myTaskDrawerTitle' }).forEach(([name, value]) => panel.setAttribute(name, value));
   (dock ? ['aria-modal', 'aria-labelledby'] : ['aria-label']).forEach(name => panel.removeAttribute(name));
   panel.querySelector('[data-my-task-close]').hidden = dock;
-  panel.hidden = false;
+  // 右边还没有放上哪一条（任务没读出来）：空的表单先不露出来，放上以后 showMyTaskPane 会打开。
+  panel.hidden = dock && !myTaskDraft;
   form.scrollTop = scrollTop;
   active?.focus({ preventScroll:true });
   if (dock) rebaseMyTask();
@@ -36104,7 +36108,11 @@ async function pickMyTaskMenu(id, kind, value) {
   }
   if (kind === 'delete') {
     const data = await tryMyTaskWrite('delete', { id, baseUpdatedAt:task.updatedAt }, myTaskMenuFailed);
-    if (data) toast(`已删除：${data.task.title}`, { undo:() => restoreMyTask(data.task) });
+    if (data) {
+      // 右边正开着它、改了一半：和右边的「删除」一样，不留着一条已经没有的。
+      if (myTaskDraft?.id === id) discardMyTask();
+      toast(`已删除：${data.task.title}`, { undo:() => restoreMyTask(data.task) });
+    }
   }
   // 换了地方的，焦点跟过去；这中间人已经去了别处就不抢。
   const active = document.activeElement;
@@ -39253,8 +39261,14 @@ function uiLayoutToasts() {
     const sameColumn = footRect.width > 0 && footRect.right > stackRect.left && footRect.left < stackRect.right;
     if (sameColumn && needed > cssBottom && footRect.top > 160) stack.style.bottom = `${Math.round(needed)}px`;
   } else if (items.length && !modal && myTaskDocked()) {
-    // 任务详情常驻在清单右边：它的「保存」也不盖住。页面没滚动时按钮条最低，离窗口底边 24px，按那个位置让。
-    stack.style.bottom = `${document.querySelector('#myTaskSlot .subs-df').offsetHeight + 36}px`;
+    // 任务详情常驻在清单右边：它的「保存」也不盖住。页面没滚动时按钮条最低，下面放得下提示就不动；放不下就让到按钮条上面。
+    // 往下滚，按钮条跟着往上移，最多移到停在顶栏下面：按它能到的最高处让，提示还在的时候滚动也盖不到。
+    const slot = document.getElementById('myTaskSlot');
+    const top = parseFloat(getComputedStyle(slot.parentElement).getPropertyValue('--top'));
+    const room = window.innerHeight - top - slot.offsetHeight;
+    const rise = Math.min(top - parseFloat(getComputedStyle(slot).top), document.documentElement.scrollHeight - window.innerHeight);
+    const cssBottom = parseFloat(getComputedStyle(stack).bottom) || 0;
+    if (room < cssBottom + items[0].offsetHeight + 8) stack.style.bottom = `${Math.round(room + rise + slot.querySelector('.subs-df').offsetHeight + 12)}px`;
   }
   uiPlaceTrackCard();
 }

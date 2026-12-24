@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 任务页的清单和右边常驻的任务详情：多宽放得下、放不下还是弹出抽屉、挑哪一条、↑ ↓、保存和放弃修改、删除以后看哪一条、
-// 清单里改了正开着的那一条、没保存就走开（换一条、换看板、换页、窗口变窄）、每分钟重画、不出横向滚动。
+// 清单里改了正开着的那一条、没保存就走开（换一条、换看板、换页、窗口变窄）、每分钟重画、不出横向滚动、提示条不盖住按钮、没读出来。
 // 抽屉本身在 test-my-tasks-ui.js。接口用真的存储模块（内存里的 SQLite）接住。
 const assert = require('node:assert/strict');
 const { h } = require('./helpers/board-page');
@@ -117,6 +117,19 @@ const at = text => Date.parse(`${text}:00+08:00`);
     state.broken = false;
     await field('Discard').click();
     assert.deepEqual([await shown(), await field('Error').innerText()], ['丁', '']);
+    // 没存成、再按一次存成了：上一次的错不留着。
+    await field('Note').fill('再存一次');
+    state.broken = true;
+    await field('Save').click();
+    await h.endsOn(() => field('Error').innerText(), '磁盘忙');
+    state.broken = false;
+    await field('Save').click();
+    await h.endsOn(unsaved, []);
+    assert.deepEqual([stored('丁').note, await field('Error').innerText()], ['再存一次', '']);
+    await field('Note').fill('');
+    await field('Save').click();
+    await h.endsOn(unsaved, []);
+    await h.clearToasts(page);
 
     // 备注写了一半，在清单里把这一条打了勾：字还在，再保存两样都有，不说「别处改过」。会重复的留在做完的这一条。
     await field('Note').click();
@@ -200,6 +213,19 @@ const at = text => Date.parse(`${text}:00+08:00`);
     await h.clickUndo(page, '已删除：丙');
     await row('丙').waitFor();
     assert.equal(await shown(), '丁');
+    await h.clearToasts(page);
+    // 右键删掉正改了一半的这一条：一样接着看下一条，不留着已经没有的；撤销回来的是存着的样子。
+    await row('丙').click();
+    await h.endsOn(shown, '丙');
+    await field('Note').fill('改了一半');
+    await row('丙').click({ button:'right' });
+    await h.settle(page, '.my-task-menu');
+    await page.locator('.my-task-menu button', { hasText:'删除' }).click();
+    await h.waitToast(page, '已删除：丙');
+    await h.endsOn(shown, '丁');
+    assert.deepEqual([await picked(), await unsaved()], [['丁'], []]);
+    await h.clickUndo(page, '已删除：丙');
+    await row('丙').waitFor();
     await h.clearToasts(page);
     await row('戊').click();
     await h.endsOn(shown, '戊');
@@ -342,6 +368,29 @@ const at = text => Date.parse(`${text}:00+08:00`);
     await field('Discard').click();
     assert.equal(await overflow(), 0);
 
+    // 抽屉里改了一半，点提示里的「打开」去看刚记的另一条：先问，字不丢。
+    await width(limit - 60);
+    await h.endsOn(shown, null);
+    await filter('工作').click();
+    await field('Add').fill('别的分类的事 #个人');
+    await field('Add').press('Enter');
+    await h.waitToast(page, '记下了：别的分类的事');
+    await h.holdToast(page, '记下了：别的分类的事');
+    await row('甲二').click();
+    await h.endsOn(drawerOpen, true);
+    await field('Note').fill('抽屉里写了一半');
+    await page.locator('#toast .toast-undo', { hasText:'打开' }).click();
+    await page.locator('#confirmModal.open').waitFor();
+    await page.locator('#confirmCancelBtn').click();
+    await page.locator('#confirmModal.open').waitFor({ state:'detached' });
+    assert.deepEqual([await drawerOpen(), await field('Title').inputValue(), await field('Note').inputValue()], [true, '甲二', '抽屉里写了一半']);
+    await field('Save').click();
+    await h.endsOn(drawerOpen, false);
+    await filter('全部').click();
+    await width(1440);
+    await h.endsOn(async () => (await picked()).length, 1);
+    await h.clearToasts(page);
+
     // 清单很长：往下滚，详情停在顶栏下面，按钮还在窗口里。
     for (let index = 1; index <= 30; index += 1) seed(`以后的事 ${index}`);
     await page.evaluate(() => loadMyTasks());
@@ -352,6 +401,25 @@ const at = text => Date.parse(`${text}:00+08:00`);
       const box = document.getElementById('myTaskSlot').getBoundingClientRect();
       return box.top >= document.querySelector('.topbar').getBoundingClientRect().bottom && box.bottom <= innerHeight;
     }));
+    // 滚下去以后按钮条比没滚动时高：提示条在哪儿都不盖住它。
+    await page.evaluate(() => toast('滚着的时候的提示'));
+    await h.settle(page, '#toast .toast-item');
+    for (const y of [900, 0]) {
+      await page.evaluate(top => window.scrollTo({ top, behavior:'instant' }), y);
+      await page.waitForFunction(y => y ? window.scrollY > 600 : window.scrollY === 0, y);
+      const [tip, foot] = await page.evaluate(() => ['#toast .toast-item', '#myTaskSlot .subs-df'].map(selector => { const { top, bottom } = document.querySelector(selector).getBoundingClientRect(); return { top, bottom }; }));
+      assert.ok(tip.bottom <= foot.top, `scrolled to ${y}: ${JSON.stringify([tip, foot])}`);
+    }
+
+    // 打开这一页时任务没读出来：右边不放一张空的、存不了的表单；读出来就有了。
+    state.broken = true;
+    await page.reload();
+    await page.locator('#myTaskPageError', { hasText:'磁盘忙' }).waitFor();
+    assert.deepEqual([await page.evaluate(() => myTaskDocked()), await field('Form').isVisible(), await field('Save').isVisible()], [true, false, false]);
+    state.broken = false;
+    await page.evaluate(() => loadMyTasks());
+    await h.endsOn(async () => (await picked()).length, 1);
+    assert.equal(await field('Form').isVisible(), true);
 
     // 直接打开这一页：也在右边。一条任务都没有：两边各一句话；记下第一条就看它，接着记的不换。
     await page.reload();

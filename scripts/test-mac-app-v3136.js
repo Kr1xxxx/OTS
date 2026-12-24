@@ -120,7 +120,6 @@ function checkNativeSources() {
     'window menu': /NSApp\.windowsMenu = windowMenu/,
     'double click on the title area': /AppleActionOnDoubleClick/,
     'full screen class': /windowDidEnterFullScreen[\s\S]{0,120}setFullScreenClass\(true\)/,
-    'sidebar strip above the logo is draggable': /brandRect\.top - sidebarRect\.top/,
     'open popovers are not drag areas': /\.app-select-popover:not\(\[hidden\]\)/,
     'messages only from the main page frame': /message\.webView === webView, message\.frameInfo\.isMainFrame/,
     'native appearance follows the page': /NSApp\.appearance = NSAppearance\(named: \.darkAqua\)/,

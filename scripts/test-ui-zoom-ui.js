@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 界面大小：Mac App 里设置页可以选 75%–100%，按钮把缩放发给原生（pageZoom），侧栏顶部留白按缩放补偿，Logo 仍在红黄绿按钮下面；
+// 界面大小：Mac App 里设置页可以选 75%–100%，按钮把缩放发给原生（pageZoom），侧栏顶部留白按缩放补偿，导航仍在红黄绿按钮下面；
 // 普通浏览器里不显示这一项。原生默认 90%（原来是 85%，和被缩小显示的原型一样紧凑；用户嫌字小改大了一档），存着旧默认 85% 的启动时清掉一次。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -34,7 +34,7 @@ async function open(browser, native) {
     return route.fulfill({ json:{} });
   });
   await page.goto('http://127.0.0.1:4173/trade-order-system.html#settings');
-  await page.waitForSelector('.sidebar .logo-mark');
+  await page.waitForSelector('.sidebar .nav-item');
   return { context, page };
 }
 

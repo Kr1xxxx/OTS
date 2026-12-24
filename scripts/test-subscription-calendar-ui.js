@@ -49,6 +49,21 @@ const now = new Date('2026-03-18T10:00:00+08:00');
     assert.equal(await page.locator('.page-title').innerText(), '续费日历');
     assert.equal(await page.locator('#navSubs .nav-sub-item.active').innerText(), '日历');
     assert.equal(await page.locator('#subsCalTitle').innerText(), '2026年3月');
+    // The head reads left to right: previous, the title, next, 今天; the 月 | 年 switch is at the right end of the page.
+    const head = async () => page.evaluate(() => Object.fromEntries(Object.entries({
+      prev:'[data-subs-cal-shift="-1"]', title:'#subsCalTitle', next:'[data-subs-cal-shift="1"]', today:'[data-subs-cal-shift="0"]', mode:'#subsCalMode', page:'#subsCalendar'
+    }).map(([name, selector]) => { const { left, right, top, height } = document.querySelector(`#page-subs-calendar ${selector}`).getBoundingClientRect(); return [name, { left, right, middle:top + height / 2 }]; })));
+    const at = await head();
+    for (const [left, right] of [['prev', 'title'], ['title', 'next'], ['next', 'today'], ['today', 'mode']]) assert.ok(at[left].right <= at[right].left, `${left} is left of ${right}`);
+    assert.ok(Math.abs(at.prev.left - at.page.left) <= 1 && Math.abs(at.mode.right - at.page.right) <= 1, 'the arrows start at the left edge, the switch ends at the right edge');
+    for (const name of ['title', 'next', 'today', 'mode']) assert.ok(Math.abs(at[name].middle - at.prev.middle) <= 1, `${name} is on the line of the arrows`);
+    // A longer title (2025年12月) leaves the arrows where they are.
+    for (let i = 0; i < 3; i += 1) await page.locator('[data-subs-cal-shift="-1"]').click();
+    assert.equal(await page.locator('#subsCalTitle').innerText(), '2025年12月');
+    assert.ok(Math.abs((await head()).next.left - at.next.left) <= 0.5, 'the next arrow stays put from month to month');
+    await page.locator('[data-subs-cal-shift="0"]').click();
+    await h.quiet(page);
+    assert.equal(await page.locator('#subsCalTitle').innerText(), '2026年3月');
 
     // The grid: whole weeks from Monday Feb 23 to Sunday Apr 5; days of the next month are dimmed, today is marked.
     const cells = box.locator('.subs-cal-cell');

@@ -62,4 +62,4 @@
 
 ## 日期写法（现状）
 
-列表和卡片写 `12-09`（`monthDayLabel`），正文写 `12月9日`（`shortDateLabel`、`dateLabel`），图表写 `12/9`（`compactDayLabel`）；月份有 `2026年12月`（`monthLabel`）和 `2026 年 12 月`（`costMonthText`）两种。还没统一，以后改到哪一页顺手对齐，不单独改。
+列表和卡片写 `12-09`（`monthDayLabel`），正文写 `12月9日`（`shortDateLabel`、`dateLabel`），图表写 `12/9`（`compactDayLabel`）；月份有 `2026年12月`（`monthLabel`）和 `2026 年 12 月`（`costMonthText`）两种。页面顶上的年月标题一律不留空格：`2026年12月`、`2026年`（日历、续费日历、费用）。正文里还没统一，以后改到哪一页顺手对齐，不单独改。

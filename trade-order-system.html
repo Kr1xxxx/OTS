@@ -4062,8 +4062,9 @@ html[data-theme] .subs-row-done .subs-i { width:13px; height:13px; stroke-width:
 #page-subs-calendar { gap:16px; }
 #page-subs-calendar.active { animation:none; }
 html[data-theme] .subs-cal-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
-html[data-theme] .subs-cal-head h2 { margin:0; color:var(--a-ink); line-height:1.3; }
-html[data-theme] .subs-cal-ctl { display:flex; align-items:center; gap:8px; }
+/* 年月夹在两个箭头中间、有最小宽度：翻月时箭头不左右跳（和日历页一样）。 */
+html[data-theme] .subs-cal-head h2 { min-width:118px; margin:0; color:var(--a-ink); line-height:1.3; text-align:center; }
+html[data-theme] .subs-cal-nav { display:flex; align-items:center; gap:8px; }
 html[data-theme] .subs-flip { transform:rotate(180deg); }
 html[data-theme] .subs-cal { display:grid; grid-template-columns:minmax(0, 1fr) minmax(280px, 340px); gap:16px; align-items:start; }
 html[data-theme] .subs-cal-l, html[data-theme] .subs-cal-side { display:flex; flex-direction:column; gap:12px; min-width:0; }
@@ -7427,13 +7428,13 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
       <nav class="subs-subnav" aria-label="续费子页"><button type="button" data-page="subscriptions">列表</button><button type="button" data-page="subs-calendar" aria-current="page">日历</button><button type="button" data-page="subs-analysis">分析</button><button type="button" data-page="subs-history">历史</button></nav>
       <div data-sub-refresh-error role="status" hidden><span></span> <button class="subs-btn sm" type="button">重试</button></div>
       <div class="subs-cal-head">
-        <h2 id="subsCalTitle"></h2>
-        <div class="subs-cal-ctl">
-          <div class="subs-seg" id="subsCalMode" role="group" aria-label="按月或按年看"><span class="subs-glide" aria-hidden="true"></span><button type="button" data-subs-cal-mode="month">月</button><button type="button" data-subs-cal-mode="year">年</button></div>
+        <div class="subs-cal-nav">
           <button class="subs-btn icon" type="button" data-subs-cal-shift="-1" aria-label="上一页" title="上一页"><svg class="subs-i subs-flip" aria-hidden="true"><use href="#i-chev"/></svg></button>
-          <button class="subs-btn sm" type="button" data-subs-cal-shift="0">今天</button>
+          <h2 id="subsCalTitle"></h2>
           <button class="subs-btn icon" type="button" data-subs-cal-shift="1" aria-label="下一页" title="下一页"><svg class="subs-i" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <button class="subs-btn sm" type="button" data-subs-cal-shift="0">今天</button>
         </div>
+        <div class="subs-seg" id="subsCalMode" role="group" aria-label="按月或按年看"><span class="subs-glide" aria-hidden="true"></span><button type="button" data-subs-cal-mode="month">月</button><button type="button" data-subs-cal-mode="year">年</button></div>
       </div>
       <div id="subsCalendar"></div>
     </section>
@@ -12864,7 +12865,7 @@ function renderCalendarPage() {
       if (document.getElementById('page-calendar')?.classList.contains('active')) renderCalendarPage();
     });
   }
-  title.textContent = monthLabel(activeCalendarMonth).replace(/(\d+)年(\d+)月/, '$1 年 $2 月');
+  title.textContent = monthLabel(activeCalendarMonth);
   const [year, monthNum] = activeCalendarMonth.split('-').map(Number);
   const first = new Date(year, monthNum - 1, 1);
   const start = new Date(first);
@@ -33562,7 +33563,7 @@ function renderCostPage(book, { entering = false } = {}) {
   if (entering && !costState.loading) loadCosts(book);
   const year = costState.year[book];
   const range = costYearRange(book);
-  root.querySelector('.cost-year-title').textContent = `${year} 年`;
+  root.querySelector('.cost-year-title').textContent = `${year}年`;
   root.querySelector('[data-cost-year="-1"]').disabled = year <= range.min;
   root.querySelector('[data-cost-year="1"]').disabled = year >= range.max;
   const error = root.querySelector('.cost-error');

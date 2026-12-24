@@ -128,7 +128,7 @@ async function capture(page, name) {
       '每月平均 ¥5,553 1–10 月，整月才算',
       '以后月份的年费 ¥25,450 按月平分到以后的月份 · 最后到 2027 年 5 月'
     ]);
-    assert.equal(await root.locator('.cost-year-title').innerText(), '2026 年');
+    assert.equal(await root.locator('.cost-year-title').innerText(), '2026年');
     // 表：表头上面一排叠色柱；第一行每月合计；基础会员两笔，先一行小计再缩进列两笔（名称不带类别）；顶级展位只有一笔，照旧一行；广告费一行。
     // 每笔一行小字：年费写真实起止日和总额。
     const rows = scope => scope.locator('.cost-table tbody tr');
@@ -337,12 +337,12 @@ async function capture(page, name) {
 
     // 年份：往前看到去年的出口通从 3 月摊起；往后最多到最后一笔摊完的那年。
     await root.locator('[data-cost-year="-1"]').click();
-    assert.equal(await root.locator('.cost-year-title').innerText(), '2025 年');
+    assert.equal(await root.locator('.cost-year-title').innerText(), '2025年');
     assert.equal(await rows(root).nth(1).locator('td.on').count(), 10);
     assert.equal(await root.locator('[data-cost-year="-1"]').isDisabled(), true);
     await root.locator('[data-cost-year="1"]').click();
     await root.locator('[data-cost-year="1"]').click();
-    assert.equal(await root.locator('.cost-year-title').innerText(), '2027 年');
+    assert.equal(await root.locator('.cost-year-title').innerText(), '2027年');
     assert.equal(await root.locator('[data-cost-year="1"]').isDisabled(), true);
     assert.match((await stats(root))[1], /最高的月份/);
     await root.locator('[data-cost-year="-1"]').click();
@@ -451,7 +451,7 @@ async function capture(page, name) {
     const renewed = store.list().items.filter(item => item.name === '业务 2 人');
     assert.deepEqual(renewed.map(item => [item.amount, item.startsOn, item.endsOn]), [[16000, '2026-01-01', '2026-12-31'], [17000, '2027-01-01', '2027-12-31']], 'the old one is untouched');
     // 存好跳到新的一笔所在的 2027 年。回 2026 年：续过的不再标黄；再点一次续一年：已经续过了，打开那一笔。
-    assert.equal(await firm.locator('.cost-year-title').innerText(), '2027 年');
+    assert.equal(await firm.locator('.cost-year-title').innerText(), '2027年');
     await firm.locator('[data-cost-year="-1"]').click();
     await firm.locator('tr', { hasText:'业务 2 人' }).locator('.cost-name small').filter({ hasText:'2026 年 1 月 – 2026 年 12 月 · 每月固定' }).waitFor();
     assert.equal(await firm.locator('.cost-due').count(), 0);

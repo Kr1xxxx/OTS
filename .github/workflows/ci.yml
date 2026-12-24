@@ -8,10 +8,18 @@ on:
 permissions:
   contents: read
 
+# Every test job is dealt over several runners (OTS_TEST_SHARD in scripts/run-tests.js). As one job each, `npm test` took
+# 831 s on Linux and 892 s on macOS (2026-12-24), and a change that ships waits for this workflow twice: on the pull
+# request and again on main. GitHub's free plan runs at most 5 macOS jobs at once, so test-webkit and test-macos together
+# stay at 5 parts or fewer. Steps that need to run only once (lint, native tests, app window, packaging) are in part 1.
 jobs:
   test-linux:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,26 +29,29 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+        if: matrix.shard == 1
       - run: npx playwright install --with-deps chromium
       # 每个 UI 测试各开一个 Chromium，4 个并发在 CI 机器上会把计时类断言挤超时（每次挂的测试都不一样）；减到 2 个并发，测试一个不少。
       - run: npm test
         env:
           OTS_TEST_CONCURRENCY: 2
+          OTS_TEST_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
 
   # The app's engine. Every test that opens a browser runs once more in Playwright's WebKit on macOS
   # (WebKit's Mac port) instead of Chromium. It is not the app's window: see scripts/helpers/use-webkit.js.
   #
   # In parts that run side by side: the same tests take about three times as long here as in Chromium, and as one
   # job the run had grown to 27 minutes and was cut off at 30 (117 tests, 2026-11-17). Each part is one runner with
-  # every other test of the list (OTS_TEST_SHARD in scripts/run-tests.js); when the parts get long again, add a
-  # number to `shard` and nothing else. A part that fails does not stop the others, so one run shows every failure.
+  # every third test of the list (OTS_TEST_SHARD in scripts/run-tests.js); when the parts get long again, a number
+  # added to `shard` is all it takes, within the limit of 5 macOS jobs above. A part that fails does not stop the
+  # others, so one run shows every failure.
   test-webkit:
     runs-on: macos-15
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -61,6 +72,10 @@ jobs:
   test-macos:
     runs-on: macos-15
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -74,15 +89,20 @@ jobs:
       - name: Build app (ad-hoc signed, not installed)
         run: ./mac-app/build-native-mac-app.sh
       - name: Native core tests (version compare, update policy, old installers)
+        if: matrix.shard == 1
         run: npm run test:native
       # The only check that runs the real window (Swift host + WKWebView); everything in npm test uses Chromium.
       - name: Built app starts and its page reports in (real WKWebView)
+        if: matrix.shard == 1
         run: node scripts/smoke-test-real-app.js --app mac-app/TradeOrderSystem.app
       # 每个 UI 测试各开一个 Chromium，4 个并发在 CI 机器上会把计时类断言挤超时（每次挂的测试都不一样）；减到 2 个并发，测试一个不少。
       - run: npm test
         env:
           OTS_TEST_CONCURRENCY: 2
+          OTS_TEST_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
       - run: node scripts/check-release.js --app mac-app/TradeOrderSystem.app
+        if: matrix.shard == 1
       # --dmg as well: the dmg step only ran in the release, so a dmg that does not fit (run 77, V3.155) showed up after the merge.
       - name: Small update package rebuilds the same app; the dmg builds
+        if: matrix.shard == 1
         run: ./scripts/package-mac-release.sh mac-app/TradeOrderSystem.app "$RUNNER_TEMP/dist" "$(cat VERSION)" --dmg

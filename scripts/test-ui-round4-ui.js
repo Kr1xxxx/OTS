@@ -174,9 +174,7 @@ const waitIdle = page => page.evaluate(() => new Promise(resolve => {
         await page.waitForFunction(() => !document.getElementById('customerModal').classList.contains('open'));
       }
 
-      // ---- 5. 左上角的 T、续费主按钮 ----
-      const logo = await contrast(page, '.logo-mark');
-      assert.ok(logo.ratio >= 4.5, `logo mark ${logo.ratio}:1`);
+      // ---- 5. 续费主按钮 ----
       await page.evaluate(() => setPage('subscriptions'));
       await page.waitForSelector('#subsAddBtn', { state:'visible' });
       const subsBtn = await contrast(page, '#subsAddBtn');

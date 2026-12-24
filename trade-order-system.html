@@ -141,14 +141,6 @@ button { cursor: pointer; }
   display: flex; flex-direction: column;
   box-shadow: 10px 0 32px rgba(0,0,0,.04);
 }
-.logo {
-  height: var(--topbar); padding: 0 14px; display: flex; align-items: center; justify-content: flex-end;
-  border-bottom: 1px solid var(--gray-200);
-}
-.brand-mini { display: flex; align-items: center; min-width: 0; }
-.logo-mark {
-  display: grid; place-items: center;
-}
 .app-version {
   min-width: 44px; height: 22px; padding: 0 9px; border-radius: 999px;
   display: inline-flex; align-items: center; justify-content: center;
@@ -171,9 +163,6 @@ button { cursor: pointer; }
   border-radius: var(--radius);
   display: flex; align-items: center;
 }
-.team .brand-mini { flex: 1 1 auto; }
-.team .logo-mark { width: 30px; height: 30px; border-radius: 9px; }
-.team .logo-title { font-size: 12px; line-height: 1.18; }
 .main { margin-left: var(--sidebar); width: calc(100% - var(--sidebar)); min-width: 0; }
 .topbar {
   position: sticky; top: 0; z-index: 15; height: var(--topbar);
@@ -2078,7 +2067,7 @@ html[data-theme="dark"] .app-refresh-btn:focus-visible {
     border-color: #3a3a3a;
     box-shadow: 0 18px 44px rgba(0,0,0,.46), inset 0 1px 0 rgba(255,255,255,.08);
   }
-  .logo, .sidebar-foot, .nav-label { display: none !important; }
+  .sidebar-foot, .nav-label { display: none !important; }
   .nav {
     flex: 1;
     height: 100%;
@@ -3318,7 +3307,7 @@ html[data-theme] :is(.target-setup, .rate-status-card) { border-color:var(--surf
 html[data-theme] :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 /* 顶栏搜索框外面已有一圈焦点环，里面的输入框不再画第二圈。 */
 html[data-theme] .search input:focus-visible { outline:none; }
-html[data-theme] :is(.page-title, .section-title, .modal-title, .stat-value, .logo-title) { font-family:var(--display); letter-spacing:-.02em; }
+html[data-theme] :is(.page-title, .section-title, .modal-title, .stat-value) { font-family:var(--display); letter-spacing:-.02em; }
 html[data-theme] :is(.stat-value, .board-card-amount, .board-column-meta, .nav-count, .world-clock strong, td) { font-variant-numeric:tabular-nums; }
 @keyframes uiRise { from { opacity:0; transform:translateY(10px); } }
 @keyframes uiPop { from { opacity:0; transform:scale(.96); } }
@@ -3332,11 +3321,6 @@ html[data-theme] :is(.stat-value, .board-card-amount, .board-column-meta, .nav-c
 @keyframes uiRingLg { from { transform:scale(1); opacity:1; } to { transform:scale(1.75); opacity:0; } }
 
 /* 侧栏 */
-html[data-theme] .brand-mini { gap:10px; }
-html[data-theme] .logo-mark { width:30px; height:30px; border-radius:10px; background:var(--accent); color:var(--on-accent); font-weight:600; font-size:13px; transition:transform var(--motion-spring) var(--ease-spring); }
-html[data-theme] .brand-mini:hover .logo-mark { transform:rotate(-8deg) scale(1.06); }
-html[data-theme] .logo-title { font-size:15px; font-weight:600; color:var(--gray-900); line-height:1.2; display:flex; flex-direction:column; }
-html[data-theme] .logo-title small { font:12px/1.4 var(--sans); color:var(--gray-500); letter-spacing:0; }
 html[data-theme] .nav-label { margin:0; padding:0 10px 4px; font-size:12px; font-weight:400; letter-spacing:.04em; color:var(--gray-500); }
 html[data-theme] .nav-item:hover:not(.active) { background:color-mix(in srgb, var(--surface-bg) 55%, transparent); color:var(--gray-800); transform:none; }
 html[data-theme] .nav-item.active { color:var(--gray-900); font-weight:600; background:var(--surface-bg); box-shadow:var(--shadow-hover); }
@@ -3487,8 +3471,7 @@ html[data-theme] .top-actions { flex:0 0 auto; }
 @media (min-width: 821px) {
 /* 821–1080px 也保留侧栏（旧规则在 1080px 以下把它整列藏掉；Mac App 放大到 105% 以上、窗口稍窄时就会没有任何导航）。 */
 html[data-theme] .sidebar { display:flex; width:var(--sidebar); box-shadow:none; padding:18px 12px 14px; gap:18px; overflow:auto; }
-html[data-theme] .logo { height:auto; padding:0 8px; border:0; justify-content:flex-start; }
-/* Mac App 原生窗口：左上角红黄绿按钮压在侧边栏顶上，品牌区往下让出标题栏高度 */
+/* Mac App 原生窗口：左上角红黄绿按钮压在侧边栏顶上，导航往下让出标题栏高度 */
 html.mac-native-window[data-theme] .sidebar { padding-top:calc(44px / var(--ui-zoom, 1)); }
 /* 全屏时没有红黄绿按钮，不用再让出标题栏高度。 */
 html.mac-native-window.mac-fullscreen[data-theme] .sidebar { padding-top:18px; }
@@ -3516,7 +3499,7 @@ html[data-theme] .topbar-left-drag-region .search { flex:1 1 auto; width:auto; m
 }
 @media (max-width: 820px) {
   html[data-theme] .nav-group { display:contents; }
-  html[data-theme] .nav-label, html[data-theme] .nav-count, html[data-theme] .nav-glide, html[data-theme] .logo-title small { display:none; }
+  html[data-theme] .nav-label, html[data-theme] .nav-count, html[data-theme] .nav-glide { display:none; }
 }
 html[data-theme] .accent-swatches { display:flex; align-items:center; gap:6px; padding:0 8px; }
 html[data-theme] .accent-swatches > span { font-size:12px; color:var(--gray-500); margin-right:auto; }
@@ -6749,12 +6732,6 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
   </form>
 </div>
 <aside class="sidebar">
-  <div class="logo">
-    <div class="brand-mini">
-      <div class="logo-mark">T</div>
-      <div class="logo-title">订单跟进<small>外贸订单 · 客户</small></div>
-    </div>
-  </div>
   <nav class="nav">
     <div class="nav-group">
       <div class="nav-label">日常</div>

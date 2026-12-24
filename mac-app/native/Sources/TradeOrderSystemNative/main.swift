@@ -313,19 +313,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
           handler.postMessage({ region: toRect(region), regions: [], exclusions: [] });
           return;
         }
-        // 整条顶栏（含上下留白）和侧栏顶部的标志区都能拖动窗口；按钮、输入框、搜索框除外。
+        // 整条顶栏（含上下留白）和侧栏顶部的空白都能拖动窗口；按钮、输入框、搜索框除外。
         const regionRect = topbar ? toRect(topbar) : toRect(region);
         const regions = [regionRect];
-        const brand = document.querySelector('.sidebar .logo');
-        if (brand) {
-          const brandRect = brand.getBoundingClientRect();
-          regions.push(toRect(brand));
-          // 侧栏顶上给红黄绿让出的那一条（Logo 上面）也能拖，和普通标题栏一样。
-          const sidebar = brand.closest('.sidebar');
-          const sidebarRect = sidebar ? sidebar.getBoundingClientRect() : null;
-          if (sidebarRect && brandRect.top - sidebarRect.top > 1) {
-            regions.push({ x: sidebarRect.left, y: sidebarRect.top, width: sidebarRect.width, height: brandRect.top - sidebarRect.top });
-          }
+        // 侧栏顶上给红黄绿让出的那一条，一直到第一个导航按钮上沿，和普通标题栏一样能拖。
+        const firstNavItem = document.querySelector('.sidebar .nav-item');
+        if (firstNavItem) {
+          const sidebarRect = firstNavItem.closest('.sidebar').getBoundingClientRect();
+          const height = firstNavItem.getBoundingClientRect().top - sidebarRect.top;
+          if (height > 1) regions.push({ x: sidebarRect.left, y: sidebarRect.top, width: sidebarRect.width, height });
         }
         const exclusions = [...(topbar || region).querySelectorAll('input, button, select, textarea, a, [contenteditable="true"], .search, .global-search-panel, .top-actions')]
           .map(toRect);

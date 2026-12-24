@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 动效：列表整块重画时行和卡片从原来的位置滑过去、新的浮现、没了的淡出；打勾；弹窗、抽屉、通知面板淡出；换深浅色；页签滑块；日历翻月。
+// 动效：列表整块重画时行和卡片从原来的位置滑过去、新的浮现、没了的淡出；打勾；弹窗、抽屉、通知面板淡出；换深浅色；页签滑块；日历翻月；侧栏。
 // 只查不会随样式微调变的事：动了没有、从哪动到哪、状态是不是当场就换好了、动完有没有留下替身。样子靠慢放截图看。
 const assert = require('node:assert/strict');
 const { h, launchBrowser, openBoard, base, day } = require('./helpers/board-page');
@@ -92,6 +92,25 @@ async function board() {
     const { page, errors, dialogs } = await openBoard(browser, { orders });
     await page.waitForFunction(() => !document.querySelector('.page-enter'));
     await record(page);
+
+    // 侧栏：高亮一次就滑到收放完以后的位置，不先滑到旧位置；二级菜单的紫线从上一项过来；换到别的大项图标弹一下。
+    const aim = () => page.evaluate(() => document.querySelector('.nav-glide').style.transform);
+    const settled = () => page.waitForFunction(() => {
+      const [glide, item] = ['.nav-glide', '.sidebar .nav-item.active'].map(selector => document.querySelector(selector).getBoundingClientRect());
+      return Math.abs(glide.top - item.top) < 1 && !document.querySelector('.sidebar').getAnimations({ subtree:true }).some(a => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity);
+    });
+    for (const target of ['amount', 'subscriptions', 'platform', 'subs-history', 'settings', 'targets']) {
+      await page.evaluate(name => setPage(name), target);
+      const first = await aim();
+      await settled();
+      assert.equal(await aim(), first, target);
+      assert.ok((await played(page)).some(item => item.from === 'scale(.7)'), target);
+    }
+    await page.evaluate(() => setPage('amount'));
+    assert.deepEqual((await played(page)).filter(item => item.pseudo === '::before' || item.from === 'scale(.7)').map(item => [item.text, item.pseudo, item.from.startsWith('translateY(')]), [['金额统计', '::before', true]]);
+    await page.evaluate(() => setPage('dashboard'));
+    await settled();
+    await page.waitForFunction(() => !document.querySelector('.page-enter'));
 
     // 换一列：替身在最上面飞，飞完就没了；飞的时候看板不因为它多出位置。
     const size = () => page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight]);

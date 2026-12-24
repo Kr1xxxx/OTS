@@ -6286,7 +6286,7 @@ html[data-theme] .page-enter .cost-table tbody tr:not(.cost-bars) { animation:ui
 /* 客户档案换页签、空状态的图标 */
 html[data-theme] [data-customer-detail-panel] { animation:uiRise .3s var(--ease-out); }
 html[data-theme] .page-enter :is(.empty-state-ic, .subs-empty-ic) { animation:uiPop .5s var(--ease-spring) backwards; }
-/* 按钮里的图标，鼠标指上去动一下（侧栏的不在这里）。 */
+/* 按钮里的图标，鼠标指上去动一下。 */
 @keyframes uiNudge { 50% { transform:translateX(3px); } }
 @keyframes uiHop { 50% { transform:translateY(-2px); } }
 html[data-theme] :is(.btn, .subs-btn, .oc-act) :is(.ui-icon, .subs-i) { transition:transform .4s var(--ease-spring); }
@@ -6296,6 +6296,20 @@ html[data-theme] :is(.btn, .subs-btn, .oc-act):hover:not(:disabled) :is(.ui-icon
 html[data-theme] :is(.btn, .subs-btn, .oc-act):hover:not(:disabled) :is(.ui-icon, .subs-i):has(> :is([href="#i-trash"], [href="#i-edit"], [href="#i-moon"])) { animation:uiWiggle .5s var(--ease); }
 html[data-theme] :is(.btn, .subs-btn, .oc-act):hover:not(:disabled) :is(.ui-icon, .subs-i):has(> :is([href="#i-cash"], [href="#i-copy"], [href="#i-user-plus"], [href="#i-spark"], [href="#i-bolt"])) { animation:uiHop .4s var(--ease); }
 html[data-theme] :is(.btn, .subs-btn):hover:not(:disabled) :is(.ui-icon, .subs-i):has(> [href="#i-sun"]) { transform:rotate(45deg); }
+/* 侧栏的图标，鼠标指上去各动各的：勾重画一遍，车往前开，柱子长起来，循环和齿轮转半圈。 */
+html[data-theme] .nav-item:hover .nav-icon:has(> [href="#i-check"]) { stroke-dasharray:30; stroke-dashoffset:30; animation:uiDraw .4s var(--ease-out) forwards; }
+html[data-theme] .nav-item:hover .nav-icon:has(> [href="#i-truck"]) { animation:uiNudge .45s var(--ease); }
+html[data-theme] .nav-item:hover .nav-icon:has(> [href="#i-chart"]) { transform-origin:50% 85%; animation:uiChartGrow .45s var(--ease-out); }
+html[data-theme] .nav-item:hover .nav-icon:has(> :is([href="#i-home"], [href="#i-cal"], [href="#i-list"], [href="#i-users"], [href="#i-cash"])) { animation:uiHop .4s var(--ease); }
+html[data-theme] .nav-item:hover .nav-icon:has(> [href="#i-repeat"]) { transform:rotate(180deg); }
+html[data-theme] .nav-item:hover .nav-icon:has(> [href="#i-gear"]) { transform:rotate(90deg); }
+/* 二级菜单收放时字不挤在一起，一行行被盖住、露出来。 */
+html[data-theme] .nav-sub-item { flex:none; }
+@keyframes uiChartGrow { from { transform:scaleY(.45); } }
+/* 设置旁边的红点和「更新」有新版本时，出现那一下弹出来。 */
+@keyframes uiDotIn { from { transform:translateY(-50%) scale(.3); } }
+html[data-theme] .nav-alert { animation:uiDotIn .4s var(--ease-spring); }
+html[data-theme] .app-update-btn.is-available { animation:uiPop .5s var(--ease-spring); }
 </style>
 <style id="ots-form-v3">
 /* 表单字段统一（V3.109）：标签 12px/600、标签到控件 6px、控件高 40px、列距 12px、行距 14px。
@@ -39105,8 +39119,25 @@ function uiNavGlide(instant = false) {
   glide.style.opacity = '1';
   glide.style.width = `${r.width}px`;
   glide.style.height = `${r.height}px`;
-  glide.style.transform = `translate(${r.left - n.left}px, ${r.top - n.top + nav.scrollTop}px)`;
+  // 上面的二级菜单这一下要展开或收起：直接滑到收放完以后的位置，不先滑到旧位置再挪一次。
+  const settle = active.closest('.nav-foot') ? 0 : [...nav.querySelectorAll('.nav-sub')].reduce((sum, sub) => {
+    if (!(sub.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_FOLLOWING) || !sub.offsetParent) return sum;
+    const open = sub.classList.contains('open');
+    return sum + (open ? sub.firstElementChild.scrollHeight : 0) - sub.getBoundingClientRect().height + (open ? 0 : -2) - parseFloat(getComputedStyle(sub).marginTop);
+  }, 0);
+  glide.style.transform = `translate(${r.left - n.left}px, ${r.top - n.top + nav.scrollTop + settle}px)`;
   if (instant) requestAnimationFrame(() => glide.classList.remove('no-t'));
+}
+// 换到另一项：图标弹一下；二级菜单里换一项，左边那条紫线从上一项滑过来。
+function uiNavPick() {
+  const nav = document.querySelector('.sidebar .nav');
+  const item = nav.querySelector('.nav-item.active'), sub = nav.querySelector('.nav-sub.open .nav-sub-item.active');
+  const { item:lastItem, sub:lastSub } = uiNavPick;
+  Object.assign(uiNavPick, { item, sub });
+  if (item && lastItem !== undefined && item !== lastItem) item.querySelector('.nav-icon').animate([{ transform:'scale(.7)' }, { transform:'scale(1.18)', offset:.5 }, { transform:'none' }], { duration:380, easing:'ease-out' });
+  if (sub && lastSub && sub !== lastSub && sub.parentElement === lastSub.parentElement) {
+    sub.animate([{ transform:`translateY(${lastSub.offsetTop - sub.offsetTop}px)` }, { transform:'none' }], { duration:300, easing:'cubic-bezier(.16,1,.3,1)', pseudoElement:'::before' });
+  }
 }
 function uiNavCounts() {
   // 只数要处理的；订单、客户的总数不放侧栏。
@@ -39133,6 +39164,7 @@ function uiAfterPageChange(changed) {
   // 已删除订单不单独占导航，从订单列表右上角进入，导航仍亮在「订单列表」。
   if (page?.id === 'page-deleted') document.querySelector('.nav-item[data-page="order-list"]')?.classList.add('active');
   uiNavGlide(!changed);
+  uiNavPick();
   if (!changed) return;
   const title = document.querySelector('.page-title');
   title?.classList.remove('swap'); page?.classList.remove('page-enter');

@@ -66,6 +66,45 @@ const { html } = require('./helpers/page-source');
     assert.equal(await page.locator('#macResetBackupDirBtn').isHidden(),false,'non-default dir shows 恢复默认目录');
     assert.match(await page.locator('#savePulse').getAttribute('title'),/上次备份 3 小时前/);
 
+    // 1b. 侧栏分三组、设置单独在左下角：展开哪个二级菜单它都不动；没展开时每组里的行距一样；数字只留任务和物流；左下角先写「已保存」。
+    const sidebar = async target => {
+      await page.evaluate(id=>setPage(id),target);
+      await settle();
+      return page.evaluate(()=>{
+        const top = el => Math.round(el.getBoundingClientRect().top*10)/10;
+        const items = group => [...group.querySelectorAll(':scope > .nav-item')];
+        const groups = [...document.querySelectorAll('.sidebar .nav-group')];
+        const glide = document.querySelector('.nav-glide'), active = document.querySelector('.sidebar .nav-item.active');
+        return {
+          pages:groups.map(group=>items(group).map(el=>el.dataset.page)),
+          steps:groups.flatMap(group=>items(group).slice(1).map((el,i)=>Math.round((top(el)-top(items(group)[i]))*10)/10)),
+          settings:top(document.querySelector('.sidebar .nav-item[data-page="settings"]')),
+          glideOff:Math.abs(top(glide)-top(active)),
+          open:[...document.querySelectorAll('.nav-sub.open')].map(el=>el.id),
+          counts:[...document.querySelectorAll('.sidebar [data-nav-count]')].map(el=>el.dataset.navCount),
+          foot:[...document.querySelector('.sidebar .team').children].sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left).map(el=>el.id||el.className)
+        };
+      });
+    };
+    const home = await sidebar('dashboard');
+    assert.deepEqual(home.pages,[['dashboard','my-tasks','calendar'],['order-list','customers','logistics'],['amount','platform','subscriptions'],['settings']]);
+    assert.equal(new Set(home.steps).size,1,`rows keep one distance: ${home.steps}`);
+    assert.deepEqual(home.counts,['my-tasks','logistics'],'only the numbers that ask for work');
+    assert.deepEqual(home.foot,['savePulse','app-version','appUpdateBtn','appRefreshBtn']);
+    for (const [target,menu] of [['amount','navInsights'],['platform','navCosts'],['subscriptions','navSubs'],['settings',null]]) {
+      const now = await sidebar(target);
+      assert.deepEqual(now.open,menu?[menu]:[],`only its own sub-menu is open on ${target}`);
+      assert.equal(now.settings,home.settings,`设置 stays put on ${target}`);
+      assert.ok(now.glideOff<=1,`the highlight sits on the active row on ${target} (off by ${now.glideOff})`);
+    }
+    // 窄窗口左下角那块不显示，设置还要在底部那排里。
+    await page.setViewportSize({width:700,height:900});
+    await settle();
+    assert.equal(await page.locator('.sidebar-foot').isVisible(),false);
+    assert.equal(await page.locator('.sidebar .nav-item[data-page="settings"]').isVisible(),true,'设置 stays in the bottom bar of a narrow window');
+    await page.setViewportSize({width:1440,height:920});
+    await settle();
+
     // 2. 数据与目标的二级菜单：金额统计 / 经营分析 / 业绩目标，互相能切，侧栏「数据与目标」一直亮着（宽窗口页顶不放页签）。
     await page.evaluate(()=>setPage('amount'));
     await settle();

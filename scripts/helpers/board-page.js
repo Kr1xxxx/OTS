@@ -103,6 +103,8 @@ const h = {
       const top = el.getBoundingClientRect().top;
       if (top < topbar + 8) window.scrollBy(0, top - topbar - 16);
     }, id);
+    // 刚移动过阶段的看板，卡片还在滑到新位置：等它停下再把鼠标放上去，不然它从鼠标底下滑走。
+    await h.settle(page, `#pipeline .board-card[data-id="${id}"]`);
     const box = await card.boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + Math.min(box.height / 2, 24));
     const btn = card.locator(`[data-quick="${action}"]`);

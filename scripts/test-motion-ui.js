@@ -18,6 +18,8 @@ const record = page => page.evaluate(() => {
 });
 const played = page => page.evaluate(() => window.played.splice(0));
 const ghosts = page => page.evaluate(() => document.querySelectorAll('.ui-ghost').length);
+// 上一次的都滑完了：滑到一半再重画，会从半路接着滑，那是对的，但不是要量的。
+const still = page => page.waitForFunction(() => !document.getAnimations().some(a => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity));
 const y = item => Number(/translate\([^,]+, (-?[\d.]+)px\)/.exec(item?.from || '')?.[1]);
 
 async function tasks() {
@@ -55,11 +57,13 @@ async function tasks() {
     await page.keyboard.press('Enter');
     await h.endsOn(() => row('丁').count(), 1);
     assert.ok((await played(page)).some(item => item.text.startsWith('丁') && item.opacity === 0));
+    await still(page);
     await page.evaluate(() => renderMyTasks());
     assert.deepEqual(await played(page), []);
 
     // 右边开着的那一条左右各宽 10px：清单重画时它本来就在原处，不许左右抖。
     assert.equal(await page.locator('#myTaskList .picked').count(), 1);
+    await played(page);
     await page.locator('#page-my-tasks .my-tasks-add').first().fill('戊 今天');
     await page.keyboard.press('Enter');
     await h.endsOn(() => row('戊').count(), 1);
@@ -98,13 +102,14 @@ async function board() {
     assert.equal(await page.locator('[data-id="K102"].board-card').count(), 1);
     await h.endsOn(() => ghosts(page), 0);
 
+    await still(page);
     // 被自己那一列滚出去的卡片不在页面别的地方飞过、淡出。
     await page.evaluate(() => {
       const [first] = state.orders;
       for (let i = 0; i < 24; i++) state.orders.push({ ...first, id:`M${i}`, num:`M${i}`, stage:'quote' });
       renderPipeline();
     });
-    await h.endsOn(() => ghosts(page), 0);
+    await still(page);
     const hidden = await page.evaluate(() => {
       const list = document.querySelector('#pipeline .board-card[data-id="M0"]').parentElement;
       const card = list.querySelector('.board-card');

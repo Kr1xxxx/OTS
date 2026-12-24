@@ -9,7 +9,8 @@
 //
 // OTS_TEST_SHARD=K/N runs one of N parts of the list: the tests are dealt out in turn (the first to part 1, the second
 // to part 2, ...), so the N parts together are every test once and a new test file lands in one of them by itself.
-// CI uses it for the WebKit run, which takes about three times as long as the Chromium one (.github/workflows/ci.yml).
+// CI uses it for every test job; the WebKit run, which takes about three times as long as the Chromium one, gets the
+// most parts (.github/workflows/ci.yml).
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');

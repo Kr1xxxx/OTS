@@ -3,7 +3,8 @@
 // 1. Day to Day：数字 Geist 32 / 700，标签 13 / 600，说明 12 / 500，区块标题 18 / 700，年月 20 / 700。
 // 2. 原来的样子：字体一样，字号粗细用那套样式自己的（数字 28 / 600，标题和年月 600）。
 // 3. 原来的样子里紫色的第一张卡，标签和说明还是浅色字，不会被刷成灰色。Day to Day 里每一页的数字卡都是同一张玻璃卡，没有紫色的。
-// 4. 窗口最小、金额到七八位数时，数字按卡宽缩小，不出卡、不换行。
+// 4. Day to Day 里每张数字卡的标题前有一个贴纸，不算进标题文字；原来的样子里没有。
+// 5. 窗口最小、金额到七八位数时，数字按卡宽缩小，不出卡、不换行。
 const assert = require('node:assert/strict');
 const { DatabaseSync } = require('node:sqlite');
 const { createCostStore } = require('../mac-app/cost-store');
@@ -58,6 +59,7 @@ async function measure(page, name) {
         look:`${style.fontFamily.split(',')[0].replace(/"/g, '')} ${size}/${style.fontWeight} ${(parseFloat(style.letterSpacing) / size || 0).toFixed(3)}`,
         card:card ? (({ borderTopLeftRadius, borderTopColor, backgroundImage, boxShadow }) => ({ borderTopLeftRadius, borderTopColor, backgroundImage, boxShadow }))(getComputedStyle(card)) : null,
         circle:card ? getComputedStyle(card, '::after').content : 'none',
+        sticker:getComputedStyle(el, '::before').content,
         lines:Math.round(el.getBoundingClientRect().height / parseFloat(style.lineHeight)),
         over:card ? text.getBoundingClientRect().right - (card.getBoundingClientRect().right - parseFloat(getComputedStyle(card).paddingRight)) : 0
       };
@@ -67,7 +69,7 @@ async function measure(page, name) {
 (async () => {
   const browser = await launchBrowser();
   try {
-    // 1、2、3：宽窗口，两套样式。
+    // 1、2、3、4：宽窗口，两套样式。
     let glass = null;
     const wide = await open(browser, 7500, 1600);
     for (const [skin, want] of Object.entries({
@@ -84,6 +86,12 @@ async function measure(page, name) {
         for (const group of ['number', 'title', 'month']) found[group].forEach(item => assert.equal(item.look, want[group], `${where}: ${group}「${item.text}」`));
         for (const group of ['label', 'sub']) found[group].forEach(item => assert.equal(item.look.split(' ')[1], want[group], `${where}: ${group}「${item.text}」`));
         found.page.forEach(item => assert.match(item.look, /^Geist 22\//, `${where}: page title`));
+        // 工作台和续费列表的大数字卡贴纸另有写法，这里看其余各页。
+        if (numbers[name] && !['dashboard', 'subscriptions', 'subs-calendar'].includes(name)) found.label.forEach(item => {
+          if (skin === 'day') assert.match(item.sticker, /\p{Extended_Pictographic}/u, `${where}: sticker before「${item.text}」`);
+          else assert.equal(item.sticker, 'none', `${where}: no sticker before「${item.text}」`);
+          assert.doesNotMatch(item.text, /\p{Extended_Pictographic}/u, `${where}: the sticker is not part of「${item.text}」`);
+        });
         if (skin === 'day') {
           if (name === 'dashboard') glass = found.number[0].card;
           found.number.filter(item => item.card && name !== 'dashboard').forEach(item => {
@@ -100,7 +108,7 @@ async function measure(page, name) {
     assert.deepEqual(wide.errors, []);
     await wide.context.close();
 
-    // 4：最小窗口，大金额。
+    // 5：最小窗口，大金额。
     const small = await open(browser, 4860000, 1222);
     for (const name of Object.keys(numbers)) {
       const found = await measure(small.page, name);

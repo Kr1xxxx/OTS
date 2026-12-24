@@ -1559,7 +1559,6 @@ html[data-theme="dark"] .image-upload-card[data-state="error"] { --upload-color:
 }
 .customer-toolbar .search,
 .customer-toolbar .segment-control,
-.customer-toolbar .btn,
 .customer-toolbar .inline-select:not(.segment-source) { height: 42px; min-height: 42px; }
 .customer-toolbar .segment-control { align-items: center; padding: 4px; }
 .customer-toolbar .segment-option { height: 34px; min-height: 34px; }
@@ -2301,8 +2300,7 @@ html[data-theme="dark"] .app-refresh-btn:focus-visible {
     gap: 8px;
   }
   .customer-toolbar .search,
-  .customer-toolbar .segment-control,
-  .customer-toolbar .btn {
+  .customer-toolbar .segment-control {
     width: 100%;
     flex-basis: 100%;
   }
@@ -4235,9 +4233,6 @@ html[data-theme] .customer-toolbar .search { flex:1 1 220px; width:auto; height:
 html[data-theme] :is(.customer-toolbar, .price-history-tools) .search input { font-size:13px; }
 html[data-theme] .customer-toolbar .search-action { display:none; }
 html[data-theme] .customer-toolbar select.inline-select, html[data-theme] .customer-toolbar .app-select { flex:none; width:auto; min-width:120px; height:36px; min-height:36px; border-radius:999px; font-size:13px; }
-/* 统计文字可以被压短（省略号），不把「新建客户」挤到下一行。 */
-html[data-theme] .customer-toolbar .customer-toolbar-new { height:36px; min-height:36px; padding:0 16px; border-radius:999px; gap:6px; }
-html[data-theme] .customer-toolbar .customer-toolbar-new:hover { background:color-mix(in srgb, var(--gray-900) 86%, transparent); }
 /* 重复客户提醒：琥珀横幅 */
 html[data-theme] .customer-duplicate-alerts { grid-template-columns:minmax(0,1fr); gap:8px; margin:0; padding:14px 18px; border:1px solid color-mix(in srgb, var(--s-amber) 30%, transparent); border-radius:22px; background:color-mix(in srgb, var(--s-amber) 12%, var(--surface-bg)); }
 html[data-theme] .customer-duplicate-head { justify-content:flex-start; gap:10px; }
@@ -5584,8 +5579,8 @@ html[data-theme] .segment-control { background:color-mix(in oklab, var(--surface
 /* 数字统一用等宽数字 */
 html[data-theme] :is(.money, .order-table-money, .board-card-amount, .stat-value, .breakdown-row strong, .analysis-rank strong, .customer-summary-item strong, .agenda-date, .oc-date) { font-variant-numeric:tabular-nums; }
 /* 其他「主操作」按钮也用强调色（原来是黑底） */
-html[data-theme] :is(.customer-toolbar .customer-toolbar-new, #trackingLookupBtn, .target-form .btn, .order-list-page-buttons button.active) { background:linear-gradient(180deg, color-mix(in oklab, var(--ui-primary) 88%, white), var(--ui-primary)); color:var(--ui-primary-ink); border-color:transparent; box-shadow:var(--ui-primary-shadow); }
-html[data-theme] :is(.customer-toolbar .customer-toolbar-new, #trackingLookupBtn, .target-form .btn):hover { background:var(--ui-primary-hover); }
+html[data-theme] :is(#trackingLookupBtn, .target-form .btn, .order-list-page-buttons button.active) { background:linear-gradient(180deg, color-mix(in oklab, var(--ui-primary) 88%, white), var(--ui-primary)); color:var(--ui-primary-ink); border-color:transparent; box-shadow:var(--ui-primary-shadow); }
+html[data-theme] :is(#trackingLookupBtn, .target-form .btn):hover { background:var(--ui-primary-hover); }
 /* 订单列表字重和原型对齐：产品不加粗，日期用正文字体 */
 html[data-theme] .order-table-product strong { font-size:13.5px; font-weight:400; }
 html[data-theme] .order-table-customer { font-size:14px; font-weight:500; }
@@ -7387,7 +7382,6 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
               <option value="orders">订单数量</option>
               <option value="name">客户名称</option>
             </select>
-            <button class="btn btn-primary customer-toolbar-new" type="button" data-new-customer><svg class="ui-icon" aria-hidden="true"><use href="#i-user-plus"/></svg><span>新建客户</span></button>
           </div>
           <div class="customer-table">
             <div class="customer-list" id="customerList"></div>
@@ -41024,8 +41018,7 @@ window.addEventListener('focus', () => {
   if (typeof window.pendingSaveStatus === 'function' && window.pendingSaveStatus().loaded) return setTimeout(uiGreetOnce, 900);
   if (tries > 0) setTimeout(() => uiGreetWhenLoaded(tries - 1), 500);
 })(40);
-// 新版 UI：客户页工具栏里的“新建客户”沿用顶栏按钮的流程。
-// 客户页空状态里的按钮是重画出来的，所以挂在 document 上。
+// 客户页一个客户都没有时，空状态里的「新建客户」沿用顶栏按钮的流程；按钮是重画出来的，所以挂在 document 上。
 document.addEventListener('click', e => { if (e.target.closest?.('[data-new-customer]')) document.getElementById('topNewCustomerBtn')?.click(); });
 // 新版 UI：物流查询输入框实时显示识别到几个单号、各承运商几个。
 function uiTrackingDetect() {

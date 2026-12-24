@@ -81,6 +81,12 @@ const groups = page => page.evaluate(() => [...document.querySelectorAll('#custo
     // ---- 1. one place for each number, one place to pick a level ----
     assert.deepEqual(await page.evaluate(() => ['customerResultMeta', 'customerGroupTotal', 'customerLevelFilter'].filter(id => document.getElementById(id))), []);
     assert.equal(await page.locator('.customer-toolbar select').count(), 1, 'only the sort dropdown is left in the toolbar');
+    // 新建客户 is in the top bar only: the page had a second button for the same thing right below it.
+    assert.deepEqual(await page.locator('button:visible', { hasText:'新建客户' }).evaluateAll(list => list.map(el => el.id)), ['topNewCustomerBtn']);
+    await page.locator('#topNewCustomerBtn').click();
+    await page.locator('#customerModal.open').waitFor();
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.getElementById('customerModal').classList.contains('open'));
     let list = await groups(page);
     assert.deepEqual(list.map(g => g.id), ['all', 'level-a', 'level-b', 'level-c', 'level-d', 'level-e', 'level-f', `level:${CUSTOM}`, 'paid', 'unpaid']);
     const byId = id => list.find(g => g.id === id);

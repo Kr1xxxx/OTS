@@ -34917,16 +34917,16 @@ function firstMyTaskMatch(text, pattern, read) {
   }
   return null;
 }
-// 时间：14:30、下午3点、晚上8点半、9点15分。没说上午下午的 1 到 6 点算下午。period 是「今晚」「明早」带来的上下午。
+// 时间：14:30、下午3点、晚上8点半、晚8点、9点15分。没说上午下午的 1 到 6 点算下午。period 是「今晚」「明早」带来的上下午。
 function findMyTaskTime(text, period = '') {
-  const pattern = new RegExp(`(?:(凌晨|清晨|早上|早晨|上午|中午|下午|傍晚|晚上)\\s*)?(?:(\\d{1,2})[:：]([0-5]\\d)(?!\\d)|(${myTaskNumberPattern})点(?:钟|(半|一刻|三刻)|([0-5]?\\d)分|([0-5]\\d)(?!\\d))?(?!钟|半|一刻|三刻|分|[0-5]?\\d|意见|建议|要求|问题|原因|内容))(?!\\s*[-~—到至]\\s*(?:上午|中午|下午|晚上)?\\d)`, 'g');
+  const pattern = new RegExp(`(?:(凌晨|清晨|早上|早晨|上午|中午|下午|傍晚|晚上|[早晚](?=\\s*[\\d五六七八九十]))\\s*)?(?:(\\d{1,2})[:：]([0-5]\\d)(?!\\d)|(${myTaskNumberPattern})点(?:钟|(半|一刻|三刻)|([0-5]?\\d)分|([0-5]\\d)(?!\\d))?(?!钟|半|一刻|三刻|分|[0-5]?\\d|意见|建议|要求|问题|原因|内容))(?!\\s*[-~—到至]\\s*(?:上午|中午|下午|晚上|[早晚])?\\d)`, 'g');
   return firstMyTaskMatch(text, pattern, ([, said, clockHour, clockMinute, spoken, part, minute, bareMinute], before) => {
-    const word = said || period;
+    const word = { 早:'早上', 晚:'晚上' }[said] || said || period;
     const digits = clockHour || spoken;
     let hour = myTaskNumber(digits);
     // 「早一点」「三点建议」里的不是时间：汉字的几点要带上下午。
-    // 「3点到5点」没有地方记结束的时间：不认，整段留在标题里。
-    if (/[\d.:：/第~—到至-]/.test(before) || !(hour <= 23) || (!word && !/^\d/.test(digits))) return null;
+    // 「3点到5点」没有地方记结束的时间：不认，整段留在标题里。「昨晚8点」是过去的事。
+    if (/[\d.:：/第昨~—到至-]/.test(before) || !(hour <= 23) || (!word && !/^\d/.test(digits))) return null;
     if (word === '晚上' && hour === 12) return { time:'23:59' };
     if (word === '晚上' && hour < 5) return null;
     if (word === '凌晨') hour %= 12;
@@ -34953,6 +34953,11 @@ function endOfMyTaskMonth(today, months = 0) {
   const { year, month } = datePickerParts(today);
   return datePickerIso(year, month + months + 1, 0);
 }
+// 下个月几号；没有这一天就是最后一天。
+function nextMyTaskMonthDay(day, today) {
+  const end = endOfMyTaskMonth(today, 1);
+  return `${end.slice(0, 8)}${String(Math.min(day, Number(end.slice(8)))).padStart(2, '0')}`;
+}
 // 重复从哪天开始：今天；工作日碰上周末是下周一。
 function myTaskRepeatStart(repeat, today) {
   const coming = comingMyTaskWeekday('一', today);
@@ -34969,49 +34974,62 @@ function findMyTaskDate(text, today) {
   const near = firstMyTaskMatch(text, /今天|今晚|明天|明早|明晚|大后天|后天/g, ([word]) => ({
     dueOn:shiftPickerDate(today, { days:{ 今:0, 明:1, 后:2, 大:3 }[word[0]] }), period:{ 晚:'晚上', 早:'早上' }[word[1]]
   }));
-  return near
-    // 「周一到周五」「周一三五」不止一天，不认；「周三三点」认。
-    || find('(?:(上|下{1,2}|这|本)个?)?(?:周|星期|礼拜)([一二三四五六日天])(?![、到至]|[一二三四五六日](?!点|十))', ([, which = '', char], before) => {
-      if (which === '上' || /[、到至]/.test(before)) return '';
-      if (which[0] !== '下') return comingMyTaskWeekday(char, today);
-      // 一周从周一开始：下周的周一往后数。
-      const monday = shiftPickerDate(comingMyTaskWeekday('日', today), { days:7 * (which.length - 1) + 1 });
-      return comingMyTaskWeekday(char, monday);
-    })
-    || find(`(?:(\\d{4})年)?${n}月${n}[日号]${notDay}`, ([, year, month, day], before) => {
-      const [m, d] = [myTaskNumber(month), myTaskNumber(day)];
-      if (/\d/.test(before) || !(m >= 1 && m <= 12)) return '';
-      const iso = `${year}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-      return !year ? comingMyTaskDate(d, today, m) : datePickerParts(iso) ? iso : '';
+  // 「周一到周五」「周一三五」不止一天，不认；「周三三点」认。
+  const week = find('(?:(上|下{1,2}|这|本)个?)?(?:周|星期|礼拜)([一二三四五六日天])(?![、到至]|[一二三四五六日](?!点|十))', ([, which = '', char], before) => {
+    if (which === '上' || /[、到至]/.test(before)) return '';
+    if (which[0] !== '下') return comingMyTaskWeekday(char, today);
+    // 一周从周一开始：下周的周一往后数。
+    const monday = shiftPickerDate(comingMyTaskWeekday('日', today), { days:7 * (which.length - 1) + 1 });
+    return comingMyTaskWeekday(char, monday);
+  });
+  const exact = near
+    // 几月几日、几月底。没写年份的是今年的，过了就是明年；「去年」「前年」的不认，「3月8日到3月10日」是一段，也不认。
+    || find(`(?:(\\d{4}|[23]\\d|大后|[今明后去前])年的?\\s*)?${n}\\s*月\\s*(?:${n}\\s*[日号]${notDay}|底(?!\\s*[-~—到至]\\s*\\d))`, (match, before) => {
+      const [, year = '', month, day] = match;
+      const [m, d, now] = [myTaskNumber(month), myTaskNumber(day || ''), datePickerParts(today).year];
+      if (/\d/.test(before) || /[日号底天一二三四五六\d]\s*[-~—到至]\s*$/.test(text.slice(0, match.index)) || !(m >= 1 && m <= 12)) return '';
+      const on = y => day ? `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : datePickerIso(y, m, 0);
+      if (!year) return day ? comingMyTaskDate(d, today, m) : on(on(now) >= today ? now : now + 1);
+      const iso = on(/\d/.test(year) ? year.padStart(4, '20') : now + { 今:0, 明:1, 后:2, 大后:3 }[year]);
+      return datePickerParts(iso) ? iso : '';
     })
     || find(`(?:(下)个?月|这个?月|本月)?${n}([日号])${notDay}`, ([, next, day, unit], before) => {
       const d = myTaskNumber(day);
       if (/[\dA-Za-z第月#.~—到至-]/.test(before) || (unit === '日' && !/^\d/.test(day)) || !(d >= 1 && d <= 31)) return '';
-      if (!next) return comingMyTaskDate(d, today);
-      const end = endOfMyTaskMonth(today, 1);
-      return `${end.slice(0, 8)}${String(Math.min(d, Number(end.slice(8)))).padStart(2, '0')}`;
-    })
+      return next ? nextMyTaskMonthDay(d, today) : comingMyTaskDate(d, today);
+    });
+  // 「1月8日（周五）」「周五 1月8日」「明天周四」：挨着写的按几号算，星期几对得上就一起拿掉。
+  if (week && exact) {
+    const [first, last] = week.at < exact.at ? [week, exact] : [exact, week];
+    const gap = text.slice(first.at + first.text.length, last.at);
+    if (/^\s*[（(]?\s*$/.test(gap)) {
+      if (costDaysBetween(week.dueOn, exact.dueOn) % 7) return exact;
+      const end = last.at + last.text.length + (/[（(]/.test(gap) && /^[）)]/.test(text.slice(last.at + last.text.length)) ? 1 : 0);
+      return { ...exact, at:first.at, text:text.slice(first.at, end) };
+    }
+  }
+  return near || week || exact
     || find(`${n}(天|周|个月)[以之]?后`, ([, count, unit], before) => {
       const many = myTaskNumber(count);
       return /[\d.]/.test(before) || !many ? '' : shiftPickerDate(today, unit === '个月' ? { months:many } : { days:many * (unit === '周' ? 7 : 1) });
     })
-    || find('(?:(下)个?|本|这个?)?月底', ([, next]) => endOfMyTaskMonth(today, next ? 1 : 0))
+    || find('(?:(下)个?|本|这个?)?月底', ([, next], before) => /[\d一二三四五六七八九十上个]/.test(before) ? '' : endOfMyTaskMonth(today, next ? 1 : 0))
     || find('(\\d{1,2})/(\\d{1,2})(?![\\d/.%]|\\s*[-~—到至]\\s*\\d)', ([, month, day], before) => /[\d/.~—到至-]/.test(before) || !(Number(month) >= 1 && Number(month) <= 12) ? '' : comingMyTaskDate(day, today, Number(month)));
 }
-// 重复：回 { repeat, dueOn }。带着星期几、几号的，日期也就定了。
+// 重复：回 { repeat, dueOn, turn }。带着星期几、几号的，日期也就定了。turn 是每月、每年轮到几号（月底算 31 号）。
 function findMyTaskRepeat(text, today) {
   const n = `(${myTaskNumberPattern})`;
   const find = (pattern, read) => firstMyTaskMatch(text, new RegExp(pattern, 'g'), read);
-  return find('每天|每日(?!报)', () => ({ repeat:'daily', dueOn:'' }))
+  return find('每天|每日(?!报)|每(?=[早晚]上?\\s*[\\d五六七八九十])', () => ({ repeat:'daily', dueOn:'' }))
     || find('(?:每个?)?工作日(?![报志程记])', () => ({ repeat:'weekdays', dueOn:'' }))
     || find('每个?(?:周|星期|礼拜)([一二三四五六日天](?!报))?(?![、到至末]|[一二三四五六日天](?!报|点|十))', ([, char]) => ({ repeat:'weekly', dueOn:char ? comingMyTaskWeekday(char, today) : '' }))
     || find(`每个?月(?:${n}[日号]|(月?底|最后一天))?`, ([, day, end]) => {
       const dueOn = end ? endOfMyTaskMonth(today) : day ? comingMyTaskDate(myTaskNumber(day), today) : '';
-      return day && !dueOn ? null : { repeat:'monthly', dueOn };
+      return day && !dueOn ? null : { repeat:'monthly', dueOn, turn:end ? 31 : day ? myTaskNumber(day) : Number(today.slice(8)) };
     })
     || find(`每年(?:${n}月${n}[日号])?`, ([, month, day]) => {
       const dueOn = day ? myTaskNumber(month) <= 12 && comingMyTaskDate(myTaskNumber(day), today, myTaskNumber(month)) : '';
-      return day && !dueOn ? null : { repeat:'yearly', dueOn };
+      return day && !dueOn ? null : { repeat:'yearly', dueOn, turn:day ? myTaskNumber(day) : Number(today.slice(8)) };
     });
 }
 // 一行字 → 一条任务。found 是认出来的每一处：text 是原来的字，label 是给人看的。
@@ -35021,8 +35039,8 @@ function myTaskParseQuick(text, today, nowTime, { plain = [], day = '' } = {}) {
   // 留在标题里的先换成占位的字，别的规则就看不见它们，最后再换回来。
   const kept = part => String.fromCharCode(0xE000 + plain.indexOf(part));
   let rest = plain.reduce((line, part) => line.replace(part, () => kept(part)), text);
-  // 「周五的选品会」「25号之前发货」：日期、时间后面的「的」「之前」一起去掉。
-  const link = /^(?:的|之前|以前|前(?![台面后]))(?=\S)/;
+  // 「周五的选品会」「25号之前发货」「周五前 交报告」：日期、时间后面的「的」「之前」一起去掉。
+  const link = /^(?:的|之前|以前|前(?![台面后往期端]))/;
   const take = (hit, tail = null) => {
     if (!hit) return null;
     const after = rest.slice(hit.at + hit.text.length);
@@ -35046,14 +35064,16 @@ function myTaskParseQuick(text, today, nowTime, { plain = [], day = '' } = {}) {
     dueOn = repeat?.dueOn || myTaskRepeatStart(repeat?.repeat, today);
     // 没说哪天、今天这个点又过了：算下一次。
     if (time && dueOn === today && time.time < nowTime) {
-      dueOn = { weekly:shiftPickerDate(today, { days:7 }), monthly:shiftPickerDate(today, { months:1 }), yearly:shiftPickerDate(today, { months:12 }) }[repeat?.repeat]
+      dueOn = { weekly:shiftPickerDate(today, { days:7 }), monthly:nextMyTaskMonthDay(repeat?.turn, today), yearly:shiftPickerDate(today, { months:12 }) }[repeat?.repeat]
         || myTaskRepeatStart(repeat?.repeat, shiftPickerDate(today, { days:1 }));
     }
   }
   const when = dueOn && myTaskDayText(dueOn, today);
   const said = Boolean(date || day);
+  // 每月底、31 号，每年 2 月 29 日：这个月没有那一天时截止日是最后一天，本来是几号另外带给服务端（见 my-task-store.js 的 repeatOn）。
+  const repeatOn = repeat?.turn && !date && (repeat.dueOn || !day) ? `${dueOn.slice(0, 8)}${String(repeat.turn).padStart(2, '0')}` : '';
   return {
-    title, dueOn, dueTime:time?.time || '', priority:priority?.level || 0, category:category?.name || '', repeat:repeat?.repeat || '',
+    title, dueOn, dueTime:time?.time || '', priority:priority?.level || 0, category:category?.name || '', repeat:repeat?.repeat || '', ...(repeatOn > dueOn ? { repeatOn } : {}),
     found:[
       date && { kind:'date', text:date.text, label:when },
       time && { kind:'time', text:time.text, label:said || repeat ? time.time : `${when} ${time.time}` },
@@ -36190,7 +36210,7 @@ async function pickMyTaskMenu(id, kind, value) {
   await myTaskWrites;
   const task = findMyTask(id);
   if (!task) return toast(myTaskMenuFailed[404], { tone:'error' });
-  if (kind === 'date' && value !== task.dueOn) await (value ? rescheduleMyTask(id, value) : patchMyTask(id, { dueOn:'', dueTime:'', repeat:'' }, '日期去掉了'));
+  if (kind === 'date' && value !== task.dueOn) await (value ? rescheduleMyTask(id, value) : patchMyTask(id, { dueOn:'', dueTime:'', repeat:'', repeatOn:'' }, '日期去掉了'));
   if (kind === 'priority' && Number(value) !== task.priority) await patchMyTask(id, { priority:Number(value) }, Number(value) ? `优先级改成${myTaskPriorityNames[value]}` : '优先级去掉了');
   if (kind === 'toggle') await toggleMyTask(id);
   if (kind === 'move' && await moveMyTask(id, value, myTaskState.tasks.length)) {

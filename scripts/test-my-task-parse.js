@@ -13,7 +13,7 @@ const constant = name => html.match(new RegExp(`^const ${name} = .*;$`, 'm'))[0]
 ['datePickerWeekdays', 'myTaskPriorityNames', 'myTaskRepeatNames', 'myTaskNumberPattern'].forEach(name => vm.runInContext(constant(name), context));
 [
   'datePickerIso', 'datePickerToday', 'datePickerParts', 'shiftPickerDate', 'costDaysBetween', 'subscriptionShortDate', 'myTaskDayText',
-  'myTaskNumber', 'firstMyTaskMatch', 'findMyTaskTime', 'comingMyTaskWeekday', 'comingMyTaskDate', 'endOfMyTaskMonth', 'myTaskRepeatStart',
+  'myTaskNumber', 'firstMyTaskMatch', 'findMyTaskTime', 'comingMyTaskWeekday', 'comingMyTaskDate', 'endOfMyTaskMonth', 'nextMyTaskMonthDay', 'myTaskRepeatStart',
   'findMyTaskDate', 'findMyTaskRepeat', 'myTaskParseQuick', 'parseMyTaskTime'
 ].forEach(name => vm.runInContext(extractFunction(name), context));
 const parse = (text, { today = '2026-12-23', now = '10:30', ...more } = {}) => JSON.parse(JSON.stringify(context.myTaskParseQuick(text, today, now, more)));
@@ -58,6 +58,33 @@ day('2027年1月5日', '2027-01-05');
 day('12/25', '2026-12-25');
 day('1/5', '2027-01-05');
 day('2月29日', '2028-02-29');
+// 带年份的：明年、后年、27年。年份说在前头的不能丢下，以前「明年12月25日」记成今年的，标题里剩一个「明年」。
+day('明年12月25日', '2027-12-25');
+day('明年1月5号', '2027-01-05');
+day('明年的1月5日', '2027-01-05');
+day('明年 1月5日', '2027-01-05');
+day('后年1月1日', '2028-01-01');
+day('大后年1月1日', '2029-01-01');
+day('今年12月31日', '2026-12-31');
+day('27年3月8日', '2027-03-08');
+// 几月底：那个月的最后一天，以前「3月底」记成这个月底，标题里剩一个「3」。
+day('12月底', '2026-12-31');
+day('1月底', '2027-01-31');
+day('二月底', '2027-02-28');
+day('11月底', '2027-11-30');
+day('明年3月底', '2027-03-31');
+day('2028年2月底', '2028-02-29');
+day('11月底', '2026-11-30', { today:'2026-11-30' });
+day('3 月 8 日', '2027-03-08');
+day('3月 8日', '2027-03-08');
+// 几号和星期几挨着写的是同一天，按几号算。以前先认星期几，「1月8日（周五）」记成这个周五，标题里剩一个「1月8日（）」。
+day('1月8日（周五）', '2027-01-08');
+day('1月8日周五', '2027-01-08');
+day('周五 1月8日', '2027-01-08');
+day('下下周五(1月8日)', '2027-01-08');
+day('5号（周二）', '2027-01-05');
+day('明天（周四）', '2026-12-24');
+check('周五 交12月20日的账', { title:'交12月20日的账', dueOn:'2026-12-25' });
 // 几号：这个月的，过了就是下个月；没有这一天的月份跳过去。
 day('25号', '2026-12-25');
 day('20号', '2027-01-20');
@@ -99,6 +126,13 @@ check('下午3点打电话', { title:'打电话', dueOn:'2026-12-23', dueTime:'1
 check('9点打电话', { title:'打电话', dueOn:'2026-12-24', dueTime:'09:00' });
 check('10:30 打电话', { title:'打电话', dueOn:'2026-12-23', dueTime:'10:30' });
 check('周三三点开会', { title:'三点开会', dueOn:'2026-12-23' });
+// 「晚8点」「早8点」和「晚上8点」「早上8点」一样。以前「周五晚8点」记成早上 8 点，标题里剩一个「晚」；「晚一点」不是时间。
+at('晚8点', '20:00');
+at('晚八点半', '20:30');
+at('早9:30', '09:30');
+check('周五晚8点 直播', { title:'直播', dueOn:'2026-12-25', dueTime:'20:00' });
+check('每晚10点 吃药', { title:'吃药', repeat:'daily', dueOn:'2026-12-23', dueTime:'22:00' });
+check('明天晚一点 出门', { title:'晚一点 出门', dueOn:'2026-12-24' });
 
 // 优先级、分类。
 check('回邮件 !高', { title:'回邮件', priority:3 });
@@ -119,6 +153,15 @@ check('每月10号交房租', { title:'交房租', repeat:'monthly', dueOn:'2027
 check('每月 对账 25号', { title:'对账', repeat:'monthly', dueOn:'2026-12-25' });
 check('每月最后一天对账', { title:'对账', repeat:'monthly', dueOn:'2026-12-31' });
 check('每年3月8日 体检', { title:'体检', repeat:'yearly', dueOn:'2027-03-08' });
+// 轮到的那一天这个月没有：截止日是月末，repeatOn 写着本来的几号，以后有 31 号的月份还是 31 号。
+check('每月底对账', { title:'对账', repeat:'monthly', dueOn:'2026-11-30', repeatOn:'2026-11-31' }, { today:'2026-11-20' });
+check('每月底9点对账', { title:'对账', repeat:'monthly', dueOn:'2026-12-31', dueTime:'09:00' }, { today:'2026-11-30' });
+check('每月底9点对账', { title:'对账', repeat:'monthly', dueOn:'2027-02-28', dueTime:'09:00', repeatOn:'2027-02-31' }, { today:'2027-01-31' });
+check('每月31号9点交租', { title:'交租', repeat:'monthly', dueOn:'2027-02-28', dueTime:'09:00', repeatOn:'2027-02-31' }, { today:'2027-01-31' });
+check('每月9点对账', { title:'对账', repeat:'monthly', dueOn:'2027-02-28', dueTime:'09:00', repeatOn:'2027-02-31' }, { today:'2027-01-31' });
+check('每年2月29日9点体检', { title:'体检', repeat:'yearly', dueOn:'2029-02-28', dueTime:'09:00', repeatOn:'2029-02-29' }, { today:'2028-02-29' });
+check('每月底对账 明天', { title:'对账', repeat:'monthly', dueOn:'2026-11-21' }, { today:'2026-11-20' });
+check('每月 对账', { title:'对账', repeat:'monthly', dueOn:'2026-12-28' }, { today:'2026-12-31', day:'2026-12-28' });
 
 // 一起写。
 const found = check('明天下午3点 交报告 !高 #工作', { title:'交报告', dueOn:'2026-12-24', dueTime:'15:00', priority:3, category:'工作' });
@@ -137,14 +180,24 @@ check('准备周五的选品会', { title:'准备选品会', dueOn:'2026-12-25' 
 check('25号之前发货', { title:'发货', dueOn:'2026-12-25' });
 check('下午3点前寄出', { title:'寄出', dueOn:'2026-12-23', dueTime:'15:00' });
 check('周五前台值班', { title:'前台值班', dueOn:'2026-12-25' });
+check('明天前往广州', { title:'前往广州', dueOn:'2026-12-24' });
+check('明天前期准备', { title:'前期准备', dueOn:'2026-12-24' });
+// 后面空一格、写在最后，也一样去掉。以前标题里剩一个「前」「之前」「的」。
+check('周五前 交报告', { title:'交报告', dueOn:'2026-12-25' });
+check('月底之前 付款', { title:'付款', dueOn:'2026-12-31' });
+check('交报告 周五以前', { title:'交报告', dueOn:'2026-12-25' });
+check('下午3点前 寄出', { title:'寄出', dueOn:'2026-12-23', dueTime:'15:00' });
+check('每月25号前 交税', { title:'交税', repeat:'monthly', dueOn:'2026-12-25' });
+check('明天的 会', { title:'会', dueOn:'2026-12-24' });
 // 一段时间：没有地方记结束，时间留在标题里，日期照样认。
 check('明天下午3点到5点开会', { title:'下午3点到5点开会', dueOn:'2026-12-24' });
 check('明天 11:00-12:00 开会', { title:'11:00-12:00 开会', dueOn:'2026-12-24' });
 check('明天3点半到5点开会', { title:'3点半到5点开会', dueOn:'2026-12-24' });
+check('明天早9点到晚6点 展会', { title:'早9点到晚6点 展会', dueOn:'2026-12-24' });
 
 // 不认的：不是日期、不是时间的；一处不止一天的；全是认得出的字（整句就是标题）。
 [
-  '交报告', '明天', '每天', '周一到周五值班', '每周一三五健身', '上周三的账', '寄到3号楼', '给3号客户报价', '25号到30号出差', '12月25日至28日放假', '12/25-12/28 放假', '9点5个人开会', '下午3点15分到4点开会', '坐10号线', '第3点写错了', '提3点意见', '有三点建议',
+  '交报告', '明天', '每天', '周一到周五值班', '每周一三五健身', '上周三的账', '去年12月25日的账', '前年1月5日的单', '去年3月底的账', '上月底的账', '上个月底的账', '寄到3号楼', '给3号客户报价', '25号到30号出差', '12月25日至28日放假', '3月8日-3月10日 展会', '12月28日至1月3日放假', '1月底到2月初放假', '昨晚8点的通话', '12/25-12/28 放假', '9点5个人开会', '下午3点15分到4点开会', '坐10号线', '第3点写错了', '提3点意见', '有三点建议',
   '早一点出门', '下午开会', '写工作日报', '交每日报表', '太好了!中午吃面', '跟进订单 #1023', '学 C#语言', '良率 99.5', '比例 24/70', '13月5日', '32号', '25:00 开会', '生日礼物'
 ].forEach(text => assert.deepEqual(check(text, {}), [], text));
 
@@ -161,7 +214,7 @@ check('明天交报告', { title:'交报告', dueOn:'2026-12-24' }, { day:'2026-
 
 // 抽屉里手打的时间。
 const time = text => context.parseMyTaskTime(text);
-assert.deepEqual(['', '14:30', '9:05', '930', '1430', '9', '14.30', '下午3点半', '3点'].map(time), ['', '14:30', '09:05', '09:30', '14:30', '09:00', '14:30', '15:30', '15:00']);
+assert.deepEqual(['', '14:30', '9:05', '930', '1430', '9', '14.30', '下午3点半', '3点', '晚8点'].map(time), ['', '14:30', '09:05', '09:30', '14:30', '09:00', '14:30', '15:30', '15:00', '20:00']);
 assert.deepEqual(['25', '14:70', '下午', '3点开会', 'abc'].map(time), [null, null, null, null, null]);
 
 console.log('my-task quick text: ok');

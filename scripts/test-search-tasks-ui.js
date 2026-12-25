@@ -123,6 +123,17 @@ const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
       assert.ok((await results()).includes(`page:${title}`), `${query}: ${await results()}`);
     }
 
+    // 打页面的名字回车，开的是那一页，不是名字里带着这几个字的动作（以前「续费」回车弹出新增续费项的表单）。
+    for (const [query, first] of [['续费', 'page:续费列表'], ['费用', 'page:平台费用'], ['任务', 'page:任务'], ['订单', 'page:订单'], ['新建', 'action:新建订单'], ['新增', 'action:新增续费项'], ['记一', 'action:记一笔费用']]) {
+      await type(query);
+      assert.equal((await results())[0], first, `${query}: ${await results()}`);
+    }
+    await type('续费');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.getElementById('page-subscriptions').classList.contains('active'));
+    assert.equal(await page.locator('.modal-backdrop.open').count(), 0, 'typing the page name opens the page only');
+    await page.evaluate(() => setPage('order-list'));
+
     // 三个动作。
     await type('记任务');
     assert.equal((await results())[0], 'action:记任务');

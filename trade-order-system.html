@@ -18776,6 +18776,7 @@ async function runAiCustomerPasteAnalysis({ skipConfirm = false } = {}) {
   }
 }
 // 侧栏的每一页这里都有，名字和页面顶上写的一样；关键词带英文、拼音首字母和以前的叫法。
+// alias 是这一页以前的名字：打它的时候和打现在的名字一样排（「续费」回车还是开续费列表，不是续费分析）。
 const globalSearchPageDefs = [
   { page:'dashboard', title:'工作台', icon:'□', keywords:'gzt gongzuotai dashboard home 首页 概览 提醒 待办 最近订单 看板' },
   { page:'my-tasks', title:'任务', icon:'✓', keywords:'rw renwu tasks todo 清单 看板 提醒 任务日历 我的任务' },
@@ -18788,7 +18789,7 @@ const globalSearchPageDefs = [
   { page:'targets', title:'业绩目标', icon:'◎', keywords:'yjmb yeji mubiao targets goals 目标 完成率 销售' },
   { page:'platform', title:'平台费用', icon:'⌁', keywords:'ptfy pingtai feiyong fy 费用 alfy ali alibaba 阿里巴巴 阿里费用 国际站 基础会员 出口通 金品诚企 问鼎 wending 顶级展位 顶展 竞拍 点击 广告费 直通车 p4p 年费 分摊 粘贴' },
   { page:'company', title:'公司成本', icon:'⌁', keywords:'gscb gongsi chengben yunying feiyong 公司运营费用 运营成本 开支 工资 社保 房租 物业 水电 网络 办公 差旅 软件 分摊' },
-  { page:'subscriptions', title:'续费列表', icon:'↻', keywords:'xflb xf xufei liebiao subscriptions renewals 订阅 VPS 扣费 会员 软件 服务器 域名' },
+  { page:'subscriptions', title:'续费列表', alias:'续费', icon:'↻', keywords:'xflb xf xufei liebiao subscriptions renewals 订阅 VPS 扣费 会员 软件 服务器 域名' },
   { page:'subs-calendar', title:'续费日历', icon:'↻', keywords:'xfrl xufei rili subscription calendar 续费日历 扣费日历' },
   { page:'subs-analysis', title:'续费分析', icon:'↻', keywords:'xffx xufei fenxi subscription analysis 续费统计' },
   { page:'subs-history', title:'续费历史', icon:'↻', keywords:'xfls xufei lishi subscription history 续费记录 扣费记录' },
@@ -18949,7 +18950,8 @@ function buildGlobalSearchResults(query = '', { allTracking = false } = {}) {
   const hasQuery = Boolean(tokens.length || cleanQuery);
   const results = [];
   globalSearchPageDefs.forEach(item => {
-    const score = globalSearchScore(item.title, `${item.title} ${item.keywords}`, cleanQuery);
+    const text = `${item.title} ${item.keywords}`;
+    const score = Math.max(globalSearchScore(item.title, text, cleanQuery), item.alias ? globalSearchScore(item.alias, text, cleanQuery) : -1);
     if (score >= 0 && (hasQuery || ['dashboard','order-list','customers','logistics'].includes(item.page))) {
       results.push({ ...item, type:'page', group:'功能入口', kind:'功能', subtitle:`打开${item.title}`, score:score + (hasQuery ? 0 : 200) });
     }
@@ -18957,7 +18959,10 @@ function buildGlobalSearchResults(query = '', { allTracking = false } = {}) {
   if (!hasQuery) return results;
   globalSearchActionDefs.forEach(item => {
     const score = globalSearchScore(item.title, `${item.title} ${item.keywords}`, cleanQuery);
-    if (score >= 0) results.push({ ...item, type:'action', group:'操作', kind:'操作', score:score + 30 });
+    // 打的字是动作名字的开头（「新建」「记任务」）或只对上关键词：动作排前面。只是名字中间的一段（「续费」之于「新增续费项」、
+    // 「费用」之于「记一笔费用」）：排在名字同样对得上的页面后面，回车开的是那一页，不是弹出新增的表单。
+    const middle = score >= 62 && score < 100;
+    if (score >= 0) results.push({ ...item, type:'action', group:'操作', kind:'操作', score:middle ? score - 1 : score + 30 });
   });
   // 客户只按自己的资料打分（名字、联系人、邮箱、电话、地址、备注、标签）：以前把名下全部订单的全文也算进来，
   // 搜运单号、金额、订单备注时客户总排在订单前面，Enter 打开的是客户档案。打分用的名字和面板上显示的一致。

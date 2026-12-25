@@ -59,6 +59,28 @@ async function checkCustomerList(page, label) {
   assert.ok(table.scrollX <= 1, `${label}: the customer list does not scroll sideways (${table.scrollX})`);
 }
 
+// 客户名不被截（放不下就折行）。订单列表：八列刚好放下，不用左右滚，创建日期不被右边钉住的操作列压住，两种行距都一样。
+async function checkNamesAndOrderList(page, label) {
+  const names = await page.evaluate(() => [...document.querySelectorAll('.customer-row:not(.head) .customer-name-line strong')]
+    .filter(el => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1).map(el => el.textContent));
+  assert.deepEqual(names, [], `${label}: customer names are not cut`);
+  await page.evaluate(() => setPage('order-list'));
+  for (const density of ['compact', 'comfortable']) {
+    await page.click(`[data-order-list-density="${density}"]`);
+    await page.waitForSelector(`.order-table[data-density="${density}"] tbody tr .order-table-date`);
+    const list = await page.evaluate(() => {
+      const table = document.querySelector('.order-table');
+      const covered = [...table.querySelectorAll('tbody tr')].filter(row => {
+        const text = document.createRange(); text.selectNodeContents(row.querySelector('.order-table-date'));
+        return text.getBoundingClientRect().right > row.querySelector('.col-action').getBoundingClientRect().left;
+      }).length;
+      return { covered, scrollX:table.parentElement.scrollWidth - table.parentElement.clientWidth };
+    });
+    assert.equal(list.covered, 0, `${label} ${density}: the pinned action column does not cover the order date`);
+    assert.ok(list.scrollX <= 1, `${label} ${density}: the order list does not scroll sideways (${list.scrollX})`);
+  }
+}
+
 (async () => {
   const browser = await launchBrowser();
   try {
@@ -79,6 +101,7 @@ async function checkCustomerList(page, label) {
     assert.deepEqual(cards.filter(card => card.amountCut).map(card => card.id), [], `${width}×${height}: no board card amount is cut`);
 
     await checkCustomerList(page, `${width}×${height}`);
+    await checkNamesAndOrderList(page, `${width}×${height}`);
 
     assert.deepEqual(errors, []);
     await context.close();
@@ -88,6 +111,7 @@ async function checkCustomerList(page, label) {
     const full = await openBoard(browser, { orders, customers }, { port:47965, width:minWidth, height:minHeight });
     await full.page.evaluate(() => document.fonts.ready);
     await checkCustomerList(full.page, `${minWidth}×${minHeight} at 100%`);
+    await checkNamesAndOrderList(full.page, `${minWidth}×${minHeight} at 100%`);
     assert.deepEqual(full.errors, []);
     await full.context.close();
     console.log(`Min window UI passed: at ${minWidth}×${minHeight} and ${Math.round(zoom * 100)}% (${width}×${height} in the page) board dates and amounts and the customer list's order numbers and dates are whole; at 100% the customer list too.`);

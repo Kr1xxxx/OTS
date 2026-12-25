@@ -14,7 +14,8 @@ const { launchBrowser, openBoard, h, base, day } = require('./helpers/board-page
 
 const pages = ['dashboard', 'calendar', 'customers', 'logistics', 'amount', 'analysis', 'targets', 'platform', 'company', 'subscriptions', 'subs-calendar', 'subs-analysis', 'settings', 'search-results'];
 const groups = {
-  number:'.stats .stat-value, .report-value, .customer-summary-item strong, .logistics-kpi strong, .cost-stat > b, .arc-metric-v, .subs-month-big b, .subs-cal-tot',
+  // 没设目标时「设目标」是一个动作，不是数字，字小一号。
+  number:'.stats :is(.stat:not(#targetStat), #targetStat.has-goal) .stat-value, .report-value, .customer-summary-item strong, .logistics-kpi strong, .cost-stat > b, .arc-metric-v, .subs-month-big b, .subs-cal-tot',
   label:'.stats .stat-label, .report-label, .customer-summary-item > span, .logistics-kpi > span, .cost-stat > span, .arc-metric-top > span',
   sub:'.stats .stat-sub, .report-sub, .customer-summary-item > small, .logistics-kpi > small, .cost-stat > small, .arc-metric p',
   title:'.section-title, .side-chart-title, .amount-table-title, .order-list-title, .subs-panel h3',
@@ -22,7 +23,7 @@ const groups = {
   page:'.page-title'
 };
 // 每一页至少要有这些，免得选择器失效时什么都没量也算过。
-const numbers = { dashboard:5, customers:5, logistics:4, amount:5, analysis:3, platform:4, company:4, subscriptions:1, 'subs-calendar':1, 'subs-analysis':4 };
+const numbers = { dashboard:4, customers:5, logistics:4, amount:5, analysis:3, platform:4, company:4, subscriptions:1, 'subs-calendar':1, 'subs-analysis':4 };
 const months = ['calendar', 'platform', 'company', 'subs-calendar'];
 const titles = ['dashboard', 'calendar', 'logistics', 'amount', 'analysis', 'targets', 'platform', 'company', 'subs-calendar', 'subs-analysis', 'settings', 'search-results'];
 
@@ -38,6 +39,8 @@ const controls = {
   'subs-history':['#subsHistorySearch']
 };
 const primary = { logistics:'#trackingLookupBtn', targets:'#saveTargetBtn' };
+// 「保存目标」和旁边两个输入框排在一行，跟输入框一样高。
+const primaryHeight = { targets:42 };
 
 const order = (id, amount) => ({ ...base, id, num:id.toUpperCase(), client:`Type ${id}`, amount, paidAmount:0, stage:'production', createdAt:day(1) });
 
@@ -122,12 +125,15 @@ async function measure(page, name) {
     // 5：字号看真正显示文字的那一层（搜索框里的输入框、下拉里的按钮）。
     for (const [name, selectors] of [...Object.entries(controls), ...Object.entries(primary).map(([name, selector]) => [name, [selector]])]) {
       await wide.page.evaluate(name => setPage(name), name);
+      // 没有筛选条件时「重置筛选」不出来；这里只量它的大小。
+      if (name === 'order-list') await wide.page.evaluate(() => { document.getElementById('orderListResetBtn').hidden = false; });
       await wide.page.waitForFunction(([name, selectors]) => selectors.every(selector => document.querySelector(`#page-${name} ${selector}`)?.getClientRects().length), [name, selectors]);
       const sizes = await wide.page.evaluate(([name, selectors]) => selectors.flatMap(selector => [...document.querySelectorAll(`#page-${name} ${selector}`)].filter(el => el.getClientRects().length).map(el => {
         const inner = el.querySelector('input, .app-select-button') || el;
-        return [selector, el.offsetHeight, getComputedStyle(inner).fontSize];
+        // 翻月的箭头里只有图标，没有字可量。
+        return [selector, el.offsetHeight, inner.matches('input') || inner.textContent.trim() ? getComputedStyle(inner).fontSize : '13px'];
       })), [name, selectors]);
-      sizes.forEach(([selector, height, font]) => assert.deepEqual([height, font], [36, selector === primary[name] ? '14px' : '13px'], `${name} ${selector}`));
+      sizes.forEach(([selector, height, font]) => assert.deepEqual([height, font], [selector === primary[name] && primaryHeight[name] || 36, selector === primary[name] ? '14px' : '13px'], `${name} ${selector}`));
     }
     assert.deepEqual(wide.errors, []);
     await wide.context.close();

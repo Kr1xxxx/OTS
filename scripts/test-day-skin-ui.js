@@ -75,7 +75,7 @@ const firstTheme = async (browser, options) => (await firstFrame(browser, option
     assert.doesNotMatch(day.firstBg, /linear-gradient\(135deg/, 'the first number card is not the accent gradient any more');
     assert.match(day.firstBg, /radial-gradient/, 'the first number card has the widget glow');
     assert.notEqual(day.firstValue, 'rgb(255, 255, 255)', 'the first card has dark numbers like the others');
-    assert.equal(day.firstRadius, '30px');
+    assert.equal(day.firstRadius, '28px');
     assert.match(day.labelSticker, /📦/, 'the first card title has its sticker');
     assert.match(day.amountSticker, /💰/);
     assert.equal(day.labelText, '进行中订单', 'the sticker is not part of the title text');

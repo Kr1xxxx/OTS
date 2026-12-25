@@ -19,7 +19,7 @@ const at = (date, time = '10:00') => new Date(`${date}T${time}:00+08:00`).getTim
 const base = { currency:'USD', logisticsStatus:'未发货', orderMonth:'2026-11', logs:[], productType:'假发', paymentChannel:'Paypal', owner:'未分配', country:'🇺🇸 美国 United States', shipments:[], attachments:[], orderType:'定金订单', depositAmount:300 };
 const fixture = () => ({
   orders:[
-    // 尾款单，下单 40 天、10 天没动：收款提醒 + 跟进提醒（待办里一单一条，只显示收款，副标题写「另有 跟进」）；金额页算「下单超 30 天未收」。
+    // 尾款单，下单 40 天、10 天没动：收款提醒 + 跟进提醒（待办里一单一条，只显示收款，副标题写「另有跟进」）；金额页算「下单超 30 天未收」。
     { ...base, id:'b1', num:'K9001', client:'Alpha Hair', amount:1000, paidAmount:300, stage:'balance', createdAt:day(-40), orderMonth:'2026-09', updated:`${day(-10)} 09:00` },
     // 欧元尾款单，金额带小数。
     { ...base, id:'e1', num:'K9002', client:'Euro Wigs', amount:1000.5, paidAmount:300, currency:'EUR', stage:'balance', createdAt:day(-5), updated:`${day(-1)} 09:00` },
@@ -145,7 +145,7 @@ const contrast = page => page.evaluate(() => {
     // 行标题用客户显示名；收款行写账龄，不再重复金额。
     const payRow = page.locator('#taskList .task[data-task-id="payment-b1"]');
     assert.match(await payRow.locator('.task-title').innerText(), /^Alpha Hair（Ann）/);
-    assert.match(await payRow.locator('.task-sub').innerText(), /K9001 · 待发货 · 下单 40 天.* · 另有 跟进$/);
+    assert.match(await payRow.locator('.task-sub').innerText(), /K9001 · 待发货 · 下单 40 天.* · 另有跟进$/);
     assert.equal(rows.indexOf('payment-b1') < rows.indexOf('payment-e1'), true, '收款按账龄排：欠得久的在前');
 
     // 2. 带文字的完成按钮，浅色 / 深色都 ≥ 3:1。
@@ -220,9 +220,16 @@ const contrast = page => page.evaluate(() => {
     await clickIn(page, '#taskInboxFilters [data-task-filter="all"]');
     await page.waitForSelector('#taskList .task[data-task-id="follow-f1"]');
 
+    // 事由里已经写了的细节不再写一遍；数字只是碰巧是另一个数的一截时照写。
+    assert.deepEqual(await page.evaluate(() => [['89 天没有新动态', ['K1', '89天']], ['89 天没有新动态', ['9天']], ['待收款 $500 USD', ['$50']]].map(([reason, details]) => {
+      const box = document.createElement('div');
+      box.innerHTML = taskTextHtml({ title:'T', reason }, details);
+      return box.querySelector('.task-sub').textContent;
+    })), ['89 天没有新动态 · K1', '89 天没有新动态 · 9天', '待收款 $500 USD · $50']);
+
     // 5. 待收款卡的副标题：不再有「逾期」，报价单过发货期限不算（「待收 N 笔」是否含报价单是待定口径，照旧）；金额页「下单超 30 天未收」按下单日算。
     const paymentSub = await page.locator('#statPaymentSub').innerText();
-    assert.equal(paymentSub, '历史累计 · 待收 4 笔 · 下单超 30 天未收齐 1', `待收款副标题：${paymentSub}`);
+    assert.equal(paymentSub, '历史累计 4 笔 · 超 30 天 1 笔', `待收款副标题：${paymentSub}`);
     await clickIn(page, '.nav-item[data-page="amount"]');
     await page.waitForFunction(() => document.getElementById('page-amount')?.classList.contains('active'));
     const reportLabel = await page.locator('#reportOverdue').evaluate(el => el.closest('.report-stat').innerText.replace(/\s+/g, ' '));
@@ -231,7 +238,7 @@ const contrast = page => page.evaluate(() => {
     // 「下单超 30 天未收」数全部订单、不跟时间范围：默认「本月」下也和工作台待收款卡同一个数（B1 是 9 月的单，$700，1 笔）。
     // 以前按区间过滤，默认「本月」永远是 $0，工作台同时写着「下单超 30 天未收清 1」。
     assert.equal(await page.locator('#chartRange').inputValue(), 'this', '金额页默认停在「本月」');
-    const dashboardAged = Number(paymentSub.match(/下单超 30 天未收齐 (\d+)/)[1]);
+    const dashboardAged = Number(paymentSub.match(/超 30 天 (\d+) 笔/)[1]);
     assert.deepEqual(await page.evaluate(() => ({
       amount:document.getElementById('reportOverdue').textContent,
       sub:document.getElementById('reportOverdueSub').textContent,

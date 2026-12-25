@@ -3,7 +3,7 @@
 // 时间用 page.clock 固定在 2026-11-07 10:00 上海时间。
 // 1. buildTaskItems 出的每一种 type 在表里都有一行、每一列都不空；「已处理」键的前缀都在 orderDoneTaskKeys 认得的范围里。
 // 2. 异常的那一批：一单一条「物流异常：承运商原话」；点完成后同一次异常不再提醒，承运商时间变了再出；变回运输中、订单完成后不出。
-//    同一单另一批几天没更新：收在「另有 物流没更新」里；异常的那一批不再另算「几天没更新」。
+//    同一单另一批几天没更新：收在「另有物流没更新」里；异常的那一批不再另算「几天没更新」。
 // 3. 小结：「N 天没更新」叫「物流没更新」，承运商报异常叫「物流异常」。
 // 4. 手动标的异常：完成 → 改回运输中 → 再标异常，重新提醒；不改回来就不回来；撤销「完成」照常。
 // 5. 日历格子、当天抽屉标签、订单记录用表里的名字；要紧的待办（risk）色条和加急一个颜色。
@@ -85,7 +85,7 @@ const orders = [
     assert.equal(x1.id, 'logistics-issue-x1');
     assert.equal(x1.reason, '物流异常：Shipment on hold');
     assert.equal(x1.detail, 'DHL · 4444444444 · T-x1');
-    assert.equal(x1.more, '另有 物流没更新');
+    assert.equal(x1.more, '另有物流没更新');
     assert.match((await page.evaluate(() => buildTaskItems().find(t => t.id === 'logistics-risk-x1'))).detail, /5555555555/, 'the stale batch is the other one');
     const row = page.locator('#taskList .task[data-task-id="logistics-issue-x1"]');
     await row.waitFor();

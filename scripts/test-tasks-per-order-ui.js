@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { launchBrowser, h, html } = require('./helpers/board-page');
 
 // 待办新规则（用户 2026-11-13 定），时间用 page.clock 固定在 2026-11-07 10:00 上海时间：
-// 1. 工作台待办每张单只显示最要紧的一条，收起的类型写在副标题末尾「另有 …」；计数、「今日待办」、问候按收起后的数。
+// 1. 工作台待办每张单只显示最要紧的一条，收起的类型写在副标题末尾「另有…」；计数、「今日待办」、问候按收起后的数。
 //    「完成」只处理显示的那一条，之后出同一张单的下一条；「稍后」整单暂缓，「取消稍后」整单放回。
 //    日历、「已处理」、找提醒用全量，交期和加急不会从日历上消失。
 // 2. 生产中的单不再提醒跟进；报价、待发货照常。
@@ -83,8 +83,8 @@ const orders = [
     assert.equal(await page.locator('#taskInboxFilters [data-task-filter="all"]').evaluate(el => el.classList.contains('is-empty')), false);
     assert.equal(await page.locator('#statTasksSub').innerText(), '收款 1 · 最晚发货日 2 · 可以发货 1 · 补运单号 1');
     const m1Row = page.locator('#taskList .task[data-task-id="ship-m1"]');
-    assert.match(await m1Row.locator('.task-sub').innerText(), / · 另有 加急、跟进$/);
-    assert.match(await page.locator('#taskList .task[data-task-id="ready-r1"]').innerText(), /尾款已收齐，可以发货了[\s\S]*T-r1 · 待发货 · 另有 跟进/);
+    assert.match(await m1Row.locator('.task-sub').innerText(), / · 另有加急、跟进$/);
+    assert.match(await page.locator('#taskList .task[data-task-id="ready-r1"]').innerText(), /尾款已收齐，可以发货了[\s\S]*T-r1 · 待发货 · 另有跟进/);
     assert.match(await page.locator('#taskList .task[data-task-id="tracking-t1"]').innerText(), /已发货，还没填运单号[\s\S]*T-t1 · 发货 4 天/);
     const d6 = await page.evaluate(() => buildTaskItems().find(t => t.id === 'ship-d6'));
     assert.equal(d6.reason, '客户要求 11-13 收到，该发货了');
@@ -101,7 +101,7 @@ const orders = [
     await page.locator('#taskList .task[data-task-id="ship-m1"] .task-tick').click();
     await page.waitForSelector('#taskList .task[data-task-id="urgent-m1"]');
     assert.equal(await page.locator('#taskList .task[data-task-id="ship-m1"]').count(), 0);
-    assert.match(await page.locator('#taskList .task[data-task-id="urgent-m1"] .task-sub').innerText(), / · 另有 跟进$/);
+    assert.match(await page.locator('#taskList .task[data-task-id="urgent-m1"] .task-sub').innerText(), / · 另有跟进$/);
     // 日历当天仍有这张单：过了期的交期（已处理的提醒不画，交期色块从订单取）。
     const calendar = await page.evaluate(() => calendarEventsInRange('2026-11-05', '2026-11-07').filter(e => e.orderId === 'm1').map(e => `${e.date}|${e.type}`));
     assert.ok(calendar.includes('2026-11-05|deadline'), `日历上没有 m1 的交期：${calendar}`);
@@ -155,12 +155,12 @@ const orders = [
     await edit('b1', { urgentOrder:true, customerRequiredDate:day(20), latestShipDate:day(15) });
     assert.equal((await all()).includes('urgent-b1'), true);
     assert.equal((await shown()).includes('urgent-b1'), false);
-    assert.equal(await page.evaluate(() => buildTaskItems({ perOrder:true }).find(t => t.id === 'payment-b1')?.more), '另有 加急');
+    assert.equal(await page.evaluate(() => buildTaskItems({ perOrder:true }).find(t => t.id === 'payment-b1')?.more), '另有加急');
 
     // 删除订单时新类型的「已处理」标记也一起清掉。
     assert.deepEqual(await page.evaluate(() => orderDoneTaskKeys('t1')), ['tracking-t1']);
 
     assert.deepEqual(errors, [], errors.join('\n'));
-    console.log('Tasks per order UI passed: one row per order with 另有 note, done shows the next one, 稍后 / 取消稍后 cover the whole order, calendar keeps deadlines, no follow-up in 生产中, 可以发货 / 补运单号 / required-date ship reminders.');
+    console.log('Tasks per order UI passed: one row per order with 另有note, done shows the next one, 稍后 / 取消稍后 cover the whole order, calendar keeps deadlines, no follow-up in 生产中, 可以发货 / 补运单号 / required-date ship reminders.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

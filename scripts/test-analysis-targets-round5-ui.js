@@ -129,22 +129,22 @@ const varColor = (page, name, prop = 'color') => page.evaluate(([name, prop]) =>
     }));
     assert.ok(table.length >= 2, JSON.stringify(table));
     table.forEach(row => {
-      if (row.count === '1单') assert.equal(row.avg, '', 'one order: no 客单价');
+      if (row.count === '1 单') assert.equal(row.avg, '—', 'one order: no 客单价');
       else assert.match(row.avg, /^\$[\d,]+$/);
       if (row.dueColor) assert.deepEqual([row.dueColor, row.dueWeight], [amber, '500'], '待收 is amber');
     });
-    assert.ok(table.some(row => row.count === '1单') && table.some(row => row.dueColor), 'the fixture has a one-order row and a 待收 cell');
+    assert.ok(table.some(row => row.count === '1 单') && table.some(row => row.dueColor), 'the fixture has a one-order row and a 待收 cell');
 
     // ---- 7. chart tooltip ----
     assert.equal(await page.locator('#amountChart title').count(), 0, 'no SVG title, so no system tooltip');
-    const group = page.locator('#amountChart g[data-chart-tip]').filter({ has:page.locator('rect.chart-bar') }).first();
+    const group = page.locator('#amountChart g[data-chart-tip]').filter({ has:page.locator('.chart-bar') }).first();
     const tip = await group.getAttribute('data-chart-tip');
     assert.match(tip, /：订单额 \$[\d,]+ · 已收 \$[\d,]+$/);
     assert.equal(await group.getAttribute('aria-label'), tip);
     // The bars grow in when the page opens; measure them once they stand still, or the pointer lands beside a moving bar.
-    await page.waitForFunction(() => [...document.querySelectorAll('#amountChart rect.chart-bar')].every(rect => !rect.getAnimations().length));
+    await page.waitForFunction(() => [...document.querySelectorAll('#amountChart .chart-bar')].every(rect => !rect.getAnimations().length));
     let barBox = null;
-    for (const rect of await page.locator('#amountChart g[data-chart-tip] rect.chart-bar:not(.paid)').all()) {
+    for (const rect of await page.locator('#amountChart g[data-chart-tip] .chart-bar:not(.paid)').all()) {
       const box = await rect.boundingBox();
       if (box && box.height > 4) { barBox = box; break; }
     }

@@ -68,6 +68,7 @@ async function quickPaid(page, id, expectedPaid) {
     // 1. 默认紧凑：每行两层字，行高不超过 56，1440×920 能看到 10 行；客户名不被截；「加急」和阶段、两个按钮各自并排。
     assert.deepEqual(await density(page), { table:'compact', pressed:['compact'] });
     assert.equal(await page.evaluate(k => localStorage.getItem(k), key), null, 'nothing stored until the user picks');
+    await h.quiet(page);   // 换页时行往上浮几像素，停了再量
     const compact = await layout(page);
     assert(compact.heights.every(height => height <= 56), `compact rows are at most 56px: ${compact.heights}`);
     assert(compact.visible >= 10, `at least 10 rows fit at 1440×920: ${compact.visible}`);

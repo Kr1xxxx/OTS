@@ -22060,7 +22060,7 @@ function renderPerformanceTargets() {
   const currentMonth = normalizeMonth(new Date().toISOString());
   const targetMonths = targetMonthOptions();
   const wanted = targetPageMonth || currentMonth;
-  const key = targetMonths.join(',');
+  const key = `${currentMonth}|${targetMonths.join(',')}`;
   if (monthSel.dataset.monthOptions !== key) {
     monthSel.innerHTML = targetMonths.map(m => `<option value="${m}">${monthLabel(m)}${m === currentMonth ? ' · 本月' : ''}</option>`).join('');
     monthSel.dataset.monthOptions = key;
@@ -41001,7 +41001,8 @@ function uiGreetOnce() {
 }
 // App 开着过了午夜（或者从睡眠里醒来）：日期一变就重画待办、「今日待办」，昨天「稍后」的提醒回来，并补上当天的问候。
 // 每分钟看一次本地日期，窗口重新可见 / 获得焦点时也看一次。
-// 跨月：日历、经营分析停在「上一个本月」就跟到新的一个月（以前过了月底日历停在上个月，今天成了不画事件的灰格子）。
+// 跨月：日历、经营分析、业绩目标、续费日历停在「上一个本月」就跟到新的一个月（以前过了月底日历停在上个月，今天成了不画
+// 事件的灰格子；业绩目标还选着上个月，照着填会把新月份的目标存进上个月），费用页停在去年的跟到今年。
 let rolloverMonthSeen = normalizeMonth(new Date().toISOString());
 function checkMonthRollover() {
   const current = normalizeMonth(new Date().toISOString());
@@ -41010,6 +41011,14 @@ function checkMonthRollover() {
   rolloverMonthSeen = current;
   if (activeCalendarMonth === previous || !calendarMonthTouched) activeCalendarMonth = current;
   if (activeBusinessMonth === previous) activeBusinessMonth = current;
+  // 目标打了一半还没存：先留在那个月，存好或放弃以后再换。
+  if (targetPageMonth === previous && !targetDraft) targetPageMonth = current;
+  if (subscriptionCalMonth === previous) {
+    subscriptionCalMonth = current;
+    subscriptionCalPick = subscriptionLocalDate();
+  }
+  const [lastYear, thisYear] = [previous, current].map(month => Number(month.slice(0, 4)));
+  costBookIds.forEach(book => { if (costState.year[book] === lastYear) costState.year[book] = thisYear; });
   // 新的一个月：最近取到的汇率马上写进新月份那格，不等下一次联网；上个月那格停在原来的数。
   applyAutoExchangeRate();
   return true;

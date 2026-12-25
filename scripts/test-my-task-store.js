@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 任务（Krix 自己记的）的存储（mac-app/my-task-store.js）：校验、增改删、撤销删除、别处改过、栏内和栏间移动后重新排位置、
-// 做完的时间、清单的顺序、条数上限、恢复的备份里的坏行、V3.230 的旧表、重复的任务做完接下一次和撤销、看板的列、一起改日期、分类改名
+// 做完的时间、清单的顺序、条数上限、恢复的备份里的坏行、V3.230 的旧表、重复的任务做完接下一次和撤销、每次轮到哪天、看板的列、一起改日期、分类改名
 // （时钟是假的，不看今天几号）；和真服务器上的 /api/my-tasks 接口：
 // 令牌和 JSON 检查、增改移删、409 带着现在的内容、不进订单数据、备份里有它、恢复备份后读到的是备份里的任务。
 process.env.TZ = 'Asia/Shanghai';
@@ -47,7 +47,7 @@ function fields() {
   assert.match(first.task.id, /^[0-9a-f-]{36}$/);
   assert.match(first.task.subtasks[0].id, /^[0-9a-f-]{36}$/);
   assert.deepEqual(first.task, {
-    id:first.task.id, title:'约验货 时间', note:'第一行\n第二行 完', dueOn:'2024-06-10', dueTime:'09:30', repeat:'weekly', priority:2, category:'工作',
+    id:first.task.id, title:'约验货 时间', note:'第一行\n第二行 完', dueOn:'2024-06-10', dueTime:'09:30', repeat:'weekly', repeatOn:'', priority:2, category:'工作',
     subtasks:[{ id:first.task.subtasks[0].id, title:'问工厂', done:false }, { id:'step-0002', title:'订车', done:true }], status:'todo', backTo:'', position:0, doneAt:'',
     createdAt:'2024-06-01T02:00:00.000Z', updatedAt:'2024-06-01T02:00:00.000Z'
   });
@@ -278,7 +278,7 @@ function oldTable() {
   const store = createMyTaskStore(db, { now:() => start });
   const { tasks, columns } = store.list();
   assert.deepEqual(columns, seeded);
-  const common = { dueTime:'', repeat:'', subtasks:[], backTo:'', position:0, createdAt:at, updatedAt:at };
+  const common = { dueTime:'', repeat:'', repeatOn:'', subtasks:[], backTo:'', position:0, createdAt:at, updatedAt:at };
   assert.deepEqual(tasks, [
     { ...common, id:'old-row-01', title:'a', note:'n', dueOn:'2024-01-05', priority:3, category:'工作', status:'todo', doneAt:'' },
     { ...common, id:'old-row-02', title:'b', note:'', dueOn:'', priority:0, category:'', status:'doing', doneAt:'' },
@@ -382,6 +382,69 @@ function repeating() {
   db.close();
 }
 
+// 每次轮到哪天（repeatOn）：短的月份不把日子带偏，只挪了这一次的下一次还从原来的日子数起。
+function repeatDays() {
+  const { store, db, add, clock, find } = setup();
+  const finishOn = (id, today) => {
+    clock.at = Date.parse(`${today}T02:00:00.000Z`);
+    return store.move({ id, status:'done' }).spawned;
+  };
+  // Done on its day each time.
+  const days = (task, count) => Array.from({ length:count }, () => (task = finishOn(task.id, task.dueOn)).dueOn);
+  assert.deepEqual(days(add('31 号', { dueOn:'2026-10-31', repeat:'monthly' }), 6), ['2026-11-30', '2026-12-31', '2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30']);
+  assert.deepEqual(days(add('2 月 29 日', { dueOn:'2024-02-29', repeat:'yearly' }), 4), ['2025-02-28', '2026-02-28', '2027-02-28', '2028-02-29']);
+  // 「每月底」 written on 30 November: the page sends the day it means.
+  assert.deepEqual(days(add('月底', { dueOn:'2026-11-30', repeat:'monthly', repeatOn:'2026-11-31' }), 3), ['2026-12-31', '2027-01-31', '2027-02-28']);
+  // Two months late: the next one is again the last day.
+  assert.equal(finishOn(add('晚了', { dueOn:'2027-02-28', repeat:'monthly', repeatOn:'2027-02-31' }).id, '2027-04-05').dueOn, '2027-04-30');
+
+  // 每周一，推到周三（一起顺延、拖动、右键改日期都走 reschedule）：做完后下一次还是周一。
+  const weekly = add('周一例会', { dueOn:'2026-12-21', repeat:'weekly' });
+  const shift = (id, dueOn) => { store.reschedule({ items:[{ id, dueOn }] }); return find(id); };
+  assert.deepEqual([shift(weekly.id, '2026-12-23').dueOn, find(weekly.id).repeatOn], ['2026-12-23', '2026-12-21']);
+  assert.equal(shift(weekly.id, '2026-12-24').repeatOn, '2026-12-21', 'moved twice, still the Monday it was');
+  assert.equal(shift(weekly.id, '2026-12-21').repeatOn, '', 'back on its day');
+  shift(weekly.id, '2026-12-23');
+  const next = finishOn(weekly.id, '2026-12-23');
+  assert.deepEqual([next.dueOn, next.repeatOn], ['2026-12-28', '']);
+  // Undo brings back the moved date and the day it repeats from.
+  store.move({ id:weekly.id, status:'todo', index:0, undoSpawn:next.id });
+  assert.deepEqual([find(weekly.id).dueOn, find(weekly.id).repeat, find(weekly.id).repeatOn], ['2026-12-23', 'weekly', '2026-12-21']);
+  // Moved past the next Monday: that one is not made up for. Moved ahead: the same Monday does not come twice.
+  shift(weekly.id, '2026-12-30');
+  assert.equal(finishOn(weekly.id, '2026-12-28').dueOn, '2027-01-04');
+  const early = add('提前', { dueOn:'2026-12-28', repeat:'weekly' });
+  shift(early.id, '2026-12-25');
+  assert.equal(finishOn(early.id, '2026-12-25').dueOn, '2027-01-04');
+  const plain = add('不重复', { dueOn:'2026-12-21' });
+  assert.equal(shift(plain.id, '2026-12-23').repeatOn, '', 'only a repeating task has a day of its own');
+
+  // A save without repeatOn (the form): it stays while the date and the repeat do; a new date or repeat counts from there.
+  const edit = (id, change) => {
+    const task = { ...find(id), ...change };
+    delete task.repeatOn;
+    return store.save({ task, baseUpdatedAt:task.updatedAt }).task;
+  };
+  const moved = add('改表单', { dueOn:'2026-12-28', repeat:'weekly' });
+  shift(moved.id, '2026-12-30');
+  assert.equal(edit(moved.id, { title:'改了标题' }).repeatOn, '2026-12-28');
+  assert.equal(edit(moved.id, { dueOn:'2026-12-31' }).repeatOn, '');
+  assert.equal(finishOn(moved.id, '2026-12-31').dueOn, '2027-01-07');
+  const monthly = add('换重复', { dueOn:'2027-02-28', repeat:'monthly', repeatOn:'2027-02-31' });
+  assert.equal(edit(monthly.id, { repeat:'yearly' }).repeatOn, '');
+  // With it (one change from the right-click menu sends the whole task back, undo of a delete too) it is taken.
+  const sent = add('整条送回', { dueOn:'2026-12-30', repeat:'weekly', repeatOn:'2026-12-28' });
+  assert.equal(store.save({ task:{ ...sent, priority:3 }, baseUpdatedAt:sent.updatedAt }).task.repeatOn, '2026-12-28');
+  const gone = find(sent.id);
+  store.remove({ id:gone.id, baseUpdatedAt:gone.updatedAt });
+  assert.equal(store.save({ task:gone, restore:true }).task.repeatOn, '2026-12-28');
+  for (const repeatOn of ['soon', '2026-13-01', '2026-02-32', '2026-02-00', 5]) invalid(() => add('x', { dueOn:'2026-12-30', repeat:'monthly', repeatOn }), '重复无效');
+  // A stored one that is not a day is read as none.
+  db.prepare("UPDATE my_tasks SET repeat_on = '2026-12' WHERE id = ?").run(sent.id);
+  assert.equal(find(sent.id).repeatOn, '');
+  db.close();
+}
+
 function boardColumns() {
   const { store, db, add, titles, dense, find } = setup();
   const names = () => store.list().columns.map(column => column.name).join(' ');
@@ -466,7 +529,8 @@ function rescheduling() {
   const result = store.reschedule({ items:[{ id:a.id, dueOn:'2024-06-01' }, { id:c.id, dueOn:'2024-06-02' }] });
   assert.deepEqual(result, store.list());
   const updatedAt = new Date(clock.at).toISOString();
-  assert.deepEqual([find(a.id), find(b.id), find(c.id)], [{ ...a, dueOn:'2024-06-01', updatedAt }, b, { ...c, dueOn:'2024-06-02', updatedAt }], 'only the date and one version for all');
+  assert.deepEqual([find(a.id), find(b.id), find(c.id)], [{ ...a, dueOn:'2024-06-01', repeatOn:'2024-05-30', updatedAt }, b, { ...c, dueOn:'2024-06-02', repeatOn:'2024-05-30', updatedAt }],
+    'only the date and one version for all, and the day each repeats from');
   // All or nothing.
   const before = store.list();
   const refused = (items, check) => { assert.throws(() => store.reschedule({ items }), check); assert.deepEqual(store.list(), before); };
@@ -626,6 +690,7 @@ async function stopServer() {
   failedWrite();
   oldTable();
   repeating();
+  repeatDays();
   boardColumns();
   rescheduling();
   categories();

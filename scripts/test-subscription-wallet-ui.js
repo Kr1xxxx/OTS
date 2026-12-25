@@ -203,6 +203,42 @@ const now = new Date('2026-03-18T10:00:00+08:00');
     const earlyId = store.list().items.find(item => item.name === 'early.test').id;
     assert.deepEqual(store.list().wallets.支付宝, { balance:61, currency:'CNY', asOf:'2026-03-18', settled:[`${earlyId}|2026-03-20`] });
     assert.equal(await page.evaluate(() => subscriptionWalletRun('支付宝', subscriptionState.wallets.支付宝, subscriptionState.items, '2026-03-21', subscriptionState.usdCnyRate).current), 61, 'not taken again on the 20th after saving');
+
+    // A manual renewal that is overdue and not confirmed when the balance is written down (due 03-10, today 03-18): the
+    // money is still in that number, so it is taken once the renewal is confirmed. It used to be missed for good.
+    const late = store.save({ name:'late.test', amount:25, currency:'CNY', cycleUnit:'month', cycleCount:12, startDate:'2025-03-10', category:'域名', paymentMethod:'支付宝', autoRenew:false, renewedThrough:'2025-03-10', color:'#3b82f6' }).item;
+    await page.evaluate(() => loadSubscriptions());
+    await card('支付宝').click();
+    await page.locator('#subscriptionWalletModal.open').waitFor();
+    await modal.locator('#subscriptionWalletAmount').fill('200');
+    await modal.locator('#subscriptionWalletAmount').dispatchEvent('change');
+    assert.equal(await page.locator('#subscriptionWalletHint').innerText(), '还没续的 late.test（¥25.00）等点了「已续费」再减');
+    await page.locator('#subscriptionWalletSave').click();
+    await page.waitForFunction(() => !document.getElementById('subscriptionWalletModal').classList.contains('open'));
+    assert.deepEqual(store.list().wallets.支付宝.owed, [`${late.id}|2026-03-10`]);
+    assert.match(await card('支付宝').locator('.subs-method-w').innerText(), /^余额 ¥200\.00 · /, 'nothing is taken before it is confirmed');
+    store.save({ ...late, renewedThrough:'2026-03-10' });
+    await page.evaluate(() => loadSubscriptions());
+    await page.waitForFunction(() => document.querySelector('#subsHero [data-subs-wallet="支付宝"]').innerText.includes('¥175.00'));
+
+    // The estimate went below zero (a top-up nobody wrote down): the dialog opens with −¥25 filled in, and saving it
+    // unchanged closes it. It used to answer 「只填数字」 to its own number. A negative number can be saved too.
+    store.setWallet({ method:'支付宝', balance:15, currency:'CNY', asOf:'2026-03-01' });
+    await page.evaluate(() => loadSubscriptions());
+    await page.waitForFunction(() => document.querySelector('#subsHero [data-subs-wallet="支付宝"]').innerText.includes('已透支 ¥50.00'));
+    await card('支付宝').click();
+    await page.locator('#subscriptionWalletModal.open').waitFor();
+    assert.equal(await modal.locator('#subscriptionWalletAmount').inputValue(), '-50');
+    await page.locator('#subscriptionWalletSave').click();
+    await page.waitForFunction(() => !document.getElementById('subscriptionWalletModal').classList.contains('open'));
+    assert.equal(store.list().wallets.支付宝.balance, 15);
+    await card('支付宝').click();
+    await page.locator('#subscriptionWalletModal.open').waitFor();
+    await modal.locator('#subscriptionWalletAmount').fill('−12.5');
+    await page.locator('#subscriptionWalletSave').click();
+    await page.waitForFunction(() => !document.getElementById('subscriptionWalletModal').classList.contains('open'));
+    assert.equal(store.list().wallets.支付宝.balance, -12.5);
+
     store.setWallet({ method:'支付宝', balance:100, currency:'CNY', asOf:'2026-03-01' });
     await page.evaluate(() => loadSubscriptions());
     await card('支付宝').locator('.subs-method-w.bad').waitFor();

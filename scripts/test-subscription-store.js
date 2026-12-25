@@ -240,6 +240,10 @@ function storeTests() {
   expectInvalid(() => store.setWallet({ method:'PayPal', balance:1, currency:'USD', asOf:'2026-03-02', settled:['<b>|2026-03-20'] }), '余额内容无效');
   assert.deepEqual(store.setWallet({ method:'PayPal', balance:1, currency:'USD', asOf:'2026-03-02', settled:['item-0001|2026-03-20', 'item-0001|2026-03-20'], base:store.list().wallets.PayPal }).wallets.PayPal.settled,
     ['item-0001|2026-03-20'], 'early renewals already paid from the balance are kept once');
+  expectInvalid(() => store.setWallet({ method:'PayPal', balance:1, currency:'USD', asOf:'2026-03-02', owed:['item-0001'] }), '余额内容无效');
+  const owing = store.setWallet({ method:'PayPal', balance:-1, currency:'USD', asOf:'2026-03-02', owed:['item-0002|2026-02-20'], base:store.list().wallets.PayPal }).wallets.PayPal;
+  assert.deepEqual(owing, { balance:-1, currency:'USD', asOf:'2026-03-02', owed:['item-0002|2026-02-20'] }, 'renewals due and not confirmed when the balance was written down');
+  assert.deepEqual(store.list().wallets.PayPal, owing);
   assert.deepEqual(Object.keys(store.list().wallets), ['支付宝', 'PayPal']);
   store.setWallet({ method:'PayPal', balance:null });
   assert.deepEqual(store.list().wallets, { 支付宝:{ balance:50, currency:'CNY', asOf:'2026-03-02' } });

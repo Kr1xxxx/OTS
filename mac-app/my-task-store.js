@@ -26,12 +26,18 @@ function addDays(text, days) {
   return new Date(Date.parse(`${text}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
 }
 const isWeekend = text => [0, 6].includes(new Date(`${text}T00:00:00Z`).getUTCDay());
-// 下一次的日期：从这次的日期往后走，走到不早于今天为止。每一步都从这次的日期数起，所以 1 月 31 日隔过 2 月还是 3 月 31 日。
-function nextDue({ dueOn, repeat }, today) {
+// repeatOn：这一次按重复本来轮到哪天，和截止日一样时是空的。两种不一样：只把这一次挪了几天（顺延、拖动），下一次还从原来的
+// 日子数起；短的月份没有那一天，照样写着（2027-02-31，截止日是 2 月 28 日），下个月还是 31 号。
+const validTurn = text => typeof text === 'string' && /^\d{4}-\d{2}-(0[1-9]|[12]\d|3[01])$/.test(text)
+  && validDate(addMonths(text, 0)) && addMonths(text, 0).slice(0, 7) === text.slice(0, 7);
+// 下一次：从这次轮到的日子往后走，走到这次的截止日之后、又不早于今天为止。每一步都从这次的日子数起，1 月 31 日隔过 2 月还是 3 月 31 日。
+function nextTurn({ dueOn, repeat, repeatOn }, today) {
   const [step, size] = repeats[repeat];
-  let date = dueOn;
-  for (let count = 1; date === dueOn || date < today || (repeat === 'weekdays' && isWeekend(date)); count++) date = step(dueOn, size * count);
-  return date;
+  const from = repeatOn || dueOn;
+  let date = '';
+  for (let count = 1; date <= dueOn || date < today || (repeat === 'weekdays' && isWeekend(date)); count++) date = step(from, size * count);
+  const turn = step === addMonths ? `${date.slice(0, 8)}${from.slice(8)}` : date;
+  return { dueOn:date, repeatOn:turn === date ? '' : turn };
 }
 
 const blank = value => value === undefined || value === null || value === '';
@@ -72,11 +78,13 @@ function cleanTask(input) {
   const repeat = blank(input.repeat) ? '' : input.repeat;
   if (repeat && (typeof repeat !== 'string' || !Object.hasOwn(repeats, repeat))) fail('重复无效');
   if (repeat && !dueOn) fail('重复的任务要先定日期');
+  const repeatOn = blank(input.repeatOn) ? '' : input.repeatOn;
+  if (repeatOn && !validTurn(repeatOn)) fail('重复无效');
   const priority = input.priority === undefined ? (input.important === true ? 3 : 0) : input.priority;
   if (!validPriority(priority)) fail('优先级无效');
   return {
     id:cleanId(input.id), title:label(input.title, '标题', maxTitle, true), note:noteText(input.note),
-    dueOn, dueTime, repeat, priority, category:label(input.category, '分类', maxCategory, false), subtasks:cleanSubtasks(input.subtasks)
+    dueOn, dueTime, repeat, repeatOn, priority, category:label(input.category, '分类', maxCategory, false), subtasks:cleanSubtasks(input.subtasks)
   };
 }
 // 页面和这里写的时间都是 toISOString 的样子；别的写法排序会乱，不认。
@@ -96,6 +104,7 @@ function fromRow(row, columnIds) {
   return {
     id:row.id, title:row.title, note:typeof row.note === 'string' ? row.note : '',
     dueOn, dueTime:dueOn && timePattern.test(row.due_time) ? row.due_time : '', repeat:dueOn && Object.hasOwn(repeats, row.repeat) ? row.repeat : '',
+    repeatOn:dueOn && validTurn(row.repeat_on) ? row.repeat_on : '',
     priority:validPriority(row.priority) ? row.priority : 0, category:typeof row.category === 'string' ? row.category : '', subtasks:storedSubtasks(row.subtasks),
     status:done || columnIds.includes(row.status) ? row.status : columnIds[0], backTo:done && columnIds.includes(row.back_to) ? row.back_to : '',
     position:Number.isInteger(row.position) && row.position >= 0 ? row.position : 0,
@@ -130,11 +139,11 @@ function createMyTaskStore(db, { now = Date.now } = {}) {
       position INTEGER NOT NULL DEFAULT 0
     );
   `);
-  // V3.230 的表没有这几列：补上。新库也走这里，列的写法只有这一份。
+  // V3.230 的表没有这几列（repeat_on 到 V3.237 都没有）：补上。新库也走这里，列的写法只有这一份。
   const existing = db.prepare('PRAGMA table_info(my_tasks)').all().map(column => column.name);
   Object.entries({
     due_time:"TEXT NOT NULL DEFAULT ''", repeat:"TEXT NOT NULL DEFAULT ''", priority:'INTEGER NOT NULL DEFAULT 0',
-    subtasks:"TEXT NOT NULL DEFAULT '[]'", back_to:"TEXT NOT NULL DEFAULT ''"
+    subtasks:"TEXT NOT NULL DEFAULT '[]'", back_to:"TEXT NOT NULL DEFAULT ''", repeat_on:"TEXT NOT NULL DEFAULT ''"
   }).forEach(([name, type]) => { if (!existing.includes(name)) db.exec(`ALTER TABLE my_tasks ADD COLUMN ${name} ${type}`); });
   // 「重要」现在是优先级「高」。这一版写的行两边总是对得上，对不上的只能是 V3.230 写的（刚升级、恢复旧备份、退回旧版用过几天）。
   db.exec('UPDATE my_tasks SET priority = 3 WHERE important = 1 AND priority = 0');
@@ -168,9 +177,9 @@ function createMyTaskStore(db, { now = Date.now } = {}) {
   // Each write gets a time later than any stored one, so an edit made in another window is always noticed.
   const nextStamp = tasks => new Date(tasks.reduce((last, task) => Math.max(last, Date.parse(task.updatedAt) + 1), now())).toISOString();
   const put = task => db.prepare(`
-    INSERT OR REPLACE INTO my_tasks(id, title, note, due_on, due_time, repeat, priority, important, category, subtasks, status, back_to, position, done_at, created_at, updated_at)
-    VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(task.id, task.title, task.note, task.dueOn, task.dueTime, task.repeat, task.priority, task.priority === 3 ? 1 : 0, task.category, JSON.stringify(task.subtasks),
+    INSERT OR REPLACE INTO my_tasks(id, title, note, due_on, due_time, repeat, repeat_on, priority, important, category, subtasks, status, back_to, position, done_at, created_at, updated_at)
+    VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(task.id, task.title, task.note, task.dueOn, task.dueTime, task.repeat, task.repeatOn, task.priority, task.priority === 3 ? 1 : 0, task.category, JSON.stringify(task.subtasks),
     task.status, task.backTo, task.position, task.doneAt, task.createdAt, task.updatedAt);
   const drop = id => db.prepare('DELETE FROM my_tasks WHERE id = ?').run(id);
   // Positions of one column become 0, 1, 2 …. updated_at stays: being pushed down a place is not an edit, and an
@@ -194,14 +203,14 @@ function createMyTaskStore(db, { now = Date.now } = {}) {
   const settleStatus = (previous, task, index) => {
     if (!previous || previous.status === 'done' || task.status !== 'done') { settle(task, index); return ''; }
     const finished = { ...task, backTo:previous.status };
-    const dueOn = task.repeat ? nextDue(task, localDate(new Date(now()))) : '';
+    const next = task.repeat && nextTurn(task, localDate(new Date(now())));
     // Past the last date the app takes (2100) there is no next one.
-    if (!validDate(dueOn)) { settle(finished); return ''; }
+    if (!next || !validDate(next.dueOn)) { settle(finished); return ''; }
     checkRoom(all());
     settle({ ...finished, repeat:'' });
     const id = crypto.randomUUID();
     settle({
-      ...task, id, dueOn, subtasks:task.subtasks.map(step => ({ id:crypto.randomUUID(), title:step.title, done:false })),
+      ...task, id, ...next, subtasks:task.subtasks.map(step => ({ id:crypto.randomUUID(), title:step.title, done:false })),
       status:previous.status, backTo:'', doneAt:'', createdAt:task.updatedAt
     }, previous.position);
     return id;
@@ -229,10 +238,14 @@ function createMyTaskStore(db, { now = Date.now } = {}) {
       // The column of a deleted task may be gone by the time the delete is undone: the first one takes it.
       const status = wanted === undefined || (restore && wanted !== 'done' && !isColumn(wanted)) ? previous?.status || columns()[0].id : statusOf(wanted);
       const stays = previous?.status === status;
+      // The form does not send repeatOn: while the date and the repeat are what they were, so is the day it falls on;
+      // after a change of either it repeats from the new date.
+      const sameTurn = previous && previous.dueOn === clean.dueOn && previous.repeat === clean.repeat;
+      const repeatOn = input.task.repeatOn === undefined ? (sameTurn ? previous.repeatOn : '') : clean.repeatOn;
       // Undo of a delete brings back when it was written, when it was done, where it was before that and its old place.
       const kept = (value, fallback) => restore && validTime(value) ? value : fallback;
       const spawnedId = settleStatus(previous, {
-        ...clean, status, position:stays ? previous.position : 0,
+        ...clean, repeatOn, status, position:stays ? previous.position : 0,
         backTo:status !== 'done' ? '' : stays ? previous.backTo : restore && isColumn(backTo) ? backTo : '',
         doneAt:status !== 'done' ? '' : stays ? previous.doneAt : kept(doneAt, new Date(now()).toISOString()),
         createdAt:previous?.createdAt || kept(createdAt, stamp), updatedAt:stamp
@@ -268,13 +281,19 @@ function createMyTaskStore(db, { now = Date.now } = {}) {
       if (task.status !== 'done') renumber(inColumn(before.filter(other => other.id !== task.id), task.status));
       return answer({ deleted:1, task });
     }),
-    // input: { items:[{ id, dueOn }] }: new dates for several tasks at once, all or none.
+    // input: { items:[{ id, dueOn }] }: new dates for several tasks at once, all or none. Of a repeating task only this
+    // occurrence moves (see repeatOn).
     reschedule:write(input => {
       if (!Array.isArray(input.items) || !input.items.length) fail('没有要改日期的任务');
       if (input.items.length > maxReschedule) fail(`一次最多改 ${maxReschedule} 条`);
       const before = all();
       const updatedAt = nextStamp(before);
-      input.items.forEach(item => put({ ...taskIn(before, item?.id), dueOn:isoDate(item?.dueOn, '截止日'), updatedAt }));
+      input.items.forEach(item => {
+        const task = taskIn(before, item?.id);
+        const dueOn = isoDate(item?.dueOn, '截止日');
+        const turn = task.repeat ? task.repeatOn || task.dueOn : '';
+        put({ ...task, dueOn, repeatOn:turn === dueOn ? '' : turn, updatedAt });
+      });
       return answer();
     }),
     // input: { from, to }. A category is only the text on its tasks: to = its new name (one that is already there merges the

@@ -307,6 +307,29 @@ async function capture(page, name) {
     await modal.waitFor({ state:'hidden' });
     assert.equal(store.list().items.find(item => item.id === added.id).amount, 12000);
 
+    // 两个窗口改同一笔：这里打开以后别处改成了 15,000。保存、再点一次保存、删除都不盖掉它；关掉重新打开看到的是最新的。
+    // 以前第二次点保存就把别处的改动盖掉了，也不说。
+    const amountNow = () => store.list().items.find(item => item.id === added.id)?.amount;
+    await root.locator('[data-cost-edit]', { hasText:'eyelash extensions' }).click();
+    await modal.locator('#costAmount').fill('9000');
+    const opened = store.list().items.find(item => item.id === added.id);
+    store.save({ book:'platform', item:{ ...opened, amount:15000 }, baseUpdatedAt:opened.updatedAt });
+    for (const button of ['#costSave', '#costSave', '#costDelete']) {
+      await page.evaluate(() => showCostError(''));
+      await modal.locator(button).click();
+      await page.waitForFunction(() => document.getElementById('costError').innerText && !costState.loading && !costBusy || !document.getElementById('costModal').classList.contains('open'));
+      assert.equal(amountNow(), 15000, `${button} keeps the other window's change`);
+      assert.equal(await page.locator('#costError').innerText(), '这一笔在别处改过，已读回最新的，请关掉重新打开再改');
+    }
+    await page.evaluate(() => closeCostEditor());
+    await modal.waitFor({ state:'hidden' });
+    await root.locator('[data-cost-edit]', { hasText:'eyelash extensions' }).click();
+    assert.equal(await modal.locator('#costAmount').inputValue(), '15000');
+    await modal.locator('#costAmount').fill('12000');
+    await modal.locator('#costSave').click();
+    await modal.waitFor({ state:'hidden' });
+    assert.equal(amountNow(), 12000);
+
     // 删：删掉后 6 秒内能撤销，回来的是同一笔。
     await root.locator('[data-cost-edit]', { hasText:'eyelash extensions' }).click();
     await modal.locator('#costDelete').click();

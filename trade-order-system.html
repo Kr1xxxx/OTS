@@ -22060,7 +22060,7 @@ function renderPerformanceTargets() {
   const currentMonth = normalizeMonth(new Date().toISOString());
   const targetMonths = targetMonthOptions();
   const wanted = targetPageMonth || currentMonth;
-  const key = targetMonths.join(',');
+  const key = `${currentMonth}|${targetMonths.join(',')}`;
   if (monthSel.dataset.monthOptions !== key) {
     monthSel.innerHTML = targetMonths.map(m => `<option value="${m}">${monthLabel(m)}${m === currentMonth ? ' · 本月' : ''}</option>`).join('');
     monthSel.dataset.monthOptions = key;
@@ -24685,6 +24685,7 @@ function customerWorkspaceRecord(client = {}) {
   const orders = state.orders.filter(o => o.client === name && !o.isDraft && orderAmountValue(o) > 0);
   // 成交额只算生产中起的单（isRevenueOrder），和订单额、客户等级同一个口径；报价单不算。
   // 订单数、已收、待收照旧按全部正式订单（含报价单）：待收和工作台「待收款」保持一致（用户 2026-11-17 定的不动）。
+  // dealPaid 是成交额里收了多少，只给「N% 已收」用：全款单只收了一部分的还在「报价」，拿全部已收去除会超过 100%。
   const deals = customerDealOrders(orders);
   const total = usdTotal(deals);
   const paid = usdPaidTotal(orders);
@@ -24700,7 +24701,7 @@ function customerWorkspaceRecord(client = {}) {
   const updated = profile.updated || latestSource?.updated || latestSource?.createdAt || '';
   return {
     ...client, ...profile, client:name, level, tags, orders, sortedOrders, orderCount:orders.length,
-    total, paid, due:usdDueTotal(orders), latest:latestSource || {}, latestOrder,
+    total, paid, dealPaid:usdPaidTotal(deals), due:usdDueTotal(orders), latest:latestSource || {}, latestOrder,
     latestOrderDate, repurchaseDate, updated,
     customerId:`C${String(Math.abs(hashText(name)) % 10000).padStart(4, '0')}`
   };
@@ -24839,7 +24840,7 @@ function renderCustomerProfileMetrics(name = '') {
   el.innerHTML = `
     <div class="customer-metric-card"><span>订单数</span><strong>${record.orderCount}</strong><small>${record.orderCount > 1 ? '复购客户' : record.orderCount ? '首单客户' : '暂无订单'}</small></div>
     <div class="customer-metric-card"><span>成交额</span><strong class="summary-money">${summaryMoney(record.total, 'USD')}</strong><small>全部币种折算 USD</small></div>
-    <div class="customer-metric-card"><span>已收款</span><strong class="summary-money">${summaryMoney(record.paid, 'USD')}</strong><small>${record.total ? `${Math.round(record.paid / record.total * 100)}% 已收` : '暂无收款'}</small></div>
+    <div class="customer-metric-card"><span>已收款</span><strong class="summary-money">${summaryMoney(record.paid, 'USD')}</strong><small>${record.total ? `${Math.round(record.dealPaid / record.total * 100)}% 已收` : record.paid ? '还在报价' : '暂无收款'}</small></div>
     <div class="customer-metric-card"><span>待收款</span><strong class="summary-money ${record.due > 0 ? 'customer-due-amount' : ''}">${summaryMoney(record.due, 'USD')}</strong><small>${record.due > 0 ? '需要跟进' : '暂无待收'}</small></div>
     <div class="customer-metric-card${record.repurchaseCycle ? '' : ' is-wide'}"><span>最近订单</span><strong>${escapeAttr(record.latestOrder?.num || '暂无')}</strong><small>${escapeAttr(record.latestOrder ? `${stageDef(record.latestOrder.stage).name} · ${record.latestOrderDate}` : '还没有订单')}</small></div>
     ${record.repurchaseCycle ? `<div class="customer-metric-card"><span>复购提醒</span><strong>${escapeAttr(record.repurchaseDate || repurchase)}</strong><small title="${escapeAttr(!record.repurchaseDate ? '有进行中的订单，发货后再算' : '')}">${escapeAttr(!record.repurchaseDate ? '有进行中的订单，发货后再算' : record.nextFollow && record.nextFollow === record.repurchaseDate ? '已推迟到这天' : `每 ${record.repurchaseCycle} 天，从上次发货算`)}</small></div>` : ''}
@@ -29753,7 +29754,7 @@ async function subscriptionRequest(resource, body) {
   // 付款方式余额：{ 付款方式: { balance, currency, asOf } }；旧服务器没有这一项。
   const validWallets = () => data.wallets == null || (typeof data.wallets === 'object' && !Array.isArray(data.wallets)
     && Object.values(data.wallets).every(wallet => wallet && Number.isFinite(wallet.balance) && subscriptionCurrencyCodes.includes(wallet.currency) && date(wallet.asOf)
-      && (wallet.settled == null || (Array.isArray(wallet.settled) && wallet.settled.every(key => typeof key === 'string')))));
+      && [wallet.settled, wallet.owed].every(keys => keys == null || (Array.isArray(keys) && keys.every(key => typeof key === 'string')))));
   const valid = resource === '/api/subscriptions' ? Array.isArray(data.items) && data.items.every(validItem) && validRate && validOptions() && validWallets()
     : resource.endsWith('/options') ? validOptions() : resource.endsWith('/rate') ? validRate
     : resource.endsWith('/wallet') ? data.wallets != null && validWallets() : validItem(data.item);
@@ -30120,14 +30121,18 @@ function subscriptionChargeMethod(charge) {
 // 手动续费提前续好的那一期（日期还没到、已经算已付）钱已经扣走了：和全页口径一样算已扣，不等到扣费日才减。
 // 按今天记余额时已经提前续好的那几期，钱已经在填的数里了：保存时记进 wallet.settled，之后不再减。
 // 记的是更早某天的余额时分不清续费在那天前后，照样减，弹窗里列出来（earlyPaid）。
+// 反过来，记余额时已经到期、还没点「已续费」的，钱还在填的数里：记进 wallet.owed（哪一项、从哪天起没续），
+// 以后点了再减。它们的日期不晚于校准日，以前只看校准日之后的扣费，点了也不减，余额一直多出这一笔。
 function subscriptionWalletRun(method, wallet, items, today, rate) {
   const asOf = wallet.asOf < today ? wallet.asOf : today;
   const from = subscriptionDateFromDay(subscriptionDayNumber(asOf) + 1);
   const horizon = subscriptionAddMonths(today, 12);
   const inWallet = charge => charge.currency === wallet.currency ? charge.amount : charge.cny / subscriptionCnyPer(wallet.currency, rate);
   const settled = new Set(wallet.settled || []);
-  const charges = subscriptionChargesBetween(items, from, horizon, rate, today)
-    .filter(charge => subscriptionChargeMethod(charge) === method && !settled.has(`${charge.item.id}|${charge.date}`));
+  const owed = new Map((wallet.owed || []).map(key => key.split('|')));
+  const charges = subscriptionChargesBetween(items, [from, ...owed.values()].sort()[0], horizon, rate, today)
+    .filter(charge => subscriptionChargeMethod(charge) === method && !settled.has(`${charge.item.id}|${charge.date}`)
+      && (charge.date >= from || charge.date >= owed.get(charge.item.id)));
   let balance = wallet.balance;
   let spent = 0;
   let spentCount = 0;
@@ -32020,7 +32025,11 @@ document.getElementById('subscriptionPriceForm').addEventListener('input', () =>
 let subscriptionWalletDraft = null;
 function subscriptionWalletFormValues() {
   const form = document.getElementById('subscriptionWalletForm');
-  const parsed = subscriptionParseAmount(form.elements.walletAmount.value, { allowZero:true });
+  // 透支时打开就填着「-50」：负数也收，不然它自己填的数都存不了。
+  const text = form.elements.walletAmount.value.trim();
+  const digits = text.replace(/^[-−－]\s*/, '');
+  const parsed = subscriptionParseAmount(digits, { allowZero:true });
+  if (digits !== text && parsed.value) parsed.value = -parsed.value;
   const asOf = form.elements.walletAsOf.value.trim();
   return { parsed, asOf, validDate:/^\d{4}-\d{2}-\d{2}$/.test(asOf) && subscriptionDateFromDay(subscriptionDayNumber(asOf)) === asOf };
 }
@@ -32074,9 +32083,12 @@ function syncSubscriptionWallet() {
   const run = subscriptionWalletRun(draft.method, { balance:parsed.value, currency:draft.currency, asOf, settled:subscriptionWalletSettled(draft.method, asOf) }, subscriptionState.items, today, subscriptionRates());
   // 校准日以后已经扣过的从余额里减；今天校准的，今天那几笔算已经扣在这个数里了。
   const early = run.earlyPaid.length ? `提前续好的 ${run.earlyPaid.map(charge => `${charge.item.name}（${money(charge.inWallet)}）`).join('、')}也已从余额里减掉` : '';
+  // 到期还没续的，钱还在这个数里。
+  const owed = subscriptionWalletOwed(today).filter(charge => subscriptionChargeMethod(charge) === draft.method);
+  const unpaid = owed.length ? `还没续的 ${owed.map(charge => `${charge.item.name}（${subscriptionMoney(charge.amount, charge.currency)}）`).join('、')}等点了「已续费」再减` : '';
   hint.textContent = [run.asOf < today || early
     ? (run.spentCount ? `之后已扣 ${run.spentCount} 笔共 ${money(run.spent)}，现在约 ${money(run.current)}` : `之后还没有扣过，现在还是 ${money(run.current)}`)
-    : run.todayCharges.length ? `今天的 ${run.todayCharges.map(charge => charge.item.name).join('、')} 算已经扣过、包含在这个数里` : '', early].filter(Boolean).join('；');
+    : run.todayCharges.length ? `今天的 ${run.todayCharges.map(charge => charge.item.name).join('、')} 算已经扣过、包含在这个数里` : '', early, unpaid].filter(Boolean).join('；');
   const head = run.shortfall
     ? `<p class="subs-wr-sum bad"><b>${escapeAttr(subscriptionShortDate(run.shortfall.date))} 不够扣</b>${escapeAttr(run.shortfall.item.name)} 要扣 ${money(run.shortfall.inWallet)}，那时只剩 ${money(run.shortfall.before)}。撑满一年还要充 ${money(run.topUp)}</p>`
     : run.forecast.length
@@ -32090,6 +32102,15 @@ function subscriptionWalletSettled(method, asOf, today = subscriptionLocalDate()
   if (asOf !== today) return [];
   return subscriptionChargesBetween(subscriptionState.items, subscriptionDateFromDay(subscriptionDayNumber(today) + 1), subscriptionAddMonths(today, 12), subscriptionRates(), today)
     .filter(charge => charge.paid && subscriptionChargeMethod(charge) === method).map(charge => `${charge.item.id}|${charge.date}`);
+}
+// 到 asOf 那天已经到期、现在还没点「已续费」的续费项，每项取第一笔没续的（wallet.owed 存它们，不分付款方式：
+// 点「已续费」之前还可能换付款方式）。
+function subscriptionWalletOwed(asOf, today = subscriptionLocalDate()) {
+  const rate = subscriptionRates();
+  return subscriptionState.items.filter(subscriptionManualTracked).flatMap(item => {
+    const { state, nextCharge } = subscriptionSchedule(item, today, rate);
+    return state === 'active' && nextCharge <= asOf ? subscriptionCharges(item, nextCharge, nextCharge, rate, { today, unpaid:true }) : [];
+  });
 }
 function subscriptionWalletDirty() {
   const draft = subscriptionWalletDraft;
@@ -32137,7 +32158,8 @@ async function saveSubscriptionWallet(clear = false) {
   try {
     const body = clear
       ? { method:draft.method, balance:null, base:draft.base }
-      : { method:draft.method, balance:parsed.value, currency:draft.currency, asOf, settled:subscriptionWalletSettled(draft.method, asOf), base:draft.base };
+      : { method:draft.method, balance:parsed.value, currency:draft.currency, asOf, settled:subscriptionWalletSettled(draft.method, asOf),
+          owed:subscriptionWalletOwed(asOf).map(charge => `${charge.item.id}|${charge.date}`), base:draft.base };
     const data = await subscriptionRequest('/api/subscriptions/wallet', body);
     subscriptionState.wallets = data.wallets;
     renderSubscriptionsPage();
@@ -32177,12 +32199,17 @@ document.getElementById('subscriptionWalletForm').addEventListener('submit', eve
   showSubscriptionWalletError('');
   syncSubscriptionWallet();
 }));
-// 金额怎么读：全角数字、千分位、¥ $ 元 都认；0x1F、1e3 这类不认。编辑弹窗和改价弹窗共用。
+// 金额怎么读：全角数字、千分位、¥ $ ₺ 元 TL 都认；最后一个逗号后面只有一两位的是小数（₺1.299,99），不是千分位；0x1F、1e3 这类不认。
+// 续费的编辑、改价、余额，和费用的金额框、粘贴表格共用。
 function subscriptionParseAmount(text, { allowZero = false } = {}) {
   const raw = String(text ?? '')
     .replace(/[０-９]/g, char => String.fromCharCode(char.charCodeAt(0) - 0xFEE0))
     .replace(/[．。]/g, '.')
-    .replace(/[,，\s¥￥$元]/g, '');
+    .replace(/，/g, ',')
+    .replace(/[\s¥￥$₺元]/g, '')
+    .replace(/^TL|TL$/i, '')
+    .replace(/^(\d+|\d{1,3}(?:[.,]\d{3})+),(\d{1,2})$/, (_, whole, cents) => `${whole.replace(/\D/g, '')}.${cents}`)
+    .replace(/,/g, '');
   if (!raw) return { value:NaN, error:'请填写金额' };
   if (!/^\d+(\.\d+)?$/.test(raw)) return { value:NaN, error:'只填数字，例如 1299.00' };
   const value = Math.round(Number(raw) * 100) / 100;
@@ -32496,8 +32523,10 @@ async function addSubscriptionOption(kind) {
     }
   }
   if (!subscriptionDraft) return false;
-  if (kind === 'cycle') Object.assign(subscriptionDraft, { cycleUnit:picked.unit, cycleCount:picked.count });
-  else if (kind === 'category') subscriptionDraft.category = picked;
+  if (kind === 'cycle') {
+    Object.assign(subscriptionDraft, { cycleUnit:picked.unit, cycleCount:picked.count });
+    subscriptionStartFromNext(subscriptionDraft);
+  } else if (kind === 'category') subscriptionDraft.category = picked;
   else subscriptionDraft.paymentMethod = picked;
   closeSubscriptionOptionAdd(kind);
   showSubscriptionEditError('');
@@ -32661,7 +32690,7 @@ function renderSubscriptionPreview() {
   const when = document.getElementById('subscriptionPreviewWhen');
   const validStart = /^\d{4}-\d{2}-\d{2}$/.test(draft.startDate || '');
   const original = subscriptionEditorBase;
-  const keepAnchor = original && original.startDate === draft.startDate && !subscriptionChangedTermFields(original, draft).includes('cycle');
+  const keepAnchor = !original || (original.startDate === draft.startDate && !subscriptionChangedTermFields(original, draft).includes('cycle'));
   const preview = validStart && { ...draft, cycleAnchorDay:keepAnchor ? draft.cycleAnchorDay : 0, amount:hasAmount ? amount : 0, renewedThrough:draft.id ? draft.renewedThrough : (draft.autoRenew ? '' : today), extra:{ ...(draft.extra || {}), remindDays:draft.remindDays === '' ? undefined : Number(draft.remindDays) } };
   const schedule = validStart && subscriptionSchedule(preview, today, rate);
   // The date the countdown points at sits next to it (1 月 31 日开始的月付：02-28 扣费).
@@ -32789,7 +32818,8 @@ function subscriptionFromNext(old, payload, amountChanged, effective) {
   const sameGrid = !fields.includes('cycle') && !fields.includes('currency');
   const anchorDay = !fields.includes('cycle') && oldCycle.unit === 'month' ? old.cycleAnchorDay || Number(old.startDate.slice(-2)) : 0;
   const recurring = subscriptionPriceAt({ ...old, priceChanges:subscriptionPriceChanges(old).filter(change => !change.once) }, effective);
-  const nextAmount = amountChanged || !sameGrid ? payload.amount : recurring;
+  // 金额没动就接着用现在的价。payload.amount 这时是第一期的价：以前只换周期或币种，调过的价会跳回第一期的。
+  const nextAmount = amountChanged ? payload.amount : recurring;
   const priceChanges = sameGrid ? subscriptionPriceChanges(old).filter(change => change.from > effective || (change.from === effective && change.once)) : [];
   // The original base stays positive. A free recurring period is represented by a price change, as in the drawer.
   if (nextAmount === 0) priceChanges.unshift({ from:effective, amount:0, once:false });
@@ -33215,13 +33245,15 @@ document.getElementById('subscriptionEditForm').addEventListener('change', event
     renderSubscriptionPreview();
   }
 });
-// 下次扣费日 → 开始日期 = that day minus one cycle (recomputed when the cycle changes).
+// 下次扣费日 → 开始日期 = that day minus one cycle (recomputed when the cycle changes). Still ahead of today (a trial):
+// nothing was charged yet, so the typed day is the first charge. When the start's month has no such day (31 → 30),
+// cycleAnchorDay keeps the typed one, or every later charge would move to the 30th.
 function subscriptionStartFromNext(draft) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.nextDate || '')) return;
-  const { unit, count } = subscriptionCycle(draft);
-  draft.startDate = unit === 'day'
-    ? subscriptionDateFromDay(subscriptionDayNumber(draft.nextDate) - count)
-    : subscriptionAddMonths(draft.nextDate, -count);
+  const back = subscriptionChargeDate({ ...draft, startDate:draft.nextDate, cycleAnchorDay:0 }, -1);
+  draft.startDate = back > subscriptionLocalDate() ? draft.nextDate : back;
+  const day = Number(draft.nextDate.slice(-2));
+  draft.cycleAnchorDay = subscriptionCycle(draft).unit === 'month' && Number(draft.startDate.slice(-2)) !== day ? day : 0;
   document.getElementById('subscriptionEditForm').elements.subStart.value = draft.startDate;
 }
 document.getElementById('subscriptionEditForm').addEventListener('input', event => {
@@ -33262,6 +33294,7 @@ document.getElementById('subscriptionEditForm').addEventListener('input', event 
   // Typing a start date by hand wins over 下次扣费日.
   if (field === 'startDate' && subscriptionDraft.nextDate) {
     subscriptionDraft.nextDate = '';
+    subscriptionDraft.cycleAnchorDay = 0;
     event.target.form.elements.subNext.value = '';
   }
   event.target.closest('.subs-field')?.classList.remove('err');
@@ -33841,7 +33874,8 @@ function cancelCostMonth(book) {
   renderCostPage(book);
   focusCostMonthCell(book, ref);
 }
-// 记一笔 / 改一笔。draft 里存账本、记法、类别；clean 是打开时的样子：改过再关要先问。
+// 记一笔 / 改一笔。draft 里存账本、记法、类别；clean 是打开时的样子：改过再关要先问；base 是打开时那一笔的版本：存和删都带
+// 这个，别处改过就回 409（以前带的是列表里的，读回最新的以后再点一次保存就把别处的改动盖掉了）。
 function costMode(draft = costDraft) { return costBooks[draft?.book]?.modes.find(mode => mode.key === draft.mode) || null; }
 function costFormValues() {
   const form = document.getElementById('costForm');
@@ -33867,7 +33901,7 @@ function openCostEditor(book, id = '', { renewFrom = null } = {}) {
   const today = datePickerToday();
   const mode = from ? def.modes.find(entry => !entry.month && !entry.paste && entry.per === from.per && entry.kinds.includes(from.kind)) : def.modes[0];
   const title = renewFrom ? `续一年：${costKindLabel(book, renewFrom.kind)} · ${renewFrom.name}` : `${item ? '改' : '记'}一笔${def.title}`;
-  costDraft = { book, id:item?.id || '', mode:mode.key, kind:from?.kind || mode.kinds[0], renew:Boolean(renewFrom), monthBase:0, title, pasteKinds:{}, pasteFor:'', clean:'' };
+  costDraft = { book, id:item?.id || '', base:item?.updatedAt || '', mode:mode.key, kind:from?.kind || mode.kinds[0], renew:Boolean(renewFrom), monthBase:0, title, pasteKinds:{}, pasteFor:'', clean:'' };
   form.querySelector('[data-cost-mode]').innerHTML = `<span class="subs-glide" aria-hidden="true"></span>${def.modes.map(entry => `<button type="button" data-value="${entry.key}" aria-pressed="false"${from && (entry.month || entry.paste) ? ' hidden' : ''}>${entry.label}</button>`).join('')}`;
   form.elements.costName.value = from?.name || '';
   form.elements.costAmount.value = from ? String(from.amount) : '';
@@ -34262,20 +34296,23 @@ async function saveCost() {
     auctionOn:top ? values.auctionOn : '', clicks };
   costBusy = true;
   try {
-    const result = await costRequest('/api/costs/save', { book, item, ...(previous ? { baseUpdatedAt:previous.updatedAt } : {}) });
+    const result = await costRequest('/api/costs/save', { book, item, ...(previous ? { baseUpdatedAt:costDraft.base } : {}) });
     upsertCostItem(result.item);
     closeCostEditor();
     const seen = costOpen(result.item) ? Number(result.item.startsOn.slice(0, 4)) <= costState.year[book] : Object.keys(costSpread(result.item)).some(key => key.startsWith(String(costState.year[book])));
     if (!seen) costState.year[book] = Number(result.item.startsOn.slice(0, 4));
     toast(`${previous ? '已改好' : '已记下'}：${costKindLabel(book, result.item.kind)} · ${result.item.name}`);
   } catch (error) {
-    // 409 / 404：别的窗口改过或删了，读一遍最新的再让人决定。
-    if (error.status === 409 || error.status === 404) loadCosts(book);
-    showCostError(error.status === 409 ? '这一笔在别处改过，已读回最新的，请关掉重新打开再改' : error.status === 404 ? '这一笔已在别处删掉了' : error.message || '软件后台没有响应');
+    costWriteFailed(book, error);
   } finally {
     costBusy = false;
   }
   renderCostPage(book);
+}
+// 409 / 404：别的窗口改过或删了，读一遍最新的再让人决定。
+function costWriteFailed(book, error) {
+  if (error.status === 409 || error.status === 404) loadCosts(book);
+  showCostError(error.status === 409 ? '这一笔在别处改过，已读回最新的，请关掉重新打开再改' : error.status === 404 ? '这一笔已在别处删掉了' : error.message || '软件后台没有响应');
 }
 function upsertCostItem(item) {
   const index = costState.items.findIndex(entry => entry.id === item.id);
@@ -34288,13 +34325,12 @@ async function deleteCost() {
   if (!item || costBusy) return;
   costBusy = true;
   try {
-    const result = await costRequest('/api/costs/delete', { id:item.id, baseUpdatedAt:item.updatedAt });
+    const result = await costRequest('/api/costs/delete', { id:item.id, baseUpdatedAt:costDraft.base });
     costState.items = costState.items.filter(entry => entry.id !== item.id);
     closeCostEditor();
     toast(`已删除：${costKindLabel(item.book, item.kind)} · ${item.name}`, { undo:() => restoreCost(result.item) });
   } catch (error) {
-    if (error.status === 409 || error.status === 404) loadCosts(item.book);
-    showCostError(error.message || '软件后台没有响应');
+    costWriteFailed(item.book, error);
   } finally {
     costBusy = false;
   }
@@ -34882,16 +34918,16 @@ function firstMyTaskMatch(text, pattern, read) {
   }
   return null;
 }
-// 时间：14:30、下午3点、晚上8点半、9点15分。没说上午下午的 1 到 6 点算下午。period 是「今晚」「明早」带来的上下午。
+// 时间：14:30、下午3点、晚上8点半、晚8点、9点15分。没说上午下午的 1 到 6 点算下午。period 是「今晚」「明早」带来的上下午。
 function findMyTaskTime(text, period = '') {
-  const pattern = new RegExp(`(?:(凌晨|清晨|早上|早晨|上午|中午|下午|傍晚|晚上)\\s*)?(?:(\\d{1,2})[:：]([0-5]\\d)(?!\\d)|(${myTaskNumberPattern})点(?:钟|(半|一刻|三刻)|([0-5]?\\d)分|([0-5]\\d)(?!\\d))?(?!钟|半|一刻|三刻|分|[0-5]?\\d|意见|建议|要求|问题|原因|内容))(?!\\s*[-~—到至]\\s*(?:上午|中午|下午|晚上)?\\d)`, 'g');
+  const pattern = new RegExp(`(?:(凌晨|清晨|早上|早晨|上午|中午|下午|傍晚|晚上|[早晚](?=\\s*[\\d五六七八九十]))\\s*)?(?:(\\d{1,2})[:：]([0-5]\\d)(?!\\d)|(${myTaskNumberPattern})点(?:钟|(半|一刻|三刻)|([0-5]?\\d)分|([0-5]\\d)(?!\\d))?(?!钟|半|一刻|三刻|分|[0-5]?\\d|意见|建议|要求|问题|原因|内容))(?!\\s*[-~—到至]\\s*(?:上午|中午|下午|晚上|[早晚])?\\d)`, 'g');
   return firstMyTaskMatch(text, pattern, ([, said, clockHour, clockMinute, spoken, part, minute, bareMinute], before) => {
-    const word = said || period;
+    const word = { 早:'早上', 晚:'晚上' }[said] || said || period;
     const digits = clockHour || spoken;
     let hour = myTaskNumber(digits);
     // 「早一点」「三点建议」里的不是时间：汉字的几点要带上下午。
-    // 「3点到5点」没有地方记结束的时间：不认，整段留在标题里。
-    if (/[\d.:：/第~—到至-]/.test(before) || !(hour <= 23) || (!word && !/^\d/.test(digits))) return null;
+    // 「3点到5点」没有地方记结束的时间：不认，整段留在标题里。「昨晚8点」是过去的事。
+    if (/[\d.:：/第昨~—到至-]/.test(before) || !(hour <= 23) || (!word && !/^\d/.test(digits))) return null;
     if (word === '晚上' && hour === 12) return { time:'23:59' };
     if (word === '晚上' && hour < 5) return null;
     if (word === '凌晨') hour %= 12;
@@ -34918,6 +34954,11 @@ function endOfMyTaskMonth(today, months = 0) {
   const { year, month } = datePickerParts(today);
   return datePickerIso(year, month + months + 1, 0);
 }
+// 下个月几号；没有这一天就是最后一天。
+function nextMyTaskMonthDay(day, today) {
+  const end = endOfMyTaskMonth(today, 1);
+  return `${end.slice(0, 8)}${String(Math.min(day, Number(end.slice(8)))).padStart(2, '0')}`;
+}
 // 重复从哪天开始：今天；工作日碰上周末是下周一。
 function myTaskRepeatStart(repeat, today) {
   const coming = comingMyTaskWeekday('一', today);
@@ -34934,49 +34975,62 @@ function findMyTaskDate(text, today) {
   const near = firstMyTaskMatch(text, /今天|今晚|明天|明早|明晚|大后天|后天/g, ([word]) => ({
     dueOn:shiftPickerDate(today, { days:{ 今:0, 明:1, 后:2, 大:3 }[word[0]] }), period:{ 晚:'晚上', 早:'早上' }[word[1]]
   }));
-  return near
-    // 「周一到周五」「周一三五」不止一天，不认；「周三三点」认。
-    || find('(?:(上|下{1,2}|这|本)个?)?(?:周|星期|礼拜)([一二三四五六日天])(?![、到至]|[一二三四五六日](?!点|十))', ([, which = '', char], before) => {
-      if (which === '上' || /[、到至]/.test(before)) return '';
-      if (which[0] !== '下') return comingMyTaskWeekday(char, today);
-      // 一周从周一开始：下周的周一往后数。
-      const monday = shiftPickerDate(comingMyTaskWeekday('日', today), { days:7 * (which.length - 1) + 1 });
-      return comingMyTaskWeekday(char, monday);
-    })
-    || find(`(?:(\\d{4})年)?${n}月${n}[日号]${notDay}`, ([, year, month, day], before) => {
-      const [m, d] = [myTaskNumber(month), myTaskNumber(day)];
-      if (/\d/.test(before) || !(m >= 1 && m <= 12)) return '';
-      const iso = `${year}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-      return !year ? comingMyTaskDate(d, today, m) : datePickerParts(iso) ? iso : '';
+  // 「周一到周五」「周一三五」不止一天，不认；「周三三点」认。
+  const week = find('(?:(上|下{1,2}|这|本)个?)?(?:周|星期|礼拜)([一二三四五六日天])(?![、到至]|[一二三四五六日](?!点|十))', ([, which = '', char], before) => {
+    if (which === '上' || /[、到至]/.test(before)) return '';
+    if (which[0] !== '下') return comingMyTaskWeekday(char, today);
+    // 一周从周一开始：下周的周一往后数。
+    const monday = shiftPickerDate(comingMyTaskWeekday('日', today), { days:7 * (which.length - 1) + 1 });
+    return comingMyTaskWeekday(char, monday);
+  });
+  const exact = near
+    // 几月几日、几月底。没写年份的是今年的，过了就是明年；「去年」「前年」的不认，「3月8日到3月10日」是一段，也不认。
+    || find(`(?:(\\d{4}|[23]\\d|大后|[今明后去前])年的?\\s*)?${n}\\s*月\\s*(?:${n}\\s*[日号]${notDay}|底(?!\\s*[-~—到至]\\s*\\d))`, (match, before) => {
+      const [, year = '', month, day] = match;
+      const [m, d, now] = [myTaskNumber(month), myTaskNumber(day || ''), datePickerParts(today).year];
+      if (/\d/.test(before) || /[日号底天一二三四五六\d]\s*[-~—到至]\s*$/.test(text.slice(0, match.index)) || !(m >= 1 && m <= 12)) return '';
+      const on = y => day ? `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : datePickerIso(y, m, 0);
+      if (!year) return day ? comingMyTaskDate(d, today, m) : on(on(now) >= today ? now : now + 1);
+      const iso = on(/\d/.test(year) ? year.padStart(4, '20') : now + { 今:0, 明:1, 后:2, 大后:3 }[year]);
+      return datePickerParts(iso) ? iso : '';
     })
     || find(`(?:(下)个?月|这个?月|本月)?${n}([日号])${notDay}`, ([, next, day, unit], before) => {
       const d = myTaskNumber(day);
       if (/[\dA-Za-z第月#.~—到至-]/.test(before) || (unit === '日' && !/^\d/.test(day)) || !(d >= 1 && d <= 31)) return '';
-      if (!next) return comingMyTaskDate(d, today);
-      const end = endOfMyTaskMonth(today, 1);
-      return `${end.slice(0, 8)}${String(Math.min(d, Number(end.slice(8)))).padStart(2, '0')}`;
-    })
+      return next ? nextMyTaskMonthDay(d, today) : comingMyTaskDate(d, today);
+    });
+  // 「1月8日（周五）」「周五 1月8日」「明天周四」：挨着写的按几号算，星期几对得上就一起拿掉。
+  if (week && exact) {
+    const [first, last] = week.at < exact.at ? [week, exact] : [exact, week];
+    const gap = text.slice(first.at + first.text.length, last.at);
+    if (/^\s*[（(]?\s*$/.test(gap)) {
+      if (costDaysBetween(week.dueOn, exact.dueOn) % 7) return exact;
+      const end = last.at + last.text.length + (/[（(]/.test(gap) && /^[）)]/.test(text.slice(last.at + last.text.length)) ? 1 : 0);
+      return { ...exact, at:first.at, text:text.slice(first.at, end) };
+    }
+  }
+  return near || week || exact
     || find(`${n}(天|周|个月)[以之]?后`, ([, count, unit], before) => {
       const many = myTaskNumber(count);
       return /[\d.]/.test(before) || !many ? '' : shiftPickerDate(today, unit === '个月' ? { months:many } : { days:many * (unit === '周' ? 7 : 1) });
     })
-    || find('(?:(下)个?|本|这个?)?月底', ([, next]) => endOfMyTaskMonth(today, next ? 1 : 0))
+    || find('(?:(下)个?|本|这个?)?月底', ([, next], before) => /[\d一二三四五六七八九十上个]/.test(before) ? '' : endOfMyTaskMonth(today, next ? 1 : 0))
     || find('(\\d{1,2})/(\\d{1,2})(?![\\d/.%]|\\s*[-~—到至]\\s*\\d)', ([, month, day], before) => /[\d/.~—到至-]/.test(before) || !(Number(month) >= 1 && Number(month) <= 12) ? '' : comingMyTaskDate(day, today, Number(month)));
 }
-// 重复：回 { repeat, dueOn }。带着星期几、几号的，日期也就定了。
+// 重复：回 { repeat, dueOn, turn }。带着星期几、几号的，日期也就定了。turn 是每月、每年轮到几号（月底算 31 号）。
 function findMyTaskRepeat(text, today) {
   const n = `(${myTaskNumberPattern})`;
   const find = (pattern, read) => firstMyTaskMatch(text, new RegExp(pattern, 'g'), read);
-  return find('每天|每日(?!报)', () => ({ repeat:'daily', dueOn:'' }))
+  return find('每天|每日(?!报)|每(?=[早晚]上?\\s*[\\d五六七八九十])', () => ({ repeat:'daily', dueOn:'' }))
     || find('(?:每个?)?工作日(?![报志程记])', () => ({ repeat:'weekdays', dueOn:'' }))
     || find('每个?(?:周|星期|礼拜)([一二三四五六日天](?!报))?(?![、到至末]|[一二三四五六日天](?!报|点|十))', ([, char]) => ({ repeat:'weekly', dueOn:char ? comingMyTaskWeekday(char, today) : '' }))
     || find(`每个?月(?:${n}[日号]|(月?底|最后一天))?`, ([, day, end]) => {
       const dueOn = end ? endOfMyTaskMonth(today) : day ? comingMyTaskDate(myTaskNumber(day), today) : '';
-      return day && !dueOn ? null : { repeat:'monthly', dueOn };
+      return day && !dueOn ? null : { repeat:'monthly', dueOn, turn:end ? 31 : day ? myTaskNumber(day) : Number(today.slice(8)) };
     })
     || find(`每年(?:${n}月${n}[日号])?`, ([, month, day]) => {
       const dueOn = day ? myTaskNumber(month) <= 12 && comingMyTaskDate(myTaskNumber(day), today, myTaskNumber(month)) : '';
-      return day && !dueOn ? null : { repeat:'yearly', dueOn };
+      return day && !dueOn ? null : { repeat:'yearly', dueOn, turn:day ? myTaskNumber(day) : Number(today.slice(8)) };
     });
 }
 // 一行字 → 一条任务。found 是认出来的每一处：text 是原来的字，label 是给人看的。
@@ -34986,8 +35040,8 @@ function myTaskParseQuick(text, today, nowTime, { plain = [], day = '' } = {}) {
   // 留在标题里的先换成占位的字，别的规则就看不见它们，最后再换回来。
   const kept = part => String.fromCharCode(0xE000 + plain.indexOf(part));
   let rest = plain.reduce((line, part) => line.replace(part, () => kept(part)), text);
-  // 「周五的选品会」「25号之前发货」：日期、时间后面的「的」「之前」一起去掉。
-  const link = /^(?:的|之前|以前|前(?![台面后]))(?=\S)/;
+  // 「周五的选品会」「25号之前发货」「周五前 交报告」：日期、时间后面的「的」「之前」一起去掉。
+  const link = /^(?:的|之前|以前|前(?![台面后往期端]))/;
   const take = (hit, tail = null) => {
     if (!hit) return null;
     const after = rest.slice(hit.at + hit.text.length);
@@ -35011,14 +35065,16 @@ function myTaskParseQuick(text, today, nowTime, { plain = [], day = '' } = {}) {
     dueOn = repeat?.dueOn || myTaskRepeatStart(repeat?.repeat, today);
     // 没说哪天、今天这个点又过了：算下一次。
     if (time && dueOn === today && time.time < nowTime) {
-      dueOn = { weekly:shiftPickerDate(today, { days:7 }), monthly:shiftPickerDate(today, { months:1 }), yearly:shiftPickerDate(today, { months:12 }) }[repeat?.repeat]
+      dueOn = { weekly:shiftPickerDate(today, { days:7 }), monthly:nextMyTaskMonthDay(repeat?.turn, today), yearly:shiftPickerDate(today, { months:12 }) }[repeat?.repeat]
         || myTaskRepeatStart(repeat?.repeat, shiftPickerDate(today, { days:1 }));
     }
   }
   const when = dueOn && myTaskDayText(dueOn, today);
   const said = Boolean(date || day);
+  // 每月底、31 号，每年 2 月 29 日：这个月没有那一天时截止日是最后一天，本来是几号另外带给服务端（见 my-task-store.js 的 repeatOn）。
+  const repeatOn = repeat?.turn && !date && (repeat.dueOn || !day) ? `${dueOn.slice(0, 8)}${String(repeat.turn).padStart(2, '0')}` : '';
   return {
-    title, dueOn, dueTime:time?.time || '', priority:priority?.level || 0, category:category?.name || '', repeat:repeat?.repeat || '',
+    title, dueOn, dueTime:time?.time || '', priority:priority?.level || 0, category:category?.name || '', repeat:repeat?.repeat || '', ...(repeatOn > dueOn ? { repeatOn } : {}),
     found:[
       date && { kind:'date', text:date.text, label:when },
       time && { kind:'time', text:time.text, label:said || repeat ? time.time : `${when} ${time.time}` },
@@ -36155,7 +36211,7 @@ async function pickMyTaskMenu(id, kind, value) {
   await myTaskWrites;
   const task = findMyTask(id);
   if (!task) return toast(myTaskMenuFailed[404], { tone:'error' });
-  if (kind === 'date' && value !== task.dueOn) await (value ? rescheduleMyTask(id, value) : patchMyTask(id, { dueOn:'', dueTime:'', repeat:'' }, '日期去掉了'));
+  if (kind === 'date' && value !== task.dueOn) await (value ? rescheduleMyTask(id, value) : patchMyTask(id, { dueOn:'', dueTime:'', repeat:'', repeatOn:'' }, '日期去掉了'));
   if (kind === 'priority' && Number(value) !== task.priority) await patchMyTask(id, { priority:Number(value) }, Number(value) ? `优先级改成${myTaskPriorityNames[value]}` : '优先级去掉了');
   if (kind === 'toggle') await toggleMyTask(id);
   if (kind === 'move' && await moveMyTask(id, value, myTaskState.tasks.length)) {
@@ -40966,7 +41022,8 @@ function uiGreetOnce() {
 }
 // App 开着过了午夜（或者从睡眠里醒来）：日期一变就重画待办、「今日待办」，昨天「稍后」的提醒回来，并补上当天的问候。
 // 每分钟看一次本地日期，窗口重新可见 / 获得焦点时也看一次。
-// 跨月：日历、经营分析停在「上一个本月」就跟到新的一个月（以前过了月底日历停在上个月，今天成了不画事件的灰格子）。
+// 跨月：日历、经营分析、业绩目标、续费日历停在「上一个本月」就跟到新的一个月（以前过了月底日历停在上个月，今天成了不画
+// 事件的灰格子；业绩目标还选着上个月，照着填会把新月份的目标存进上个月），费用页停在去年的跟到今年。
 let rolloverMonthSeen = normalizeMonth(new Date().toISOString());
 function checkMonthRollover() {
   const current = normalizeMonth(new Date().toISOString());
@@ -40975,6 +41032,14 @@ function checkMonthRollover() {
   rolloverMonthSeen = current;
   if (activeCalendarMonth === previous || !calendarMonthTouched) activeCalendarMonth = current;
   if (activeBusinessMonth === previous) activeBusinessMonth = current;
+  // 目标打了一半还没存：先留在那个月，存好或放弃以后再换。
+  if (targetPageMonth === previous && !targetDraft) targetPageMonth = current;
+  if (subscriptionCalMonth === previous) {
+    subscriptionCalMonth = current;
+    subscriptionCalPick = subscriptionLocalDate();
+  }
+  const [lastYear, thisYear] = [previous, current].map(month => Number(month.slice(0, 4)));
+  costBookIds.forEach(book => { if (costState.year[book] === lastYear) costState.year[book] = thisYear; });
   // 新的一个月：最近取到的汇率马上写进新月份那格，不等下一次联网；上个月那格停在原来的数。
   applyAutoExchangeRate();
   return true;

@@ -130,6 +130,25 @@ do {
     try verify(InstallerCleanup.namesToRemove(downloads, running: AppVersion("3.150")).contains("TradeOrderSystem-3.150-mac-arm64.zip") == false, "the running version's installer was picked")
     try verify(InstallerCleanup.namesToRemove(Array(downloads.suffix(4)), running: nil).isEmpty, "three versions or fewer must all stay")
 
+    // Timed tasks the page hands over for system notifications.
+    let reminders = TaskReminder.list(from: [
+        ["id": "a1", "at": "2026-12-25 15:00", "title": "到时间了：打电话", "sub": "今天 15:00 · 工作"],
+        ["id": "a1", "at": "2026-12-26 15:00", "title": "same task again"],
+        ["id": "b2", "at": "2026-12-25 25:00", "title": "no such hour"],
+        ["id": "c3", "at": "明天", "title": "not a date"],
+        ["id": "", "at": "2026-12-25 15:00", "title": "no id"],
+        ["id": "d4", "at": "2027-01-01 00:05", "title": "no category"]
+    ] as [[String: Any]])
+    try verify(reminders.map(\.taskID) == ["a1", "d4"], "invalid or repeated reminders were kept")
+    try verify(reminders[0].identifier == "my-task-a1" && reminders[0].body == "今天 15:00 · 工作", "reminder text or identifier is wrong")
+    try verify(reminders[0].dateComponents == DateComponents(year: 2026, month: 12, day: 25, hour: 15, minute: 0), "reminder time is wrong")
+    try verify(reminders[1].body.isEmpty && reminders[1].minute == 5, "a reminder without a second line was read wrong")
+    try verify(TaskReminder.taskID(fromIdentifier: "my-task-a1") == "a1", "task id was not read back")
+    try verify(TaskReminder.taskID(fromIdentifier: "other-a1") == nil, "a notification of something else was taken for a task")
+    let many = (0..<80).map { ["id": "t\($0)", "at": "2026-12-25 15:00", "title": "t"] as [String: Any] }
+    try verify(TaskReminder.list(from: many).count == TaskReminder.limit, "more reminders than macOS keeps")
+    try verify(TaskReminder.list(from: nil).isEmpty, "a missing list must clear the schedule")
+
     print("Native runtime policy tests passed.")
 } catch {
     FileHandle.standardError.write(Data("Native runtime policy test failed: \(error)\n".utf8))

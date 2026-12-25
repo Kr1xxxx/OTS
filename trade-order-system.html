@@ -34974,6 +34974,11 @@ function applyMyTasks({ tasks, columns, task }) {
   rebaseMyTask(myTaskDraft?.sent && task?.id === myTaskDraft.id ? myTaskDraft.sent : undefined);
   renderMyTasks();
   uiNavCounts();
+  syncTaskReminders();
+  uiRenderNotifs();
+  const later = myTaskOpenLater;
+  myTaskOpenLater = '';
+  if (later) openRemindedMyTask(later);
 }
 // 启动时（要登录的是登录后）读一次，侧栏的数要用；每次打开这一页再读一次。没读出来的一分钟后自己再试。
 async function loadMyTasks() {
@@ -36488,12 +36493,16 @@ async function pickMyTaskMenu(id, kind, value) {
   shownMyTaskEl(id)?.focus({ preventScroll:true });
 }
 // ----- 到点提醒 -----
-// App 开着的时候，定了时间、还没做完的任务到点就提醒，在哪一页都行。只提醒上次看过以后到点的：打开 App 之前已经过了的不提。
+// 三处：App 开着时页面里弹一条；macOS 系统通知由壳来弹（软件在后面、关着也有），时间表由 syncTaskReminders 交过去；铃铛里留着，
+// 做完或删掉就没有了（taskReminderNotifs，照当前任务算，不另外存）。
+// 页面里的：定了时间、还没做完的任务到点就提醒，在哪一页都行。只提醒上次看过以后到点的：打开 App 之前已经过了的不提。
 // 电脑睡着时错过的，醒来补上。任务还没读出来就先不算看过。同一条同一个时间只说一次。
 let myTaskRemindFrom = `${datePickerToday()} ${myTaskNowTime()}`;
 const myTaskReminded = new Set();
 function remindMyTasks() {
   if (!myTaskState.loaded) return;
+  syncTaskReminders();
+  uiRenderNotifs();
   const now = `${datePickerToday()} ${myTaskNowTime()}`;
   const from = myTaskRemindFrom;
   myTaskRemindFrom = now;
@@ -36508,7 +36517,41 @@ function remindMyTasks() {
   const say = (text, id = '') => toast(text, { tone:'info', ms:20000, action:() => openRemindedMyTask(id), actionText:'打开', group:id && `my-task-${id}` });
   if (due.length > 3) say(`到时间了：${due[0].title} 等 ${due.length} 条`);
   else due.forEach(task => say(`到时间了：${task.title}`, task.id));
+  // 他没允许系统通知的话，壳让 Dock 图标跳一下。
+  if (due.length) postTaskReminders({ due:true });
 }
+function postTaskReminders(message) {
+  try { window.webkit?.messageHandlers?.taskReminders?.postMessage(message); } catch (_) { /* 不在 App 里 */ }
+}
+// 把还没到点的（最近 60 条，macOS 一个软件最多排 64 条）交给壳，由系统到点弹。和上次交的一样就不再交。
+// 正好这一分钟到点的还留在名单里：系统可能慢半拍，这时候撤掉它就弹不出来了。
+let myTaskRemindersSent = '';
+function syncTaskReminders() {
+  const today = datePickerToday();
+  const now = `${today} ${myTaskNowTime()}`;
+  const reminders = myTaskState.tasks
+    .filter(task => task.status !== 'done' && task.dueOn && task.dueTime && `${task.dueOn} ${task.dueTime}` >= now)
+    .map(task => ({ id:task.id, at:`${task.dueOn} ${task.dueTime}`, title:`到时间了：${task.title}`, sub:[`今天 ${task.dueTime}`, task.category].filter(Boolean).join(' · ') }))
+    .sort((a, b) => a.at.localeCompare(b.at))
+    .slice(0, 60);
+  const text = JSON.stringify(reminders);
+  if (text === myTaskRemindersSent) return;
+  myTaskRemindersSent = text;
+  postTaskReminders({ reminders });
+}
+// 铃铛里的：昨天和今天到过点、还没做完的（软件关着时到点的也在）。
+function taskReminderNotifs() {
+  const today = datePickerToday();
+  const now = `${today} ${myTaskNowTime()}`;
+  return myTaskState.tasks.filter(task => task.status !== 'done' && task.dueTime && costDaysBetween(task.dueOn, today) <= 1 && `${task.dueOn} ${task.dueTime}` <= now)
+    .map(task => ({ id:`task-${task.id}-${task.dueOn} ${task.dueTime}`, kind:'info', tone:'warn', title:`到时间了：${task.title}`, sub:task.category, pill:'任务', taskId:task.id, time:`${task.dueOn} ${task.dueTime}` }));
+}
+// 点了系统通知，壳调这里。软件可能刚被它叫起来，任务还没读出来（或者还没登录）：先记着，读出来再打开。
+let myTaskOpenLater = '';
+window.otsOpenTaskReminder = id => {
+  if (myTaskState.loaded) openRemindedMyTask(id);
+  else myTaskOpenLater = id;
+};
 // 从提醒打开：别的任务正开着就先关（改过的会问）；别的窗口开着，不盖住它，也不把后面的页面换掉。
 async function openRemindedMyTask(id) {
   if (myTaskDrawerOpen()) {
@@ -36519,6 +36562,9 @@ async function openRemindedMyTask(id) {
   if (document.querySelector('.modal-backdrop.open')) return toast('先关掉开着的窗口，再打开任务', { tone:'info', ms:20000, action:() => openRemindedMyTask(id), actionText:'打开' });
   setPage('my-tasks');
   if (id && !findMyTask(id)) return toast('这条任务已经删掉了', { tone:'info' });
+  // 已经打开看了：铃铛里那一条算读过。
+  uiNotifMarkRead(taskReminderNotifs().filter(item => item.taskId === id).map(item => item.id));
+  uiRenderNotifs();
   openMyTask(id);
 }
 window.addEventListener('focus', remindMyTasks);
@@ -40057,9 +40103,9 @@ document.addEventListener('focusin', e => {
   const menu = document.querySelector('.board-menu');
   if (menu && !menu.contains(e.target)) uiCloseBoardMenu();
 });
-// 通知面板：只放「发生过的事」——保存失败、接口异常、物流状态变化、飞书群消息结果、发现新版本，加上近 3 天的订单动态。
+// 通知面板：只放「发生过的事」——保存失败、接口异常、物流状态变化、飞书群消息结果、发现新版本、到点的任务，加上近 3 天的订单动态。
 // 待办（加急/收款/跟进/复购）留在工作台的待办列表里，不再混进通知。事件和已读状态记在本机存储里，本机服务也存一份（见 serverPrefKeys）。
-// 红点、「N 条未读」和摇铃只算 App 自己发现、要人处理的事（物流变化、自动完成、飞书失败、保存 / 接口失败、新版本、续费）。
+// 红点、「N 条未读」和摇铃只算 App 自己发现、要人处理的事（物流变化、自动完成、飞书失败、保存 / 接口失败、新版本、续费、到点的任务）。
 // 订单动态和飞书「已发送」几乎都是自己刚做的操作：照样按时间列出来，但不算未读、不摇铃（quiet），
 // 不然每拖一张卡、每存一次单红点都 +1，真正的物流异常混在里面看不出来。
 // 用函数属性存当前标签：render() 可能在脚本末尾这段执行前就调用 uiRenderNotifs。
@@ -40071,13 +40117,13 @@ function uiNotifRead() {
 }
 // 已读集合存之前先剔掉已经不存在的条目，再留最后 400 个；Set 按「最近一次标已读」排（uiNotifMarkRead 先删再加）。
 // 以前按第一次读的顺序截断：读过 400 个别的 id 以后，还挂在面板上的旧卡（续费、常驻的接口卡）突然变回未读、铃铛再摇。
-// 续费提醒的 id 留着：续费数据可能还没读出来，不能当成已经不存在；「备份只在本机」也一样（备份信息可能还没读到）。
+// 续费提醒和任务到点的 id 留着：数据可能还没读出来，不能当成已经不存在；「备份只在本机」也一样（备份信息可能还没读到）。
 // 订单动态不算未读，不用记。
 function uiNotifSaveRead(set) {
   try {
     const events = new Set(uiNotifEvents().map(item => item.id));
     const live = new Set(uiNotifItems().map(item => item.id));
-    const keep = [...set].filter(id => typeof id === 'string' && !id.startsWith('log-') && (events.has(id) || live.has(id) || id.startsWith('renew') || id === 'backup-local'));
+    const keep = [...set].filter(id => typeof id === 'string' && !id.startsWith('log-') && (events.has(id) || live.has(id) || id.startsWith('renew') || id.startsWith('task-') || id === 'backup-local'));
     safeStorage.setItem('ots-notif-read-v1', JSON.stringify(keep.slice(-400)));
   } catch (_) { /* 本机存储不可用时只是不记已读 */ }
 }
@@ -40198,6 +40244,7 @@ function uiNotifItems() {
     // 第一行写客户，第二行写「订单号 · 日志原文」（日志常常长过一行，放在可以折成两行的那层）。
     items.push({ id:`log-${o.id}-${o.updated}`, kind:'info', label:'订单', quiet:true, title:clientDisplayName(o.client), sub:`${o.num} · ${uiNotifLogText(log) || '订单已更新'}`, orderId:o.id, time:o.updated });
   });
+  items.push(...taskReminderNotifs());
   const stamp = item => parseDate(item.time).getTime() || 0;
   const byDays = (a, b) => (a.days ?? 0) - (b.days ?? 0);
   const urgent = renewals.filter(item => (item.days ?? 0) <= 3).sort(byDays);
@@ -40270,7 +40317,7 @@ function uiRenderNotifs() {
     const time = item.countdown ? '' : item.timeLabel || uiNotifWhen(item.time);
     const aside = item.countdown ? `<span class="notif-cd">${escapeAttr(item.countdown)}</span>` : time ? `<time class="notif-when">${escapeAttr(time)}</time>` : '';
     const ok = item.resolvedAt ? `<span class="notif-ok">已恢复 ${escapeAttr(uiNotifWhen(item.resolvedAt))}</span>` : '';
-    return `<button class="notif-card is-${item.kind}${item.tone ? ` is-${item.tone}` : ''}${item.quiet ? ' is-quiet' : ''}${isRead ? ' is-read' : ''}" type="button" title="${escapeAttr(full)}" data-notif-id="${escapeAttr(item.id)}" data-order-id="${escapeAttr(item.orderId || '')}" data-sub-id="${escapeAttr(item.subId || '')}" data-tab="${escapeAttr(item.tab || '')}">
+    return `<button class="notif-card is-${item.kind}${item.tone ? ` is-${item.tone}` : ''}${item.quiet ? ' is-quiet' : ''}${isRead ? ' is-read' : ''}" type="button" title="${escapeAttr(full)}" data-notif-id="${escapeAttr(item.id)}" data-order-id="${escapeAttr(item.orderId || '')}" data-sub-id="${escapeAttr(item.subId || '')}" data-task-id="${escapeAttr(item.taskId || '')}" data-tab="${escapeAttr(item.tab || '')}">
       <span class="notif-ic">${uiIcon(item.tone === 'warn' ? 'bolt' : icons[item.kind])}</span>
       <span class="notif-body">${isRead ? '' : '<span class="visually-hidden">未读，</span>'}<span class="notif-line"><b class="notif-t">${escapeAttr(item.title)}${suffix}</b>${aside}</span>${item.sub || ok ? `<small>${escapeAttr(item.sub)}${item.sub && ok ? ' · ' : ''}${ok}</small>` : ''}</span>
     </button>`;
@@ -40431,6 +40478,11 @@ function uiNotifOpenTarget(card) {
     uiToggleNotifs(false);
     setPage('subscriptions');
     openSubscriptionDetail(card.dataset.subId);
+    return;
+  }
+  if (card.dataset.taskId) {
+    uiToggleNotifs(false);
+    openRemindedMyTask(card.dataset.taskId);
     return;
   }
   if (card.dataset.orderId && state.orders.some(o => o.id === card.dataset.orderId)) {

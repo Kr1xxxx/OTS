@@ -33873,7 +33873,8 @@ function cancelCostMonth(book) {
   renderCostPage(book);
   focusCostMonthCell(book, ref);
 }
-// 记一笔 / 改一笔。draft 里存账本、记法、类别；clean 是打开时的样子：改过再关要先问。
+// 记一笔 / 改一笔。draft 里存账本、记法、类别；clean 是打开时的样子：改过再关要先问；base 是打开时那一笔的版本：存和删都带
+// 这个，别处改过就回 409（以前带的是列表里的，读回最新的以后再点一次保存就把别处的改动盖掉了）。
 function costMode(draft = costDraft) { return costBooks[draft?.book]?.modes.find(mode => mode.key === draft.mode) || null; }
 function costFormValues() {
   const form = document.getElementById('costForm');
@@ -33899,7 +33900,7 @@ function openCostEditor(book, id = '', { renewFrom = null } = {}) {
   const today = datePickerToday();
   const mode = from ? def.modes.find(entry => !entry.month && !entry.paste && entry.per === from.per && entry.kinds.includes(from.kind)) : def.modes[0];
   const title = renewFrom ? `续一年：${costKindLabel(book, renewFrom.kind)} · ${renewFrom.name}` : `${item ? '改' : '记'}一笔${def.title}`;
-  costDraft = { book, id:item?.id || '', mode:mode.key, kind:from?.kind || mode.kinds[0], renew:Boolean(renewFrom), monthBase:0, title, pasteKinds:{}, pasteFor:'', clean:'' };
+  costDraft = { book, id:item?.id || '', base:item?.updatedAt || '', mode:mode.key, kind:from?.kind || mode.kinds[0], renew:Boolean(renewFrom), monthBase:0, title, pasteKinds:{}, pasteFor:'', clean:'' };
   form.querySelector('[data-cost-mode]').innerHTML = `<span class="subs-glide" aria-hidden="true"></span>${def.modes.map(entry => `<button type="button" data-value="${entry.key}" aria-pressed="false"${from && (entry.month || entry.paste) ? ' hidden' : ''}>${entry.label}</button>`).join('')}`;
   form.elements.costName.value = from?.name || '';
   form.elements.costAmount.value = from ? String(from.amount) : '';
@@ -34294,20 +34295,23 @@ async function saveCost() {
     auctionOn:top ? values.auctionOn : '', clicks };
   costBusy = true;
   try {
-    const result = await costRequest('/api/costs/save', { book, item, ...(previous ? { baseUpdatedAt:previous.updatedAt } : {}) });
+    const result = await costRequest('/api/costs/save', { book, item, ...(previous ? { baseUpdatedAt:costDraft.base } : {}) });
     upsertCostItem(result.item);
     closeCostEditor();
     const seen = costOpen(result.item) ? Number(result.item.startsOn.slice(0, 4)) <= costState.year[book] : Object.keys(costSpread(result.item)).some(key => key.startsWith(String(costState.year[book])));
     if (!seen) costState.year[book] = Number(result.item.startsOn.slice(0, 4));
     toast(`${previous ? '已改好' : '已记下'}：${costKindLabel(book, result.item.kind)} · ${result.item.name}`);
   } catch (error) {
-    // 409 / 404：别的窗口改过或删了，读一遍最新的再让人决定。
-    if (error.status === 409 || error.status === 404) loadCosts(book);
-    showCostError(error.status === 409 ? '这一笔在别处改过，已读回最新的，请关掉重新打开再改' : error.status === 404 ? '这一笔已在别处删掉了' : error.message || '软件后台没有响应');
+    costWriteFailed(book, error);
   } finally {
     costBusy = false;
   }
   renderCostPage(book);
+}
+// 409 / 404：别的窗口改过或删了，读一遍最新的再让人决定。
+function costWriteFailed(book, error) {
+  if (error.status === 409 || error.status === 404) loadCosts(book);
+  showCostError(error.status === 409 ? '这一笔在别处改过，已读回最新的，请关掉重新打开再改' : error.status === 404 ? '这一笔已在别处删掉了' : error.message || '软件后台没有响应');
 }
 function upsertCostItem(item) {
   const index = costState.items.findIndex(entry => entry.id === item.id);
@@ -34320,13 +34324,12 @@ async function deleteCost() {
   if (!item || costBusy) return;
   costBusy = true;
   try {
-    const result = await costRequest('/api/costs/delete', { id:item.id, baseUpdatedAt:item.updatedAt });
+    const result = await costRequest('/api/costs/delete', { id:item.id, baseUpdatedAt:costDraft.base });
     costState.items = costState.items.filter(entry => entry.id !== item.id);
     closeCostEditor();
     toast(`已删除：${costKindLabel(item.book, item.kind)} · ${item.name}`, { undo:() => restoreCost(result.item) });
   } catch (error) {
-    if (error.status === 409 || error.status === 404) loadCosts(item.book);
-    showCostError(error.message || '软件后台没有响应');
+    costWriteFailed(item.book, error);
   } finally {
     costBusy = false;
   }

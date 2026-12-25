@@ -45,6 +45,14 @@ assert.equal(call('subscriptionChargeIndex', split, '2026-03-30'), 0);
 const splitAgain = call('subscriptionFromNext', split, { ...split, category:'软件' }, false, '2026-04-30');
 assert.equal(call('subscriptionChargeDate', splitAgain.terms[1], 1), '2026-03-31');
 assert.equal(call('subscriptionChargeDate', splitAgain, 1), '2026-05-31');
+// 之前调过价（10 → 4）：只换周期、币种或付款方式，没动金额，从下一期起还是现在的 4，不回到第一期的 10。
+// payload 是 subscriptionPlanEdit 交过来的样子：金额没改时带的是第一期的价。
+const cheaper = item({ paymentMethod:'卡 A', priceChanges:[{ from:'2026-02-28', amount:4, once:false }] });
+for (const changed of [{ cycleMonths:12 }, { currency:'USD' }, { paymentMethod:'卡 B' }]) {
+  const next = call('subscriptionFromNext', cheaper, { ...cheaper, ...changed }, false, '2026-03-31');
+  assert.equal(call('subscriptionPriceAt', next, '2026-03-31'), 4, `${Object.keys(changed)[0]} alone keeps the current price`);
+}
+assert.equal(call('subscriptionFromNext', cheaper, { ...cheaper, amount:6, cycleMonths:12 }, true, '2026-03-31').amount, 6, 'a new amount is used');
 
 const free = item({ paymentMethod:'卡 A', priceChanges:[
   { from:'2026-01-31', amount:0, once:false }, { from:'2026-02-28', amount:4, once:true }
@@ -57,6 +65,16 @@ const storedSplit = createSubscriptionStore(db).save(freeSplit).item;
 assert.equal(call('subscriptionPriceAt', storedSplit, '2026-02-28'), 4);
 assert.equal(call('subscriptionPriceAt', storedSplit, '2026-03-31'), 0);
 db.close();
+
+// 金额怎么读：续费、改价、余额、费用的金额框和粘贴表格都用这一个。逗号后面只有一两位的是小数（土耳其区收据写 ₺149,99）；
+// 以前逗号一律当千分位，149,99 记成 14999。
+vm.runInContext(extractFunction('subscriptionParseAmount'), context);
+for (const [text, value] of [
+  ['1299', 1299], ['1,299', 1299], ['1,299.00', 1299], ['12,3456', 123456], ['1,234,567.5', 1234567.5], ['￥１，２９９．５元', 1299.5], ['$ 20', 20],
+  ['149,99', 149.99], ['₺149,99', 149.99], ['149,99 TL', 149.99], ['1.299,99', 1299.99], ['1.299.000,5', 1299000.5], ['29800,50', 29800.5], ['1,299,50', 1299.5]
+]) assert.deepEqual({ ...call('subscriptionParseAmount', text) }, { value, error:'' }, text);
+for (const text of ['0x1F', '1e3', '-5', '1.2.3', '八万', '1,5,2万']) assert.equal(call('subscriptionParseAmount', text).error, '只填数字，例如 1299.00', text);
+assert.equal(call('subscriptionParseAmount', ' ').error, '请填写金额');
 
 const monthEnd = call('subscriptionSchedule', item({}), '2026-03-01', 7.1);
 assert.equal(monthEnd.nextCharge, '2026-03-31', 'Jan 31 monthly must not jump to Mar 3');

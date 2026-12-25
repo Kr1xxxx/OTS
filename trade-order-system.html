@@ -29753,7 +29753,7 @@ async function subscriptionRequest(resource, body) {
   // 付款方式余额：{ 付款方式: { balance, currency, asOf } }；旧服务器没有这一项。
   const validWallets = () => data.wallets == null || (typeof data.wallets === 'object' && !Array.isArray(data.wallets)
     && Object.values(data.wallets).every(wallet => wallet && Number.isFinite(wallet.balance) && subscriptionCurrencyCodes.includes(wallet.currency) && date(wallet.asOf)
-      && (wallet.settled == null || (Array.isArray(wallet.settled) && wallet.settled.every(key => typeof key === 'string')))));
+      && [wallet.settled, wallet.owed].every(keys => keys == null || (Array.isArray(keys) && keys.every(key => typeof key === 'string')))));
   const valid = resource === '/api/subscriptions' ? Array.isArray(data.items) && data.items.every(validItem) && validRate && validOptions() && validWallets()
     : resource.endsWith('/options') ? validOptions() : resource.endsWith('/rate') ? validRate
     : resource.endsWith('/wallet') ? data.wallets != null && validWallets() : validItem(data.item);
@@ -30120,14 +30120,18 @@ function subscriptionChargeMethod(charge) {
 // 手动续费提前续好的那一期（日期还没到、已经算已付）钱已经扣走了：和全页口径一样算已扣，不等到扣费日才减。
 // 按今天记余额时已经提前续好的那几期，钱已经在填的数里了：保存时记进 wallet.settled，之后不再减。
 // 记的是更早某天的余额时分不清续费在那天前后，照样减，弹窗里列出来（earlyPaid）。
+// 反过来，记余额时已经到期、还没点「已续费」的，钱还在填的数里：记进 wallet.owed（哪一项、从哪天起没续），
+// 以后点了再减。它们的日期不晚于校准日，以前只看校准日之后的扣费，点了也不减，余额一直多出这一笔。
 function subscriptionWalletRun(method, wallet, items, today, rate) {
   const asOf = wallet.asOf < today ? wallet.asOf : today;
   const from = subscriptionDateFromDay(subscriptionDayNumber(asOf) + 1);
   const horizon = subscriptionAddMonths(today, 12);
   const inWallet = charge => charge.currency === wallet.currency ? charge.amount : charge.cny / subscriptionCnyPer(wallet.currency, rate);
   const settled = new Set(wallet.settled || []);
-  const charges = subscriptionChargesBetween(items, from, horizon, rate, today)
-    .filter(charge => subscriptionChargeMethod(charge) === method && !settled.has(`${charge.item.id}|${charge.date}`));
+  const owed = new Map((wallet.owed || []).map(key => key.split('|')));
+  const charges = subscriptionChargesBetween(items, [from, ...owed.values()].sort()[0], horizon, rate, today)
+    .filter(charge => subscriptionChargeMethod(charge) === method && !settled.has(`${charge.item.id}|${charge.date}`)
+      && (charge.date >= from || charge.date >= owed.get(charge.item.id)));
   let balance = wallet.balance;
   let spent = 0;
   let spentCount = 0;
@@ -32020,7 +32024,11 @@ document.getElementById('subscriptionPriceForm').addEventListener('input', () =>
 let subscriptionWalletDraft = null;
 function subscriptionWalletFormValues() {
   const form = document.getElementById('subscriptionWalletForm');
-  const parsed = subscriptionParseAmount(form.elements.walletAmount.value, { allowZero:true });
+  // 透支时打开就填着「-50」：负数也收，不然它自己填的数都存不了。
+  const text = form.elements.walletAmount.value.trim();
+  const digits = text.replace(/^[-−－]\s*/, '');
+  const parsed = subscriptionParseAmount(digits, { allowZero:true });
+  if (digits !== text && parsed.value) parsed.value = -parsed.value;
   const asOf = form.elements.walletAsOf.value.trim();
   return { parsed, asOf, validDate:/^\d{4}-\d{2}-\d{2}$/.test(asOf) && subscriptionDateFromDay(subscriptionDayNumber(asOf)) === asOf };
 }
@@ -32074,9 +32082,12 @@ function syncSubscriptionWallet() {
   const run = subscriptionWalletRun(draft.method, { balance:parsed.value, currency:draft.currency, asOf, settled:subscriptionWalletSettled(draft.method, asOf) }, subscriptionState.items, today, subscriptionRates());
   // 校准日以后已经扣过的从余额里减；今天校准的，今天那几笔算已经扣在这个数里了。
   const early = run.earlyPaid.length ? `提前续好的 ${run.earlyPaid.map(charge => `${charge.item.name}（${money(charge.inWallet)}）`).join('、')}也已从余额里减掉` : '';
+  // 到期还没续的，钱还在这个数里。
+  const owed = subscriptionWalletOwed(today).filter(charge => subscriptionChargeMethod(charge) === draft.method);
+  const unpaid = owed.length ? `还没续的 ${owed.map(charge => `${charge.item.name}（${subscriptionMoney(charge.amount, charge.currency)}）`).join('、')}等点了「已续费」再减` : '';
   hint.textContent = [run.asOf < today || early
     ? (run.spentCount ? `之后已扣 ${run.spentCount} 笔共 ${money(run.spent)}，现在约 ${money(run.current)}` : `之后还没有扣过，现在还是 ${money(run.current)}`)
-    : run.todayCharges.length ? `今天的 ${run.todayCharges.map(charge => charge.item.name).join('、')} 算已经扣过、包含在这个数里` : '', early].filter(Boolean).join('；');
+    : run.todayCharges.length ? `今天的 ${run.todayCharges.map(charge => charge.item.name).join('、')} 算已经扣过、包含在这个数里` : '', early, unpaid].filter(Boolean).join('；');
   const head = run.shortfall
     ? `<p class="subs-wr-sum bad"><b>${escapeAttr(subscriptionShortDate(run.shortfall.date))} 不够扣</b>${escapeAttr(run.shortfall.item.name)} 要扣 ${money(run.shortfall.inWallet)}，那时只剩 ${money(run.shortfall.before)}。撑满一年还要充 ${money(run.topUp)}</p>`
     : run.forecast.length
@@ -32090,6 +32101,15 @@ function subscriptionWalletSettled(method, asOf, today = subscriptionLocalDate()
   if (asOf !== today) return [];
   return subscriptionChargesBetween(subscriptionState.items, subscriptionDateFromDay(subscriptionDayNumber(today) + 1), subscriptionAddMonths(today, 12), subscriptionRates(), today)
     .filter(charge => charge.paid && subscriptionChargeMethod(charge) === method).map(charge => `${charge.item.id}|${charge.date}`);
+}
+// 到 asOf 那天已经到期、现在还没点「已续费」的续费项，每项取第一笔没续的（wallet.owed 存它们，不分付款方式：
+// 点「已续费」之前还可能换付款方式）。
+function subscriptionWalletOwed(asOf, today = subscriptionLocalDate()) {
+  const rate = subscriptionRates();
+  return subscriptionState.items.filter(subscriptionManualTracked).flatMap(item => {
+    const { state, nextCharge } = subscriptionSchedule(item, today, rate);
+    return state === 'active' && nextCharge <= asOf ? subscriptionCharges(item, nextCharge, nextCharge, rate, { today, unpaid:true }) : [];
+  });
 }
 function subscriptionWalletDirty() {
   const draft = subscriptionWalletDraft;
@@ -32137,7 +32157,8 @@ async function saveSubscriptionWallet(clear = false) {
   try {
     const body = clear
       ? { method:draft.method, balance:null, base:draft.base }
-      : { method:draft.method, balance:parsed.value, currency:draft.currency, asOf, settled:subscriptionWalletSettled(draft.method, asOf), base:draft.base };
+      : { method:draft.method, balance:parsed.value, currency:draft.currency, asOf, settled:subscriptionWalletSettled(draft.method, asOf),
+          owed:subscriptionWalletOwed(asOf).map(charge => `${charge.item.id}|${charge.date}`), base:draft.base };
     const data = await subscriptionRequest('/api/subscriptions/wallet', body);
     subscriptionState.wallets = data.wallets;
     renderSubscriptionsPage();
@@ -32177,12 +32198,17 @@ document.getElementById('subscriptionWalletForm').addEventListener('submit', eve
   showSubscriptionWalletError('');
   syncSubscriptionWallet();
 }));
-// 金额怎么读：全角数字、千分位、¥ $ 元 都认；0x1F、1e3 这类不认。编辑弹窗和改价弹窗共用。
+// 金额怎么读：全角数字、千分位、¥ $ ₺ 元 TL 都认；最后一个逗号后面只有一两位的是小数（₺1.299,99），不是千分位；0x1F、1e3 这类不认。
+// 续费的编辑、改价、余额，和费用的金额框、粘贴表格共用。
 function subscriptionParseAmount(text, { allowZero = false } = {}) {
   const raw = String(text ?? '')
     .replace(/[０-９]/g, char => String.fromCharCode(char.charCodeAt(0) - 0xFEE0))
     .replace(/[．。]/g, '.')
-    .replace(/[,，\s¥￥$元]/g, '');
+    .replace(/，/g, ',')
+    .replace(/[\s¥￥$₺元]/g, '')
+    .replace(/^TL|TL$/i, '')
+    .replace(/^(\d+|\d{1,3}(?:[.,]\d{3})+),(\d{1,2})$/, (_, whole, cents) => `${whole.replace(/\D/g, '')}.${cents}`)
+    .replace(/,/g, '');
   if (!raw) return { value:NaN, error:'请填写金额' };
   if (!/^\d+(\.\d+)?$/.test(raw)) return { value:NaN, error:'只填数字，例如 1299.00' };
   const value = Math.round(Number(raw) * 100) / 100;
@@ -32496,8 +32522,10 @@ async function addSubscriptionOption(kind) {
     }
   }
   if (!subscriptionDraft) return false;
-  if (kind === 'cycle') Object.assign(subscriptionDraft, { cycleUnit:picked.unit, cycleCount:picked.count });
-  else if (kind === 'category') subscriptionDraft.category = picked;
+  if (kind === 'cycle') {
+    Object.assign(subscriptionDraft, { cycleUnit:picked.unit, cycleCount:picked.count });
+    subscriptionStartFromNext(subscriptionDraft);
+  } else if (kind === 'category') subscriptionDraft.category = picked;
   else subscriptionDraft.paymentMethod = picked;
   closeSubscriptionOptionAdd(kind);
   showSubscriptionEditError('');
@@ -32661,7 +32689,7 @@ function renderSubscriptionPreview() {
   const when = document.getElementById('subscriptionPreviewWhen');
   const validStart = /^\d{4}-\d{2}-\d{2}$/.test(draft.startDate || '');
   const original = subscriptionEditorBase;
-  const keepAnchor = original && original.startDate === draft.startDate && !subscriptionChangedTermFields(original, draft).includes('cycle');
+  const keepAnchor = !original || (original.startDate === draft.startDate && !subscriptionChangedTermFields(original, draft).includes('cycle'));
   const preview = validStart && { ...draft, cycleAnchorDay:keepAnchor ? draft.cycleAnchorDay : 0, amount:hasAmount ? amount : 0, renewedThrough:draft.id ? draft.renewedThrough : (draft.autoRenew ? '' : today), extra:{ ...(draft.extra || {}), remindDays:draft.remindDays === '' ? undefined : Number(draft.remindDays) } };
   const schedule = validStart && subscriptionSchedule(preview, today, rate);
   // The date the countdown points at sits next to it (1 月 31 日开始的月付：02-28 扣费).
@@ -32789,7 +32817,8 @@ function subscriptionFromNext(old, payload, amountChanged, effective) {
   const sameGrid = !fields.includes('cycle') && !fields.includes('currency');
   const anchorDay = !fields.includes('cycle') && oldCycle.unit === 'month' ? old.cycleAnchorDay || Number(old.startDate.slice(-2)) : 0;
   const recurring = subscriptionPriceAt({ ...old, priceChanges:subscriptionPriceChanges(old).filter(change => !change.once) }, effective);
-  const nextAmount = amountChanged || !sameGrid ? payload.amount : recurring;
+  // 金额没动就接着用现在的价。payload.amount 这时是第一期的价：以前只换周期或币种，调过的价会跳回第一期的。
+  const nextAmount = amountChanged ? payload.amount : recurring;
   const priceChanges = sameGrid ? subscriptionPriceChanges(old).filter(change => change.from > effective || (change.from === effective && change.once)) : [];
   // The original base stays positive. A free recurring period is represented by a price change, as in the drawer.
   if (nextAmount === 0) priceChanges.unshift({ from:effective, amount:0, once:false });
@@ -33215,13 +33244,15 @@ document.getElementById('subscriptionEditForm').addEventListener('change', event
     renderSubscriptionPreview();
   }
 });
-// 下次扣费日 → 开始日期 = that day minus one cycle (recomputed when the cycle changes).
+// 下次扣费日 → 开始日期 = that day minus one cycle (recomputed when the cycle changes). Still ahead of today (a trial):
+// nothing was charged yet, so the typed day is the first charge. When the start's month has no such day (31 → 30),
+// cycleAnchorDay keeps the typed one, or every later charge would move to the 30th.
 function subscriptionStartFromNext(draft) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.nextDate || '')) return;
-  const { unit, count } = subscriptionCycle(draft);
-  draft.startDate = unit === 'day'
-    ? subscriptionDateFromDay(subscriptionDayNumber(draft.nextDate) - count)
-    : subscriptionAddMonths(draft.nextDate, -count);
+  const back = subscriptionChargeDate({ ...draft, startDate:draft.nextDate, cycleAnchorDay:0 }, -1);
+  draft.startDate = back > subscriptionLocalDate() ? draft.nextDate : back;
+  const day = Number(draft.nextDate.slice(-2));
+  draft.cycleAnchorDay = subscriptionCycle(draft).unit === 'month' && Number(draft.startDate.slice(-2)) !== day ? day : 0;
   document.getElementById('subscriptionEditForm').elements.subStart.value = draft.startDate;
 }
 document.getElementById('subscriptionEditForm').addEventListener('input', event => {
@@ -33262,6 +33293,7 @@ document.getElementById('subscriptionEditForm').addEventListener('input', event 
   // Typing a start date by hand wins over 下次扣费日.
   if (field === 'startDate' && subscriptionDraft.nextDate) {
     subscriptionDraft.nextDate = '';
+    subscriptionDraft.cycleAnchorDay = 0;
     event.target.form.elements.subNext.value = '';
   }
   event.target.closest('.subs-field')?.classList.remove('err');

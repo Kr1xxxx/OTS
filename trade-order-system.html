@@ -34923,14 +34923,18 @@ function firstMyTaskMatch(text, pattern, read) {
 // 时间：14:30、下午3点、晚上8点半、晚8点、一早6点、9点15分。没说上午下午的 1 到 6 点算下午。period 是「今晚」「明早」带来的上下午。
 // 「最晚9点」「提早9点」「稍晚8点」的晚、早是前一个字的，留在标题里。
 function findMyTaskTime(text, period = '') {
-  const pattern = new RegExp(`(?:(凌晨|清晨|早上|早晨|上午|中午|下午|傍晚|晚上|(?:(?<![统周期拜])一大?早|大?清早|大早|(?<![最提尽早稍很太再较更])[早晚])(?=\\s*[\\d五六七八九十]))\\s*)?(?:(\\d{1,2})[:：]([0-5]\\d)(?!\\d)|(${myTaskNumberPattern})点(?:钟|(半|一刻|三刻)|([0-5]?\\d)分|([0-5]\\d)(?!\\d))?(?!钟|半|一刻|三刻|分|[0-5]?\\d|意见|建议|要求|问题|原因|内容|注意))(?!\\s*[-~—到至]\\s*(?:上午|中午|下午|晚上|[早晚])?\\d)`, 'g');
-  return firstMyTaskMatch(text, pattern, ([, said, clockHour, clockMinute, spoken, part, minute, bareMinute], before) => {
-    const word = said === '晚' ? '晚上' : /早$/.test(said || '') ? '早上' : said || period;
+  const pattern = new RegExp(`(?:(凌晨|清晨|早上|早晨|上午|中午|下午|傍晚|晚上|(?:(?<![统周期拜])一大?早|大?清早|(?<![一-龥])大早上?|(?<![最提尽早稍很太再较更])[早晚])(?=\\s*[\\d五六七八九十]))\\s*)?(?:(\\d{1,2})[:：]([0-5]\\d)(?!\\d)|(${myTaskNumberPattern})点(?:钟|(半|一刻|三刻)|([0-5]?\\d)分|([0-5]\\d)(?!\\d))?(?!钟|半|一刻|三刻|分|[0-5]?\\d|意见|建议|要求|问题|原因|内容|注意))(?!\\s*[-~—到至]\\s*(?:上午|中午|下午|晚上|[早晚])?\\d)`, 'g');
+  return firstMyTaskMatch(text, pattern, (match, before) => {
+    const [, said, clockHour, clockMinute, spoken, part, minute, bareMinute] = match;
     const digits = clockHour || spoken;
     let hour = myTaskNumber(digits);
-    // 「早一点」「三点建议」里的不是时间：汉字的几点要带上下午。
+    // 「稍晚8点」「很晚11点」的几点还是晚上的，「最晚9点」只说期限，不是。1 到 4 点没有晚上的，照没说上午下午的算。
+    const lean = /[稍很太再较更][早晚]$/.exec(text.slice(0, match.index).trimEnd().slice(-2));
+    const half = said || (hour >= 5 && lean?.[0][1]) || '';
+    const word = half === '晚' ? '晚上' : /早上?$/.test(half) ? '早上' : half || period;
+    // 「早一点」「三点建议」里的不是时间：汉字的几点要带上下午；「明早带一点样品」也不是，一到四点要紧跟在「明早」后面。
     // 「3点到5点」没有地方记结束的时间：不认，整段留在标题里。「昨晚8点」是过去的事。
-    if (/[\d.:：/第昨~—到至-]/.test(before) || !(hour <= 23) || (!word && !/^\d/.test(digits))) return null;
+    if (/[\d.:：/第昨~—到至-]/.test(before) || !(hour <= 23) || (!/^\d/.test(digits) && (!word || (!half && hour < 5 && /[一-龥]/.test(before))))) return null;
     if (word === '晚上' && hour === 12) return { time:'23:59' };
     if (word === '晚上' && hour < 5) return null;
     if (word === '凌晨') hour %= 12;
@@ -34987,7 +34991,8 @@ function findMyTaskDate(text, today) {
     const dueOn = read(match, before);
     return dueOn ? { dueOn } : null;
   });
-  const near = firstMyTaskMatch(text, /今天|今晚|今早|明天|明早|明晚|大后天|后天/g, ([word]) => ({
+  // 「今晚上8点」的上是「晚上」的，「今晚上线」「明早上班」的不是：后面是几点、空格或者没有字才一起拿走。
+  const near = firstMyTaskMatch(text, /今天|明天|[今明][早晚](?:上(?=$|[\s，,。；;]|(?:\d{1,2}|[一二两三四五六七八九十]{1,3})(?:点|[:：]\d)))?|大后天|后天/g, ([word]) => ({
     dueOn:shiftPickerDate(today, { days:{ 今:0, 明:1, 后:2, 大:3 }[word[0]] }), period:{ 晚:'晚上', 早:'早上' }[word[1]]
   }));
   // 「一周三次」是几次，不是周三；「每周三个」也是，重复没认的这里也不认。

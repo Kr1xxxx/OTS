@@ -32,7 +32,7 @@
 | 垃圾箱 | `state.trashOrders` | 刚删的订单先放这里，能恢复 | 回收站 ✗ |
 | 已删除订单 | `state.deletedOrders` | 旧版本删掉的订单，单独一页 | — |
 | 永久删除 | `data-purge-order` | 从垃圾箱里删掉，不能恢复（按住 2.5 秒） | 彻底删除 ✗ |
-| 续费 | 代码里仍叫 subscription（`/api/subscriptions`、`subscription-store.js`） | 我们按周期付钱的服务；不进订单、报表和搜索 | 订阅 |
+| 续费 | 代码里仍叫 subscription（`/api/subscriptions`、`subscription-store.js`） | 我们按周期付钱的服务；不进订单和报表，顶栏搜索里能找到 | 订阅 |
 | 到期就停 | `subscriptionSchedule().state === 'ending'` | 续费列表的分组：不会再扣费，付过的这一期还能用到到期 | — |
 | 已停用 | `subscriptionSchedule().state === 'expired'` | 续费列表的分组：最后一期也过了，不能用了（行里仍写「已到期」或「已停止」） | — |
 | 软件后台 | `mac-app/server.js`（Mac 外壳启动的本机 Node 服务） | 软件在这台 Mac 上管数据库、备份、AI 请求的那一部分；报错时这样叫它 | 本机服务 ✗、本地服务 ✗、本机数据服务 ✗、本地数据服务 ✗ |
@@ -46,7 +46,7 @@
 | 来财 | `mac-app/company-login.js` 里的 laicrm.com | 公司团队的云端客户管理系统；OTS 登录的验证码由它发 | — |
 | 登录 / 退出登录 | `/api/login`、`/api/login/code`、`/api/login/verify`、`/api/login/logout` | 打开 OTS 先用公司邮箱登录；一台 Mac 登一次就记住，设置 › 数据管理 › 账号里退出 | 登入、注销、登出 |
 | 验证码 | 来财 `/api/device/code` 发的 6 位数字 | 发到公司邮箱，10 分钟内有效 | 校验码、动态码 |
-| 任务 | `my_tasks` 表、`/api/my-tasks`、`mac-app/my-task-store.js`；页面里叫 `myTask*` | Krix 自己打字记的事，在「任务」页，不进订单和报表 | 待办（那是另一样） |
+| 任务 | `my_tasks` 表、`/api/my-tasks`、`mac-app/my-task-store.js`；页面里叫 `myTask*` | Krix 自己打字记的事，在「任务」页；工作台「任务」那一块列今天的和已过期的，顶栏搜索里能找到；不进订单和报表 | 待办（那是另一样） |
 | 待办 / 今日待办 | `buildTaskItems()`；代码里叫 `task*` | 按订单算出来的提醒（收款、跟进、发货…），不是自己记的 | 任务 |
 | 清单 / 看板 / 日历 | 偏好 `ots-my-tasks-view-v1`（`list` / `board` / `calendar`） | 「任务」页看同一批任务的三种样子；这里的日历只有自己的任务，和订单的「日历」、续费日历是分开的 | — |
 | 列（看板的） | `my_task_columns` 表；任务的 `status` 是列的 id 或 `done` | 看板上自己加、改名、挪、删的一列，开始有「待开始」「进行中」；「已完成」固定在最后，清单最后一行把已完成的叫「做完的」 | 栏 |
@@ -57,6 +57,8 @@
 | 小步骤 | 任务的 `subtasks` | 一条任务里的几步，各自能勾；行上写「小步骤 1/3」 | 子任务、检查项 |
 | 分类 / 分组 | 任务的 `category`；偏好 `ots-my-tasks-group-v1` | 分类：任务归哪一类，自己加、改名、删。分组：清单按时间、按优先级还是按分类排 | — |
 | 任务详情 | `#myTaskSlot`、`myTaskDocked()` | 窗口够宽时清单右边常驻的那一块，点哪条显示哪条；窗口窄时是弹出的抽屉，里面是同一张表单 | — |
+| 记成任务 | `captureGlobalSearchTask()` | 在顶栏搜索里打一句话，按 ⌘↵ 直接记成一条任务，不离开正在看的页面 | — |
+| 沿用（业绩目标） | `carryPerformanceTarget()`；偏好 `ots-target-carried-v1` | 新的一个月还没有目标，就写进之前最近一个有记录的月份的数；清掉的月份存 0，不沿用 | 继承、复制 |
 | 放弃修改 | `discardMyTask()`、`uiConfirmDiscard()` | 没保存的不要了，回到存着的样子 | 还原、重置 |
 | 到点提醒 | 页面每分钟看一次 | 定了时间的任务到点时弹一条「到时间了：…」，软件开着才有 | — |
 

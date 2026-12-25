@@ -47,7 +47,7 @@ const data = { orders, customers };
       const { page, context, errors, dialogs } = await openBoard(browser, data, { width:1294, height:847 });
       // 3 格宽的最近订单排在 9 格宽的待办右边，看板下面一行：两行之间有相邻的把手和标签。
       await page.evaluate(() => {
-        saveDashboardLayout({ items:[{ id:'kpi', span:12 }, { id:'board', span:12, h:'fill' }, { id:'tasks', span:9, h:'auto' }, { id:'recent', span:3, h:'auto' }], hidden:[] });
+        saveDashboardLayout({ items:[{ id:'kpi', span:12 }, { id:'board', span:12, h:'fill' }, { id:'tasks', span:9, h:'auto' }, { id:'recent', span:3, h:'auto' }, { id:'mytasks', span:12, h:'auto' }], hidden:[] });
         applyDashboardLayout();
         window.scrollTo(0, 0);
       });
@@ -64,12 +64,12 @@ const data = { orders, customers };
       assert.equal(narrow.meta, false, '窄的时候副标题收起');
       await page.locator('#recentOrders').scrollIntoViewIfNeeded();
       await shot(page, '2-最近订单3格');
-      await page.evaluate(() => { saveDashboardLayout({ items:[{ id:'kpi', span:12 }, { id:'board', span:12, h:'fill' }, { id:'tasks', span:7, h:'auto' }, { id:'recent', span:5, h:'auto' }], hidden:[] }); applyDashboardLayout(); });
+      await page.evaluate(() => { saveDashboardLayout({ items:[{ id:'kpi', span:12 }, { id:'board', span:12, h:'fill' }, { id:'tasks', span:7, h:'auto' }, { id:'recent', span:5, h:'auto' }, { id:'mytasks', span:12, h:'auto' }], hidden:[] }); applyDashboardLayout(); });
       const wide = await head();
       assert.equal(wide.meta, true, '5 格时副标题照常显示');
       assert(Math.abs(narrow.height - wide.height) < 0.5, `标题栏高度 3 格 ${narrow.height} / 5 格 ${wide.height}`);
       assert(Math.abs(narrow.linkHeight - wide.linkHeight) < 0.5, `「全部订单 →」一行：${narrow.linkHeight} / ${wide.linkHeight}`);
-      await page.evaluate(() => { saveDashboardLayout({ items:[{ id:'kpi', span:12 }, { id:'board', span:12, h:'fill' }, { id:'tasks', span:9, h:'auto' }, { id:'recent', span:3, h:'auto' }], hidden:[] }); applyDashboardLayout(); window.scrollTo(0, 0); });
+      await page.evaluate(() => { saveDashboardLayout({ items:[{ id:'kpi', span:12 }, { id:'board', span:12, h:'fill' }, { id:'tasks', span:9, h:'auto' }, { id:'recent', span:3, h:'auto' }, { id:'mytasks', span:12, h:'auto' }], hidden:[] }); applyDashboardLayout(); window.scrollTo(0, 0); });
 
       // 1. 调整布局：把手中心线外 8 px、眼睛 28×28 的范围里点到的都是它们自己。
       await page.click('#dashLayoutBtn');

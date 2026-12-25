@@ -185,13 +185,13 @@ const at = text => Date.parse(`${text}:00+08:00`);
     const byTime = ['已过期 · 1', '验货', '今天 · 1', '寄合同', '接下来 7 天 · 3', '回邮件', '报价单', '打样', '没定日期 · 2', '没分类的一条', '整理相册'];
     const open7 = async () => (await list()).filter(line => !line.startsWith('做完的'));
     assert.deepEqual([await pressed(), await open7()], ['按时间', byTime]);
-    assert.equal(await page.locator('[data-my-task-action="postpone"]').count(), 1);
+    assert.equal(await page.locator('#myTaskList [data-my-task-action="postpone"]').count(), 1);
     await group('按优先级').click();
     assert.deepEqual([await pressed(), await open7()], ['按优先级',
       ['高优先级 · 3', '回邮件', '报价单', '打样', '低优先级 · 1', '验货', '没定优先级 · 3', '寄合同', '没分类的一条', '整理相册']]);
     // 逾期的还是红的；「都顺延到今天」只在按时间里。
     assert.equal(await page.locator('#myTaskList [data-my-task-id]', { hasText:'验货' }).locator('.my-task-late').innerText(), '逾期 1 天');
-    assert.equal(await page.locator('[data-my-task-action="postpone"]').count(), 0);
+    assert.equal(await page.locator('#myTaskList [data-my-task-action="postpone"]').count(), 0);
     await group('按分类').focus();
     await page.keyboard.press('Enter');
     assert.deepEqual([await pressed(), await open7()], ['按分类',

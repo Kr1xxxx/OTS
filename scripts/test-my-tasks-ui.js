@@ -160,7 +160,7 @@ const at = text => Date.parse(`${text}:00+08:00`);
     await h.clearToasts(page);
 
     // 都顺延到今天：过期的一次改到今天，撤销各回各的日期。没存进去要说。
-    const postpone = page.locator('[data-my-task-action="postpone"]');
+    const postpone = page.locator('#myTaskList [data-my-task-action="postpone"]');
     state.broken = true;
     await postpone.click();
     await h.waitToast(page, '没存进去：磁盘忙');

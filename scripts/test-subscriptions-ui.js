@@ -488,11 +488,11 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     assert.equal(await drawer.getAttribute('aria-hidden'), 'true');
     await page.waitForFunction(() => getComputedStyle(document.getElementById('subscriptionDrawer')).visibility === 'hidden');
 
-    // Subscriptions never reach order data or global search records; only the page entry is searchable.
+    // The search box lists renewals from the page's own copy (Krix, 2026-12-25); they still never reach order data.
     await page.locator('#searchInput').fill('ChatGPT');
     // The panel draws a typed query after a 100 ms debounce; read it once it shows this query.
     await page.waitForFunction(() => globalSearchRenderedQuery === 'ChatGPT');
-    assert.match(await page.locator('#globalSearchPanel').innerText(), /共 0 条结果/, 'subscription records are not search results');
+    assert.match(await page.locator('#globalSearchPanel').innerText(), /ChatGPT Plus\n\$20\.00 · AI · 03-18 今天扣费/, 'a renewal is a search result');
     await page.locator('#searchInput').fill('续费');
     await page.locator('#globalSearchPanel', { hasText:'续费' }).waitFor();
     await page.keyboard.press('Escape');

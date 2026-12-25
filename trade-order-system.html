@@ -4473,13 +4473,18 @@ html[data-theme] .segment-control.task-filter-bar { display:inline-flex; width:a
 html[data-theme] .segment-control.task-filter-bar .segment-option { height:30px; min-height:30px; padding:0 12px; font-size:13px; flex:none; }
 html[data-theme] #page-dashboard > .grid .section-head > div:first-child { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
 html[data-theme] #page-dashboard > .grid .section-meta { margin:0; font-size:13px; }
-/* 工作台布局：四个模块（指标卡、订单进度、待办、最近订单）排在 12 格网格里，按顺序流式排，一行放不下就换行。
+/* 搜索面板最后一行「记成任务」：和上面的结果隔一条线，认出来的小标签跟在标题后面，放不下就折行。 */
+html[data-theme] .global-search-capture { margin-top:7px; padding:12px 9px; border-top:1px solid var(--surface-border); border-radius:0; }
+html[data-theme] .global-search-capture:is(:hover, :focus-visible) { border-radius:13px; background:color-mix(in oklab, var(--accent) 12%, var(--surface-bg)); }
+html[data-theme] .global-search-capture .global-search-title { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; white-space:normal; }
+html[data-theme] .global-search-capture .global-search-title > span:first-child { min-width:0; overflow-wrap:anywhere; }
+/* 工作台布局：五个模块（指标卡、订单进度、待办、任务、最近订单）排在 12 格网格里，按顺序流式排，一行放不下就换行。
    宽（--dash-span）、先后（--dash-order）、定高（data-dash-h + --dash-h）和收起（hidden）由脚本写在模块上，见「Dashboard layout」那一节。
-   待办和最近订单外面那两层（.grid、aside）不参与排版，四个模块是同一个网格的孩子。内容区不到 1101 宽时不用网格，各占一行。 */
+   待办、任务和最近订单外面那两层（.grid、aside）不参与排版，五个模块是同一个网格的孩子。内容区不到 1101 宽时不用网格，各占一行。 */
 html[data-theme] #page-dashboard > .grid, html[data-theme] #page-dashboard > .grid > aside { display:contents; }
 html[data-theme] #page-dashboard [data-dash-module] { order:var(--dash-order, 0); min-width:0; }
 html[data-theme] #page-dashboard [data-dash-module][hidden] { display:none; }
-html[data-theme] .page.active.page-enter#page-dashboard :is(#tasks, #recentOrders) { animation:uiRise .5s var(--ease-out) backwards; animation-delay:.1s; }
+html[data-theme] .page.active.page-enter#page-dashboard :is(#tasks, #dashMyTasks, #recentOrders) { animation:uiRise .5s var(--ease-out) backwards; animation-delay:.1s; }
 @media (min-width: 1101px) {
   html[data-theme] #page-dashboard.active { display:grid; grid-template-columns:repeat(12, minmax(0, 1fr)); column-gap:16px; row-gap:18px; align-items:start; }
   html[data-theme] #page-dashboard [data-dash-module] { grid-column:span var(--dash-span, 12); }
@@ -4506,12 +4511,12 @@ html[data-theme] #page-dashboard .board-panel { container:dash-board / inline-si
   html[data-theme] .board-head-actions .board-settings-btn { width:32px; padding:0; justify-content:center; }
   html[data-theme] .board-head-actions .board-settings-btn > span { display:none; }
 }
-/* 定高：看板的高指列高（和撑满第一屏那一行是同一个属性），待办、最近订单的高是面板外高，里面的列表自己滚。820 px 以下不用。 */
+/* 定高：看板的高指列高（和撑满第一屏那一行是同一个属性），待办、任务、最近订单的高是面板外高，里面的列表自己滚。820 px 以下不用。 */
 @media (min-width: 821px) {
   html[data-theme] #page-dashboard .board-panel[data-dash-h] .board-column { height:var(--dash-h); }
-  html[data-theme] #page-dashboard :is(#tasks, #recentOrders)[data-dash-h]:not([hidden]) { height:var(--dash-h); display:flex; flex-direction:column; min-height:0; }
-  html[data-theme] #page-dashboard :is(#tasks, #recentOrders)[data-dash-h] > :not(.dash-edit) { flex:none; }
-  html[data-theme] #page-dashboard :is(#tasks, #recentOrders)[data-dash-h] :is(#taskList, #recentOrderList) { flex:1 1 auto; min-height:0; overflow-y:auto; scrollbar-width:thin; }
+  html[data-theme] #page-dashboard :is(#tasks, #dashMyTasks, #recentOrders)[data-dash-h]:not([hidden]) { height:var(--dash-h); display:flex; flex-direction:column; min-height:0; }
+  html[data-theme] #page-dashboard :is(#tasks, #dashMyTasks, #recentOrders)[data-dash-h] > :not(.dash-edit) { flex:none; }
+  html[data-theme] #page-dashboard :is(#tasks, #dashMyTasks, #recentOrders)[data-dash-h] :is(#taskList, #dashMyTaskList, #recentOrderList) { flex:1 1 auto; min-height:0; overflow-y:auto; scrollbar-width:thin; }
 }
 /* 待办变窄（拖到 4 到 6 格、排在右边一栏）：每条变成「图标 + 三行文字，按钮另起一行」，副标题收起，筛选条自己折行。
    只管用网格时拖窄了的待办：默认的 7 格在小窗口里也会不到 560，那时和不用网格的窄窗口、手机一样，保持原来的样子。 */
@@ -4525,12 +4530,12 @@ html[data-theme] #page-dashboard #tasks { container:dash-tasks / inline-size; }
     html[data-theme] #tasks:is([data-dash-span="4"], [data-dash-span="5"], [data-dash-span="6"]) > .section-head .section-meta { display:none; }
   }
 }
-/* 最近订单拖窄（3、4 格）：副标题收起，「全部订单 →」不折成两行，标题栏和宽的时候一样只有一行。 */
-html[data-theme] #recentOrders > .section-head > .link-btn { flex:none; white-space:nowrap; }
+/* 任务、最近订单拖窄（3、4 格）：副标题收起，「全部任务 →」「全部订单 →」不折成两行，标题栏和宽的时候一样只有一行。 */
+html[data-theme] :is(#dashMyTasks, #recentOrders) > .section-head > .link-btn { flex:none; white-space:nowrap; }
 @media (min-width: 1101px) {
-  html[data-theme] #page-dashboard #recentOrders { container:dash-recent / inline-size; }
+  html[data-theme] #page-dashboard :is(#dashMyTasks, #recentOrders) { container:dash-recent / inline-size; }
   @container dash-recent (max-width: 360px) {
-    html[data-theme] #recentOrders > .section-head .section-meta { display:none; }
+    html[data-theme] :is(#dashMyTasks, #recentOrders) > .section-head .section-meta { display:none; }
   }
 }
 
@@ -6103,19 +6108,22 @@ html[data-theme] .my-task-undated .my-task-chip { height:28px; line-height:28px;
 html[data-theme] #page-my-tasks [hidden] { display:none; }
 html[data-theme] .my-tasks-add { flex:none; height:44px; }
 html[data-theme] .my-tasks-panel { padding:4px 20px 6px; }
-html[data-theme] #myTaskList .task { grid-template-columns:20px minmax(0,1fr); padding:4px; cursor:pointer; }
-html[data-theme] #myTaskList .task-title { display:flex; align-items:center; gap:8px; }
-html[data-theme] #myTaskList .task-title > span:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+/* 工作台的「任务」（#dashMyTaskList）和清单是一样的行。用 id 不用类：上面 :is(#taskList, .calendar-task-list) 那几条按 id 算优先级，类压不过。 */
+html[data-theme] :is(#myTaskList, #dashMyTaskList) .task { grid-template-columns:20px minmax(0,1fr); padding:4px; cursor:pointer; }
+html[data-theme] :is(#myTaskList, #dashMyTaskList) .task-title { display:flex; align-items:center; gap:8px; }
+html[data-theme] :is(#myTaskList, #dashMyTaskList) .task-title > span:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; }
 html[data-theme] .my-task-group-by { display:flex; align-items:center; justify-content:flex-end; gap:10px; margin-right:-8px; padding:8px 0 2px; color:var(--gray-600); font-size:12px; }
 html[data-theme] .my-task-group-by .segment-option { height:26px; min-height:26px; padding:0 12px; font-size:12px; }
 html[data-theme] .my-task-head { padding:11px 4px 4px; color:var(--gray-600); font-size:12px; font-weight:600; }
-html[data-theme] #myTaskList .task + .my-task-head { border-top:1px solid var(--surface-border); }
-html[data-theme] #myTaskList .my-task-head + .task { border-top:0; }
+html[data-theme] :is(#myTaskList, #dashMyTaskList) .task + .my-task-head { border-top:1px solid var(--surface-border); }
+html[data-theme] :is(#myTaskList, #dashMyTaskList) .my-task-head + .task { border-top:0; }
 html[data-theme] #myTaskList button.my-task-head { display:flex; align-items:center; gap:4px; width:100%; padding:10px 4px 8px; border:0; background:none; font-family:inherit; cursor:pointer; }
 html[data-theme] button.my-task-head:hover { color:var(--gray-900); }
 html[data-theme] button.my-task-head .ui-icon { width:14px; height:14px; transition:transform var(--motion-fast) var(--ease); }
 html[data-theme] button.my-task-head[aria-expanded="true"] .ui-icon { transform:rotate(90deg); }
 html[data-theme] .my-tasks-empty { padding:16px 4px 14px; color:var(--gray-500); font-size:13px; }
+html[data-theme] #dashMyTasks .my-tasks-add { width:100%; margin:2px 0 6px; }
+html[data-theme] #dashMyTasks .my-task-found { margin:2px 0 6px; }
 /* 圆圈画 20px，能点到的地方大一圈。 */
 html[data-theme] .my-task-check { position:relative; display:grid; place-items:center; width:20px; height:20px; padding:0; border:1.5px solid var(--gray-400); border-radius:50%; background:transparent; color:var(--surface-bg); cursor:pointer; }
 html[data-theme] .my-task-check::after { content:''; position:absolute; inset:-10px; }
@@ -6923,6 +6931,17 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           </div>
           <div class="tasks" id="taskList"></div>
         </section>
+        <section class="panel" id="dashMyTasks" data-dash-module="mytasks">
+          <div class="section-head">
+            <div>
+              <div class="section-title">任务</div>
+              <div class="section-meta" id="dashMyTaskMeta"></div>
+            </div>
+            <button class="link-btn" type="button" data-page-link="my-tasks">全部任务 <span aria-hidden="true">→</span></button>
+          </div>
+          <input class="order-list-search my-tasks-add" id="dashMyTaskAdd" type="text" maxlength="200" placeholder="记一条任务，回车就记下" autocomplete="off" aria-label="记一条任务" disabled>
+          <div class="calendar-task-list" id="dashMyTaskList"></div>
+        </section>
         <aside>
           <section class="panel" id="recentOrders" data-dash-module="recent">
             <div class="section-head">
@@ -7080,7 +7099,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
             <div class="order-list-count" id="fullSearchResultCount">请输入关键词</div>
           </div>
           <div class="full-search-query">
-            <input id="fullSearchInput" type="search" placeholder="搜索客户、订单、电话、金额、国家、物流和备注" autocomplete="off" aria-label="搜索全部数据">
+            <input id="fullSearchInput" type="search" placeholder="搜索客户、订单、电话、金额、国家、物流、任务、续费和费用" autocomplete="off" aria-label="搜索全部数据">
             <button class="btn btn-primary btn-small" id="fullSearchSubmit" type="button">搜索</button>
           </div>
         </div>
@@ -7089,6 +7108,9 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           <button class="segment-option" type="button" data-full-search-type="customer">客户</button>
           <button class="segment-option" type="button" data-full-search-type="order">订单</button>
           <button class="segment-option" type="button" data-full-search-type="tracking">物流</button>
+          <button class="segment-option" type="button" data-full-search-type="mytask">任务</button>
+          <button class="segment-option" type="button" data-full-search-type="renewal">续费</button>
+          <button class="segment-option" type="button" data-full-search-type="cost">费用</button>
           <button class="segment-option" type="button" data-full-search-type="page">功能入口</button>
         </div>
         <div class="full-search-result-groups" id="fullSearchResultGroups"></div>
@@ -8824,12 +8846,12 @@ const safeStorage = {
     queueServerPref(key, null);
   }
 };
-// 主题、强调色、「发送到飞书群」的选择、每日问候、通知列表和已读、工作台布局、订单列表行距、续费列表分组、任务页看清单还是看板。
+// 主题、强调色、「发送到飞书群」的选择、每日问候、通知列表和已读、工作台布局、订单列表行距、续费列表分组、任务页看清单还是看板、业绩目标是不是沿用来的。
 // localStorage 跟着页面地址走，地址里有端口：上次的端口被占、Mac App 换了端口启动，这些就全没了
 // （主题回到默认，几百条通知全部变回未读）。所以本机服务在数据目录里也存一份，并写进它发出的页面
 // （ots-prefs 这个 meta）：页面一开始就用它盖住 localStorage，之后每次改动两边都写。
 // 服务那边的 null 表示「特意清掉了」（比如主题改回跟随系统），页面这边还留着旧值的话也清掉。
-const serverPrefKeys = new Set(['trade-order-system-theme', 'ots-accent-v1', 'ots-skin-v1', 'ots-feishu-send-v1', 'ots-greet-v1', 'ots-notif-read-v1', 'ots-notif-events-v1', 'ots-dashboard-layout-v1', 'ots-order-list-density-v1', 'ots-renewal-group-v1', 'ots-my-tasks-view-v1', 'ots-my-tasks-group-v1']);
+const serverPrefKeys = new Set(['trade-order-system-theme', 'ots-accent-v1', 'ots-skin-v1', 'ots-feishu-send-v1', 'ots-greet-v1', 'ots-notif-read-v1', 'ots-notif-events-v1', 'ots-dashboard-layout-v1', 'ots-order-list-density-v1', 'ots-renewal-group-v1', 'ots-my-tasks-view-v1', 'ots-my-tasks-group-v1', 'ots-target-carried-v1']);
 const pendingServerPrefs = new Map();
 let serverPrefsAdopted = false;
 let serverPrefTimer = 0;
@@ -11270,6 +11292,7 @@ async function loadMacAppState() {
     macSaveLastError = '';
     macSaveLastErrorKind = '';
     readOnlyBaselineJson = null;
+    carryPerformanceTarget();
     // 数据库读完之前取到的当月汇率，现在写进去。
     if (!applyAutoExchangeRate()) renderExchangeNote();
     scheduleExistingImageCompression();
@@ -13416,6 +13439,44 @@ function renderExchangeSettings() {
 }
 function targetForMonth(month) {
   return Number((state.performanceTargets || {})[month] || 0);
+}
+// 新的一个月还没有目标：沿用之前最近一个有记录的月份，写进这个月（不是临时算的，过了这个月历史里还在）。特意清掉的月份
+// 存的是 0，不再沿用；以前空着的月份不补。哪个月是沿用来的只用来写卡片上那行小字，记在界面偏好里，存过或清过那个月就去掉。
+const targetCarriedKey = 'ots-target-carried-v1';
+function targetCarriedFrom(month) {
+  try { return JSON.parse(safeStorage.getItem(targetCarriedKey))?.[month] || ''; } catch (_) { return ''; }
+}
+function setTargetCarried(month, from = '') {
+  if (from) safeStorage.setItem(targetCarriedKey, JSON.stringify({ [month]:from }));
+  else if (targetCarriedFrom(month)) safeStorage.removeItem(targetCarriedKey);
+}
+// 数据库可写时才写；写了回 true，由调用的地方重画（重画时存）。
+function carryPerformanceTarget() {
+  if (macStorageMode !== 'ready') return false;
+  const targets = state.performanceTargets || {};
+  const month = normalizeMonth(new Date().toISOString());
+  if (month in targets) return false;
+  const from = Object.keys(targets).filter(key => /^\d{4}-\d{2}$/.test(key) && key < month).sort().pop();
+  const goal = targetForMonth(from);
+  if (!(goal > 0)) return false;
+  state.performanceTargets = { ...targets, [month]:goal };
+  setTargetCarried(month, from);
+  return true;
+}
+// 改一个月的目标，返回撤销：原来没有记录的就去掉记录，「沿用」的小字也还原。
+function changeTargetForMonth(month, amount) {
+  const { [month]:before, ...rest } = state.performanceTargets || {};
+  const from = targetCarriedFrom(month);
+  const apply = (value, carried) => {
+    if (value === undefined) delete state.performanceTargets[month];
+    else state.performanceTargets = { ...state.performanceTargets, [month]:value };
+    setTargetCarried(month, carried);
+    targetDraft = null;
+    render();
+  };
+  state.performanceTargets = rest;
+  apply(amount, '');
+  return () => apply(before, from);
 }
 // 达成率：没达成时向下取整（最多 99%），达成后再四舍五入。以前完成 99.6% 显示「100%」，卡片变成绿色达成样式，
 // 目标页还写「已经超出目标 $-33」。
@@ -18714,19 +18775,21 @@ async function runAiCustomerPasteAnalysis({ skipConfirm = false } = {}) {
     }
   }
 }
-// 名字和侧栏一致（订单、客户、物流、数据与目标……），关键词带英文和拼音首字母。
+// 侧栏的每一页这里都有，名字和页面顶上写的一样；关键词带英文、拼音首字母和以前的叫法。
+// alias 是这一页以前的名字：打它的时候和打现在的名字一样排（「续费」回车还是开续费列表，不是续费分析）。
 const globalSearchPageDefs = [
   { page:'dashboard', title:'工作台', icon:'□', keywords:'gzt gongzuotai dashboard home 首页 概览 提醒 待办 最近订单 看板' },
+  { page:'my-tasks', title:'任务', icon:'✓', keywords:'rw renwu tasks todo 清单 看板 提醒 任务日历 我的任务' },
   { page:'order-list', title:'订单', icon:'☷', keywords:'dd dingdan orders order list 订单列表 全部订单 表格 筛选 排序 待收款' },
   { page:'customers', title:'客户', icon:'◇', keywords:'kh kehu customers customer clients 客户管理 联系人 邮箱 电话 地址 国家 标签 复购' },
   { page:'logistics', title:'物流', icon:'⇢', keywords:'wl wuliu logistics tracking shipping 物流查询 快递 运单 单号 DHL FedEx UPS 轨迹 签收' },
   { page:'calendar', title:'日历', icon:'▦', keywords:'rl rili calendar 日期 交期 发货 提醒 排期' },
-  { page:'amount', title:'数据与目标', icon:'⌁', keywords:'sj shuju data stats 金额统计 收款 销售 统计 美元 人民币 汇率 报表 趋势' },
+  { page:'amount', title:'金额统计', icon:'⌁', keywords:'jetj jine tongji sj shuju data stats 数据与目标 收款 销售 统计 美元 人民币 汇率 报表 趋势' },
   { page:'analysis', title:'经营分析', icon:'⌁', keywords:'jyfx jingying fenxi analysis 经营分析 环比 上月 产品贡献 客户贡献 新客户 老客户 待收' },
   { page:'targets', title:'业绩目标', icon:'◎', keywords:'yjmb yeji mubiao targets goals 目标 完成率 销售' },
   { page:'platform', title:'平台费用', icon:'⌁', keywords:'ptfy pingtai feiyong fy 费用 alfy ali alibaba 阿里巴巴 阿里费用 国际站 基础会员 出口通 金品诚企 问鼎 wending 顶级展位 顶展 竞拍 点击 广告费 直通车 p4p 年费 分摊 粘贴' },
   { page:'company', title:'公司成本', icon:'⌁', keywords:'gscb gongsi chengben yunying feiyong 公司运营费用 运营成本 开支 工资 社保 房租 物业 水电 网络 办公 差旅 软件 分摊' },
-  { page:'subscriptions', title:'续费', icon:'↻', keywords:'xf xufei subscriptions renewals 订阅 VPS 扣费 会员 软件 服务器 域名' },
+  { page:'subscriptions', title:'续费列表', alias:'续费', icon:'↻', keywords:'xflb xf xufei liebiao subscriptions renewals 订阅 VPS 扣费 会员 软件 服务器 域名' },
   { page:'subs-calendar', title:'续费日历', icon:'↻', keywords:'xfrl xufei rili subscription calendar 续费日历 扣费日历' },
   { page:'subs-analysis', title:'续费分析', icon:'↻', keywords:'xffx xufei fenxi subscription analysis 续费统计' },
   { page:'subs-history', title:'续费历史', icon:'↻', keywords:'xfls xufei lishi subscription history 续费记录 扣费记录' },
@@ -18735,8 +18798,11 @@ const globalSearchPageDefs = [
 ];
 // 「操作」：输入「新建」「新建订单」直接给出新建入口，不再列出几十张操作记录里写着「新建订单」的单。
 const globalSearchActionDefs = [
-  { action:'new-order', title:'新建订单', icon:'+', keywords:'xjdd xinjian dingdan new order create 新订单 创建订单 添加订单 开单' },
-  { action:'new-customer', title:'新建客户', icon:'+', keywords:'xjkh xinjian kehu new customer create 新客户 添加客户 建档' }
+  { action:'new-order', title:'新建订单', icon:'+', keywords:'xjdd xinjian dingdan new order create 新订单 创建订单 添加订单 开单', subtitle:'打开新建订单表单' },
+  { action:'new-customer', title:'新建客户', icon:'+', keywords:'xjkh xinjian kehu new customer create 新客户 添加客户 建档', subtitle:'打开新建客户表单' },
+  { action:'new-task', title:'记任务', icon:'+', keywords:'jrw ji renwu new task todo 新建任务 添加任务 记一条', subtitle:'记一条自己的任务' },
+  { action:'new-renewal', title:'新增续费项', icon:'+', keywords:'xzxf xinzeng xufei new subscription renewal 新建续费 添加续费 订阅', subtitle:'打开新增续费项' },
+  { action:'new-cost', title:'记一笔费用', icon:'+', keywords:'jyb ji yibi feiyong new cost 新建费用 添加费用 平台费用 公司成本', subtitle:'打开记一笔' }
 ];
 // #endregion
 // #region Global search and order list filtering
@@ -18826,6 +18892,56 @@ function globalSearchOrderDate(order = {}) {
   if (!date || date === '1970-01-01') return '';
   return date.slice(0, 4) === String(new Date().getFullYear()) ? date.slice(5) : date;
 }
+// 任务、续费、费用各读页面里自己的那一份（myTaskState、subscriptionState、costState），不进 state。没读回来的先没有，读回来重画（loadGlobalSearchData）。
+// 做完的任务排在没做完的后面，分再高也不越过去。
+function globalSearchTaskResults(query, today = datePickerToday()) {
+  return myTaskState.tasks.flatMap(task => {
+    const score = globalSearchScore(task.title, [task.title, task.category, task.note, ...task.subtasks.map(step => step.title)].join(' '), query);
+    if (score < 0) return [];
+    const done = task.status === 'done';
+    const when = done ? `${myTaskDayText(myTaskDoneDay(task), today)}做完`
+      : !task.dueOn ? '没定日期' : myTaskLateText(task, today) || `${myTaskDayText(task.dueOn, today)}${task.dueTime ? ` ${task.dueTime}` : ''}`;
+    const steps = task.subtasks.length ? `小步骤 ${task.subtasks.filter(step => step.done).length}/${task.subtasks.length}` : '';
+    return [{ type:'mytask', group:'任务', kind:done ? '已完成' : '任务', icon:'✓', id:task.id, title:task.title, subtitle:[task.category, when, steps].filter(Boolean).join(' · '), score:done ? score / 10 : score + 26 }];
+  });
+}
+function globalSearchRenewalResults(query) {
+  const today = subscriptionLocalDate();
+  const rate = subscriptionRates();
+  return subscriptionState.items.flatMap(item => {
+    const score = globalSearchScore(item.name, [item.name, item.category, item.provider, item.paymentMethod].join(' '), query);
+    if (score < 0) return [];
+    const schedule = subscriptionSchedule(item, today, rate);
+    const when = [subscriptionWhenDate(schedule), subscriptionWhen(schedule, item).text].filter(Boolean).join(' ');
+    return [{ type:'renewal', group:'续费', kind:'续费', icon:'↻', id:item.id, title:item.name, subtitle:[subscriptionMoney(schedule.cycleAmount ?? item.amount, item.currency), item.category, when, item.paymentMethod].filter(Boolean).join(' · '), score:score + 24 }];
+  });
+}
+function globalSearchCostResults(query) {
+  return costState.items.flatMap(item => {
+    const kind = costKindLabel(item.book, item.kind);
+    const title = item.name === kind ? kind : `${kind} · ${item.name}`;
+    const score = globalSearchScore(title, title, query);
+    if (score < 0) return [];
+    const money = `${costMoney(item.amount * 100)}${item.per === 'month' ? ' / 月' : ''}`;
+    return [{ type:'cost', group:'费用', kind:costBooks[item.book].title, icon:'¥', id:item.id, title, subtitle:`${money} · ${item.startsOn} ${item.endsOn ? `至 ${item.endsOn}` : '起'}`, score:score + 22 }];
+  });
+}
+// 打开搜索时，三份里没读过的读一次（费用平时进了那一页才读），读回来重画面板。登录前不读。
+async function loadGlobalSearchData() {
+  if (loginPending()) return;
+  const reads = [!myTaskState.loaded && loadMyTasks(), !subscriptionState.loaded && refreshSubscriptionReminders(), !costState.loaded && loadCosts()].filter(Boolean);
+  if (!reads.length) return;
+  await Promise.all(reads);
+  if (document.getElementById('page-search-results').classList.contains('active')) renderFullSearchResults();
+  // 面板已经收起，或者字还在打（输入法选字、防抖还没到）：不动它，下一次重画自然带上。
+  if (!document.getElementById('globalSearchPanel').classList.contains('open') || globalSearchRenderedQuery !== document.getElementById('searchInput').value.trim()) return;
+  const picked = currentGlobalSearchResults[globalSearchActiveIndex];
+  renderGlobalSearchPanel();
+  // ↑↓ 选中的还是原来那一条。
+  const key = item => [item.type, item.id || item.page || item.action, item.source].join();
+  const index = picked ? currentGlobalSearchResults.findIndex(item => key(item) === key(picked)) : -1;
+  if (index >= 0) setGlobalSearchActive(index, { scroll:false });
+}
 // allTracking：物流记录按关联的客户名、订单号也算命中（「查看全部搜索结果」的「物流」页签）。
 // 不传时，物流记录只在查询命中它自己的运单号、承运商或物流状态时才列：搜订单号、客户名时同一批单不在「订单」「物流」两组各出一次。
 function buildGlobalSearchResults(query = '', { allTracking = false } = {}) {
@@ -18834,7 +18950,8 @@ function buildGlobalSearchResults(query = '', { allTracking = false } = {}) {
   const hasQuery = Boolean(tokens.length || cleanQuery);
   const results = [];
   globalSearchPageDefs.forEach(item => {
-    const score = globalSearchScore(item.title, `${item.title} ${item.keywords}`, cleanQuery);
+    const text = `${item.title} ${item.keywords}`;
+    const score = Math.max(globalSearchScore(item.title, text, cleanQuery), item.alias ? globalSearchScore(item.alias, text, cleanQuery) : -1);
     if (score >= 0 && (hasQuery || ['dashboard','order-list','customers','logistics'].includes(item.page))) {
       results.push({ ...item, type:'page', group:'功能入口', kind:'功能', subtitle:`打开${item.title}`, score:score + (hasQuery ? 0 : 200) });
     }
@@ -18842,7 +18959,10 @@ function buildGlobalSearchResults(query = '', { allTracking = false } = {}) {
   if (!hasQuery) return results;
   globalSearchActionDefs.forEach(item => {
     const score = globalSearchScore(item.title, `${item.title} ${item.keywords}`, cleanQuery);
-    if (score >= 0) results.push({ ...item, type:'action', group:'操作', kind:'操作', subtitle:item.action === 'new-order' ? '打开新建订单表单' : '打开新建客户表单', score:score + 30 });
+    // 打的字是动作名字的开头（「新建」「记任务」）或只对上关键词：动作排前面。只是名字中间的一段（「续费」之于「新增续费项」、
+    // 「费用」之于「记一笔费用」）：排在名字同样对得上的页面后面，回车开的是那一页，不是弹出新增的表单。
+    const middle = score >= 62 && score < 100;
+    if (score >= 0) results.push({ ...item, type:'action', group:'操作', kind:'操作', score:middle ? score - 1 : score + 30 });
   });
   // 客户只按自己的资料打分（名字、联系人、邮箱、电话、地址、备注、标签）：以前把名下全部订单的全文也算进来，
   // 搜运单号、金额、订单备注时客户总排在订单前面，Enter 打开的是客户档案。打分用的名字和面板上显示的一致。
@@ -18888,7 +19008,39 @@ function buildGlobalSearchResults(query = '', { allTracking = false } = {}) {
     const who = linkedOrders.length ? `${clientDisplayName(linkedOrders[0].client)}${linkedOrders.length > 1 ? ` 等 ${linkedOrders.length} 单` : ''}` : (item.displayClient || item.client || '未关联客户');
     results.push({ type:'tracking', group:'物流', kind:'物流', icon:'⇢', id:item.id, orderId:item.orderId || '', title, subtitle:`${who} · ${carrierName(item.carrier)} · ${item.status || '待查询'}`, score:score + 25 });
   });
+  results.push(...globalSearchTaskResults(cleanQuery), ...globalSearchRenewalResults(cleanQuery), ...globalSearchCostResults(cleanQuery));
   return results.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
+}
+// 「记成任务」那一行：打的字不少于 2 个才有。认法和任务页的快速输入一样。
+function globalSearchCapture(query) {
+  return [...query].length < 2 ? null : myTaskParseQuick(query, datePickerToday(), myTaskNowTime());
+}
+let globalSearchCapturing = false;
+// ⌘↵ 或点那一行：记成任务，人留在这一页。没记成的话搜的字留着。
+async function captureGlobalSearchTask() {
+  const input = document.getElementById('searchInput');
+  const text = input.value;
+  const parsed = globalSearchCapture(text.trim());
+  if (!parsed || globalSearchCapturing) return;
+  const { found:_found, ...values } = parsed;
+  globalSearchCapturing = true;
+  try {
+    const { task } = await writeMyTasks('save', { task:values });
+    if (input.value === text) {
+      input.value = '';
+      closeGlobalSearchPanel();
+      input.blur();
+    }
+    const when = [task.dueOn && myTaskDayText(task.dueOn, datePickerToday()), task.dueTime].filter(Boolean).join(' ');
+    toast(`记下了：${task.title}`, {
+      desc:[when, task.priority && `优先级 ${myTaskPriorityNames[task.priority]}`, task.category, myTaskRepeatNames[task.repeat]].filter(Boolean).join(' · '),
+      action:() => openRemindedMyTask(task.id), actionText:'打开'
+    });
+  } catch (error) {
+    toast(`没记下：${error.message}`, { tone:'error' });
+  } finally {
+    globalSearchCapturing = false;
+  }
 }
 function renderGlobalSearchPanel({ forceOpen = false } = {}) {
   const input = document.getElementById('searchInput');
@@ -18908,7 +19060,7 @@ function renderGlobalSearchPanel({ forceOpen = false } = {}) {
     map[item.group].push({ item, index });
     return map;
   }, {});
-  const scopes = '<div class="global-search-scope">可搜客户、订单、邮箱电话、地址备注、物流附件</div>';
+  const scopes = '<div class="global-search-scope">可搜客户、订单、物流、任务、续费、费用</div>';
   // 单个字母或数字不参与匹配（按词的前缀比，至少两个字符）：这时说「没有找到」是错的。
   const tooShort = /^[a-z0-9]$/i.test(query.normalize('NFKC'));
   const groupsHtml = Object.entries(grouped).map(([group, items]) => `
@@ -18921,16 +19073,27 @@ function renderGlobalSearchPanel({ forceOpen = false } = {}) {
           <span class="global-search-kind">${escapeAttr(item.kind || item.group)}</span>
         </button>`).join('')}
     </section>`).join('');
+  const capture = globalSearchCapture(query);
+  const captureHtml = capture ? `
+    <button class="global-search-result global-search-capture" type="button" data-global-search-capture>
+      <span class="global-search-icon">+</span>
+      <span class="global-search-copy"><span class="global-search-title"><span>记成任务：${escapeAttr(capture.title)}</span>${capture.found.map(({ label }) => `<span class="oc-pill">${escapeAttr(label)}</span>`).join('')}</span><span class="global-search-sub">不离开这一页，记到任务里</span></span>
+      <span class="global-search-kind">⌘↵</span>
+    </button>` : '';
+  const empty = tooShort ? '<div class="global-search-empty"><strong>再输入一个字符</strong>字母和数字从两个字符开始搜索</div>'
+    // 认出了日期、时间这些：是在记任务，不说「没有找到」。
+    : capture?.found.length ? '' : '<div class="global-search-empty"><strong>没有找到相关内容</strong>可尝试姓名、邮箱、电话、地址、订单号、金额、备注、运单号，或任务、续费、费用的名字</div>';
   panel.innerHTML = `
     <div class="global-search-head"><strong>${query ? `搜索“${escapeAttr(query)}”` : '快速前往'}</strong>${scopes}</div>
-    ${groupsHtml || (tooShort ? '<div class="global-search-empty"><strong>再输入一个字符</strong>字母和数字从两个字符开始搜索</div>' : '<div class="global-search-empty"><strong>没有找到相关内容</strong>可尝试姓名、邮箱、电话、地址、订单号、金额、备注或运单号</div>')}
+    ${groupsHtml || empty}${captureHtml}
     <div class="global-search-foot">
-      <span>↑ ↓ 选择 · Enter 打开 · Esc 关闭${query ? ` · 共 ${allGlobalSearchResults.length} 条结果` : ' · ⌘K 或 / 随时打开搜索'}</span>
+      <span>↑ ↓ 选择 · Enter 打开${capture ? ' · ⌘↵ 记成任务' : ''} · Esc 关闭${query ? ` · 共 ${allGlobalSearchResults.length} 条结果` : ' · ⌘K 或 / 随时打开搜索'}</span>
       ${query && allGlobalSearchResults.length ? `<button class="global-search-all-btn" type="button" data-open-full-search>查看全部搜索结果 <span>${allGlobalSearchResults.length}</span></button>` : ''}
     </div>`;
   // 通知面板开着时不再弹开：输入后马上 Tab 到铃铛回车，延迟到的这次重画会把刚收起的搜索结果又打开、压在遮罩下面。
   const notifOpen = document.getElementById('notifPanel')?.hidden === false;
   if (!notifOpen && (forceOpen || document.activeElement === input || query)) {
+    if (!panel.classList.contains('open')) loadGlobalSearchData();
     panel.classList.add('open');
     input.setAttribute('aria-expanded', 'true');
   }
@@ -18984,6 +19147,12 @@ function activateGlobalSearchItem(item) {
   if (item.type === 'action') {
     if (item.action === 'new-order') document.getElementById('newOrderBtn')?.click();
     if (item.action === 'new-customer') document.getElementById('topNewCustomerBtn')?.click();
+    if (item.action === 'new-task') startMyTask();
+    if (item.action === 'new-renewal') {
+      setPage('subscriptions');
+      openSubscriptionEditor();
+    }
+    if (item.action === 'new-cost') startCost();
   }
   if (item.type === 'customer') {
     setPage('customers');
@@ -19000,6 +19169,12 @@ function activateGlobalSearchItem(item) {
     setPage('logistics');
     openTrackingDetail(item.id);
   }
+  if (item.type === 'mytask') openRemindedMyTask(item.id);
+  if (item.type === 'renewal') {
+    setPage('subscriptions');
+    openSubscriptionDetail(item.id);
+  }
+  if (item.type === 'cost') openCostYear(item.id);
 }
 function openFullSearchResults(query = '') {
   fullSearchQuery = String(query || document.getElementById('searchInput')?.value || '').trim();
@@ -19009,6 +19184,7 @@ function openFullSearchResults(query = '') {
   closeGlobalSearchPanel();
   setPage('search-results');
   renderFullSearchResults();
+  loadGlobalSearchData();
 }
 function renderFullSearchResults() {
   const input = document.getElementById('fullSearchInput');
@@ -19030,7 +19206,7 @@ function renderFullSearchResults() {
   document.querySelectorAll('[data-full-search-type]').forEach(button => button.classList.toggle('active', button.dataset.fullSearchType === fullSearchType));
   countEl.textContent = query ? `${filtered.length} 个结果` : '请输入关键词';
   if (!query) {
-    resultArea.innerHTML = '<div class="full-search-empty"><strong>输入关键词开始搜索</strong>支持客户、订单、电话、金额、国家简称、物流、附件和备注</div>';
+    resultArea.innerHTML = '<div class="full-search-empty"><strong>输入关键词开始搜索</strong>支持客户、订单、电话、金额、国家简称、物流、附件、备注、任务、续费和费用</div>';
     return;
   }
   const grouped = currentFullSearchResults.reduce((map, item, index) => {
@@ -19049,7 +19225,7 @@ function renderFullSearchResults() {
             <span class="global-search-kind">${escapeAttr(item.kind || item.group)}</span>
           </button>`).join('')}
       </div>
-    </section>`).join('') || '<div class="full-search-empty"><strong>没有找到匹配内容</strong>可换用姓名、订单号、电话数字、国家简称或备注关键词</div>';
+    </section>`).join('') || '<div class="full-search-empty"><strong>没有找到匹配内容</strong>可换用姓名、订单号、电话数字、国家简称、备注关键词，或任务、续费、费用的名字</div>';
 }
 // 订单被搜索的文本只取用户看得到的字段：以前把整张单（内部 id、操作记录、更新时间、飞书状态……）都拼进去，
 // 搜「250」会命中 id 里的数字。阶段用中文名（报价、生产中），不用内部英文值。客户档案只取联系方式和地址。
@@ -19155,7 +19331,7 @@ function emptyStateHtml({ icon, title, text, action = '' }) {
 }
 function renderPageContent(page, { entering = false } = {}) {
   const pages = {
-    dashboard: () => { renderMonthSelects(); renderStats(); renderPipeline(); renderTrash(); renderRecentOrders(); renderTasks(); },
+    dashboard: () => { renderMonthSelects(); renderStats(); renderPipeline(); renderTrash(); renderRecentOrders(); renderTasks(); renderDashMyTasks(); },
     'order-list': renderOrderListPage,
     'search-results': renderFullSearchResults,
     logistics: () => { renderLogistics(); renderPriceHistory(); },
@@ -22156,16 +22332,8 @@ async function saveTargetFromInput() {
     });
     if (!answer.confirmed) { input.focus(); return false; }
   }
-  state.performanceTargets = state.performanceTargets || {};
-  state.performanceTargets[month] = amount;
-  targetDraft = null;
-  render();
-  toast(`${monthLabel(month)}目标已设为 ${summaryMoney(amount, 'USD')}`, { desc:'工作台的目标卡已同步', undo:() => {
-    if (previous > 0) state.performanceTargets[month] = previous;
-    else delete state.performanceTargets[month];
-    targetDraft = null;
-    render();
-  } });
+  const undo = changeTargetForMonth(month, amount);
+  toast(`${monthLabel(month)}目标已设为 ${summaryMoney(amount, 'USD')}`, { desc:'工作台的目标卡已同步', undo });
   return true;
 }
 async function clearTargetForMonth() {
@@ -22182,14 +22350,8 @@ async function clearTargetForMonth() {
     danger:true
   });
   if (!answer.confirmed) return;
-  delete state.performanceTargets[month];
-  targetDraft = null;
-  render();
-  toast(`${monthLabel(month)}的目标已清除`, { undo:() => {
-    state.performanceTargets[month] = previous;
-    targetDraft = null;
-    render();
-  } });
+  // 存 0，不是去掉：去掉的话下次打开又沿用回来了。
+  toast(`${monthLabel(month)}的目标已清除`, { undo:changeTargetForMonth(month, 0) });
 }
 // 换月份时目标框里还有没保存的数：先问「保存 / 放弃 / 继续编辑」，不再悄悄丢掉。
 async function changeTargetMonth(nextMonth) {
@@ -28133,6 +28295,10 @@ function similarOrderNumGroups(orders = []) {
   });
   return [...groups.values()].filter(list => list.length > 1);
 }
+// 清掉的月份存的是 0，不算。
+function performanceTargetCount(data) {
+  return Object.values(data.performanceTargets || {}).filter(amount => Number(amount) > 0).length;
+}
 // 导入预览头部的「文件里有什么」：订单和客户总写，垃圾箱、已删除订单、业绩目标有才写。
 function dataSummaryText(data) {
   return [
@@ -28140,7 +28306,7 @@ function dataSummaryText(data) {
     `${Object.keys(data.customers || {}).length} 位客户`,
     (data.trashOrders || []).length ? `垃圾箱 ${data.trashOrders.length} 张` : '',
     (data.deletedOrders || []).length ? `已删除订单 ${data.deletedOrders.length} 张` : '',
-    Object.keys(data.performanceTargets || {}).length ? `业绩目标 ${Object.keys(data.performanceTargets).length} 个` : ''
+    performanceTargetCount(data) ? `业绩目标 ${performanceTargetCount(data)} 个` : ''
   ].filter(Boolean).join(' · ');
 }
 // 导入文件里的金额：手工整理、从表格转出来的 JSON 常写成 "1,200"、"$500"、"1200.50 "。
@@ -33384,7 +33550,7 @@ window.addEventListener('resize', debounce(() => {
 // 费用 › 平台费用（阿里巴巴国际站：基础会员、问鼎、顶级展位年付，广告费每月；顶级展位可以记竞拍日和月均点击；能从 Excel 粘贴一次记好几笔）和 › 公司成本（工资、房租这类每月固定的，预付的，水电办公这类零星的）。
 // 两本账（book）用同一套：一笔一行带计费起止日，per = 'total' 总额按月平分到每个月，per = 'month' 每月固定这么多；
 // 另有几类按月直接填实际数（平台的广告费记当月消耗，公司的零星开支）。
-// 数据在本地服务自己的两张表里（mac-app/cost-store.js），不进 state：工作台、报表、搜索、导出导入都看不到。金额都是人民币，按分算。
+// 数据在本地服务自己的两张表里（mac-app/cost-store.js），不进 state：工作台、报表、导出导入都看不到，只有顶栏搜索和搜索结果页列得出来（读页面里这一份）。金额都是人民币，按分算。
 const costBooks = {
   platform:{
     title:'平台费用', rule:'年费按月平分 · 广告费记当月消耗 · 人民币',
@@ -33548,8 +33714,13 @@ function applyCostData(data) {
   costState.loaded = true;
   costState.error = '';
 }
-async function loadCosts(book) {
-  if (costState.loading) return;
+// book 是正在看的那一页；从搜索里读的时候不给。正在读的时候再要，等的是同一次。
+let costReading = null;
+function loadCosts(book) {
+  if (!costState.loading) costReading = readCosts(book);
+  return costReading;
+}
+async function readCosts(book) {
   const generation = ++costReadGeneration;
   costState.loading = true;
   try {
@@ -33560,7 +33731,27 @@ async function loadCosts(book) {
   } finally {
     costState.loading = false;
   }
-  renderCostPage(book);
+  // 读的这会儿可能换到了另一本账的页面：画正在看的那一页。
+  const open = costBookIds.find(id => document.getElementById(`page-${id}`).classList.contains('active')) || book;
+  if (open) renderCostPage(open);
+}
+// 从搜索打开一笔：去它那一页，翻到算得到它的那一年（今年算得到就是今年）。
+function openCostYear(id) {
+  const item = costState.items.find(entry => entry.id === id);
+  if (!item) return;
+  const months = Object.keys(costSpread(item, datePickerToday().slice(0, 7)));
+  const thisYear = Number(datePickerToday().slice(0, 4));
+  const years = [...new Set(months.map(key => Number(key.slice(0, 4))))];
+  costState.year[item.book] = !years.length || years.includes(thisYear) ? thisYear : Math.max(...years) < thisYear ? Math.max(...years) : Math.min(...years);
+  if (document.getElementById(`page-${item.book}`).classList.contains('active')) renderCostPage(item.book);
+  else setPage(item.book);
+}
+// 记一笔：在公司成本页上就记公司成本，别处记平台费用。费用还没读过的先读完。
+async function startCost() {
+  const book = document.getElementById('page-company').classList.contains('active') ? 'company' : 'platform';
+  setPage(book);
+  if (!costState.loaded) await costReading;
+  if (document.getElementById(`page-${book}`).classList.contains('active') && !document.querySelector('.modal-backdrop.open')) openCostEditor(book);
 }
 function costRoot(book) {
   const root = document.querySelector(`.cost-page[data-cost-book="${book}"]`);
@@ -34553,9 +34744,9 @@ function findMyTask(id) { return myTaskState.tasks.find(task => task.id === id);
 // 看板上的列，加上固定在最后的「已完成」。
 function myTaskAllColumns() { return [...myTaskState.columns, { id:'done', name:'已完成' }]; }
 function myTaskColumnName(id) { return myTaskState.columns.find(column => column.id === id)?.name; }
-// 这条任务现在看得见的那个元素：清单的行、看板的卡片或日历的格子（三种都画过，只露着一种）。
+// 这条任务现在看得见的那个元素：清单的行、看板的卡片、日历的格子或工作台那一块的行（都画过，只露着一种）。
 function shownMyTaskEl(id) {
-  return [...document.querySelectorAll(`#page-my-tasks [data-my-task-id="${CSS.escape(id)}"]`)].find(el => el.offsetParent);
+  return [...document.querySelectorAll(`:is(#page-my-tasks, #dashMyTasks) [data-my-task-id="${CSS.escape(id)}"]`)].find(el => el.offsetParent);
 }
 function myTaskView() {
   const view = safeStorage.getItem(myTaskViewKey);
@@ -34653,15 +34844,16 @@ function myTaskRowHtml(task, today) {
   const title = escapeAttr(task.title);
   return `<div class="task${done ? ' my-task-done' : ''}" data-my-task-id="${escapeAttr(task.id)}" tabindex="0">${myTaskCheckHtml(task)}<div class="task-main" title="${title}"><div class="task-title"><span>${title}</span></div><div class="task-sub">${myTaskMetaHtml(task, today)}</div></div></div>`;
 }
+function myTaskGroupHtml(group, today, late) {
+  const postpone = late ? '<button class="btn btn-ghost btn-small" type="button" data-my-task-action="postpone">都顺延到今天</button>' : '';
+  return `<div class="my-task-head"><span>${escapeAttr(group.title)} · ${group.items.length}</span>${postpone}</div>${group.items.map(task => myTaskRowHtml(task, today)).join('')}`;
+}
 function myTaskListHtml(tasks, today) {
   if (!tasks.length && myTaskSearch) return '<div class="my-tasks-empty">没有符合的任务</div>';
   if (!tasks.length) return `<div class="my-tasks-empty">${myTaskCategory ? '这个分类' : ''}还没有任务。在上面打一行字，回车就记下。</div>`;
   const rows = list => list.map(task => myTaskRowHtml(task, today)).join('');
   const by = myTaskGroupBy();
-  const groups = myTaskGroups(tasks, today, by).map(group => {
-    const late = by === 'time' && myTaskLateDays(group.items[0], today) ? '<button class="btn btn-ghost btn-small" type="button" data-my-task-action="postpone">都顺延到今天</button>' : '';
-    return `<div class="my-task-head"><span>${escapeAttr(group.title)} · ${group.items.length}</span>${late}</div>${rows(group.items)}`;
-  });
+  const groups = myTaskGroups(tasks, today, by).map(group => myTaskGroupHtml(group, today, by === 'time' && myTaskLateDays(group.items[0], today)));
   const { recent, older } = myTaskDoneParts(tasks, today);
   if (!recent.length && !older.length) return groups.join('');
   // 在搜的时候，做完的里面搜到几条就直接列出来。
@@ -34695,6 +34887,8 @@ function searchMyTasks(text) {
   myTaskSearch = text.trim().toLowerCase();
   renderMyTasks();
 }
+// 重画前后认同一行：任务按编号，分组的标题按名字。
+function myTaskFlowKey(el) { return el.dataset.myTaskId || el.textContent.split(' · ')[0]; }
 function renderMyTasks({ entering = false } = {}) {
   const root = document.getElementById('page-my-tasks');
   if (entering) {
@@ -34704,6 +34898,7 @@ function renderMyTasks({ entering = false } = {}) {
     loadMyTasks();
   }
   dockMyTaskPane();
+  renderDashMyTasks();
   if (!root.classList.contains('active')) return;
   const today = datePickerToday();
   const view = myTaskView();
@@ -34731,8 +34926,7 @@ function renderMyTasks({ entering = false } = {}) {
   root.querySelectorAll('.my-tasks-add, [data-my-task-add]').forEach(el => { el.disabled = !myTaskState.loaded; });
   if (!myTaskState.loaded) return;
   // 只画正在看的那一种：清单、看板、日历各管各的。任务换了位置就滑过去，分组的标题跟着一起让开。
-  const key = el => el.dataset.myTaskId || el.textContent.split(' · ')[0];
-  uiFlow(root, '[data-my-task-id], #myTaskList .my-task-head', key, () => {
+  uiFlow(root, '[data-my-task-id], #myTaskList .my-task-head', myTaskFlowKey, () => {
     if (view === 'list') {
       redrawMyTasks(document.getElementById('myTaskList'), myTaskListHtml(tasks, today));
       // 选中的那一条左右各宽 10px，要在量新位置之前选好。
@@ -34740,6 +34934,26 @@ function renderMyTasks({ entering = false } = {}) {
     } else if (view === 'board') renderMyTaskBoard(root, tasks, today);
     else renderMyTaskCalendar(root, tasks, today);
   });
+}
+// 今天要做的和以前过期的各几条：工作台那一块和每天的问候用。
+function myTaskDueCounts(today = datePickerToday()) {
+  const due = myTasksDueToday(myTaskState.tasks, today);
+  const late = due.filter(task => myTaskLateDays(task, today)).length;
+  return { due, late, now:due.length - late };
+}
+// 工作台的「任务」：已过期的和今天的，和侧栏「任务」上的数是同一批。
+function renderDashMyTasks() {
+  if (!document.getElementById('page-dashboard').classList.contains('active')) return;
+  const root = document.getElementById('dashMyTasks');
+  document.getElementById('dashMyTaskAdd').disabled = !myTaskState.loaded;
+  const list = document.getElementById('dashMyTaskList');
+  if (!myTaskState.loaded) return redrawMyTasks(list, myTaskState.error ? `<div class="my-tasks-empty">${escapeAttr(myTaskState.error)}</div>` : '');
+  const today = datePickerToday();
+  const { due, late, now } = myTaskDueCounts(today);
+  document.getElementById('dashMyTaskMeta').textContent = [now && `今天 ${now} 条`, late && `已过期 ${late} 条`].filter(Boolean).join(' · ') || '今天没有任务';
+  const html = myTaskGroups(due, today, 'time').map(group => myTaskGroupHtml(group, today, myTaskLateDays(group.items[0], today))).join('')
+    || '<div class="my-tasks-empty">在上面打一行字，回车就记下；写了「今天」的会列在这里。</div>';
+  uiFlow(root, '[data-my-task-id], .my-task-head', myTaskFlowKey, () => redrawMyTasks(list, html));
 }
 async function myTaskRequest(resource, body) {
   let response;
@@ -34818,18 +35032,19 @@ function showMyTaskFound(input) {
   const html = found.map(({ text, label }) => `<span class="oc-pill"><span>${escapeAttr(label)}</span><button type="button" data-text="${escapeAttr(text)}" title="不认，留在标题里" aria-label="不认「${escapeAttr(text)}」，留在标题里">${uiIcon('x')}</button></span>`).join('');
   if (row.__html !== html) row.innerHTML = row.__html = html;
 }
-// 清单顶上、看板每列下面、日历的格子里都用它：带上正在看的分类，不然记完就被筛掉了。没记成就把字放回去。
+// 清单顶上、看板每列下面、日历的格子里、工作台的「任务」都用它。在任务页上带上正在看的分类，不然记完就被筛掉了。没记成就把字放回去。
 async function addMyTask(input) {
   const text = input.value;
   if (!text.trim()) return;
   // 输入框在哪就记到哪：看板的列里（data-my-task-column）记进那一列，日历的格子里（data-my-task-day）记成那一天到期。
   const status = input.closest('[data-my-task-column]')?.dataset.myTaskColumn;
+  const looking = input.closest('#page-my-tasks') ? myTaskCategory : '';
   const plain = input.__plain;
   const { found, ...values } = readMyTaskQuick(input);
   input.value = '';
   showMyTaskFound(input);
   try {
-    const { task } = await writeMyTasks('save', { task:{ ...values, category:values.category || myTaskCategory, status } });
+    const { task } = await writeMyTasks('save', { task:{ ...values, category:values.category || looking, status } });
     const shown = shownMyTaskEl(task.id);
     if (shown) shown.scrollIntoView({ block:'nearest' });
     // 记到了别的分类、别的月份，眼前看不到：说一声。
@@ -34889,10 +35104,10 @@ async function toggleMyTask(id) {
   const today = datePickerToday();
   if (task.dueOn && task.dueOn <= today && !myTasksDueToday(data.tasks, today).length) uiConfetti(...uiLastPointer());
 }
-// 「都顺延到今天」：看得见的过期任务一起改到今天（一次最多 500 条，服务端的上限）。撤销时跳过这中间又改过、删掉的。
-async function postponeMyTasks() {
+// 「都顺延到今天」：tasks 里（看得见的）过期任务一起改到今天（一次最多 500 条，服务端的上限）。撤销时跳过这中间又改过、删掉的。
+async function postponeMyTasks(tasks) {
   const today = datePickerToday();
-  const late = myTasksShown().filter(task => myTaskLateDays(task, today)).slice(0, 500);
+  const late = tasks.filter(task => myTaskLateDays(task, today)).slice(0, 500);
   const move = items => tryMyTaskWrite('reschedule', { items });
   if (!late.length || !await move(late.map(({ id }) => ({ id, dueOn:today })))) return;
   toast(`${late.length} 条顺延到今天`, { group:'my-task-postpone', undo:() => {
@@ -35482,6 +35697,42 @@ function endMyTaskCategoryAdd({ keep = false } = {}) {
   syncMyTaskDrawer();
   document.querySelector(`#myTaskCategories ${keep && myTaskDraft.category ? '[aria-pressed="true"]' : '[data-my-task-category-add]'}`)?.focus({ preventScroll:true });
 }
+// 记一条的输入框：任务页的几处和工作台那一块共用。
+function bindMyTaskQuick(root) {
+  root.addEventListener('keydown', event => {
+    const input = event.target.closest('.my-tasks-add');
+    if (!input || event.key !== 'Enter' || isImeKeyEvent(event)) return;
+    event.preventDefault();
+    addMyTask(input);
+  });
+  // 正在记的那一框：边打边认。输入法还在选字的时候先不认。
+  const typing = event => { if (!event.isComposing && event.target.matches('.my-tasks-add')) showMyTaskFound(event.target); };
+  ['input', 'compositionend', 'focusin'].forEach(type => root.addEventListener(type, typing));
+  // 离开输入框、字还在：这一行也留着。马上收起来的话下面整片往上挪，正在点的那一条就点空了。
+  // 看板和日历的输入框收起来、清空时不派 input：等它们收完再看。
+  root.addEventListener('focusout', () => setTimeout(() => {
+    const row = root.querySelector('.my-task-found');
+    const input = row?.previousElementSibling;
+    if (row && (input.hidden || !input.value?.trim())) row.remove();
+  }));
+}
+// 工作台的「任务」：勾选、顺延在原地做，点一条去任务页打开它。
+(function bindDashMyTasks() {
+  const root = document.getElementById('dashMyTasks');
+  bindMyTaskQuick(root);
+  root.addEventListener('click', event => {
+    const id = event.target.closest('[data-my-task-id]')?.dataset.myTaskId;
+    // 手抖点了两下：第二下落在补上来的下一条上，不算。
+    if (event.target.closest('.my-task-check')) return event.detail > 1 ? undefined : toggleMyTask(id);
+    if (id) return openRemindedMyTask(id);
+    if (event.target.closest('[data-my-task-action="postpone"]')) return postponeMyTasks(myTaskState.tasks);
+  });
+  root.addEventListener('keydown', event => {
+    if (isImeKeyEvent(event) || !event.target.matches('[data-my-task-id]') || !['Enter', ' '].includes(event.key)) return;
+    event.preventDefault();
+    openRemindedMyTask(event.target.dataset.myTaskId);
+  });
+})();
 (function bindMyTasks() {
   const root = document.getElementById('page-my-tasks');
   const drawer = document.getElementById('myTaskDrawer');
@@ -35502,7 +35753,7 @@ function endMyTaskCategoryAdd({ keep = false } = {}) {
       if (myTaskDocked()) task.focus({ preventScroll:true });
       return openMyTask(task.dataset.myTaskId);
     }
-    if (action === 'postpone') return postponeMyTasks();
+    if (action === 'postpone') return postponeMyTasks(myTasksShown());
     if (filter) {
       myTaskCategory = filter.dataset.myTaskFilter;
       renderMyTasks();
@@ -35520,11 +35771,7 @@ function endMyTaskCategoryAdd({ keep = false } = {}) {
   });
   root.addEventListener('keydown', event => {
     if (isImeKeyEvent(event)) return;
-    const input = event.target.closest('.my-tasks-add');
-    if (input && event.key === 'Enter') {
-      event.preventDefault();
-      addMyTask(input);
-    } else if (event.target.matches('[data-my-task-id]') && (event.key === 'Enter' || event.key === ' ')) {
+    if (event.target.matches('[data-my-task-id]') && (event.key === 'Enter' || event.key === ' ')) {
       event.preventDefault();
       openMyTask(event.target.dataset.myTaskId);
     } else if (myTaskDocked() && event.target.matches('#myTaskList [data-my-task-id]') && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
@@ -35535,23 +35782,8 @@ function endMyTaskCategoryAdd({ keep = false } = {}) {
       if (next) openMyTask(next.dataset.myTaskId);
     }
   });
-  // 正在记的那一框：边打边认。输入法还在选字的时候先不认。
-  const typing = event => {
-    const input = event.target;
-    if (event.isComposing) return;
-    if (input.id === 'myTaskSearch') searchMyTasks(input.value);
-    else if (input.matches('.my-tasks-add')) showMyTaskFound(input);
-  };
-  root.addEventListener('input', typing);
-  root.addEventListener('compositionend', typing);
-  root.addEventListener('focusin', event => { if (event.target.matches('.my-tasks-add')) showMyTaskFound(event.target); });
-  // 离开输入框、字还在：这一行也留着。马上收起来的话下面整片往上挪，正在点的那一条就点空了。
-  // 看板和日历的输入框收起来、清空时不派 input：等它们收完再看。
-  root.addEventListener('focusout', () => setTimeout(() => {
-    const row = root.querySelector('.my-task-found');
-    const input = row?.previousElementSibling;
-    if (row && (input.hidden || !input.value?.trim())) row.remove();
-  }));
+  bindSearchInput(document.getElementById('myTaskSearch'), event => searchMyTasks(event.target.value));
+  bindMyTaskQuick(root);
   document.getElementById('myTaskSearch').addEventListener('keydown', event => {
     if (event.key !== 'Escape' || isImeKeyEvent(event) || !event.target.value) return;
     event.preventDefault();
@@ -36290,6 +36522,16 @@ async function openRemindedMyTask(id) {
   openMyTask(id);
 }
 window.addEventListener('focus', remindMyTasks);
+// 去任务页，光标放进记一条的地方：清单是顶上那一框，看板是第一列，日历是今天那一格。
+function startMyTask() {
+  setPage('my-tasks');
+  const view = myTaskView();
+  if (view === 'board') document.querySelector('#myTaskBoard [data-my-task-add]')?.click();
+  else if (view === 'calendar') {
+    document.querySelector('#myTaskCalendar [data-my-task-month="0"]').click();
+    document.querySelector(`#myTaskCalendar [data-my-task-day="${datePickerToday()}"]`)?.click();
+  } else document.getElementById('myTaskAdd').focus({ preventScroll:true });
+}
 (function bindMyTaskMenu() {
   const root = document.getElementById('page-my-tasks');
   root.addEventListener('contextmenu', event => {
@@ -36307,18 +36549,19 @@ window.addEventListener('focus', remindMyTasks);
 })();
 // #endregion
 // #region Dashboard layout: the 12-column grid, the saved layout and the edit mode
-// 工作台的四个模块（指标卡、订单进度、待办、最近订单）排在 12 格网格里，宽、高、先后和收起由用户点「布局」调整。
+// 工作台的五个模块（指标卡、订单进度、待办、任务、最近订单）排在 12 格网格里，宽、高、先后和收起由用户点「布局」调整。
 // 布局是界面偏好：本机存储加本机服务的 ui-prefs.json（键 ots-dashboard-layout-v1，见 serverPrefKeys），不进 state，
 // 不走 /api/save，也不算未保存的表单。读进来先过 normalizeDashboardLayout；调整时改的是一份草稿，点「完成」才存。
 const dashLayoutKey = 'ots-dashboard-layout-v1';
 // 每个模块：默认宽、最小宽（12 格里占几格）；高 null = 不能改，'fill' = 看板撑满第一屏，'auto' = 跟内容走，数字 = 像素。
-// 看板的高指列高（.board-column），待办和最近订单的高是面板外高。
+// 看板的高指列高（.board-column），待办、任务和最近订单的高是面板外高。
 function dashboardModuleSpecs() {
   return [
     { id:'kpi', name:'指标卡', span:12, minSpan:6, h:null },
     { id:'board', name:'订单进度', span:12, minSpan:6, h:'fill', minH:320, maxH:1400 },
     { id:'tasks', name:'待办', span:7, minSpan:4, h:'auto', minH:240, maxH:1400 },
-    { id:'recent', name:'最近订单', span:5, minSpan:3, h:'auto', minH:200, maxH:1400 }
+    { id:'mytasks', name:'任务', span:5, minSpan:3, h:'auto', minH:200, maxH:1400 },
+    { id:'recent', name:'最近订单', span:12, minSpan:3, h:'auto', minH:200, maxH:1400 }
   ];
 }
 // 存着的布局（JSON 字符串或对象）→ 一定合法的布局：不认识的 id 丢掉，缺的按默认补在最后，宽夹到 [最小宽, 12]，
@@ -36344,8 +36587,17 @@ function normalizeDashboardLayout(raw) {
     if (!spec || items.some(done => done.id === spec.id)) return;
     items.push(fit(spec, item));
   });
-  specs.forEach(spec => { if (!items.some(item => item.id === spec.id)) items.push(fit(spec, {})); });
   const hidden = (Array.isArray(value.hidden) ? value.hidden : []).filter((id, index, list) => id !== 'board' && byId.has(id) && list.indexOf(id) === index);
+  // V3.239 和更早存下的布局没有「任务」：放到待办后面。待办和最近订单两个占满一行的（以前的默认排法），任务用最近订单的宽，
+  // 最近订单自己占一行；别的排法只插进去。点「完成」存过以后就有它了，不会再走这里。
+  const at = items.findIndex(item => item.id === 'tasks');
+  if (at >= 0 && !items.some(item => item.id === 'mytasks')) {
+    const recent = [items[at + 1], items[at - 1]].find(item => item?.id === 'recent');
+    const row = recent && recent.span + items[at].span === 12 && !hidden.some(id => ['tasks', 'recent'].includes(id));
+    items.splice(at + 1, 0, fit(byId.get('mytasks'), row ? { span:recent.span } : {}));
+    if (row) recent.span = 12;
+  }
+  specs.forEach(spec => { if (!items.some(item => item.id === spec.id)) items.push(fit(spec, {})); });
   return { v:1, items, hidden };
 }
 let dashLayout = normalizeDashboardLayout(safeStorage.getItem(dashLayoutKey));
@@ -36828,7 +37080,12 @@ document.getElementById('globalSearchBtn').addEventListener('click', () => {
 });
 searchInput.addEventListener('keydown', e => {
   if (isImeKeyEvent(e)) return;
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+    // ⌘↵ 在表单里是保存：在搜索框里只记任务，不往外传。
+    e.preventDefault();
+    e.stopPropagation();
+    captureGlobalSearchTask();
+  } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
     syncGlobalSearchPanel();
     setGlobalSearchActive(e.key === 'ArrowUp' && globalSearchActiveIndex < 0 ? -2 : globalSearchActiveIndex + (e.key === 'ArrowDown' ? 1 : -1));
@@ -36856,6 +37113,7 @@ globalSearchPanel.addEventListener('click', e => {
     openFullSearchResults(searchInput.value);
     return;
   }
+  if (e.target.closest('[data-global-search-capture]')) return captureGlobalSearchTask();
   const result = e.target.closest('[data-global-search-index]');
   if (result) activateGlobalSearchResult(Number(result.dataset.globalSearchIndex));
 });
@@ -39082,7 +39340,7 @@ document.getElementById('macResetBackupDirBtn')?.addEventListener('click', e => 
 // 以前整库换成示例：客户档案和设置全被清空、确认框只提订单，也不备份、不能撤销。现在先强制备份，6 秒内可撤销。
 document.getElementById('resetBtn').addEventListener('click', async () => {
   if (!canSubmitStoredData()) return;
-  const replaced = `${(state.orders || []).length} 张订单、${(state.trashOrders || []).length} 张垃圾箱订单、${(state.deletedOrders || []).length} 张已删除订单和 ${Object.keys(state.performanceTargets || {}).length} 个月的业绩目标`;
+  const replaced = `${(state.orders || []).length} 张订单、${(state.trashOrders || []).length} 张垃圾箱订单、${(state.deletedOrders || []).length} 张已删除订单和 ${performanceTargetCount(state)} 个月的业绩目标`;
   const confirmed = await confirmDangerFlow({
     title:'恢复示例数据',
     firstMessage:`恢复示例数据会把现在的 ${replaced} 换成多月份示例订单。`,
@@ -41023,7 +41281,13 @@ function uiDashboardKpis() {
   }
   const goal = targetForMonth(month);
   const label = document.getElementById('statTargetLabel');
-  if (label) label.textContent = goal ? `${dashboardMonthName(month)}目标 ${summaryMoney(goal, 'USD')}` : '业绩目标';
+  if (label) {
+    const text = goal ? `${dashboardMonthName(month)}目标 ${summaryMoney(goal, 'USD')}` : '业绩目标';
+    const from = goal && targetCarriedFrom(month);
+    label.textContent = from ? `业绩目标 · 沿用 ${dashboardMonthName(from)}` : text;
+    // 沿用的月份小字里没有金额，指着看。
+    label.title = from ? text : '';
+  }
   const bar = document.getElementById('statTargetBar');
   if (bar) bar.style.width = goal ? `${Math.min(100, targetRate(usdTotal(ordersByMonth(month).filter(isRevenueOrder)), goal))}%` : '0%';
 }
@@ -41033,17 +41297,23 @@ document.querySelectorAll('[data-page-link]').forEach(btn => btn.addEventListene
   setPage(btn.dataset.pageLink);
 }));
 
-// 原型：打开软件后右下角问候一次（每天一次），顺便报一下今天的待办构成。
-function uiGreetOnce() {
+// 原型：打开软件后右下角问候一次（每天一次），顺便报一下今天的待办构成和自己记的任务。
+async function uiGreetOnce() {
   const today = normalizeDate(new Date().toISOString());
   // 本机存储不可用时每次启动都问候。
   if (safeStorage.getItem('ots-greet-v1') === today || typeof buildTaskItems !== 'function') return;
   safeStorage.setItem('ots-greet-v1', today);
+  // 任务还在读：等它，最多 5 秒；读不出来就只说待办。
+  for (let wait = 0; wait < 20 && !myTaskState.loaded && !myTaskState.error; wait += 1) await new Promise(resolve => setTimeout(resolve, 250));
   // 和「今日待办」卡同一个数：只数今天要处理的；最晚发出日期叫「临近发货期限」，不再算成物流异常。
   const items = todayTaskItems(buildTaskItems({ perOrder:true }));
+  const { late, now } = myTaskDueCounts();
   const hour = new Date().getHours();
   const hello = hour < 5 ? '夜深了' : hour < 12 ? '早上好' : hour < 18 ? '下午好' : '晚上好';
-  toast(items.length ? `${hello}，今天有 ${items.length} 件待办` : `${hello}，今天没有待办`, { tone:'info', desc:taskTypeBreakdown(items, { long:true }).join('、') });
+  const has = [items.length && `${items.length} 件待办`, now && `${now} 条任务`].filter(Boolean).join('、');
+  toast(has ? `${hello}，今天有 ${has}` : `${hello}，今天没有待办`, {
+    tone:'info', desc:[taskTypeBreakdown(items, { long:true }).join('、'), late && `任务${now ? '另' : ''}有 ${late} 条已过期`].filter(Boolean).join('；')
+  });
 }
 // App 开着过了午夜（或者从睡眠里醒来）：日期一变就重画待办、「今日待办」，昨天「稍后」的提醒回来，并补上当天的问候。
 // 每分钟看一次本地日期，窗口重新可见 / 获得焦点时也看一次。
@@ -41066,6 +41336,7 @@ function checkMonthRollover() {
   const [lastYear, thisYear] = [previous, current].map(month => Number(month.slice(0, 4)));
   costBookIds.forEach(book => { if (costState.year[book] === lastYear) costState.year[book] = thisYear; });
   // 新的一个月：最近取到的汇率马上写进新月份那格，不等下一次联网；上个月那格停在原来的数。
+  carryPerformanceTarget();
   applyAutoExchangeRate();
   return true;
 }

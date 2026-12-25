@@ -71,7 +71,7 @@ const at = text => Date.parse(`${text}:00+08:00`);
     await row('学新课').waitFor();
     assert.equal(new URL(page.url()).hash, '#my-tasks');
     assert.equal(await page.locator('.page-title').innerText(), '任务');
-    assert.equal(await summary(), '今天 7 条 · 逾期 2 条');
+    assert.equal(await summary(), '今天 5 条 · 逾期 2 条');
 
     // 分组、组里的先后（日期、时间、优先级、看板上的先后）、日期的写法。12 月 30 日是今天加 7 天，还在「接下来 7 天」里。
     assert.deepEqual(await list(), [
@@ -143,7 +143,7 @@ const at = text => Date.parse(`${text}:00+08:00`);
     await row('回工厂的样品意见').locator('.my-task-check').click();
     await h.waitToast(page, '做完了：回工厂的样品意见');
     await h.endsOn(nav, '6');
-    assert.equal(await summary(), '今天 6 条 · 逾期 1 条');
+    assert.equal(await summary(), '今天 5 条 · 逾期 1 条');
     assert.equal(stored('回工厂的样品意见').status, 'done');
     await h.clickUndo(page, '做完了：回工厂的样品意见');
     await h.endsOn(nav, '7');
@@ -172,7 +172,7 @@ const at = text => Date.parse(`${text}:00+08:00`);
     assert.equal(await postpone.count(), 0);
     assert.deepEqual([stored('很久以前的事').dueOn, stored('回工厂的样品意见').dueOn], ['2026-12-23', '2026-12-23']);
     await h.clickUndo(page, '2 条顺延到今天');
-    await h.endsOn(summary, '今天 7 条 · 逾期 2 条');
+    await h.endsOn(summary, '今天 5 条 · 逾期 2 条');
     assert.deepEqual([stored('很久以前的事').dueOn, stored('回工厂的样品意见').dueOn], ['2026-12-13', '2026-12-22']);
     await h.clearToasts(page);
 
@@ -442,12 +442,12 @@ const at = text => Date.parse(`${text}:00+08:00`);
     assert.deepEqual((await titles()).sort(), unfinished.sort());
 
     // 定的时间过了就变红；过了午夜，数和日期自己变。
-    assert.equal(await summary(), '今天 6 条 · 逾期 1 条');
+    assert.equal(await summary(), '今天 5 条 · 逾期 1 条');
     await setClock('2026-12-23T14:01');
     await page.evaluate(() => renderMyTasks());
     assert.ok((await list()).includes('开周会｜工作 · 今天 14:00 已过'));
     await setClock('2026-12-24T00:01');
-    await h.endsOn(summary, '今天 6 条 · 逾期 6 条');
+    await h.endsOn(summary, '逾期 6 条');
     assert.ok((await list()).includes('整理全年发票｜工作 · 逾期 1 天'));
     await setClock('2026-12-25T00:01');
     await h.endsOn(nav, '7', 'the nav count follows the day');

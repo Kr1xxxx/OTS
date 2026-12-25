@@ -31,7 +31,7 @@ const { myTasksPage } = require('./helpers/my-tasks-page');
 
     // 过期的在前，今天的在后；以后的和没定日期的不列。
     assert.deepEqual(await titles(), ['交电费', '开周会']);
-    assert.equal(await meta(), '今天 1 条 · 已过期 1 条');
+    assert.equal(await meta(), '今天 1 条 · 逾期 1 条');
     assert.match(await row('开周会').innerText(), /14:00/);
 
     // 勾掉一条：这里、侧栏都少一条；撤销回来。
@@ -39,7 +39,7 @@ const { myTasksPage } = require('./helpers/my-tasks-page');
     await h.waitToast(page, '做完了：开周会');
     await h.endsOn(titles, ['交电费']);
     assert.equal(stored('开周会').status, 'done');
-    assert.equal(await meta(), '已过期 1 条');
+    assert.equal(await meta(), '逾期 1 条');
     await h.endsOn(nav, '1');
     await h.clickUndo(page, '做完了：开周会');
     await h.endsOn(titles, ['交电费', '开周会']);

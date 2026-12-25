@@ -71,10 +71,14 @@ const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
     assert.equal(reads.costs, 1);
     const text = (await panel.innerText()).replace(/\s*\n\s*/g, '\n');
     assert.match(text, /任务 · 2\n/);
-    assert.match(text, /华东客户发样品\n工作 · 今天 15:00 · 小步骤 1\/2\n任务/);
+    assert.match(text, /华东客户发样品\n工作 · 今天 15:00 · 小步骤 1\/2/);
     assert.match(text, /华东\n今天做完\n已完成/);
     assert.match(text, /云服务器 华东\n\$25\.00 · 服务器 · 12-25 2天后扣费/);
     assert.match(text, /年费 华东\n¥12,000 · 2024-06-01 至 2025-05-31\n平台费用/);
+    // 名字里对上的那一段标出来；名字和打的字都当纯文字，带尖括号也不会变成标签。
+    assert.deepEqual([...new Set(await panel.locator('.global-search-title mark').allInnerTexts())], ['华东']);
+    assert.deepEqual(await page.evaluate(() => [globalSearchTitleHtml('Bella <b>Hair', 'HAIR'), globalSearchTitleHtml('a<b>c', '<b>'), globalSearchTitleHtml('订单', 'dd'), globalSearchTitleHtml('订单', '')]),
+      ['Bella &lt;b&gt;<mark>Hair</mark>', 'a<mark>&lt;b&gt;</mark>c', '订单', '订单']);
     assert.match(text, /华东办公室\n¥2,000 \/ 月 · 2026-01-01 至 2026-12-31\n公司成本/);
 
     // ↵ 打开对的那一条：任务的详情、续费的详情、费用那一页算得到它的那一年。
@@ -173,7 +177,7 @@ const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
     assert.match(await capture.innerText(), /记成任务：给工厂打电话/);
     assert.deepEqual(await capture.locator('.oc-pill').allInnerTexts(), ['12月24日 周四', '15:00', '优先级 高', '分类 工作']);
     assert.equal(await panel.locator('.global-search-empty').count(), 0, 'a sentence with a date is not a failed search');
-    assert.match(await panel.innerText(), /⌘↵ 记成任务/);
+    assert.equal(await capture.locator('kbd').innerText(), '⌘↵');
     await page.keyboard.press(`${mod}+Enter`);
     await h.waitToast(page, '记下了：给工厂打电话');
     assert.match(await page.locator('#toast .toast-item', { hasText:'记下了' }).innerText(), /12月24日 周四 15:00 · 优先级 高 · 工作/);

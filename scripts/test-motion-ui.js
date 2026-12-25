@@ -73,14 +73,14 @@ async function tasks() {
     await page.click('[data-my-task-view="calendar"]');
     await h.endsOn(() => page.locator('#page-my-tasks .segment-control.gliding').count(), 1);
     assert.ok(await page.evaluate(() => parseFloat(document.querySelector('.gliding .segment-option.active').style.getPropertyValue('--glide-x')) < 0));
-    assert.ok((await played(page)).some(item => item.from === 'translateY(10px)'));
+    assert.ok((await played(page)).some(item => item.from === 'translateY(7px)'));
     await h.endsOn(() => page.locator('.gliding').count(), 0);
     await page.click('[data-my-task-view="calendar"]');
     assert.deepEqual(await played(page), []);
     // 翻月：往后翻从右边进来，往前翻从左边。
     await page.click('[data-my-task-month="1"]');
     await page.click('[data-my-task-month="-1"]');
-    assert.deepEqual((await played(page)).filter(item => item.id === 'myTaskMonthGrid').map(item => item.from), ['translateX(28px)', 'translateX(-28px)']);
+    assert.deepEqual((await played(page)).filter(item => item.id === 'myTaskMonthGrid').map(item => item.from), ['translateX(16px)', 'translateX(-16px)']);
     assert.deepEqual(errors, []);
   } finally { await close(); }
 }

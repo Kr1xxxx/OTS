@@ -34904,6 +34904,8 @@ async function postponeMyTasks() {
 // 「明天下午3点 交报告 !高 #工作」：日期、时间、优先级、分类、重复从一行字里认出来，剩下的是标题。都是纯函数，
 // scripts/test-my-task-parse.js 单独测。数字认 12 也认「十二」。
 const myTaskNumberPattern = '\\d{1,2}|[一二两三四五六七八九十]{1,3}';
+// 「3号楼」「8号线」「3号客户」「12号订单」是东西，不是几号；「8号线上会议」「8号房租」「8号客户来访」还是几号。
+const myTaskNotDay = '楼|线(?![上下][^班车])|店(?!庆)|机(?![场票])|色|门(?![店市票诊])|仓|库(?!存)|航站|柜|房(?![租东贷])|院|桌|车|箱|游(?![泳客])|元(?![旦宵])|码|馆|厅|展位|会议室|货柜|胶水|电池|客户(?![来到生付验下要])|订单|样品';
 function myTaskNumber(text) {
   if (/^\d+$/.test(text)) return Number(text);
   const match = /^(?:([一二三四五六七八九])?(十))?([一二两三四五六七八九])?$/.exec(text);
@@ -34918,16 +34920,21 @@ function firstMyTaskMatch(text, pattern, read) {
   }
   return null;
 }
-// 时间：14:30、下午3点、晚上8点半、晚8点、9点15分。没说上午下午的 1 到 6 点算下午。period 是「今晚」「明早」带来的上下午。
+// 时间：14:30、下午3点、晚上8点半、晚8点、一早6点、9点15分。没说上午下午的 1 到 6 点算下午。period 是「今晚」「明早」带来的上下午。
+// 「最晚9点」「提早9点」「稍晚8点」的晚、早是前一个字的，留在标题里。
 function findMyTaskTime(text, period = '') {
-  const pattern = new RegExp(`(?:(凌晨|清晨|早上|早晨|上午|中午|下午|傍晚|晚上|[早晚](?=\\s*[\\d五六七八九十]))\\s*)?(?:(\\d{1,2})[:：]([0-5]\\d)(?!\\d)|(${myTaskNumberPattern})点(?:钟|(半|一刻|三刻)|([0-5]?\\d)分|([0-5]\\d)(?!\\d))?(?!钟|半|一刻|三刻|分|[0-5]?\\d|意见|建议|要求|问题|原因|内容))(?!\\s*[-~—到至]\\s*(?:上午|中午|下午|晚上|[早晚])?\\d)`, 'g');
-  return firstMyTaskMatch(text, pattern, ([, said, clockHour, clockMinute, spoken, part, minute, bareMinute], before) => {
-    const word = { 早:'早上', 晚:'晚上' }[said] || said || period;
+  const pattern = new RegExp(`(?:(凌晨|清晨|早上|早晨|上午|中午|下午|傍晚|晚上|(?:(?<![统周期拜])一大?早|大?清早|(?<![一-龥])大早上?|(?<![最提尽早稍很太再较更])[早晚])(?=\\s*[\\d五六七八九十]))\\s*)?(?:(\\d{1,2})[:：]([0-5]\\d)(?!\\d)|(${myTaskNumberPattern})点(?:钟|(半|一刻|三刻)|([0-5]?\\d)分|([0-5]\\d)(?!\\d))?(?!钟|半|一刻|三刻|分|[0-5]?\\d|意见|建议|要求|问题|原因|内容|注意))(?!\\s*[-~—到至]\\s*(?:上午|中午|下午|晚上|[早晚])?\\d)`, 'g');
+  return firstMyTaskMatch(text, pattern, (match, before) => {
+    const [, said, clockHour, clockMinute, spoken, part, minute, bareMinute] = match;
     const digits = clockHour || spoken;
     let hour = myTaskNumber(digits);
-    // 「早一点」「三点建议」里的不是时间：汉字的几点要带上下午。
+    // 「稍晚8点」「很晚11点」的几点还是晚上的，「最晚9点」只说期限，不是。1 到 4 点没有晚上的，照没说上午下午的算。
+    const lean = /[稍很太再较更][早晚]$/.exec(text.slice(0, match.index).trimEnd().slice(-2));
+    const half = said || (hour >= 5 && lean?.[0][1]) || '';
+    const word = half === '晚' ? '晚上' : /早上?$/.test(half) ? '早上' : half || period;
+    // 「早一点」「三点建议」里的不是时间：汉字的几点要带上下午；「明早带一点样品」也不是，一到四点要紧跟在「明早」后面。
     // 「3点到5点」没有地方记结束的时间：不认，整段留在标题里。「昨晚8点」是过去的事。
-    if (/[\d.:：/第昨~—到至-]/.test(before) || !(hour <= 23) || (!word && !/^\d/.test(digits))) return null;
+    if (/[\d.:：/第昨~—到至-]/.test(before) || !(hour <= 23) || (!/^\d/.test(digits) && (!word || (!half && hour < 5 && /[一-龥]/.test(before))))) return null;
     if (word === '晚上' && hour === 12) return { time:'23:59' };
     if (word === '晚上' && hour < 5) return null;
     if (word === '凌晨') hour %= 12;
@@ -34964,47 +34971,61 @@ function myTaskRepeatStart(repeat, today) {
   const coming = comingMyTaskWeekday('一', today);
   return repeat === 'weekdays' && costDaysBetween(today, coming) <= 2 && today !== coming ? coming : today;
 }
+// 不止一天的：「周一到周五」「1月8日-1月10日」「8-10号」「周一三五」「每周一和周四」「每月5号和20号」。没有地方记第二天，整段都不认，留在标题里。
+// 前面没有「每」的「周五和…」「今天跟…」不算：后面多半是跟谁，「今天跟明天来的客户确认酒店」就是今天。
+function findMyTaskDays(text) {
+  const [n, to, and] = [`(?:${myTaskNumberPattern})`, '\\s*[-~～—–、到至]\\s*', '\\s*(?:[-~～—–、/到至和跟与及]|或者?)?\\s*'];
+  const week = '(?:上|下{1,2}|这|本)?个?(?:周|星期|礼拜)[一二三四五六日天]';
+  const date = `(?:${n}\\s*月\\s*)?${n}\\s*[日号](?!${myTaskNotDay})`;
+  const day = `(?:${week}|${date}|(?:${n}\\s*)?月[初底末]|\\d{1,2}/\\d{1,2})`;
+  const list = '(?:周|星期|礼拜)([一二三四五六日天](?:\\s*[-~～—–、/到至]\\s*[一二三四五六日天]|[二三四五六]|(?<=六)日)+)(?![一二三四五六日天点十个家位次方号月楼川亚本金折手])';
+  const pattern = new RegExp(`(?<=每个?)${week}(?:${and}${week})+|每(?:个?月|年)\\s*${date}(?:${and}${date})+|(?:每(?:个?月|年)\\s*)?(?:${day}(?:(?:${to}|\\s*/\\s*)${day})+|(?<![\\dA-Za-z#第.-])(?:${n}\\s*月\\s*)?${n}${to}${date})|${list}`, 'g');
+  // 「周一三五」一天比一天晚；「周五一起吃饭」「周五到一楼」不是。
+  const rising = days => [...days.replace(/[^一二三四五六日天]/g, '')].map(char => '一二三四五六日天'.indexOf(char)).every((at, index, all) => !index || at > all[index - 1]);
+  return [...text.matchAll(pattern)].filter(match => !match[1] || rising(match[1])).map(match => match[0]);
+}
 // 日期：回 { dueOn, period }。period 是「今晚」「明早」里的晚上、早上。
 function findMyTaskDate(text, today) {
   const n = `(${myTaskNumberPattern})`;
-  const notDay = '(?!楼|线|店|机|色|门|仓|柜|房|院|桌|车|箱|游|元|码|客户|订单|样品|\\s*[-~—到至]\\s*\\d)';
   const find = (pattern, read) => firstMyTaskMatch(text, new RegExp(pattern, 'g'), (match, before) => {
     const dueOn = read(match, before);
     return dueOn ? { dueOn } : null;
   });
-  const near = firstMyTaskMatch(text, /今天|今晚|明天|明早|明晚|大后天|后天/g, ([word]) => ({
+  // 「今晚上8点」的上是「晚上」的，「今晚上线」「明早上班」的不是：后面是几点、空格或者没有字才一起拿走。
+  const near = firstMyTaskMatch(text, /今天|明天|[今明][早晚](?:上(?=$|[\s，,。；;]|(?:\d{1,2}|[一二两三四五六七八九十]{1,3})(?:点|[:：]\d)))?|大后天|后天/g, ([word]) => ({
     dueOn:shiftPickerDate(today, { days:{ 今:0, 明:1, 后:2, 大:3 }[word[0]] }), period:{ 晚:'晚上', 早:'早上' }[word[1]]
   }));
-  // 「周一到周五」「周一三五」不止一天，不认；「周三三点」认。
-  const week = find('(?:(上|下{1,2}|这|本)个?)?(?:周|星期|礼拜)([一二三四五六日天])(?![、到至]|[一二三四五六日](?!点|十))', ([, which = '', char], before) => {
-    if (which === '上' || /[、到至]/.test(before)) return '';
+  // 「一周三次」是几次，不是周三；「每周三个」也是，重复没认的这里也不认。
+  const week = find('(?:(上|下{1,2}|这|本)个?)?(?:周|星期|礼拜)([一二三四五六日天])(?!次|至今)', ([, which = '', char], before) => {
+    if (which === '上' || /[、到至每]/.test(before)) return '';
     if (which[0] !== '下') return comingMyTaskWeekday(char, today);
     // 一周从周一开始：下周的周一往后数。
     const monday = shiftPickerDate(comingMyTaskWeekday('日', today), { days:7 * (which.length - 1) + 1 });
     return comingMyTaskWeekday(char, monday);
   });
   const exact = near
-    // 几月几日、几月底。没写年份的是今年的，过了就是明年；「去年」「前年」的不认，「3月8日到3月10日」是一段，也不认。
-    || find(`(?:(\\d{4}|[23]\\d|大后|[今明后去前])年的?\\s*)?${n}\\s*月\\s*(?:${n}\\s*[日号]${notDay}|底(?!\\s*[-~—到至]\\s*\\d))`, (match, before) => {
+    // 几月几日、几月底。没写年份的是今年的，过了就是明年；「去年」「前年」的不认，「12月20日订单」说的是那天的单，也不认。
+    || find(`(?:(\\d{4}|[23]\\d|大后|[今明后去前])年的?\\s*)?${n}\\s*月\\s*(?:${n}\\s*[日号](?!订单|样品|机票)|[底末])(?!\\s*[-~—到至]\\s*\\d)`, (match, before) => {
       const [, year = '', month, day] = match;
       const [m, d, now] = [myTaskNumber(month), myTaskNumber(day || ''), datePickerParts(today).year];
-      if (/\d/.test(before) || /[日号底天一二三四五六\d]\s*[-~—到至]\s*$/.test(text.slice(0, match.index)) || !(m >= 1 && m <= 12)) return '';
+      if (/\d/.test(before) || !(m >= 1 && m <= 12)) return '';
       const on = y => day ? `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : datePickerIso(y, m, 0);
       if (!year) return day ? comingMyTaskDate(d, today, m) : on(on(now) >= today ? now : now + 1);
       const iso = on(/\d/.test(year) ? year.padStart(4, '20') : now + { 今:0, 明:1, 后:2, 大后:3 }[year]);
       return datePickerParts(iso) ? iso : '';
     })
-    || find(`(?:(下)个?月|这个?月|本月)?${n}([日号])${notDay}`, ([, next, day, unit], before) => {
+    || find(`(?:(下)个?月|这个?月|本月)?${n}([日号])(?!${myTaskNotDay}|\\s*[-~—到至]\\s*\\d)`, ([, next, day, unit], before) => {
       const d = myTaskNumber(day);
       if (/[\dA-Za-z第月#.~—到至-]/.test(before) || (unit === '日' && !/^\d/.test(day)) || !(d >= 1 && d <= 31)) return '';
       return next ? nextMyTaskMonthDay(d, today) : comingMyTaskDate(d, today);
     });
   // 「1月8日（周五）」「周五 1月8日」「明天周四」：挨着写的按几号算，星期几对得上就一起拿掉。
+  // 对不上，星期几又写在前面：「周五 3号样衣」「周五 12月20日的款」，后面的不是日子，还是那个周五。
   if (week && exact) {
     const [first, last] = week.at < exact.at ? [week, exact] : [exact, week];
     const gap = text.slice(first.at + first.text.length, last.at);
     if (/^\s*[（(]?\s*$/.test(gap)) {
-      if (costDaysBetween(week.dueOn, exact.dueOn) % 7) return exact;
+      if (costDaysBetween(week.dueOn, exact.dueOn) % 7) return near || first === exact || /[（(]/.test(gap) ? exact : week;
       const end = last.at + last.text.length + (/[（(]/.test(gap) && /^[）)]/.test(text.slice(last.at + last.text.length)) ? 1 : 0);
       return { ...exact, at:first.at, text:text.slice(first.at, end) };
     }
@@ -35014,7 +35035,7 @@ function findMyTaskDate(text, today) {
       const many = myTaskNumber(count);
       return /[\d.]/.test(before) || !many ? '' : shiftPickerDate(today, unit === '个月' ? { months:many } : { days:many * (unit === '周' ? 7 : 1) });
     })
-    || find('(?:(下)个?|本|这个?)?月底', ([, next], before) => /[\d一二三四五六七八九十上个]/.test(before) ? '' : endOfMyTaskMonth(today, next ? 1 : 0))
+    || find('(?:(下)个?|本|这个?)?月[底末]', ([, next], before) => /[\d一二三四五六七八九十上个]/.test(before) ? '' : endOfMyTaskMonth(today, next ? 1 : 0))
     || find('(\\d{1,2})/(\\d{1,2})(?![\\d/.%]|\\s*[-~—到至]\\s*\\d)', ([, month, day], before) => /[\d/.~—到至-]/.test(before) || !(Number(month) >= 1 && Number(month) <= 12) ? '' : comingMyTaskDate(day, today, Number(month)));
 }
 // 重复：回 { repeat, dueOn, turn }。带着星期几、几号的，日期也就定了。turn 是每月、每年轮到几号（月底算 31 号）。
@@ -35023,8 +35044,9 @@ function findMyTaskRepeat(text, today) {
   const find = (pattern, read) => firstMyTaskMatch(text, new RegExp(pattern, 'g'), read);
   return find('每天|每日(?!报)|每(?=[早晚]上?\\s*[\\d五六七八九十])', () => ({ repeat:'daily', dueOn:'' }))
     || find('(?:每个?)?工作日(?![报志程记])', () => ({ repeat:'weekdays', dueOn:'' }))
-    || find('每个?(?:周|星期|礼拜)([一二三四五六日天](?!报))?(?![、到至末]|[一二三四五六日天](?!报|点|十))', ([, char]) => ({ repeat:'weekly', dueOn:char ? comingMyTaskWeekday(char, today) : '' }))
-    || find(`每个?月(?:${n}[日号]|(月?底|最后一天))?`, ([, day, end]) => {
+    // 「每周日报」是每周交日报，「每周三次」没有地方记次数，「每月初」说不准是哪天。
+    || find('每个?(?:周|星期|礼拜)(?:一次(?!性)|([二三四五六]|一(?!起[^床草])|[日天](?!报))(?![一二三四五六]?[次个])|(?!末|[一二三四五六日天]{1,2}[次个]))', ([, char]) => ({ repeat:'weekly', dueOn:char ? comingMyTaskWeekday(char, today) : '' }))
+    || find(`每个?月(?:${n}[日号]|(月?[底末]|最后一天)|(?!月?初|[上中下]旬|中(?:\\s|$)))`, ([, day, end]) => {
       const dueOn = end ? endOfMyTaskMonth(today) : day ? comingMyTaskDate(myTaskNumber(day), today) : '';
       return day && !dueOn ? null : { repeat:'monthly', dueOn, turn:end ? 31 : day ? myTaskNumber(day) : Number(today.slice(8)) };
     })
@@ -35037,9 +35059,11 @@ function findMyTaskRepeat(text, today) {
 // plain：这几处按原样留在标题里（点过「×」的）；day：没写日期时算哪一天（日历的格子）。
 function myTaskParseQuick(text, today, nowTime, { plain = [], day = '' } = {}) {
   const gone = '\u0001';
-  // 留在标题里的先换成占位的字，别的规则就看不见它们，最后再换回来。
-  const kept = part => String.fromCharCode(0xE000 + plain.indexOf(part));
-  let rest = plain.reduce((line, part) => line.replace(part, () => kept(part)), text);
+  // 留在标题里的（点过「×」的、不止一天的）先换成占位的字，别的规则就看不见它们，最后再换回来。
+  const days = findMyTaskDays(text);
+  const stay = [...days, ...plain];
+  const kept = part => String.fromCharCode(0xE000 + stay.indexOf(part));
+  let rest = stay.reduce((line, part) => line.replace(part, () => kept(part)), text);
   // 「周五的选品会」「25号之前发货」「周五前 交报告」：日期、时间后面的「的」「之前」一起去掉。
   const link = /^(?:的|之前|以前|前(?![台面后往期端]))/;
   const take = (hit, tail = null) => {
@@ -35048,13 +35072,14 @@ function myTaskParseQuick(text, today, nowTime, { plain = [], day = '' } = {}) {
     rest = rest.slice(0, hit.at) + gone + (tail ? after.replace(tail, '') : after);
     return hit;
   };
-  const category = take(firstMyTaskMatch(rest, /[#＃]([^\s#＃，,。；;]{1,20})(?=[\s，,。；;]|$)/g, ([, name], before) => /[\w&]/.test(before) || /^\d+$/.test(name) ? null : { name }));
+  const category = take(firstMyTaskMatch(rest, /[#＃]([^\s#＃，,。；;]{1,20})(?=[\s，,。；;]|$)/g, ([, name], before) => /[\w&]/.test(before) || /^(?:\d+$|(?!20[2-9]\d(?!\d))\d{4})/.test(name) ? null : { name }));
   // 「太好了!中午」不算：叹号前面或者「高」后面要断开。
   const priority = take(firstMyTaskMatch(rest, /[!！]([高中低])/g, (match, before) => !before.trim() || !(rest[match.index + 2] || '').trim() ? { level:myTaskPriorityNames.indexOf(match[1]) } : null));
   const repeat = take(findMyTaskRepeat(rest, today), link);
   const date = take(findMyTaskDate(rest, today), link);
-  const time = take(findMyTaskTime(rest, date?.period), link);
-  const title = plain.reduce((line, part) => line.replace(kept(part), () => part), rest
+  // 「周一到周五 9点」：哪天都没认，几点也不认，不然会记到今天。
+  const time = days.length && !date && !repeat && !day ? null : take(findMyTaskTime(rest, date?.period), link);
+  const title = stay.reduce((line, part) => line.replace(kept(part), () => part), rest
     .replace(new RegExp(`(\\w)${gone}+(?=\\w)`, 'g'), '$1 ').replaceAll(gone, '')
     .replace(/\s+/g, ' ').replace(/^[\s，,、。；;：:]+|[\s，,、；;：:]+$/g, ''));
   if (!title || ![category, priority, repeat, date, time].some(Boolean)) {

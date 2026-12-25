@@ -1,4 +1,4 @@
-# Order Track System (OTS) V3.238
+# Order Track System (OTS) V3.239
 
 Local macOS trade-order and customer management, SQLite storage, logistics/AI helpers, and the KME WhatsApp customer-sync Chrome extension. This is a privacy-sanitized **source export**, not a production database or installed application.
 

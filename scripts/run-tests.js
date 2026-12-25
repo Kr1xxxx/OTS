@@ -24,6 +24,9 @@ const stableEvaluate = path.join(scriptsDir, 'helpers', 'stable-evaluate.js');
 // click / dblclick / tap first wait until animations on the target and its ancestors have started (see the comment in
 // that file): a click on an element that was still sliding in now and then landed beside it and did nothing.
 const settledClick = path.join(scriptsDir, 'helpers', 'settled-click.js');
+// A wait that runs out of time prints what the page looked like at that moment; without it a failure that shows up only
+// now and then on CI leaves a line number and nothing to go on (see the comment in that file).
+const timeoutReport = path.join(scriptsDir, 'helpers', 'timeout-report.js');
 const inWebkit = process.env.OTS_TEST_BROWSER === 'webkit';
 const useWebkit = path.join(scriptsDir, 'helpers', 'use-webkit.js');
 // Tests that open a browser but cannot run in WebKit, each with its reason. A new test runs there by default.
@@ -39,7 +42,7 @@ const excluded = new Set(['test-tracking-api.js']);
 const darwinOnly = new Set(['test-app-icon.js', 'native']);
 
 const testFiles = fs.readdirSync(scriptsDir).filter(name => /^test-.*\.js$/.test(name) && !excluded.has(name)).sort();
-const commonPreload = ['--require', stableEvaluate, '--require', settledClick];
+const commonPreload = [stableEvaluate, settledClick, timeoutReport].flatMap(file => ['--require', file]);
 const preload = inWebkit ? [...commonPreload, '--require', useWebkit] : commonPreload;
 const tests = inWebkit
   ? testFiles.filter(opensBrowser)

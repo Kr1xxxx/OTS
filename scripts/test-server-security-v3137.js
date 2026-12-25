@@ -235,7 +235,8 @@ async function main() {
   await p.waitForFunction(n => JSON.parse(document.querySelector('#orderForm [name="attachmentsJson"]').value).length === n + 1, before);
 
   // P2-2 timing. Before the fix each of these took seconds (20 000 chars: 5–54 s, 50 000: up to 94 s).
-  const timings = await p.evaluate(() => {
+  const maxGrowth = Number(process.env.OTS_PASTE_MAX_GROWTH || 6);
+  const timings = await p.evaluate(maxGrowth => {
     const n = 20000;
     const paragraph = 'the quick brown fox jumps over the lazy dog and we ship hair to you soon, '.repeat(Math.ceil(n / 70)).slice(0, n);
     // Tokens shorter than the 300-char pre-clean, packed into lines under the 4000-char cap: only bounded regexes help here.
@@ -270,17 +271,30 @@ async function main() {
     // does not hide the growth: recognition that grows with the square of the input is caught here however fast
     // or slow the machine is, which the multiple of the paragraph below cannot see (the paragraph slows down too).
     const lines = size => paragraph.repeat(2).slice(0, size).replace(/(.{70})/g, '$1\n');
-    const cost = text => fastest(() => analyzePasteText(text)) + fastest(() => analyzeCustomerPasteText(text));
-    out.growth = [cost(lines(10000)), cost(lines(40000))];
+    // The sizes take turns, and the short text is read four times per sample so that every sample is about as long: timed
+    // one size after the other, another test that gets busy half way looks like growth (6.0× and 6.1× on test-linux on
+    // 2026-12-25, with nothing changed). A result over the limit gets up to ten rounds instead of three: each one brings
+    // both times closer to those of a free machine, so noise goes away and real growth stays.
+    const sizes = [{ text:lines(10000), times:4 }, { text:lines(40000), times:1 }];
+    const best = sizes.map(() => [Infinity, Infinity]);
+    const growth = () => best.map(([order, customer]) => order + customer);
+    const over = ([small, large]) => large / small >= maxGrowth;
+    for (let round = 0; round < 3 || (round < 10 && over(growth())); round += 1) {
+      sizes.forEach(({ text, times }, size) => [analyzePasteText, analyzeCustomerPasteText].forEach((read, kind) => {
+        const t = performance.now();
+        for (let i = 0; i < times; i += 1) read(text);
+        best[size][kind] = Math.min(best[size][kind], (performance.now() - t) / times);
+      }));
+    }
+    out.growth = growth();
     return out;
-  });
-  // Four times the text should cost about four times as much. Measured (Chromium, cloud): 4.0–4.2× on a free
-  // machine, 4.1–4.6× on one core shared with two busy processes; with a loop over the whole input for every
-  // character added to analyzePasteText (1.3 s more at 40 000 characters) 7.9×, and a square-law slowdown that
-  // outgrows the rest tends to 16×.
+  }, maxGrowth);
+  // Four times the text should cost about four times as much. Measured (Chromium, cloud): 3.9–4.2× on a free
+  // machine, 3.0–5.1× on two cores shared with three processes that are busy every other moment; with a loop over
+  // the whole input for every character added to analyzePasteText 14×, and a square-law slowdown that outgrows the
+  // rest tends to 16×.
   const [growthSmall, growthLarge] = timings.growth;
   delete timings.growth;
-  const maxGrowth = Number(process.env.OTS_PASTE_MAX_GROWTH || 6);
   assert.ok(growthLarge / growthSmall < maxGrowth, `paste recognition grows faster than the text: 10 000 characters ${Math.round(growthSmall)} ms, 40 000 characters ${Math.round(growthLarge)} ms, ${(growthLarge / growthSmall).toFixed(1)}× (limit ${maxGrowth}×)`);
   // The budget is a multiple of what a normal paste of the same size (the plain paragraph, both kinds of recognition)
   // costs in this page at this moment, not a fixed number of milliseconds: CI runners are two to three times slower

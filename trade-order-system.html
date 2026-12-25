@@ -4322,14 +4322,16 @@ html[data-theme] .customer-row:last-child { border-bottom:0; }
   /* 「订单动态」一栏（「3 单 · 单号」「已完成 · 日期」）要约 125 px：界面大小 100%、窗口拉到最窄时页面只有 1200 px，
      从客户名、地区、属性三栏各让一点出来，单号和日期不被省略号截掉（scripts/test-min-window-ui.js）。 */
   html[data-theme] .customer-row { grid-template-columns:minmax(0,1.4fr) minmax(0,.72fr) minmax(0,.88fr) minmax(0,1.25fr) minmax(0,1fr) minmax(0,.8fr); gap:10px; padding:10px 14px; }
+  /* 头像让位给客户名：名字被截成「Nova Beaut…」就认不出是谁了。 */
+  html[data-theme] .customer-row .customer-avatar { display:none; }
+  /* 没有头像还放不下的长名字折成两行，不截断。 */
+  html[data-theme] .customer-row .customer-name-line .customer-cell-ellipsis { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal; line-height:1.3; }
 }
 /* 再窄（界面大小 100%、最小窗口，页面 1200 px）：上面的比例让地区只剩 77 px、属性 94 px，「尼日利亚」被截成「尼日利…」、
    「回头客」被挤掉。客户名让 6 px、成交与收款让 5 px（金额本来就折行），订单动态留 127 px（单号最宽约 125 px），
    地区补到 85 px、属性补到 104 px（四个字的国名、等级加一个三个字的标签要约 78 / 100 px，留点余量给别的机器上宽一点的字体）。 */
 @media (max-width:1250px) {
   html[data-theme] .customer-row { grid-template-columns:minmax(0,1.34fr) minmax(0,.8fr) minmax(0,.98fr) minmax(0,1.2fr) minmax(0,.95fr) minmax(0,.8fr); }
-  /* 头像让位给客户名：名字被截成「Nova Beaut…」就认不出是谁了。 */
-  html[data-theme] .customer-row .customer-avatar { display:none; }
 }
 html[data-theme] .customer-row.head { min-height:38px; padding-block:0; background:var(--surface-bg); color:var(--gray-500); font-size:12px; font-weight:400; border-radius:var(--radius-panel) var(--radius-panel) 0 0; }
 html[data-theme] .customer-row.head > :nth-child(5) { text-align:right; }
@@ -5184,6 +5186,8 @@ html[data-theme] .order-table-scroll:has(> .order-table[data-density="compact"])
 /* 宽松行距时列表在翻页条上面还有，最后露出的那行往下淡出，不是被一刀切断；紧凑行距按整行收高，不用淡。 */
 html[data-theme] .order-table-scroll:not(:has(> .order-table[data-density="compact"])) + .order-list-pagination::before { content:''; position:absolute; left:0; right:14px; bottom:100%; height:22px; background:linear-gradient(transparent, var(--day-solid, var(--surface-bg))); pointer-events:none; }
 html[data-theme] .order-list-pagination { border:1px solid var(--surface-border); border-radius:0 0 var(--radius-panel) var(--radius-panel); padding-inline:22px; background:var(--surface-bg); margin-top:-15px; position:relative; z-index:3; }   /* 压住最后一行的底线：钉住的三列和中间几列的线差半个像素，看着断开 */
+/* 没搜到东西时翻页条里什么也没有：不留一条空的横条（搜索结果页）。 */
+html[data-theme] .order-list-pagination:empty { display:none; }
 /* 翻页按钮和别的按钮一样是胶囊形（以前是 8px 圆角的小方块）。 */
 html[data-theme] .order-list-page-buttons button { min-width:30px; padding:0 12px; border-color:var(--surface-border); border-radius:999px; font-size:12px; font-weight:500; }
 html[data-theme] .order-list-page-buttons button.active { padding:0; font-weight:600; }
@@ -5201,7 +5205,7 @@ html[data-theme] .order-table tbody tr, html[data-theme] .order-table tbody tr:n
 html[data-theme] :is(.order-table .col-customer, .order-table .col-action) { box-shadow:none; }
 html[data-theme] .order-table .col-order { width:114px; }
 /* 国家并进了客户格，那一列的宽度大半给客户：1440 宽的窗口里「Kora Hair Johannesburg（Thandi M.）」这么长的名字放得下。
-   紧凑下各列加起来 1006px：最小窗口（1294）里表格不用左右滚。 */
+   紧凑下各列加起来 1056px，窗口 1340 以上放得下；再窄由下面那段接手。 */
 html[data-theme] .order-table th.col-customer, html[data-theme] .order-table td.col-customer { width:252px; left:114px; }
 html[data-theme] .order-table .col-product { width:94px; }
 html[data-theme] .order-table .col-stage { width:92px; }
@@ -5209,16 +5213,18 @@ html[data-theme] .order-table .col-money { width:118px; }
 html[data-theme] .order-table .col-logistics { width:118px; padding-left:22px; }
 html[data-theme] .order-table .col-date { width:94px; }
 html[data-theme] .order-table .col-action { width:104px; }
-/* 窗口缩到最窄时八列也刚好放得下：客户列让出宽度，创建日期不再被钉住的操作列压掉半截。 */
-@media(max-width:1320px) {
-  html[data-theme] .order-table { min-width:0; }
-  html[data-theme] .order-table .col-order { width:112px; }
-  html[data-theme] .order-table th.col-customer, html[data-theme] .order-table td.col-customer { width:174px; left:112px; }
-  html[data-theme] .order-table .col-product { width:98px; }
-  html[data-theme] .order-table .col-stage { width:78px; }
-  html[data-theme] .order-table .col-money { width:110px; }
-  html[data-theme] .order-table .col-logistics { width:96px; }
-  html[data-theme] .order-table .col-date { width:86px; }
+/* 窗口缩窄（默认界面大小下最小窗口约 1333，100% 时 1200）：客户列不定宽，拿走其余各列剩下的全部宽度。
+   其余各列加起来 744px，1200 宽的窗口里表格有 918px，客户还有 174px，八列刚好放下，创建日期不被钉住的操作列压掉。
+   金额列不能比 118 再窄：长金额会往左伸到「加急」上（scripts/test-small-tidy-round4-ui.js）。 */
+@media(max-width:1340px) {
+  html[data-theme] .order-table { min-width:918px; }
+  html[data-theme] .order-table :is(th, td):first-child { padding-left:14px; }
+  html[data-theme] .order-table :is(th, td):last-child { padding-right:14px; }
+  html[data-theme] .order-table .col-order { width:104px; }
+  html[data-theme] .order-table th.col-customer, html[data-theme] .order-table td.col-customer { width:auto; left:104px; }
+  html[data-theme] .order-table .col-logistics { width:calc(88px + max(0px, 100vw - 1200px) * .2); padding-left:14px; }
+  html[data-theme] .order-table .col-date { width:82px; }
+  html[data-theme] .order-list-pagination { padding-inline:14px; }
 }
 html[data-theme] .order-table-primary .order-num { font-family:var(--sans); font-size:13px; font-weight:500; font-variant-numeric:tabular-nums; }
 html[data-theme] .order-table-sub { margin-top:3px; font-size:11.5px; }
@@ -5266,6 +5272,9 @@ html[data-theme] .order-table[data-density="compact"] td { height:54px; padding-
 html[data-theme] .order-table[data-density="compact"] .order-table-sub { margin-top:1px; line-height:1.35; }
 html[data-theme] .order-table[data-density="compact"] .col-stage { width:116px; }
 html[data-theme] .order-table[data-density="compact"] .col-action { width:150px; }
+@media(max-width:1340px) {
+  html[data-theme] .order-table[data-density="compact"] .col-action { width:142px; }
+}
 html[data-theme] .order-table[data-density="compact"] .order-table-stage { flex-direction:row; flex-wrap:wrap; align-items:center; }
 /* 金额格放不下时只往左边（自己的左内边距、阶段格的右内边距）伸，不压物流格：金额和「待收」两行都靠右排、从右往左长。
    短进度条要么整条放下，要么不出（换到被裁掉的第二行），不再伸进阶段格贴着「加急」。「待收」后面的币种和上一行重复，紧凑下不写。 */
@@ -6149,6 +6158,14 @@ html[data-theme] .cost-table tr.cost-all td { border-top:0; background:var(--sur
 html[data-theme] .cost-table tr.cost-all td:first-child { border-radius:12px 0 0 12px; }
 html[data-theme] .cost-table tr.cost-all td:last-child { border-radius:0 12px 12px 0; color:var(--gray-900); }
 html[data-theme] .cost-table tr.cost-all td.now { background:color-mix(in oklab, var(--accent) 12%, var(--surface-soft)); }
+/* 窗口不够宽时月份列只有 60px 上下：合计两行字大一号又加粗，「¥20,000」会缺最后一位，窄到底时连成一片。名称列和左右内边距收一点，合计和别的行一样大、只加粗。 */
+@media(max-width:1620px) {
+  html[data-theme] .cost-table { min-width:1112px; }
+  html[data-theme] .cost-table col.cost-c-name { width:244px; }
+  html[data-theme] .cost-table :is(th, td, tr.cost-bars td):not(:first-child) { padding-left:4px; padding-right:5px; }
+  html[data-theme] .cost-table td.on.s::before { left:0; }
+  html[data-theme] .cost-table :is(tr.cost-total, tr.cost-all) td { font-size:12.5px; letter-spacing:-.01em; }
+}
 html[data-theme] .cost-table tr.cost-all small { display:block; margin-top:3px; color:var(--gray-500); font:500 11.5px/1.2 var(--sans); }
 /* 记一笔弹窗：比续费的小弹窗宽一点，下面是摊到哪几个月的小条。 */
 html[data-theme] .cost-modal { width:min(580px, calc(100% - 48px)); }

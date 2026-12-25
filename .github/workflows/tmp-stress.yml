@@ -1,0 +1,27 @@
+# Temporary, not for main: finds out why 「保存订单」 was not saved once on macOS (test-detail-drawer-draft-ui, 2026-12-25).
+name: Temporary stress run
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  stress:
+    if: github.head_ref == 'claude/project-thread-1380li'
+    runs-on: macos-15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        copies: [2, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install chromium
+      - run: node scripts/tmp-stress.js ${{ matrix.copies }} 25

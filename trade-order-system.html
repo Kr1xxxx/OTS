@@ -42494,7 +42494,8 @@ function uiRevealTheme(button, next, change) {
   const pass = ({ target, clientX, clientY }) => {
     if (target !== document.documentElement) return;
     turn.skipTransition();
-    requestAnimationFrame(() => {
+    // 等铺开的那层真的撤掉再看指着谁：只等一帧时，画得慢的机器上指到的还是 <html>，这一下就丢了。
+    turn.finished.then(() => {
       const under = document.elementFromPoint(clientX, clientY);
       if (under !== document.documentElement) under?.dispatchEvent(new MouseEvent('click', { bubbles:true, cancelable:true, clientX, clientY }));
     });

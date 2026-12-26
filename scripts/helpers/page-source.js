@@ -36,4 +36,8 @@ function extractFunction(name, { source = html, optional = false } = {}) {
 const paymentFunctions = ['paymentMoney', 'orderPaymentsTotal', 'paymentDay', 'orderPaymentsFor', 'newPaymentId', 'setOrderPaid']
   .map(name => extractFunction(name)).join('\n');
 
-module.exports = { pagePath, html, extractFunction, paymentFunctions };
+// The functions that read and write an order's items (订单明细). The context has to provide roundMoneyValue.
+const itemFunctions = ['orderItemNumber', 'normalizeOrderItems', 'orderItemsJson', 'orderItemsFromJson', 'orderItemAmount', 'orderItemsTotal']
+  .map(name => extractFunction(name)).join('\n');
+
+module.exports = { pagePath, html, extractFunction, paymentFunctions, itemFunctions };

@@ -47,7 +47,7 @@ async function testSurface(surface) {
     assert.equal(response.choices[0].message.content,'{"ok":true}');
     assert.deepEqual(payload.messages,messages,'existing extraction messages must remain intact');
     assert.equal(payload.model,selectedModel);
-    assert.equal(payload.max_tokens,testOnly?256:1024);
+    assert.equal(payload.max_tokens,testOnly?256:4096);
   }
   for (const testOnly of [false,true]) {
     await run('https://openrouter.ai/api/v1',model,'custom',testOnly);

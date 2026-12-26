@@ -53,7 +53,8 @@ function createAiChat({ readAiSettings, readAiApiKey, aiUsageStore, requestJsonR
           reasoning: new URL(settings.baseUrl).hostname === 'openrouter.ai' && settings.model === 'deepseek/deepseek-v4.1-flash' ? { enabled: false } : undefined,
           // DeepSeek 官方接口支持 JSON 模式：识别请求强制返回 JSON 对象，测试连接不用
           response_format: !body.testOnly && new URL(settings.baseUrl).hostname === 'api.deepseek.com' ? { type: 'json_object' } : undefined,
-          max_tokens: body.testOnly ? 256 : 1024,
+          // 订单明细一样货约 50 个 token：额度太小，长单子的 JSON 会被截断、整次识别作废。
+          max_tokens: body.testOnly ? 256 : 4096,
           temperature: Number.isFinite(Number(body.temperature)) ? Number(body.temperature) : 0
         })
       });

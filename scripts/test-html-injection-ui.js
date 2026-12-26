@@ -22,7 +22,7 @@ const data = {
     id: 'probe-order', num: payload('num'), client, country: payload('order-country'), currency: 'USD',
     amount: 1200, paidAmount: 300, orderMonth: '2026-10', createdAt: '2026-10-01', updated: '2026-10-16 12:00',
     stage: 'production', productType: payload('product'), paymentChannel: payload('payment'),
-    note: payload('order-note'), trackingNumber: payload('tracking'), carrier: 'DHL', latestShipDate: '2026-10-17',
+    note: payload('order-note'), items: [{ name: payload('item-name'), spec: payload('item-spec'), qty: 2, unit: payload('item-unit'), unitPrice: 3, tag: payload('item-extra') }], trackingNumber: payload('tracking'), carrier: 'DHL', latestShipDate: '2026-10-17',
     logs: [{ time: '2026-10-02 09:00', text: payload('log') }],
     attachments: [{ name: payload('attachment'), type: '图片附件', fileUrl: '/attachments/probe.png', thumbUrl: '/attachments/probe.png' }]
   }],

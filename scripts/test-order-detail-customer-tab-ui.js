@@ -88,7 +88,7 @@ const placeholders = /未填写|未设置|暂无/;
     const full = await panel('customer').innerText();
     assert.doesNotMatch(full, placeholders);
     assert.deepEqual(await panel('customer').locator('.order-detail-customer-info-row span').allInnerTexts(),
-      ['客户等级', '联系人', '邮箱', '电话 / WhatsApp', '联系偏好', '地址', '交易偏好']);
+      ['客户等级', '联系人', '邮箱', '电话', '联系偏好', '地址', '交易偏好']);
     assert.match(await panel('customer').locator('.order-detail-customer-note').innerText(), /喜欢深色系/);
     assert.deepEqual(await panel('customer').locator('[data-order-customer-order]').evaluateAll(list => list.map(el => el.dataset.orderCustomerOrder)).then(ids => ids.sort()), ['f1', 'f2'], 'the history orders moved here');
     assert.match(full, /历史订单\s*最近 2 单/);

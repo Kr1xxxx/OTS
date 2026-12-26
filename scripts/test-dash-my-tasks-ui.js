@@ -17,7 +17,7 @@ const { myTasksPage } = require('./helpers/my-tasks-page');
     save({ title:'想换个显示器' });
     await lab.open();
     await h.waitToast(page, '早上好，今天有 1 条任务');
-    assert.match(await page.locator('#toast .toast-item', { hasText:'早上好' }).innerText(), /任务另有 1 条已过期/);
+    assert.match(await page.locator('#toast .toast-item', { hasText:'早上好' }).innerText(), /任务另有 1 条逾期/);
     await h.clearToasts(page);
     await page.evaluate(() => setPage('dashboard'));
 

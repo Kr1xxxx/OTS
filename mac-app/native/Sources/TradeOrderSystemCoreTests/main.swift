@@ -159,6 +159,27 @@ do {
     try verify(briefTarget?.kind == .brief && briefTarget?.id == "2026-12-01", "a brief was not told from a task")
     try verify(TaskReminder.Kind.allCases.map(\.limit).reduce(0, +) <= 64, "tasks and briefs together are more than macOS keeps")
 
+    // The menu bar icon: what the page sends, and the keys it may ask for.
+    let bar = MenuBarContent(message: [
+        "icon": true, "keepRunning": true, "hotKey": "alt+cmd+K", "count": 3, "tasksHead": "今天 2 条 · 逾期 1 条", "moreTasks": 0,
+        "tasks": [
+            ["id": "a1", "title": "发色卡", "when": "逾期 2 天", "late": true, "priority": 3],
+            ["id": "b2", "title": "对交期", "when": "15:00", "late": false, "priority": 9],
+            ["id": "", "title": "no id"], ["id": "c3", "title": ""]
+        ],
+        "dueHead": "1 笔", "due": [["id": "o1", "name": "Harbor Hair", "amount": "$2,575 USD"], ["id": "o2"]], "moreDue": -4
+    ] as [String: Any])
+    try verify(bar.icon && bar.keepRunning && bar.note.isEmpty && bar.count == 3, "the menu bar switches were read wrong")
+    try verify(bar.tasks.map(\.id) == ["a1", "b2"] && bar.tasks[0].late && !bar.tasks[1].late && bar.tasks[1].priority == 3, "the menu's tasks were read wrong")
+    try verify(bar.due == [MenuBarContent(message: ["due": [["id": "o1", "name": "Harbor Hair", "amount": "$2,575 USD"]]]).due[0]] && bar.moreDue == 0, "the money to collect was read wrong")
+    try verify(MenuBarContent(message: "nonsense") == MenuBarContent() && !MenuBarContent().icon && !MenuBarContent().keepRunning, "without a message from the page nothing is shown and closing the window quits")
+    try verify(bar.hotKey?.label == "⌥⌘K" && bar.hotKey?.keyCode == 40 && bar.hotKey?.modifiers == 0x0900, "the hot key was read wrong")
+    try verify(HotKey("shift+cmd+Space")?.label == "⇧⌘空格" && HotKey("ctrl+cmd+K")?.modifiers == 0x1100 && HotKey("alt+Space")?.keyCode == 49, "a hot key from the settings is not known")
+    for bad in ["", "K", "shift+K", "alt+cmd+Q", "cmd+", "hyper+K"] { try verify(HotKey(bad) == nil, "\(bad) was taken for a hot key") }
+    try verify(PageAnswer(nil, missing: "没有回应") == PageAnswer(["ok": false, "text": "没有回应"], missing: ""), "no answer from the page must say so")
+    let answer = PageAnswer(["ok": true, "text": "", "chips": [["text": "明天 15:00"], ["text": "优先级 高", "alert": true], ["text": ""]]] as [String: Any], missing: "")
+    try verify(answer.ok && answer.chips.map(\.text) == ["明天 15:00", "优先级 高"] && answer.chips.map(\.alert) == [false, true], "what the page recognised was read wrong")
+
     print("Native runtime policy tests passed.")
 } catch {
     FileHandle.standardError.write(Data("Native runtime policy test failed: \(error)\n".utf8))

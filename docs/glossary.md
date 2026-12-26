@@ -33,6 +33,9 @@
 | 成交额 | `customerWorkspaceRecord().total`（`customerDealOrders()`） | 一位客户生产中起的订单金额合计，不含草稿和报价；客户等级也按它算 | 成交金额、累计下单 |
 | 订单备注 | `order.note` | 只属于这张单的备注 | 备注（订单表单上）、本单备注 ✗ |
 | 客户备注 / 客户永久备注 | 客户的 `note` / `permanentNote` | 属于这位客户；永久备注每张单都会显示 | — |
+| 订单详情 | `order.orderDetail` | 订了什么，照客户的话写的几行字 | — |
+| 订单明细 | `order.items` | 一样货一行：品名、规格、数量、单位、单价、小计；可以不填，运费也写成一行 | 商品明细、产品清单 |
+| 明细合计 / 用明细合计 | `orderItemsTotal()` | 各行小计加起来；和订单金额不一样只提示，点「用明细合计」才把订单金额改成它 | — |
 | 来源 / 客户来源 | 客户的 `source`；设置里的 `state.customerSources` | 这位客户第一次是从哪里找到我们的（阿里国际站、独立站、Instagram…）；选项在设置 › 客户设置里增减，删掉一个不改已经这样填的客户 | 渠道、客户渠道 |
 | 补来源 | `openCustomerSourceModal()`、`guessCustomerSource()` | 客户页的按钮：列出还没填来源的客户，看得出是阿里来的先选好，看一眼一起保存 | — |
 | 客户从哪来 | `customerSourceYear()`、`renderAnalysisSources()` | 经营分析的一块：选中月份那一年，每个来源几位客户、几单、成交多少（口径同「成交额」） | — |
@@ -75,6 +78,9 @@
 | 该回访了 | `customerRevisit()` | 客户页的分组：离上一次下单超过这位客户平时间隔的 1.2 倍、手上又没有没完成的单 | — |
 | 平时约 N 天一单 | `customerRevisit().usual` | 这位客户相邻两次下单相隔天数的中位数；档案里填了「复购周期」就用填的，写「复购周期 N 天」 | — |
 | 换算 | `parseCurrencyAmount()`、`globalSearchCalcResults()` | 在顶栏搜索里打「1280 usd」「¥9000」，按这个月的汇率折成人民币或美元，回车复制 | — |
+| 菜单栏图标 | `macBarContent()`；偏好 `ots-mac-bar-v1`；`MenuBarItem.swift` | 屏幕右上角的小图标，旁边是今天和逾期的任务数；点开列今天的任务（能勾掉）、要收的钱、在路上的货 | 状态栏图标、托盘 |
+| 快捷键记任务 | `otsSaveQuickTask`；`QuickTaskPanel.swift`、`GlobalHotKey.swift` | 在任何软件里按 ⌥⌘K（设置里能换），出一个小框，打一句话回车就记成任务 | 全局热键 |
+| 留在菜单栏 | 偏好里的 `stay` | 点红色关闭按钮只收起窗口，软件还开着；关掉这一项就是关窗口等于退出 | 后台运行、最小化到托盘 |
 | 藏起金额 / 显示金额 | `amountsHidden`；偏好 `ots-hide-amounts-v1` | 顶栏的小眼睛：屏幕上的金额都写成「••••」，数据、导出和飞书不变 | 隐私模式 |
 
 ## 日期写法（现状）

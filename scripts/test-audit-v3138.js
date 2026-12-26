@@ -281,6 +281,8 @@ async function boardAndLogTests(browser) {
     await page.waitForSelector('#orderDetailDrawer.open');
     await page.locator('#detailTabs [data-detail-tab-btn="info"]').focus();
     await page.keyboard.press('ArrowRight');
+    // The drawer is still sliding in here, and WebKit reads the running slide anew at every getBoundingClientRect: the strip and its tabs came out 1.2px apart.
+    await page.waitForFunction(() => !document.getElementById('orderDetailDrawer').getAnimations({ subtree:true }).some(item => item.playState === 'running'));
     const ring = await page.evaluate(() => {
       const tab = document.activeElement;
       const strip = document.getElementById('detailTabs').getBoundingClientRect();

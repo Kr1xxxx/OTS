@@ -268,7 +268,7 @@ async function launch() {
       await currency.selectOption('EUR');
     }
     await page.waitForFunction(() => document.querySelector('#orderDetailBody [data-detail-cur-symbol]')?.textContent === '€');
-    assert.match(await page.locator('.order-detail-payment-head').innerText(), /€500 EUR/);
+    assert.match(await page.locator('.order-detail-payment .order-detail-payment-head').innerText(), /€500 EUR/);
     await saveDrawer();
     await page.waitForFunction(() => state.orders.find(o => o.id === 'b1').currency === 'EUR');
     assert.match((await order('b1')).logs[0].text, /币种：USD → EUR/);

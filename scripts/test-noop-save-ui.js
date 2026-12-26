@@ -163,7 +163,7 @@ function diffSettings(before, after) {
     await reload();
 
     // ---- 每个数据键存进去读出来一样 ----
-    const roundTripKeys = ['orders', 'customers', 'doneTasks', 'snoozedTasks', 'customerDuplicateIgnores', 'performanceTargets', 'customerTags', 'customerLevels', 'paymentMethods', 'owners', 'customerLevelRules', 'boardCardSettings', 'exchangeSettings', 'trackingLookups', 'orderSettings', 'demoCleared', 'demoCustomersCleared'];
+    const roundTripKeys = ['orders', 'customers', 'doneTasks', 'snoozedTasks', 'customerDuplicateIgnores', 'performanceTargets', 'customerTags', 'customerLevels', 'paymentMethods', 'owners', 'customerLevelRules', 'boardCardSettings', 'exchangeSettings', 'profitSettings', 'trackingLookups', 'orderSettings', 'demoCleared', 'demoCustomersCleared'];
     const pick = () => page.evaluate(keys => JSON.parse(JSON.stringify(Object.fromEntries(keys.map(key => [key, state[key]])))), roundTripKeys);
     // 设成用户能设出来的样子（不经 normalizeState）：删掉了几个内置标签、只留一种付款方式。
     await page.evaluate(() => { state.customerTags = ['VIP', '老客户']; state.paymentMethods = ['西联']; render(); });
@@ -229,13 +229,13 @@ function diffSettings(before, after) {
 
     // ---- 设置页每张表单 ----
     const settingsSnap = async () => ({
-      ...(await page.evaluate(() => JSON.parse(JSON.stringify({ orderSettings:state.orderSettings, exchangeSettings:state.exchangeSettings, customerLevelRules:state.customerLevelRules, boardCardSettings:state.boardCardSettings, customerLevels:state.customerLevels, owners:state.owners })))),
+      ...(await page.evaluate(() => JSON.parse(JSON.stringify({ orderSettings:state.orderSettings, exchangeSettings:state.exchangeSettings, profitSettings:state.profitSettings, customerLevelRules:state.customerLevelRules, boardCardSettings:state.boardCardSettings, customerLevels:state.customerLevels, owners:state.owners })))),
       trackingServer:await api('/api/tracking-settings'),
       aiServer:await api('/api/ai-settings')
     });
     await page.evaluate(() => setPage('settings'));
     const forms = [
-      ['orderSettingsForm', '订单设置已保存'], ['ownEmailsForm', '我方邮箱'], ['levelRuleForm', '等级规则已保存'], ['exchangeSettingsForm', '汇率设置已保存'],
+      ['orderSettingsForm', '订单设置已保存'], ['ownEmailsForm', '我方邮箱'], ['levelRuleForm', '等级规则已保存'], ['exchangeSettingsForm', '汇率设置已保存'], ['profitSettingsForm', '利润算法已保存'],
       ['boardCardSettingsForm', '卡片设置已保存'], ['trackingApiSettingsForm', '物流追踪设置已保存'], ['aiSettingsForm', 'AI 设置已保存']
     ];
     for (const [id, toast] of forms) {

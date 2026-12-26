@@ -12,7 +12,7 @@ const { createCostStore } = require('../mac-app/cost-store');
 const { createSubscriptionStore } = require('../mac-app/subscription-store');
 const { launchBrowser, openBoard, h, base, day } = require('./helpers/board-page');
 
-const pages = ['dashboard', 'calendar', 'customers', 'logistics', 'amount', 'analysis', 'targets', 'platform', 'company', 'subscriptions', 'subs-calendar', 'subs-analysis', 'settings']; // 搜索结果页的区块标题只给读屏软件听
+const pages = ['dashboard', 'calendar', 'customers', 'logistics', 'amount', 'analysis', 'targets', 'profit', 'platform', 'company', 'subscriptions', 'subs-calendar', 'subs-analysis', 'settings']; // 搜索结果页的区块标题只给读屏软件听
 const groups = {
   // 没设目标时「设目标」是一个动作，不是数字，字小一号。
   number:'.stats :is(.stat:not(#targetStat), #targetStat.has-goal) .stat-value, .report-value, .customer-summary-item strong, .logistics-kpi strong, .cost-stat > b, .arc-metric-v, .subs-month-big b, .subs-cal-tot',
@@ -25,7 +25,7 @@ const groups = {
 // 每一页至少要有这些，免得选择器失效时什么都没量也算过。
 const numbers = { dashboard:4, customers:5, logistics:4, amount:5, analysis:3, platform:4, company:4, subscriptions:1, 'subs-calendar':1, 'subs-analysis':4 };
 const months = ['calendar', 'platform', 'company', 'subs-calendar'];
-const titles = ['dashboard', 'calendar', 'logistics', 'amount', 'analysis', 'targets', 'platform', 'company', 'subs-calendar', 'subs-analysis', 'settings']; // 搜索结果页的区块标题只给读屏软件听
+const titles = ['dashboard', 'calendar', 'logistics', 'amount', 'analysis', 'targets', 'profit', 'platform', 'company', 'subs-calendar', 'subs-analysis', 'settings']; // 搜索结果页的区块标题只给读屏软件听
 
 // 每一页页顶那一排里看得见边框的那一层（下拉是外面的胶囊，不是里面的按钮）。
 const controls = {

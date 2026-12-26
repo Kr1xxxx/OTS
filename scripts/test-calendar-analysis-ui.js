@@ -17,8 +17,8 @@ assert.match(html, /data-page="calendar"[^>]*>[\s\S]*?<span class="nav-text">日
 // 数据与目标三个页签（金额统计 / 经营分析 / 业绩目标），费用两个（平台费用 / 公司成本）：经营分析是自己的一页，侧栏只在「数据与目标」的二级菜单里列出它。
 assert.doesNotMatch(html, /class="nav-item"[^>]*data-page="analysis"/, 'analysis must not get its own sidebar entry');
 assert.match(html, /id="page-analysis"/, '经营分析 has its own page');
-for (const page of ['amount', 'analysis', 'targets']) {
-  assert.deepEqual([...pageMarkup(page).matchAll(/role="tab" data-page="(\w+)"/g)].map(m => m[1]), ['amount', 'analysis', 'targets'], `${page} page shows the three insight tabs`);
+for (const page of ['amount', 'analysis', 'targets', 'profit']) {
+  assert.deepEqual([...pageMarkup(page).matchAll(/role="tab" data-page="(\w+)"/g)].map(m => m[1]), ['amount', 'analysis', 'targets', 'profit'], `${page} page shows the four insight tabs`);
 }
 for (const page of ['platform', 'company']) {
   assert.deepEqual([...pageMarkup(page).matchAll(/role="tab" data-page="(\w+)"/g)].map(m => m[1]), ['platform', 'company'], `${page} page shows the two cost tabs`);

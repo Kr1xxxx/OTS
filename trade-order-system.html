@@ -21721,6 +21721,7 @@ function laicaiStateText({ mode, problem, sent, waiting }) {
   if (mode === 'paused') return ['停下了：数据刚整份换过（恢复备份或导入）。看过没问题，再打开就接着传', true, ''];
   if (mode !== 'on') return ['关着，什么都不传', false, ''];
   if (problem === 'login') return ['请重新登录', true, '重新登录'];
+  if (problem === 'not_admin') return ['来财里这个账号不是系统管理员，传不了。在来财改好以后再试', true, '马上再试'];
   if (problem === 'old_version') return ['请先更新 OTS，更新后接着传', true, ''];
   const count = [sent ? `已同步 ${sent} 张` : '', waiting ? `还有 ${waiting} 张没传上去` : ''].filter(Boolean).join('，') || '开着，有新的正式订单就传';
   return problem === 'offline' ? [`${count}。连不上来财，过一会儿自动再试`, true, '马上再试'] : [count, false, ''];
@@ -21739,7 +21740,7 @@ function laicaiAskHtml(order) {
   if (order.ask === 'customer_choice') {
     const elsewhere = candidates.filter(item => item.where !== 'live');
     const live = candidates.filter(item => item.where === 'live');
-    lines = [live.length ? '来财里是哪一位客户？' : '', elsewhere.length ? `${elsewhere.map(item => `${item.name}（${item.where === 'pool' ? '在公海' : '已删'}）`).join('、')}要先在来财拿回来，再点「重试」` : ''];
+    lines = [live.length ? '来财里是哪一位客户？' : '', elsewhere.length ? `${elsewhere.map(item => `${item.name}（${item.where === 'pool' ? '在公海' : '已删'}）`).join('、')}要先在来财拿回来，再点「重试」` : '', live.length ? '都不是的话，先在 OTS 给客户换个名字，会自动重新比' : ''];
     buttons = live.map(item => button('customer', [item.name, item.country].filter(Boolean).join(' · '), ` data-laicai-customer="${escapeAttr(item.id)}"`)).join('') + (elsewhere.length ? retry : '');
   } else if (order.ask === 'possible_duplicate') {
     lines = ['来财里已经有很像的订单，是同一张吗？', ...candidates.map(item => [item.num, item.created_at, money(item.amount, item.currency), item.owner].filter(Boolean).join(' · '))];
@@ -21773,7 +21774,7 @@ function renderLaicaiSync(status) {
   const on = status.mode === 'on';
   const html = !on ? '' : (status.asks.length ? `<div class="data-group-title">要你处理的 ${status.asks.length} 张</div>${status.asks.map(laicaiAskHtml).join('')}` : '')
     + (status.pictures.length ? laicaiGroupHtml('有图片没传上去', status.pictures, order => [...new Set(order.pictureProblems)].join('；'), '<button class="link-btn" type="button" data-laicai-choice="retry">重试</button>') : '')
-    + (status.deleted.length ? laicaiGroupHtml('OTS 里已删，来财还在', status.deleted, () => '') : '');
+    + (status.deleted.length ? laicaiGroupHtml('OTS 里已删，来财还在', status.deleted, order => order.unsure ? '来财可能没收到' : '') : '');
   // 内容没变就不重画：展开着的组、正要点的按钮不动。
   const box = document.getElementById('laicaiOrders');
   if (box._shown !== html) {

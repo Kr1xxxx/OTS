@@ -221,6 +221,18 @@ async function setup(run, { on = true, start = [] } = {}) {
     });
   }
 
+  // 账号不是来财的系统管理员：不叫人重新登录（没有用）；在来财改好后点「马上再试」接着传。
+  await setup(async w => {
+    w.laicai.reply = () => ({ status:403, data:{ ok:false, error:'forbidden' } });
+    w.save(b => b.orders.push(order('a1')));
+    await waitFor(() => w.sync.status().problem === 'not_admin', 'says the account may not');
+    await assert.rejects(() => w.sync.trial(), /不是系统管理员/);
+    w.laicai.reply = () => null;
+    w.sync.retry();
+    await w.settled();
+    assert.equal(w.sync.status().sent, 1);
+  });
+
   // 要人选的：先选客户，再问是不是同一张单；两次的回答一起带上。
   await setup(async w => {
     const candidates = [{ id:'9', name:'Test Buyer', country:'US', where:'live' }, { id:'10', name:'Test Buyer', country:'FR', where:'pool' }];

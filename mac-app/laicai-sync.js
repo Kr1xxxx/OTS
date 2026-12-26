@@ -27,6 +27,7 @@ const maxImageBytes = 20 * 1024 * 1024;
 const trialDays = 60;
 const minutes = count => count * 60 * 1000;
 const loginText = '请重新登录';
+const notAdminText = '来财里这个账号不是系统管理员，传不了';
 
 const text = value => String(value ?? '').trim();
 const isDraft = order => order.isDraft === true || order.isDraft === 'true';
@@ -183,7 +184,9 @@ function createLaicaiSync({ currentDatabase, send, imagePath, now = Date.now, de
     let response;
     try { response = await send(path, options); } catch (_) { response = { status:0 }; }
     const { status, data } = response;
-    if (status === 401 || status === 403) stopped = 'login';
+    // 403 forbidden：登录没问题，是来财里这个账号不是系统管理员，重新登录没有用。
+    if (status === 403 && data?.error === 'forbidden') stopped = 'not_admin';
+    else if (status === 401 || status === 403) stopped = 'login';
     else if (status === 426) stopped = 'old_version';
     else if (status === 429) limitedUntil = now() + Math.min(3600, Math.max(1, Number(data?.retry_after_s) || 600)) * 1000;
     // 接口整个找不到（来财那边还没上线）也当成暂时连不上，不算这些单被拒绝。
@@ -357,6 +360,7 @@ function createLaicaiSync({ currentDatabase, send, imagePath, now = Date.now, de
   const view = row => ({
     id:row.id, num:row.num, client:row.client, state:row.state, ask:row.state === 'needs-answer' ? row.result.status : '', message:text(row.result.message),
     ...(row.result.candidates ? { candidates:row.result.candidates } : {}), ...(row.result.conflicts ? { conflicts:row.result.conflicts } : {}),
+    ...(row.in_laicai === 'maybe' ? { unsure:true } : {}),
     pictureProblems:Object.values(row.files).map(file => file.problem).filter(Boolean)
   });
   const waitingFor = row => ['pending', 'needs-answer', 'refused'].includes(row.state) || (row.state === 'sent' && row.todo > 0);
@@ -405,6 +409,7 @@ function createLaicaiSync({ currentDatabase, send, imagePath, now = Date.now, de
   function retry({ id } = {}) {
     const s = needStore();
     offlineUntil = 0;
+    if (stopped === 'not_admin') stopped = '';
     if (id) {
       const row = s.row(id);
       if (!row || row.state === 'old' || row.state === 'left') fail('这张单现在不用重试', 409);
@@ -430,7 +435,7 @@ function createLaicaiSync({ currentDatabase, send, imagePath, now = Date.now, de
       left = left.slice(batch.length);
       const response = await askOrders(batch, true);
       if (!response) {
-        fail(stopped === 'login' ? loginText : stopped ? '请先更新 OTS' : limitedUntil > now() ? `试得太频繁了，请 ${Math.ceil((limitedUntil - now()) / minutes(1))} 分钟后再试` : '连不上来财，请检查网络后再试', 502);
+        fail(stopped === 'login' ? loginText : stopped === 'not_admin' ? notAdminText : stopped ? '请先更新 OTS' : limitedUntil > now() ? `试得太频繁了，请 ${Math.ceil((limitedUntil - now()) / minutes(1))} 分钟后再试` : '连不上来财，请检查网络后再试', 502);
       }
       if (response.status !== 200 || !Array.isArray(response.data?.results)) fail(text(response.data?.message) || '来财没有给出结果，请稍后再试', 502);
       const results = new Map(response.data.results.map(item => [item?.id, item]));

@@ -42,10 +42,10 @@
   --add-icon:url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2377706a' stroke-width='2' stroke-linecap='round' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E");
   --clear-icon:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E");
   --search-icon:url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2377706a' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.9-3.9'/%3E%3C/svg%3E");
-  --select-arrow:url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4.5 6.25L8 9.75L11.5 6.25' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  /* 国家 / 地区栏的箭头和客户栏的折角一样粗（客户栏是 2px 的边框画的）。 */
-  --combo-arrow:url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%237b7b85' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  --combo-arrow-up:url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 10L8 6L12 10' stroke='%237b7b85' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --select-arrow:url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3.9 6L8 10.1L12.1 6' stroke='%23655f59' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  /* 下拉的箭头全站一个样：图片画的（系统下拉框、国家 / 地区栏）和边框画的（.app-select-chevron）一样大、一样粗、一个颜色。 */
+  --combo-arrow:url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3.9 6L8 10.1L12.1 6' stroke='%23655f59' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --combo-arrow-up:url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3.9 10L8 5.9L12.1 10' stroke='%23655f59' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --date-icon:url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='2.25' y='3.25' width='11.5' height='10.5' rx='2.5' stroke='%23888' stroke-width='1.4'/%3E%3Cpath d='M2.5 6.5h11M5.5 1.75v2.5M10.5 1.75v2.5' stroke='%23888' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
   --display:"Geist", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
   --sans:"Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", "Microsoft YaHei", sans-serif;
@@ -74,10 +74,10 @@ html[data-theme="dark"] {
   --add-icon:url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23aaa' stroke-width='2' stroke-linecap='round' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E");
   --clear-icon:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E");
   --search-icon:url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23aaa' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.9-3.9'/%3E%3C/svg%3E");
-  --select-arrow:url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4.5 6.25L8 9.75L11.5 6.25' stroke='%23aaa' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  /* 国家 / 地区栏的箭头和客户栏的折角一样粗（客户栏是 2px 的边框画的）。 */
-  --combo-arrow:url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%239c9ca6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  --combo-arrow-up:url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 10L8 6L12 10' stroke='%239c9ca6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --select-arrow:url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3.9 6L8 10.1L12.1 6' stroke='%239f9a95' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  /* 下拉的箭头全站一个样：图片画的（系统下拉框、国家 / 地区栏）和边框画的（.app-select-chevron）一样大、一样粗、一个颜色。 */
+  --combo-arrow:url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3.9 6L8 10.1L12.1 6' stroke='%239f9a95' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --combo-arrow-up:url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3.9 10L8 5.9L12.1 10' stroke='%239f9a95' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --date-icon:url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='2.25' y='3.25' width='11.5' height='10.5' rx='2.5' stroke='%23aaa' stroke-width='1.4'/%3E%3Cpath d='M2.5 6.5h11M5.5 1.75v2.5M10.5 1.75v2.5' stroke='%23aaa' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
   color-scheme: dark;
   --notif-warn-ink:var(--s-amber);
@@ -723,24 +723,6 @@ html[data-theme="dark"] .segment-option:hover { color: var(--gray-900); backgrou
 }
 .client-option-main strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
 .client-option small { grid-column: 1 / -1; color: var(--gray-500); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.client-level {
-  flex: 0 0 auto; max-width: 58px; padding: 2px 6px; border-radius: 999px;
-  background: var(--gray-100); color: var(--gray-600); font-size: 11px; font-weight: 600; white-space: nowrap;
-}
-.client-level-a { background: color-mix(in srgb, #6aa4ff 17%, var(--white)); color: #1d4ed8; }
-.client-level-b { background: color-mix(in srgb, #10b981 14%, var(--white)); color: #047857; }
-.client-level-c { background: color-mix(in srgb, #b7c6d9 28%, var(--white)); color: #52677f; }
-/* 名字是 13px 正文，白底上要到 4.5:1：和胶囊文字同一档深色（以前 #4f8cff / #10a673 / #7b91ad 只有 3.1–3.2:1） */
-.client-name-level-a { color: #2563eb; }
-.client-name-level-b { color: #047857; }
-.client-name-level-c { color: #52677f; }
-/* 深色模式：--white 是深灰，浅色模式的深色字压在深底上几乎看不见（C 级只有 1.5:1），换成浅色字 + 透明色底 */
-html[data-theme="dark"] .client-level-a { background: color-mix(in srgb, #6aa4ff 22%, transparent); color: #a5c8ff; }
-html[data-theme="dark"] .client-level-b { background: color-mix(in srgb, #10b981 22%, transparent); color: #6ee7b7; }
-html[data-theme="dark"] .client-level-c { background: color-mix(in srgb, #b7c6d9 20%, transparent); color: #d5dfeb; }
-html[data-theme="dark"] .client-name-level-a { color: #8fb8ff; }
-html[data-theme="dark"] .client-name-level-b { color: #5fd7a8; }
-html[data-theme="dark"] .client-name-level-c { color: #b6c4d6; }
 .client-open-btn {
   width: 26px; height: 26px; border: 1px solid var(--gray-200); border-radius: 7px;
   background: var(--white); color: var(--blue-600); font-weight: 600; display: grid; place-items: center;
@@ -1070,44 +1052,6 @@ html[data-theme="dark"] .tag-gray {
 .detail-value.value-balance { color: var(--red-600); }
 .detail-wide { grid-column: 1 / -1; }
 .detail-timeline { display: grid; gap: 10px; }
-.detail-log { display: grid; grid-template-columns: 9px minmax(0, 1fr); gap: 9px; color: var(--gray-700); }
-.detail-log-dot { width: 7px; height: 7px; margin-top: 8px; border-radius: 999px; background: var(--green-500); }
-.detail-log-time { color: var(--gray-500); font-size: 12px; }
-.roadmap {
-  position: relative; display: grid; gap: 0; padding-left: 16px;
-}
-.roadmap::before {
-  content: ''; position: absolute; left: 11px; top: 10px; bottom: 10px; width: 3px;
-  border-radius: 999px; background: color-mix(in srgb, var(--gray-300) 72%, transparent);
-}
-.roadmap-day { display: grid; gap: 9px; padding: 0 0 18px; }
-.roadmap-day:last-child { padding-bottom: 0; }
-.roadmap-date {
-  color: var(--gray-600); font-size: 13px; font-weight: 600; padding-left: 24px;
-}
-.roadmap-event {
-  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px;
-  padding-left: 24px; align-items: start;
-}
-.roadmap-dot {
-  position: absolute; left: -11px; top: 10px; z-index: 1; width: 14px; height: 14px; border-radius: 5px;
-  background: var(--gray-500); box-shadow: 0 0 0 5px color-mix(in srgb, var(--gray-200) 52%, var(--surface-bg));
-}
-.roadmap-card {
-  min-width: 0; display: grid; gap: 5px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--gray-200) 82%, transparent);
-  border-radius: 12px; background: color-mix(in srgb, var(--white) 88%, var(--gray-50));
-}
-.roadmap-title { color: var(--gray-900); font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.roadmap-meta { color: var(--gray-500); font-size: 12px; line-height: 1.45; }
-.roadmap-time { color: var(--gray-500); font-size: 12px; white-space: nowrap; padding-top: 9px; }
-.roadmap-filter { margin-bottom: 10px; }
-.roadmap-event.payment .roadmap-dot { background: var(--semantic-paid); }
-.roadmap-event.logistics .roadmap-dot,
-.roadmap-event.shipment .roadmap-dot { background: var(--green-500); }
-.roadmap-event.risk .roadmap-dot { background: var(--semantic-alert); }
-.roadmap-event.note .roadmap-dot,
-.roadmap-event.customer .roadmap-dot { background: var(--blue-500); }
-.roadmap-event.archive .roadmap-dot { background: var(--gray-500); }
 .detail-attachment { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--gray-200); border-radius: 12px; background: var(--white); }
 .detail-attachment small { color: var(--gray-500); }
 .detail-attachment-note { min-width: 0; max-width: 55%; overflow-wrap: anywhere; font-size: 12px; text-align: right; }
@@ -2017,8 +1961,6 @@ html[data-theme="dark"] .app-refresh-btn:focus-visible {
   .level-rule-row > div:last-child { border-bottom: 0; }
   .logistics-grid, .logistics-card { grid-template-columns: 1fr; }
   .price-history-row { grid-template-columns: 1fr; align-items: start; }
-  .roadmap-event { grid-template-columns: 1fr; gap: 4px; }
-  .roadmap-time { padding-top: 0; }
   .tag-manager-add { grid-template-columns: 1fr; }
   .tag-manager-add .btn { border-left: 0; border-top: 1px solid var(--gray-200); }
   .data-action { align-items: flex-start; flex-direction: column; }
@@ -2467,7 +2409,6 @@ html[data-theme="dark"] .app-refresh-btn:focus-visible {
 }
 .amount-range-select.app-select { width: 70px; }
 .amount-range-select.app-select .app-select-button { gap: 4px; padding: 0 7px 0 10px; }
-.amount-range-select.app-select .app-select-chevron { width: 6px; height: 6px; flex-basis: 6px; margin-right: 1px; }
 .amount-combo { grid-template-columns: minmax(0, 1fr) 96px; }
 .amount-combo .app-select,
 .deposit-combo .app-select { align-self: stretch; height: 100%; }
@@ -2502,7 +2443,7 @@ html[data-theme="dark"] .app-refresh-btn:focus-visible {
   clip: rect(0 0 0 0);
   clip-path: inset(50%);
 }
-.deposit-combo .app-select-chevron { width: 10px; height: 10px; flex-basis: 10px; margin-right: 0; }
+.deposit-combo .app-select-chevron { margin-right: 0; }
 .shipment-field .app-select-button { min-height: 42px; }
 /* 带建议的输入框（国家 / 地区、服务商、合并目标）的建议菜单（.suggest-menu）和下拉框的菜单同一个外框。 */
 .app-select-popover, .suggest-menu {
@@ -2851,9 +2792,8 @@ button.subs-act:active { transform:scale(.98); transition-duration:.12s; }
 .subs-acts { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
 .subs-act.danger { cursor:default; }
 .subs-act.danger b { color:var(--a-red); }
-.subs-hold { isolation:isolate; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none; }
-.subs-hold-fill { position:absolute; inset:0; z-index:-1; background:var(--a-red-bg); transform:scaleX(0); transform-origin:left; }
-.subs-hold.holding, .subs-hold.ok { border-color:color-mix(in srgb, var(--a-red) 40%, transparent); color:var(--a-red); }
+.subs-hold { border-color:transparent; background:var(--a-red-bg); color:var(--a-red); isolation:isolate; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none; }
+.subs-hold-fill { position:absolute; inset:0; z-index:-1; background:color-mix(in oklab, var(--a-red) 26%, transparent); transform:scaleX(0); transform-origin:left; }
 .subs-hold.shake { animation:subsShake .42s var(--a-ease); }
 .subs-hold .subs-i { width:15px; height:15px; }
 .subs-modal { position:fixed; top:50%; left:50%; display:flex; flex-direction:column; width:min(760px, calc(100% - 48px)); max-height:min(820px, calc(100% - 48px)); overflow:hidden; border:1px solid var(--a-border); border-radius:28px; background:var(--a-page); box-shadow:var(--a-shadow-float); opacity:0; transform:translate(-50%, -47%) scale(.94); transition:transform .58s var(--a-spring), opacity .2s var(--a-ease); }
@@ -2892,7 +2832,7 @@ button.subs-act:active { transform:scale(.98); transition-duration:.12s; }
 .subs-field { display:flex; flex-direction:column; gap:6px; min-width:0; }
 .subs-field.full { grid-column:1 / -1; }
 .subs-field > label, .subs-label { padding-left:2px; color:var(--a-ink-2); font-size:12px; font-weight:500; }
-.subs-req { margin-left:2px; color:var(--a-red); font-style:normal; }
+.subs-req { margin-left:2px; color:var(--a-red, var(--s-red)); font-style:normal; }
 .subs-input { width:100%; height:42px; padding:0 14px; border:1px solid var(--field-edge, var(--a-border)); border-radius:var(--control-radius); background:var(--field-fill, var(--a-card)); color:var(--a-ink); font:14px var(--a-sans); outline:none; transition:border-color .16s, box-shadow .2s var(--a-ease); }
 .subs-input::placeholder { color:var(--a-placeholder); }
 .subs-input:focus { border-color:var(--a-accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--a-accent) 20%, transparent); }
@@ -3187,7 +3127,7 @@ html[data-theme] .client-open-btn:hover { border-color:transparent; background:v
 html[data-theme] .client-letter-btn[data-client-letter="all"] { width:auto; padding:0 11px; }
 html[data-theme] .client-letter-btn.active { background:var(--accent-tint); color:var(--accent-ink); border-color:transparent; box-shadow:none; }
 html[data-theme] :is(.binary-segment, .side-chart-tabs) { background:var(--gray-100); border:0; box-shadow:none; }
-html[data-theme] :is(.analysis-trend-track span, .business-product-fill, .legend-dot, .tracking-event-dot, .roadmap-event:first-of-type .roadmap-dot) { background:var(--accent); }
+html[data-theme] :is(.analysis-trend-track span, .business-product-fill, .legend-dot, .tracking-event-dot) { background:var(--accent); }
 html[data-theme] .contact-method-check input:checked { background:var(--accent); border-color:var(--accent); }
 html[data-theme] :is(.analysis-trend-track span, .business-product-fill, .target-history-fill) { transform-origin:left; animation:uiGrowX var(--motion-slow) var(--ease-out) backwards; }
 @keyframes uiGrowX { from { transform:scaleX(0); } }
@@ -3240,8 +3180,10 @@ html[data-theme] .page-enter .board-card { animation:uiRowIn .4s var(--ease-out)
 .board-menu button:not(.hold-btn) { display:flex; align-items:center; gap:8px; height:34px; padding:0 10px; border:0; border-radius:10px; background:transparent; color:var(--gray-800); text-align:left; font-size:13px; }
 .board-menu button:not(.hold-btn):hover { background:var(--surface-soft); }
 .board-menu .ui-icon { width:16px; height:16px; color:var(--gray-500); }
-.board-menu .hold-btn { margin-top:4px; height:34px; min-height:34px; justify-content:center; }
-.board-menu-note { padding:2px 10px 0; font-size:11px; line-height:16px; color:var(--gray-500); text-align:center; }
+html[data-theme] .board-menu .hold-btn { margin-top:4px; padding:0 10px; border:0; height:34px; min-height:34px; justify-content:flex-start; }
+html[data-theme] .board-menu .hold-btn .ui-icon { color:inherit; }
+html[data-theme] .board-menu .hold-btn .hold-label { gap:8px; font-size:13px; }
+.board-menu-note { padding:2px 10px 0; font-size:11px; line-height:16px; color:var(--gray-500); }
 .board-menu button:not(.hold-btn):focus-visible { background:var(--surface-soft); outline:2px solid var(--accent); outline-offset:-2px; }
 /* 客户档案「⋯」菜单里的「删除客户」：红字（点了还有一次确认）。 */
 html[data-theme] .board-menu button.board-menu-danger, html[data-theme] .board-menu button.board-menu-danger .ui-icon { color:var(--danger-ink); }
@@ -3786,10 +3728,10 @@ html[data-theme] .toast-item { position:absolute; right:0; bottom:0; width:100%;
   transform:translateY(calc(var(--i, 0) * -10px)) scale(calc(1 - var(--i, 0) * .05)); transform-origin:bottom center; opacity:calc(1 - var(--i, 0) * .18);
   transition:transform var(--motion-spring) var(--ease-spring), opacity var(--motion-med) var(--ease); animation:uiToastIn var(--motion-spring) var(--ease-spring); }
 /* 展开：每条往上让开的距离是它前面（更新的）那几条的实际高度加 8px 间距（--lift，uiLayoutToasts 量好写进来），带第二行说明的高提示不再压住上一条。 */
-html[data-theme] .toast:hover .toast-item { transform:translateY(calc(var(--lift, 0px) * -1)); opacity:1; }
+html[data-theme] .toast:is(:hover, .spread) .toast-item { transform:translateY(calc(var(--lift, 0px) * -1)); opacity:1; }
 /* 收起：叠在后面的提示只露卡片边，里面的字隐掉（以前露出的那一截正好切在一行字中间）。 */
 html[data-theme] .toast-item > * { transition:opacity var(--motion-med) var(--ease); }
-html[data-theme] .toast:not(:hover) .toast-item.is-behind > * { opacity:0; }
+html[data-theme] .toast:not(:hover, .spread) .toast-item.is-behind > * { opacity:0; }
 html[data-theme] .toast-item.is-hidden { opacity:0; pointer-events:none; }
 /* 正在淡出的提示 / 运单号小卡（还在页面里 200ms）：不再接点击和滚轮，免得挡住下面刚露出来的「撤销」、卡片和列表。 */
 html[data-theme] .toast-item.leaving { opacity:0; transform:translateY(12px) scale(.96); transition:transform .18s var(--ease-exit), opacity .18s var(--ease-exit); pointer-events:none; }
@@ -3845,6 +3787,7 @@ html[data-theme] .level-tag .level-icon { width:14px; height:14px; font-size:9px
 /* 续费页主按钮用强调色（原型是紫色主按钮） */
 html[data-theme] .subs-scope { --a-primary:var(--accent); --a-primary-hover:color-mix(in oklab, var(--accent) 88%, black); --a-primary-ink:var(--on-accent); }
 /* 续费详情右上角的「编辑」：图标跟按住删除一样小一号 */
+html[data-theme] .subs-hold.ok { background:var(--a-red-bg); color:var(--a-red); }
 html[data-theme] .subs-dh-r1 .subs-btn.sm .subs-i { width:15px; height:15px; }
 /* 四种抽屉（订单、日历当天和物流进度、任务、续费）的顶部一个排法：上边 18px、第一行 36px 高，左边标题或编号，右边操作和 ×；
    标题 20px，操作按钮 32px 高，× 是 36px 的灰色图标，头部和内容同一个底色、中间一条细线。 */
@@ -4102,7 +4045,7 @@ html[data-theme] .subs-row-done:active { transform:scale(.95); }
 html[data-theme] .subs-row-done:focus-visible { box-shadow:0 0 0 3px var(--a-accent-tint); }
 html[data-theme] .subs-row-done .subs-i { width:13px; height:13px; stroke-width:2; }
 @media (max-width: 1380px) {
-  /* 倒计时只写「N天后扣费」，日期在悬停提示里 */
+  /* 倒计时只写「N 天后扣费」，日期在悬停提示里 */
   html[data-theme] .subs-list .subs-row { grid-template-columns:32px minmax(0,1fr) minmax(0,1fr) 74px 96px 128px 96px 32px; column-gap:12px; }
   html[data-theme] .subs-list .subs-pill-d { display:none; }
 }
@@ -4155,7 +4098,7 @@ html[data-theme] .subs-cal-dc:hover { transform:translateY(-2px); box-shadow:var
 html[data-theme] .subs-cal-dc-m { display:flex; flex-direction:column; gap:3px; min-width:0; }
 html[data-theme] .subs-cal-dc-m b { overflow:hidden; font:600 15px var(--a-display); text-overflow:ellipsis; white-space:nowrap; }
 html[data-theme] :is(.subs-cal-dc-m, .subs-cal-dc-a) > small, html[data-theme] .subs-cal-dc-p { color:var(--a-muted); font-size:12.5px; white-space:nowrap; }
-html[data-theme] .subs-cal-dc-a { display:flex; flex-direction:column; align-items:flex-end; gap:2px; }
+html[data-theme] .subs-cal-dc-a { display:flex; flex-direction:column; align-items:flex-end; gap:2px; min-width:104px; }
 html[data-theme] .subs-cal-dc-a b { font:700 19px var(--a-display); font-variant-numeric:tabular-nums; white-space:nowrap; }
 html[data-theme] .subs-cal-rep { gap:4px; }
 html[data-theme] .subs-cal-lb, html[data-theme] .subs-cal-sub { color:var(--a-muted); font-size:12.5px; }
@@ -4532,12 +4475,13 @@ html[data-theme] #taskList .task-group-head + .task { border-top:0; }
 html[data-theme] #taskList .task-more { align-self:flex-start; margin:8px 4px 0; height:30px; padding:0 12px; border-radius:999px; border:1px solid var(--surface-border); background:var(--surface-bg); color:var(--gray-800); font-size:13px; cursor:pointer; }
 html[data-theme] #taskList .task-more:hover { border-color:var(--accent); color:var(--accent); }
 html[data-theme] .page-enter #taskList .task, html[data-theme] .page-enter .feed-item { animation:uiRowIn .4s var(--ease-out) backwards; animation-delay:calc(min(var(--i, 0), 10) * 22ms); }
-html[data-theme] #recentOrderList.activity-list { display:flex; flex-direction:column; gap:0; }
-html[data-theme] .feed-item { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; padding:10px 6px; border:0; border-top:1px solid var(--surface-border); background:none; border-radius:0; text-align:left; font:inherit; color:inherit; cursor:pointer; transition:background var(--motion-fast) var(--ease), padding var(--motion-spring) var(--ease-spring); }
-html[data-theme] .feed-item:first-child { border-top:0; }
+/* 往两边各让出 6px：行里的字和标题、「全部订单」对齐，悬停的底色在字外面。 */
+html[data-theme] #recentOrderList.activity-list { display:flex; flex-direction:column; gap:0; margin-inline:-6px; }
+html[data-theme] .feed-item { position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; padding:10px 6px; border:0; background:none; border-radius:0; text-align:left; font:inherit; color:inherit; cursor:pointer; transition:background var(--motion-fast) var(--ease), padding var(--motion-spring) var(--ease-spring); }
+html[data-theme] .feed-item + .feed-item::before { content:''; position:absolute; inset:0 6px auto; height:1px; background:var(--surface-border); }
 html[data-theme] .feed-item:hover { background:var(--surface-soft); padding-left:10px; }
-html[data-theme] .feed-item b { font-weight:600; color:var(--gray-900); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-html[data-theme] .feed-when { color:var(--gray-500); font-size:12px; white-space:nowrap; }
+html[data-theme] .feed-item b { align-self:baseline; font-weight:600; color:var(--gray-900); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+html[data-theme] .feed-when { align-self:baseline; color:var(--gray-500); font-size:12px; white-space:nowrap; }
 html[data-theme] .feed-desc { grid-column:1 / -1; color:var(--gray-600); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 html[data-theme] .segment-control.task-filter-bar { display:inline-flex; width:auto; max-width:100%; flex-wrap:wrap; }
 html[data-theme] .segment-control.task-filter-bar .segment-option { height:30px; min-height:30px; padding:0 12px; font-size:13px; flex:none; }
@@ -4637,6 +4581,8 @@ html[data-theme] #page-dashboard .board-panel { container:dash-board / inline-si
 /* 待办变窄（拖到 4 到 6 格、排在右边一栏）：每条变成「图标 + 三行文字，按钮另起一行」，副标题收起，筛选条自己折行。
    只管用网格时拖窄了的待办：默认的 7 格在小窗口里也会不到 560，那时和不用网格的窄窗口、手机一样，保持原来的样子。 */
 html[data-theme] #page-dashboard #tasks { container:dash-tasks / inline-size; }
+/* 小窗口里待办的按钮写「打开」（日历当天的抽屉里也这么写），省下的宽度给副标题，下单几天、订单号不被截掉。 */
+@container dash-tasks (max-width: 640px) { html[data-theme] #taskList .task-open-what { display:none; } }
 @media (min-width: 1101px) {
   @container dash-tasks (max-width: 560px) {
     html[data-theme] #tasks:is([data-dash-span="4"], [data-dash-span="5"], [data-dash-span="6"]) #taskList .task { grid-template-columns:auto minmax(0, 1fr); column-gap:12px; row-gap:10px; align-items:start; padding:14px 0; }
@@ -4765,7 +4711,7 @@ html[data-theme] .order-detail-payment-head strong { display:block; margin-top:4
 html[data-theme] .order-detail-payment-head .value-balance { color:var(--s-amber); }
 html[data-theme] .order-detail-payment-head .value-paid { color:var(--semantic-paid); }
 html[data-theme] .order-detail-paybar { height:6px; margin:16px 0 10px; border-radius:6px; background:var(--gray-100); overflow:hidden; }
-html[data-theme] .order-detail-paybar i { display:block; height:100%; border-radius:inherit; background:var(--accent); }
+html[data-theme] .order-detail-paybar i { display:block; height:100%; border-radius:inherit; background:var(--s-green); }
 /* 抽屉「客户」页签里只读的「标签 + 数」小方块用灰底，和能填写的描边输入框分得开。 */
 html[data-theme] .order-detail-customer-stats { gap:8px; }
 html[data-theme] .order-detail-customer-stat { padding:10px 12px; border-radius:14px; border:0; background:var(--surface-soft); }
@@ -5059,23 +5005,18 @@ html[data-theme] .page-enter :is(.target-ring-fill, .donut-seg) { animation:uiRi
 /* 柱状图数值标签在柱子长出来之后浮现 */
 html[data-theme] .page-enter .chart-value { animation:uiRise .4s var(--ease-out) backwards; animation-delay:.5s; }
 /* 日历：今天的日期圆点轻轻脉冲 */
-/* 时间线：竖线从上往下长，最新一条的圆点脉冲 */
-html[data-theme] :is(.detail-timeline, .tracking-detail-list) { position:relative; }
-html[data-theme] :is(.detail-log, .tracking-event) { position:relative; animation:uiRowIn .4s var(--ease-out) backwards; }
-/* 抽屉「记录」页：记录文字里断不开的长串（链接、长编号）换行，不把抽屉撑宽。 */
-html[data-theme] .detail-log > div { min-width:0; overflow-wrap:anywhere; }
-html[data-theme] :is(.detail-log, .tracking-event):nth-child(2), html[data-theme] .detail-log:nth-child(2)::before { animation-delay:60ms; }
-html[data-theme] :is(.detail-log, .tracking-event):nth-child(3), html[data-theme] .detail-log:nth-child(3)::before { animation-delay:120ms; }
-html[data-theme] :is(.detail-log, .tracking-event):nth-child(4), html[data-theme] .detail-log:nth-child(4)::before { animation-delay:180ms; }
-html[data-theme] :is(.detail-log, .tracking-event):nth-child(5), html[data-theme] .detail-log:nth-child(5)::before { animation-delay:240ms; }
-html[data-theme] :is(.detail-log, .tracking-event):nth-child(6), html[data-theme] .detail-log:nth-child(6)::before { animation-delay:300ms; }
-html[data-theme] :is(.detail-log, .tracking-event):nth-child(7), html[data-theme] .detail-log:nth-child(7)::before { animation-delay:360ms; }
-html[data-theme] :is(.detail-log, .tracking-event):nth-child(8), html[data-theme] .detail-log:nth-child(8)::before { animation-delay:420ms; }
-html[data-theme] .detail-log:not(:last-child)::before { content:''; position:absolute; left:3px; top:18px; bottom:-10px; width:1px; background:var(--surface-border); transform-origin:top; animation:uiGrowY .5s var(--ease-out) backwards; }
-html[data-theme] :is(.detail-log, .tracking-event):first-child { isolation:isolate; }
-html[data-theme] .detail-log:first-child .detail-log-dot { position:relative; }
+/* 物流节点：最新一条的圆点脉冲（订单记录、客户动态的时间线在 .roadmap） */
+html[data-theme] .tracking-detail-list { position:relative; }
+html[data-theme] .tracking-event { position:relative; animation:uiRowIn .4s var(--ease-out) backwards; }
+html[data-theme] .tracking-event:nth-child(2) { animation-delay:60ms; }
+html[data-theme] .tracking-event:nth-child(3) { animation-delay:120ms; }
+html[data-theme] .tracking-event:nth-child(4) { animation-delay:180ms; }
+html[data-theme] .tracking-event:nth-child(5) { animation-delay:240ms; }
+html[data-theme] .tracking-event:nth-child(6) { animation-delay:300ms; }
+html[data-theme] .tracking-event:nth-child(7) { animation-delay:360ms; }
+html[data-theme] .tracking-event:nth-child(8) { animation-delay:420ms; }
+html[data-theme] .tracking-event:first-child { isolation:isolate; }
 html[data-theme] .tracking-event:first-child .tracking-event-dot { position:relative; box-shadow:none; }
-html[data-theme] .detail-log:first-child .detail-log-dot::after,
 html[data-theme] .tracking-event:first-child .tracking-event-dot::after { content:""; position:absolute; inset:0; border-radius:50%; background:color-mix(in srgb, var(--accent) 45%, transparent); z-index:-1; pointer-events:none; animation:uiRing 1.6s var(--ease) infinite; }
 html[data-theme] .tracking-event:first-child .tracking-event-dot::after { animation-name:uiRingMd; }
 /* AI 识别中：输入框描边变成主色，上面扫过一道光，标题文字流光 */
@@ -5255,8 +5196,7 @@ html[data-theme] .order-table-feishu.failed { color:var(--s-orange, var(--s-red)
 html[data-theme] .order-table-feishu.sending { color:var(--gray-500); }
 html[data-theme] .order-table td.col-order .order-table-sub { white-space:nowrap; }
 html[data-theme] .order-table-paybar { display:block; height:4px; margin:7px 0 0 auto; width:64px; border-radius:4px; background:var(--gray-100); overflow:hidden; }
-html[data-theme] .order-table-paybar i { display:block; height:100%; border-radius:inherit; background:var(--accent); }
-html[data-theme] .order-table-paybar i[style="width:100%"] { background:var(--semantic-paid); }
+html[data-theme] .order-table-paybar i { display:block; height:100%; border-radius:inherit; background:var(--s-green); }
 /* 收齐的单订单号后面已经有绿勾：紧凑行里再来一条满格绿条，看着像金额下面画了道下划线。 */
 html[data-theme] .order-table[data-density="compact"] .order-table-paybar:has(> i[style="width:100%"]) { visibility:hidden; }
 html[data-theme] .order-table-logistics strong { color:var(--gray-600); font-size:12px; font-weight:500; }
@@ -5520,13 +5460,38 @@ html[data-theme] .customer-detail-order-row .tag { padding:2px 10px; font-size:1
 html[data-theme] .customer-detail-order-row .btn { width:28px; height:28px; min-height:28px; padding:0; color:var(--gray-600); }
 html[data-theme] .customer-detail-order-row .btn .ui-icon { width:14px; height:14px; stroke-width:2; }
 html[data-theme] .customer-detail-roadmap { padding-top:8px; }
-html[data-theme] .roadmap-card { display:flex; align-items:center; gap:12px; }
-html[data-theme] .roadmap-time { min-width:34px; text-align:right; font-variant-numeric:tabular-nums; }
-html[data-theme] .btn.roadmap-open { flex:none; width:28px; min-width:28px; height:28px; min-height:28px; padding:0; border-color:transparent; background:none; box-shadow:none; color:var(--gray-500); }
-html[data-theme] .btn.roadmap-open:hover { background:var(--surface-soft); color:var(--gray-900); }
-html[data-theme] .roadmap-text { flex:1; min-width:0; display:grid; gap:3px; }
-html[data-theme] .customer-detail-roadmap .roadmap-card { padding:9px 12px; }
-html[data-theme] .customer-detail-roadmap .roadmap-day { padding-bottom:10px; }
+/* 时间线：客户档案「客户动态」和订单抽屉「记录」用同一套（renderRoadmap）。按天分组，细竖线从第一条的圆点连到最后一条。
+   圆点中心离行顶 --dot；能点开订单的那几行整行可点。 */
+html[data-theme] .roadmap { --dot:18px; margin:0 -10px; }
+html[data-theme] .roadmap-date { position:relative; padding:14px 10px 4px 32px; color:var(--gray-600); font-size:12px; font-weight:600; line-height:18px; }
+html[data-theme] .roadmap-day:first-child > .roadmap-date { padding-top:0; }
+html[data-theme] .roadmap-event { position:relative; display:flex; align-items:flex-start; gap:10px; padding:8px 10px 8px 32px; border-radius:12px; }
+html[data-theme] .roadmap-event[data-roadmap-order-id] { cursor:pointer; }
+html[data-theme] .roadmap-event[data-roadmap-order-id]:hover { background:var(--surface-soft); }
+html[data-theme] :is(.roadmap-date, .roadmap-event)::before { content:''; position:absolute; top:0; bottom:0; left:13.5px; width:1px; background:color-mix(in srgb, var(--gray-500) 32%, transparent); }
+html[data-theme] .roadmap-day:first-child > .roadmap-date::before { display:none; }
+html[data-theme] .roadmap-day:first-child > .roadmap-date + .roadmap-event::before { top:var(--dot); }
+html[data-theme] .roadmap-day:last-child > .roadmap-event:last-child::before { bottom:auto; height:var(--dot); }
+html[data-theme] .roadmap-day:only-child > .roadmap-date + .roadmap-event:last-child::before { display:none; }
+html[data-theme] .roadmap-dot { position:absolute; top:calc(var(--dot) - 4px); left:10px; z-index:1; width:8px; height:8px; border-radius:50%; background:var(--gray-400); box-shadow:0 0 0 4px var(--surface-bg); }
+html[data-theme] .roadmap-event[data-roadmap-order-id]:hover .roadmap-dot { box-shadow:none; }
+html[data-theme] .roadmap-event:is(.follow, .customer) .roadmap-dot { background:var(--accent); }
+html[data-theme] .roadmap-event.payment .roadmap-dot { background:var(--viz-green); }
+html[data-theme] .roadmap-event:is(.shipment, .logistics) .roadmap-dot { background:var(--viz-blue); }
+html[data-theme] .roadmap-event.risk .roadmap-dot { background:var(--s-red); }
+/* 还没处理的待办：空心圆点，和发生过的事分得开。 */
+html[data-theme] .roadmap-event.todo .roadmap-dot { background:var(--surface-bg); outline:1.5px solid var(--gray-500); outline-offset:-1.5px; }
+html[data-theme] .roadmap-event.todo.risk .roadmap-dot { outline-color:var(--s-red); }
+html[data-theme] .roadmap-text { flex:1; min-width:0; overflow-wrap:anywhere; }
+html[data-theme] .roadmap-title { color:var(--gray-900); font-size:14px; font-weight:500; line-height:20px; }
+html[data-theme] .roadmap-meta { color:var(--gray-500); font-size:12px; line-height:18px; }
+html[data-theme] .roadmap-time { flex:none; min-width:34px; color:var(--gray-500); font-size:12px; line-height:20px; text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+html[data-theme] .btn.roadmap-open { flex:none; width:24px; min-width:24px; height:24px; min-height:24px; margin:-2px -4px -2px -2px; padding:0; border-color:transparent; background:none; box-shadow:none; color:var(--gray-500); }
+html[data-theme] .roadmap-event:hover .roadmap-open { color:var(--gray-900); }
+html[data-theme] .roadmap-filter { margin-bottom:16px; }
+/* 抽屉「记录」页打开时一条条浮上来，最新一条的圆点脉冲。 */
+html[data-theme] .detail-timeline .roadmap-event { animation:uiRowIn .4s var(--ease-out) calc(min(var(--i, 0), 7) * 60ms) backwards; }
+html[data-theme] .detail-timeline .roadmap-event.latest .roadmap-dot::after { content:''; position:absolute; inset:0; border-radius:50%; background:inherit; filter:opacity(45%); pointer-events:none; animation:uiRing 1.6s var(--ease) infinite; }
 html[data-theme] .whatsapp-panel { display:flex; flex-direction:column; gap:12px; padding-top:14px; overflow:hidden; }
 html[data-theme] .whatsapp-panel .whatsapp-thread { flex:1; min-height:120px; max-height:none; border-radius:14px; }
 /* 没有聊天可看（还没读到、没有记录、读失败）时不画那块灰底，下面那行说明也收起。 */
@@ -5773,6 +5738,8 @@ html[data-theme] :is(.money, .order-table-money, .board-card-amount, .stat-value
 /* 其他「主操作」按钮也用强调色（原来是黑底） */
 html[data-theme] :is(#trackingLookupBtn, .target-form .btn, .order-list-page-buttons button.active) { background:linear-gradient(180deg, color-mix(in oklab, var(--ui-primary) 88%, white), var(--ui-primary)); color:var(--ui-primary-ink); border-color:transparent; box-shadow:var(--ui-primary-shadow); }
 html[data-theme] :is(#trackingLookupBtn, .target-form .btn):hover { background:var(--ui-primary-hover); }
+/* 还没填单号：「批量查询」和别处填不全的保存按钮一样淡下去；点了把光标放进输入框。 */
+html[data-theme] .logistics-query:has(#trackingLookupInput:placeholder-shown) #trackingLookupBtn:not([data-morph]) { opacity:.5; box-shadow:none; }
 /* 订单列表字重和原型对齐：产品不加粗，日期用正文字体 */
 html[data-theme] .order-table-product strong { font-size:13.5px; font-weight:400; }
 html[data-theme] .order-table-customer { font-size:14px; font-weight:500; }
@@ -6051,6 +6018,8 @@ html[data-theme][data-skin="day"] .board-column-title { font-weight:700; }
 html[data-theme][data-skin="day"] .board-card { --shadow:inset 0 1px 0 #fff, 0 1px 2px oklch(40% .03 70 / .06), 0 8px 20px -14px oklch(40% .04 70 / .25); --shadow-hover:inset 0 1px 0 #fff, 0 2px 4px oklch(40% .03 70 / .06), 0 14px 28px -14px oklch(40% .04 70 / .32);
   background:oklch(100% 0 0 / .86); border-color:oklch(100% 0 0 / .9); border-radius:18px; }
 html[data-theme][data-skin="day"] .board-card { --product-color:transparent; }
+/* 这个样式的卡片不画产品色条：「卡片设置」里那个开关也不列，免得开了没反应。设置原样留着，换回原来的样子还在。 */
+html[data-theme][data-skin="day"] #boardCardSettingsSwitches .pick-switch:has([name="productTint"]) { display:none; }
 html[data-theme="dark"][data-skin="day"] .board-card { --shadow:0 1px 2px oklch(0% 0 0 / .3); --shadow-hover:0 10px 24px -10px oklch(0% 0 0 / .6); background:oklch(100% 0 0 / .06); border-color:oklch(100% 0 0 / .08); }
 /* 五张数字卡：小组件玻璃卡（白玻璃 + 底部蓝绿光），第一张也一样，不再是强调色渐变；数字更大更粗，标题和副标题浅灰。 */
 html[data-theme][data-skin="day"] .stats > .stat { --shadow:var(--day-widget-shadow); --shadow-hover:var(--day-widget-shadow-hover); border-radius:var(--radius-panel); padding:18px 22px; color:var(--gray-900);
@@ -6068,7 +6037,7 @@ html[data-theme][data-skin="day"] .stats :is(#activeOrdersStat > .stat-label, #s
   filter:var(--day-sticker); }
 html[data-theme][data-skin="day"] #activeOrdersStat > .stat-label::before { content:'📦'; content:'📦' / ''; }
 html[data-theme][data-skin="day"] #statAmountLabel::before { content:'💰'; content:'💰' / ''; }
-html[data-theme][data-skin="day"] #paymentStat > .stat-label::before { content:'💵'; content:'💵' / ''; }
+html[data-theme][data-skin="day"] #paymentStat > .stat-label::before { content:'⏳'; content:'⏳' / ''; }
 html[data-theme][data-skin="day"] #todayTasksStat > .stat-label::before { content:'🗓️'; content:'🗓️' / ''; }
 html[data-theme][data-skin="day"] #statTargetLabel::before { content:'🎯'; content:'🎯' / ''; }
 /* 待办行：类型图标换成贴纸 emoji（taskTypeDefs 的 sticker），不要底色块。 */
@@ -7544,7 +7513,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           <section class="panel target-setup">
             <div class="target-setup-head">
               <div class="section-title">设置月度目标</div>
-              <div class="section-meta">按订单归属月份统计，草稿和报价不计入；首页顶部同步完成率</div>
+              <div class="section-meta">按订单归属月份统计，草稿和报价不计入；工作台顶部同步完成率</div>
             </div>
             <div class="target-form">
               <div class="field"><label for="targetMonth">月份</label><select class="inline-select" id="targetMonth"></select></div>
@@ -7799,7 +7768,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
               </div>
               <div class="data-group-title danger">危险操作</div>
               <div class="data-action">
-                <div><strong>恢复示例</strong><div class="muted">把订单、垃圾箱、已删除订单和目标换成多月份示例；客户档案和设置保留，执行前自动备份。</div></div>
+                <div><strong>恢复示例</strong><div class="muted">把订单、已删除订单和目标换成多月份示例；客户档案和设置保留，执行前自动备份。</div></div>
                 <button class="btn btn-danger" id="resetBtn">恢复示例</button>
               </div>
               <div class="data-action">
@@ -7855,7 +7824,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
                 <div class="field"><label>默认收款方式</label><select name="defaultPaymentChannel"></select></div>
                 <input type="hidden" name="defaultOrderType" value="全款订单">
                 <div class="field"><label>默认定金比例 %</label><input name="defaultDepositPercent" type="number" min="0" max="100" step="1" placeholder="30"></div>
-                <div class="field"><label>默认承运商</label><select name="defaultCarrier"><option value="auto">默认自动</option><option value="DHL">DHL</option><option value="FedEx">FedEx</option><option value="UPS">UPS</option></select></div>
+                <div class="field"><label>默认承运商</label><select name="defaultCarrier"><option value="auto">自动识别</option><option value="DHL">DHL</option><option value="FedEx">FedEx</option><option value="UPS">UPS</option></select></div>
                 <label class="pick-switch settings-switch"><input type="checkbox" role="switch" name="defaultUrgentOrder" value="是"><span><b>新订单默认加急</b><small data-switch-desc="defaultUrgentOrder"></small></span></label>
                 <div class="span-2" style="display:flex;justify-content:flex-end"><button class="btn btn-primary" type="submit">保存订单设置</button></div>
               </form>
@@ -8499,7 +8468,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
         <div class="paste-results" id="customerPasteResults" aria-live="polite"></div>
       </div>
       <div class="form-grid customer-edit-form-grid">
-        <div class="field"><label>客户名称</label><input name="name" required></div>
+        <div class="field"><label>客户名称<em class="subs-req">*</em></label><input name="name" required></div>
         <div class="field"><label>国家 / 地区</label><input name="country" data-country-input autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" placeholder="输入国家 / 地区筛选"></div>
         <div class="field customer-multi-field" data-customer-multi-kind="contacts"><div class="customer-multi-field-head"><label>联系人</label><button class="customer-multi-add" type="button" data-add-customer-value="contacts">＋联系人</button></div><div class="customer-multi-list"><div class="customer-multi-row" data-customer-primary-row><input name="contact" data-customer-multi-input maxlength="120" placeholder="联系人姓名"></div></div></div>
         <div class="field customer-multi-field" data-customer-multi-kind="phones"><div class="customer-multi-field-head"><label>联系电话</label><button class="customer-multi-add" type="button" data-add-customer-value="phones">＋电话</button></div><div class="customer-multi-list"><div class="customer-multi-row" data-customer-primary-row><input name="phone" data-customer-multi-input type="tel" placeholder="例如 +44 7700 900127"></div></div></div>
@@ -8559,7 +8528,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           <input type="hidden" name="originalName">
           <!-- 和「新建客户」第一组「基本资料」同样 6 格；其余收进「更多资料」，识别到其中某项时自动展开。收起的格子照样会存。 -->
           <div class="form-grid">
-            <div class="field"><label>客户名称</label><input name="name" required></div>
+            <div class="field"><label>客户名称<em class="subs-req">*</em></label><input name="name" required></div>
             <div class="field"><label>国家 / 地区</label><input name="country" data-country-input autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" placeholder="输入国家 / 地区筛选"></div>
             <div class="field customer-multi-field" data-customer-multi-kind="contacts"><div class="customer-multi-field-head"><label>联系人</label><button class="customer-multi-add" type="button" data-add-customer-value="contacts">＋联系人</button></div><div class="customer-multi-list"><div class="customer-multi-row" data-customer-primary-row><input name="contact" data-customer-multi-input maxlength="120" placeholder="联系人姓名"></div></div></div>
             <div class="field customer-multi-field" data-customer-multi-kind="phones"><div class="customer-multi-field-head"><label>联系电话</label><button class="customer-multi-add" type="button" data-add-customer-value="phones">＋电话</button></div><div class="customer-multi-list"><div class="customer-multi-row" data-customer-primary-row><input name="phone" data-customer-multi-input type="tel" placeholder="例如 +44 7700 900127"></div></div></div>
@@ -9426,7 +9395,7 @@ const currencyDefs = [
 ];
 
 const carrierDefs = [
-  { code:'auto', name:'默认自动', url:number => trackingUrl(number, detectCarrier(number)) },
+  { code:'auto', name:'自动识别', url:number => trackingUrl(number, detectCarrier(number)) },
   { code:'DHL', name:'DHL', url:number => `https://www.dhl.com/global-en/home/tracking/tracking-express.html?submit=1&tracking-id=${encodeURIComponent(number)}` },
   { code:'FedEx', name:'FedEx', url:number => `https://www.fedex.com/fedextrack/?trknbr=${encodeURIComponent(number)}` },
   { code:'UPS', name:'UPS', url:number => `https://www.ups.com/track?loc=en_US&tracknum=${encodeURIComponent(number)}` }
@@ -12608,7 +12577,7 @@ function orderFollowReminder(order, today) {
     title:clientDisplayName(order.client),
     reason:partial ? `部分发货：还有批次没发，${idleDays} 天没有新动态，该跟进了` : `${product}订单 ${idleDays} 天没有新动态，该跟进了`,
     detail:`${order.num} · ${order.note || stageDef(order.stage).name}`,
-    value:`${idleDays}天`,
+    value:`${idleDays} 天`,
     tag:'跟进',
     tagClass:'tag-cyan',
     priority:3
@@ -12646,7 +12615,7 @@ function buildTaskItems({ includeDone = false, includeSnoozed = false, perOrder 
     const paymentReminder = () => {
       const age = orderAgeDays(o);
       const dunned = lastDunningDate(o);
-      return { id:`payment-${o.id}`, doneKey:`payment-${o.id}-${orderPaidValue(o)}`, remindAgainDays:paymentRemindAgainDays, orderId:o.id, client:o.client, date:fallbackDate, type:'payment', title, reason:`待收款 ${money(due, o.currency)}`, detail:`${o.num} · ${stageDef(o.stage).name} · 下单 ${age} 天`, value:dunned ? `上次催款 ${dunned.slice(5)}` : '', tag:'收款', tagClass:'tag-green', priority:2, sortWeight:age };
+      return { id:`payment-${o.id}`, doneKey:`payment-${o.id}-${orderPaidValue(o)}`, remindAgainDays:paymentRemindAgainDays, orderId:o.id, client:o.client, date:fallbackDate, type:'payment', title, reason:`待收款 ${money(due, o.currency)}`, detail:`下单 ${age} 天 · ${o.num} · ${stageDef(o.stage).name}`, value:dunned ? `上次催款 ${dunned.slice(5)}` : '', tag:'收款', tagClass:'tag-green', priority:2, sortWeight:age };
     };
     // 已完成的单只剩钱要管：DHL / FedEx 全部签收就自动移到已完成，不看钱收没收齐，所以还欠钱的照样提醒收款。
     if (o.stage === 'done') return due > 0 ? [paymentReminder()] : reminders;
@@ -12796,7 +12765,7 @@ function logisticsRiskTask(order, fallbackDate) {
     title: clientDisplayName(order.client),
     reason:`物流 ${staleDays} 天未更新进度`,
     detail:`${carrier} · ${clean} · ${order.num}`,
-    value:`${staleDays}天`,
+    value:`${staleDays} 天`,
     tag:'物流没更新',
     tagClass:'tag-orange',
     priority:0
@@ -13866,18 +13835,6 @@ function clientPaymentLabel(item = {}) {
 function customerLevelLabelForItem(item = {}) {
   const savedLevel = item.level && item.level !== '自动判断' ? item.level : '';
   return savedLevel || customerLevelForName(item.client) || '自动判断';
-}
-function customerLevelNameClass(level = '') {
-  if (level === 'A级钻石客户') return 'client-name-level-a';
-  if (level === 'B级翡翠客户') return 'client-name-level-b';
-  if (level === 'C级白金客户') return 'client-name-level-c';
-  return '';
-}
-function customerLevelPillClass(level = '') {
-  if (level === 'A级钻石客户') return 'client-level-a';
-  if (level === 'B级翡翠客户') return 'client-level-b';
-  if (level === 'C级白金客户') return 'client-level-c';
-  return '';
 }
 function customerLevelShortLabel(value) {
   const text = String(value || '');
@@ -18207,7 +18164,7 @@ function customerPasteFieldRows(fields = {}) {
   return Object.entries(fields)
     .filter(([key, value]) => key !== 'note' && customerPasteLabels[key] && (Array.isArray(value) ? value.length : value) && !(mirrors[key] && fields[mirrors[key]]?.length))
     .sort((a, b) => rank(a[0]) - rank(b[0]))
-    .map(([key, value]) => [key === 'paymentMethod' ? '常用收款方式' : customerPasteLabels[key], Array.isArray(value) ? value.join('；') : key === 'repurchaseCycle' ? `${value}天` : key === 'country' ? normalizeCountry(value) : String(value)]);
+    .map(([key, value]) => [key === 'paymentMethod' ? '常用收款方式' : customerPasteLabels[key], Array.isArray(value) ? value.join('；') : key === 'repurchaseCycle' ? `${value} 天` : key === 'country' ? normalizeCountry(value) : String(value)]);
 }
 function customerPasteFieldLabels(fields = {}, editable = false) {
   const mirrors = {contact:'contacts',phone:'phones',email:'emails',address:'addresses'};
@@ -20151,8 +20108,10 @@ function uniqueRoadmapEvents(events = []) {
     return true;
   });
 }
-function renderRoadmap(events = [], emptyText = '暂无路线图记录。') {
-  const list = uniqueRoadmapEvents(events)
+// 按天分组的时间线：客户档案「客户动态」、订单抽屉「记录」都用它。event.orderId 有值的一行整行能点开那张订单。
+// 不是今年的日期带上年份，跨年的老客户不会看错。
+function renderRoadmap(events = [], emptyText = '还没有记录。') {
+  const list = events
     .filter(event => event.title || event.meta)
     .sort((a, b) => parseDate(b.time || b.date) - parseDate(a.time || a.date));
   if (!list.length) return `<div class="muted">${escapeAttr(emptyText)}</div>`;
@@ -20162,22 +20121,23 @@ function renderRoadmap(events = [], emptyText = '暂无路线图记录。') {
     map[date].push(event);
     return map;
   }, {});
+  const thisYear = nowText().slice(0, 4);
+  let index = 0;
   return `<div class="roadmap">${Object.entries(groups).map(([date, dayEvents]) => `
     <div class="roadmap-day">
-      <div class="roadmap-date">${escapeAttr(shortDateLabel(date))}</div>
-      ${dayEvents.map(event => `
-        <div class="roadmap-event ${escapeAttr(event.type || '')}">
+      <div class="roadmap-date">${/^\d{4}-/.test(date) && !date.startsWith(thisYear) && date !== '1970-01-01' ? `${date.slice(0, 4)}年` : ''}${escapeAttr(shortDateLabel(date))}</div>
+      ${dayEvents.map(event => {
+        const orderId = event.orderId ? ` data-roadmap-order-id="${escapeAttr(event.orderId)}"` : '';
+        return `<div class="roadmap-event ${escapeAttr(event.type || '')}${event.todo ? ' todo' : ''}${index ? '' : ' latest'}" style="--i:${index++}"${orderId}>
           <span class="roadmap-dot"></span>
-          <div class="roadmap-card">
-            <div class="roadmap-text">
-              <div class="roadmap-title">${escapeAttr(event.title)}</div>
-              ${event.meta ? `<div class="roadmap-meta">${escapeAttr(event.meta)}</div>` : ''}
-            </div>
-            ${event.action || ''}
+          <div class="roadmap-text">
+            <div class="roadmap-title">${escapeAttr(event.title)}</div>
+            ${event.meta ? `<div class="roadmap-meta">${escapeAttr(event.meta)}</div>` : ''}
           </div>
           <div class="roadmap-time">${escapeAttr(timeOnlyLabel(event.time || event.date))}</div>
-        </div>
-      `).join('')}
+          ${orderId ? `<button class="btn btn-small roadmap-open" type="button"${orderId} title="查看订单" aria-label="查看订单">${uiIcon('chev')}</button>` : ''}
+        </div>`;
+      }).join('')}
     </div>
   `).join('')}</div>`;
 }
@@ -20200,6 +20160,18 @@ function renderCustomerRoadmapFilters() {
     </div>
   `;
 }
+// 一条操作记录归哪一类（圆点颜色、「订单 / 收款 / 物流 / 跟进」筛选）。以前全算「跟进」，点「收款」看不到「已收 $200」。
+// 真的动了已收金额的先认：一条记录常常同时写着阶段（「收齐全款：已收 … → …，阶段从 报价 进入生产中」），不能因此算成订单。
+const orderLogMovesPaid = text => /(?:^|[：；，\s])已收(?:：|\s|恢复为)|记为已收|恢复为未收/.test(text);
+function orderLogType(text = '') {
+  if (/^待办/.test(text)) return 'follow';
+  if (orderLogMovesPaid(text)) return 'payment';
+  if (/待办|跟进|复购|催款/.test(text)) return 'follow';
+  if (/阶段/.test(text)) return 'order';
+  if (/已收|收款|定金|尾款|付款|付清/.test(text)) return 'payment';
+  if (/运单|物流|签收|发货/.test(text)) return 'logistics';
+  return 'order';
+}
 function orderRoadmapEvents(order = {}) {
   const created = order.createdAt || order.updated || nowText();
   const logs = (order.logs || []).map(item => normalizeLog(item, order.updated || created));
@@ -20214,15 +20186,17 @@ function orderRoadmapEvents(order = {}) {
   const activeIndex = Math.max(0, stageOrder.indexOf(currentStage));
   stageOrder.slice(0, activeIndex + 1).forEach((key, index) => {
     const def = stageDef(key);
-    const stageLog = logs.find(log => new RegExp(def.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '|' + key).test(log.text));
+    // 记录里写过「调整为 / 进入 …」的不再补一条；开头的「报价」就是下单那一刻，和「订单创建」重复，只在还停在这一步时写。
+    if (logs.some(log => new RegExp(`(?:为|入|到|回)\\s*${def.name}`).test(log.text)) || (index === 0 && key !== currentStage)) return;
     events.push({
       type: key === 'shipment' ? 'shipment' : key === 'balance' ? 'payment' : 'order',
-      time: stageLog?.time || (index === 0 ? created : order.updated || created),
+      node: true,
+      time: index === 0 ? created : order.updated || created,
       title: key === 'quote' ? '报价' : def.name,
-      meta: key === currentStage ? `当前阶段 · ${order.note || '暂无备注'}` : `${order.num || '-'} 已经过该节点`
+      meta: key === currentStage ? ['当前阶段', order.note].filter(Boolean).join(' · ') : '已过这一步'
     });
   });
-  if (orderPaidValue(order) > 0) {
+  if (orderPaidValue(order) > 0 && !logs.some(log => orderLogMovesPaid(log.text))) {
     events.push({ type:'payment', time: order.updated || created, title:'付款记录', meta:`已收 ${money(orderPaidValue(order), order.currency || 'USD')}` });
   }
   if (order.shippedAt || cleanNumber || currentStage === 'shipment') {
@@ -20245,7 +20219,7 @@ function orderRoadmapEvents(order = {}) {
   }
   logs.forEach(log => {
     if (/邮件|email/i.test(log.text)) return;
-    events.push({ type:'note', time: log.time || order.updated || created, title:'人工备注', meta: log.text });
+    events.push({ type:orderLogType(log.text), time: log.time || order.updated || created, title: log.text });
   });
   return events;
 }
@@ -20266,10 +20240,10 @@ function customerRoadmapEvents(name = '', history = []) {
     orderRoadmapEvents(order).forEach(event => {
       events.push({
         ...event,
-        title: event.type === 'order' && !event.title.startsWith('订单') ? `订单节点：${event.title}` : event.title,
+        title: event.node && event.type === 'order' ? `订单节点：${event.title}` : event.title,
         // 单号写在最前面；事件自己带的单号和客户名就是这位客户的，不再写第二遍。
         meta: [order.num || '-', ...String(event.meta || '').split(' · ').filter(part => part && part !== order.num && part !== order.client)].join(' · '),
-        action: `<button class="btn btn-small roadmap-open" type="button" data-roadmap-order-id="${escapeAttr(order.id)}" title="查看订单" aria-label="查看订单">${uiIcon('chev')}</button>`
+        orderId: order.id
       });
     });
   });
@@ -20281,7 +20255,8 @@ function customerRoadmapEvents(name = '', history = []) {
       time: item.date || nowText(),
       title: `待办（未处理）：${taskTypeDef(item)?.label || '提醒'}`,
       meta: `${item.reason || ''} · ${item.detail || ''}`,
-      action: item.orderId ? `<button class="btn btn-small roadmap-open" type="button" data-roadmap-order-id="${escapeAttr(item.orderId)}" title="查看订单" aria-label="查看订单">${uiIcon('chev')}</button>` : ''
+      orderId: item.orderId,
+      todo: true
     });
   });
   return events;
@@ -21252,15 +21227,7 @@ async function deleteAttachmentFiles(item = {}) {
 function renderDetailLogs(order) {
   const logs = (order.logs || []).map(item => normalizeLog(item, order.updated || nowText()));
   if (!logs.length) return '<div class="muted">暂无操作记录。</div>';
-  return logs.map((log, index) => `
-    <div class="detail-log">
-      <div class="detail-log-dot" style="${index ? 'background:var(--gray-300)' : ''}"></div>
-      <div>
-        <div>${escapeAttr(log.text)}</div>
-        <div class="detail-log-time">${escapeAttr(log.time || order.updated || '-')}</div>
-      </div>
-    </div>
-  `).join('');
+  return renderRoadmap(logs.map(log => ({ type:orderLogType(log.text), title:log.text, time:log.time || order.updated || '' })));
 }
 // 客户档案按名字找时不分大小写（订单写 eve stone、档案是 Eve Stone）：以前严格比较，联系人、永久备注都显示「未填写」。
 function orderDetailCustomerKey(order = {}) {
@@ -21375,7 +21342,7 @@ function renderOrderDetail(order, source = 'active') {
     ['客户等级', customer.level || '自动判断'],
     ['联系人', contact],
     ['邮箱', customer.email],
-    ['电话 / WhatsApp', phones],
+    ['电话', phones],
     ['联系偏好', contactMethods === '未设置' ? '' : contactMethods],
     ['地址', customer.address],
     ['交易偏好', preference === '未设置' ? '' : preference],
@@ -21790,8 +21757,8 @@ function renderClientMenu(picker, filter = '') {
     return `
     <div class="client-option" id="${menu.id}-option-${index}" role="option" aria-selected="${o.client === input.value.trim()}" data-client="${escapeAttr(o.client)}">
       <button class="client-option-main" type="button" data-select-client="${escapeAttr(o.client)}">
-        <strong class="${customerLevelNameClass(level)}" title="${escapeAttr(displayName)}">${escapeAttr(displayName)}</strong>
-        <span class="client-level ${customerLevelPillClass(level)}">${escapeAttr(shortLevel)}</span>
+        <strong title="${escapeAttr(displayName)}">${escapeAttr(displayName)}</strong>
+        <span class="customer-level-pill">${escapeAttr(shortLevel)}</span>
         <small title="${escapeAttr(detail)}">${escapeAttr(detail)}</small>
       </button>
       ${mergeMode ? '' : `<button class="client-open-btn" type="button" data-open-client="${escapeAttr(o.client)}" aria-label="打开客户档案" title="打开客户档案（叠在订单上面，关掉后回到这张订单）">↗</button>`}
@@ -21972,9 +21939,9 @@ const boardCardShowFields = [
   ['showOrderNumber', '订单号'],
   ['showOrderDate', '下单时间'],
   ['showProductTag', '产品标签'],
-  ['showPaymentTag', '付款标签'],
+  ['showPaymentTag', '收款方式'],
   ['showUrgentTag', '加急标签'],
-  ['showAmount', '金额胶囊']
+  ['showAmount', '金额']
 ];
 const boardCardSwitchFields = [
   ['redDueAmount', '待收金额用琥珀色', '还没收齐钱的订单，卡片上的「待收」金额用琥珀色；关掉就和其他文字同色'],
@@ -22355,7 +22322,7 @@ function amountTimeTableConfig() {
 function chartRangeLabel(range) {
   if (range === 'custom') return monthSpanLabel(chartMonths()) || '自定义';
   const labels = { this:'本月', last:'上月', '1':'近1个月', '2':'近2个月', '6':'近6个月', '12':'近12个月', all:'全部月份' };
-  return labels[range] || `${range}个月`;
+  return labels[range] || `${range} 个月`;
 }
 function renderAmountTimeTable() {
   const el = document.getElementById('monthReportTable');
@@ -22772,7 +22739,7 @@ function renderAmountSideChart(orders) {
           <div class="side-bars" aria-label="${escapeAttr(title)}">
             ${groups.map((g, i) => `
               <div class="side-bar-row">
-                <div class="side-bar-head"><span><i class="side-dot ${g.tone || `tone-${i % 5}`}"></i>${escapeAttr(g.name)} · ${g.count}单</span><strong>${summaryMoney(g.amount, 'USD')}</strong></div>
+                <div class="side-bar-head"><span><i class="side-dot ${g.tone || `tone-${i % 5}`}"></i>${escapeAttr(g.name)} · ${g.count} 单</span><strong>${summaryMoney(g.amount, 'USD')}</strong></div>
               </div>
             `).join('') || '<div class="muted">暂无数据。</div>'}
           </div>
@@ -24235,6 +24202,7 @@ async function renderTrackingLookup() {
   if (!entries.length) {
     result.classList.remove('show');
     result.innerHTML = '';
+    input.focus();
     return;
   }
   const valid = entries.filter(entry => entry.valid);
@@ -24466,7 +24434,7 @@ function taskActionButtons(item, { snooze = true, short = false } = {}) {
       <button class="task-action-btn" type="button" data-task-action="ordered" title="给这个客户新建订单">已下单</button>`;
   }
   return `
-    <button class="task-action-btn" type="button" data-task-action="open">${item.orderId && !short ? '打开订单' : '打开'}</button>
+    <button class="task-action-btn" type="button" data-task-action="open">${item.orderId && !short ? '打开<span class="task-open-what">订单</span>' : '打开'}</button>
     ${snooze ? '<button class="task-action-btn" type="button" data-task-action="snooze" title="暂缓到明天">稍后</button>' : ''}`;
 }
 // 待办直达抽屉的对应页签：收款 → 收款，发货期限 / 可以发货 / 补运单号 / 物流风险 → 物流，复购 → 客户，其它 → 订单信息。
@@ -25619,7 +25587,7 @@ function renderCustomerHistory(history) {
   if (!el) return;
   const formName = document.getElementById('customerForm')?.elements?.name?.value || editingCustomer || '';
   const events = filterRoadmapEvents(customerRoadmapEvents(formName, history), customerRoadmapFilter);
-  el.innerHTML = renderCustomerRoadmapFilters() + renderRoadmap(events, '当前筛选下暂无客户路线图记录。');
+  el.innerHTML = renderCustomerRoadmapFilters() + renderRoadmap(uniqueRoadmapEvents(events), '这一类还没有动态。');
   fitSegmentControl(document.getElementById('customerRoadmapFilter'));
 }
 function customerNameCollision(customers = {}, oldName = '', newName = '') {
@@ -29758,10 +29726,10 @@ function subscriptionCycleEvery(item) {
   const { unit, count } = subscriptionCycle(item);
   if (unit === 'day') {
     if (count % 7 === 0) return count === 7 ? '每周' : `每${count / 7}周`;
-    return count === 1 ? '每天' : `每${count}天`;
+    return count === 1 ? '每天' : `每 ${count} 天`;
   }
   if (count % 12 === 0) return count === 12 ? '每年' : `每${count / 12}年`;
-  return { 1:'每月', 3:'每季度', 6:'每半年' }[count] || `每${count}个月`;
+  return { 1:'每月', 3:'每季度', 6:'每半年' }[count] || `每 ${count} 个月`;
 }
 function subscriptionCycleLabel(item) {
   const every = subscriptionCycleEvery(item);
@@ -29780,7 +29748,7 @@ function subscriptionWhen(schedule, item = {}) {
   if (schedule.state === 'expired') return { cls:'', text:planned ? '已停止' : '已到期' };
   if (schedule.state === 'ending') {
     const verb = planned ? '停止' : '到期';
-    return { cls:'amber', text:schedule.daysLeft <= 0 ? `今天${verb}` : schedule.daysLeft === 1 ? `明天${verb}` : `${schedule.daysLeft}天后${verb}` };
+    return { cls:'amber', text:schedule.daysLeft <= 0 ? `今天${verb}` : schedule.daysLeft === 1 ? `明天${verb}` : `${schedule.daysLeft} 天后${verb}` };
   }
   const verb = item.autoRenew === false ? '到期' : '扣费';
   const days = schedule.daysLeft;
@@ -29793,7 +29761,7 @@ function subscriptionWhen(schedule, item = {}) {
   const cls = item.autoRenew !== false
     ? (days <= Math.max(window, 3) ? (days === 0 ? 'amber today' : 'amber') : 'line')
     : days === 0 ? 'red solid' : days <= 3 ? 'red' : days <= window ? 'amber' : 'line';
-  return { cls, text:days === 0 ? `今天${verb}` : days === 1 ? `明天${verb}` : `${days}天后${verb}` };
+  return { cls, text:days === 0 ? `今天${verb}` : days === 1 ? `明天${verb}` : `${days} 天后${verb}` };
 }
 function subscriptionWhenDate(schedule) {
   // The date the countdown points at, shown next to it: 11-12, or 2027-01-05 when it is not this year.
@@ -30990,7 +30958,8 @@ function subscriptionAnalysis(items, today, rate) {
   const current = byKey[thisMonth];
   result.monthPaid = current.paid;
   result.monthDue = current.total - current.paid;
-  result.categories = Object.values(categories);
+  // 和「付款方式」一样从多到少排；颜色跟着类型走，换了顺序也不变色。
+  result.categories = Object.values(categories).sort((a, b) => b.monthlyCny - a.monthlyCny);
   result.methods = Object.values(methods).sort((a, b) => b.monthlyCny - a.monthlyCny);
   result.top = result.top.sort((a, b) => b.monthlyCny - a.monthlyCny).slice(0, 5);
   return result;
@@ -32027,7 +31996,7 @@ function renderSubscriptionDetail({ entering = false } = {}) {
   const first = {
     active:schedule.overdue ? ['到期日', schedule.nextCharge, `${when.text}，还没续费`]
       : [manual ? '到期日' : '下次扣费', schedule.nextCharge, manual ? `${when.text}，记得手动续费` : when.text],
-    ending:planned ? ['预计停止', schedule.paidThrough, `${schedule.daysLeft <= 0 ? '今天' : `${schedule.daysLeft}天后`}停止，不再扣费`] : ['有效期至', schedule.paidThrough, `${schedule.daysLeft <= 0 ? '今天' : `${schedule.daysLeft}天后`}到期，不再扣费`],
+    ending:planned ? ['预计停止', schedule.paidThrough, `${schedule.daysLeft <= 0 ? '今天' : `${schedule.daysLeft} 天后`}停止，不再扣费`] : ['有效期至', schedule.paidThrough, `${schedule.daysLeft <= 0 ? '今天' : `${schedule.daysLeft} 天后`}到期，不再扣费`],
     // Stopped on a charge day: that charge was paid and covers the service until the day before the next one.
     expired:planned && schedule.coveredUntil ? ['已付费用有效至', schedule.coveredUntil, `已停止续费（${item.stopOn} 那一期仍扣了）`] : [planned ? '已停止' : '已到期', schedule.paidThrough, '已停止扣费']
   }[schedule.state];
@@ -33122,7 +33091,7 @@ function renderSubscriptionPreview() {
   document.getElementById('subscriptionPreview').style.setProperty('--c', subscriptionThemeColor(iconItem));
   document.querySelector('#subscriptionColors [data-sub-color="auto"]')?.style.setProperty('--c', logoColor || draft.color);
   document.getElementById('subscriptionColorHint').textContent = draft.colorPick ? '用自己选的颜色，换图标也不变'
-    : logoColor ? '跟着图标的颜色' : '图标是首字，没有颜色可跟，先用这一项原来的颜色';
+    : logoColor ? '跟着图标的颜色' : `图标是首字，没有颜色可跟，先用${draft.id || draft.resubscribeOf ? '这一项原来的' : '默认'}颜色`;
   document.getElementById('subscriptionPreviewName').textContent = draft.name.trim() || '名称';
   document.getElementById('subscriptionPreviewCat').innerHTML = subscriptionTypeHtml(draft.category) + subscriptionMetaText({ ...draft, provider:draft.provider.trim(), note:draft.note.trim() }, { state:'active' });
   document.getElementById('subscriptionPreviewPrice').textContent = hasAmount ? subscriptionMoney(amount, draft.currency) : '—';
@@ -34185,7 +34154,9 @@ function renderCostTable(root, book, data, { year, nowIndex, today }) {
   const company = book === 'company';
   const platform = company ? costYearData('platform', year) : null;
   const all = company ? sum(data.total) + sum(platform.total) : 0;
-  const share = value => company ? `<td class="cost-share">${all ? `${(value / all * 100).toFixed(1)}%` : ''}</td>` : '';
+  // 整数就够看；有钱但不到 1% 的写「<1%」，不写成 0%。
+  const costShareText = part => part > 0 && part < .005 ? '&lt;1%' : `${Math.round(part * 100)}%`;
+  const share = value => company ? `<td class="cost-share">${all ? costShareText(value / all) : ''}</td>` : '';
   const blankShare = company ? '<td class="cost-share"></td>' : '';
   const numCells = list => list.map((value, index) => `<td class="${now(index).trim()}">${value ? costMoney(value) : '—'}</td>`).join('');
   const kinds = Object.keys(data.byKind);
@@ -35073,7 +35044,7 @@ function myTaskGroups(tasks, today, by) {
   const week = shiftPickerDate(today, { days:7 });
   const categories = [...myTaskCategories(), ''];
   const [titles, place] = {
-    time:[['已过期', '今天', '接下来 7 天', '以后', '没定日期'], ({ dueOn }) => !dueOn ? 4 : dueOn < today ? 0 : dueOn === today ? 1 : dueOn <= week ? 2 : 3],
+    time:[['逾期', '今天', '接下来 7 天', '以后', '没定日期'], ({ dueOn }) => !dueOn ? 4 : dueOn < today ? 0 : dueOn === today ? 1 : dueOn <= week ? 2 : 3],
     priority:[['高优先级', '中优先级', '低优先级', '没定优先级'], task => 3 - task.priority],
     category:[categories.map(name => name || '没分类'), task => categories.indexOf(task.category)]
   }[by];
@@ -35204,6 +35175,8 @@ function renderMyTasks({ entering = false } = {}) {
   error.textContent = myTaskState.error;
   root.querySelectorAll('.my-tasks-add, [data-my-task-add]').forEach(el => { el.disabled = !myTaskState.loaded; });
   if (!myTaskState.loaded) return;
+  // 翻月是整个月换一页（uiTurns 管）：月底和下月初两页都有，不能让这几天的任务从最下一行飞到最上一行。
+  if (view === 'calendar' && document.getElementById('myTaskMonthGrid').dataset.month !== (myTaskMonth || today.slice(0, 7))) return renderMyTaskCalendar(root, tasks, today);
   // 只画正在看的那一种：清单、看板、日历各管各的。任务换了位置就滑过去，分组的标题跟着一起让开。
   uiFlow(root, '[data-my-task-id], #myTaskList .my-task-head', myTaskFlowKey, () => {
     if (view === 'list') {
@@ -39144,7 +39117,8 @@ document.addEventListener('pointerdown', e => {
 }, true);
 document.addEventListener('click', e => {
   const roadmapOrderBtn = e.target.closest('[data-roadmap-order-id]');
-  if (roadmapOrderBtn) {
+  // 在一行里拖着选字（要复制单号、备注）松手也算一次点击：选着字就不打开订单。
+  if (roadmapOrderBtn && (e.target.closest('button') || getSelection().isCollapsed)) {
     e.preventDefault();
     e.stopPropagation();
     (async () => {
@@ -39982,6 +39956,8 @@ function uiLayoutToasts() {
     el.classList.toggle('is-behind', i > 0);
     el.classList.toggle('is-hidden', i > 2);
   });
+  // 说失败的提示不许被后来的「已保存」「已推进」盖住（反过来，失败的也不盖住上一条的「撤销」）：露出来的几条里有失败的，就都摊开。
+  stack.classList.toggle('spread', items.slice(0, 3).some(el => el.classList.contains('is-error')) && items.length > 1);
   stack.classList.toggle('show', items.length > 0);
   stack.classList.toggle('above-foot', !!document.querySelector('.modal-backdrop.open'));
   // 居中的弹窗（客户档案、订单）底部离窗口边还有一段，固定抬高 96px 不够，提示条正好盖住「保存」：
@@ -40186,12 +40162,12 @@ function uiOpenBoardMenu(card, { x = 0, y = 0 } = {}) {
   menu.__scrolls = uiBoardMenuScrollSnapshot(card);
   menu.innerHTML = `
     <div class="board-menu-title" title="${escapeAttr(title)}">${escapeAttr(title)}</div>
-    <button type="button" role="menuitem" tabindex="-1" data-board-menu="open">${uiIcon('arrow')}打开订单</button>
+    <button type="button" role="menuitem" tabindex="-1" data-board-menu="open">${uiIcon('list')}打开订单</button>
     ${due > 0 ? `<button type="button" role="menuitem" tabindex="-1" data-board-menu="paid">${uiIcon('cash')}${quickPaidLabel(order)} ${escapeAttr(money(due, order.currency))}</button>` : ''}
-    ${next ? `<button type="button" role="menuitem" tabindex="-1" data-board-menu="advance">${uiIcon('check')}推进到${stageDef(next).name}</button>` : ''}
-    <button type="button" role="menuitem" tabindex="-1" data-board-menu="edit">${uiIcon('list')}编辑订单</button>
+    ${next ? `<button type="button" role="menuitem" tabindex="-1" data-board-menu="advance">${uiIcon('arrow')}推进到${stageDef(next).name}</button>` : ''}
+    <button type="button" role="menuitem" tabindex="-1" data-board-menu="edit">${uiIcon('edit')}编辑订单</button>
     <button type="button" role="menuitem" tabindex="-1" data-board-menu="copy">${uiIcon('copy')}复制订单号</button>
-    <button type="button" role="menuitem" tabindex="-1" class="btn btn-danger hold-btn" data-hold="1500" data-board-menu="delete" aria-describedby="boardMenuHoldNote" title="按住 1.5 秒删除，6 秒内可撤销，也能在已删除订单里恢复"><span class="hold-fill" aria-hidden="true"></span><span class="hold-label">按住删除</span></button>
+    <button type="button" role="menuitem" tabindex="-1" class="btn btn-danger hold-btn" data-hold="1500" data-board-menu="delete" aria-describedby="boardMenuHoldNote" title="按住 1.5 秒删除，6 秒内可撤销，也能在已删除订单里恢复"><span class="hold-fill" aria-hidden="true"></span><span class="hold-label">${uiIcon('trash')}按住删除</span></button>
     <div class="board-menu-note" id="boardMenuHoldNote">按住 1.5 秒 · 6 秒内可撤销</div>`;
   document.body.appendChild(menu);
   // 量布局尺寸（offsetWidth / offsetHeight）：入场动画还在 scale(.96)，getBoundingClientRect 量到的小 4%，贴边时会超出窗口。
@@ -41057,11 +41033,13 @@ function uiStepNavProgress(form) {
   let filled = 0, total = 0;
   sections.forEach((section, i) => {
     const fields = [...section.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea')].filter(el => el.offsetParent !== null);
-    const done = fields.filter(el => el.value.trim()).length;
+    // 新客户的国家是默认带出来的：名称还空着时不算填了，这一步也不打勾（以前一打开就是「基本资料 ✓ · 已填 1 项」）。
+    const unnamed = section.querySelector('input[name="name"]')?.value.trim() === '';
+    const done = fields.filter(el => el.value.trim() && !(unnamed && el.name === 'country')).length;
     filled += done;
     total += fields.length;
     const results = section.querySelector('.paste-results');
-    buttons[i]?.classList.toggle('done', results ? results.childElementCount > 0 : done > 0);
+    buttons[i]?.classList.toggle('done', results ? results.childElementCount > 0 : done > 0 && !unnamed);
   });
   nav.querySelector('.mnav-foot b').textContent = filled;
   nav.querySelector('.mnav-bar i').style.transform = `scaleX(${total ? filled / total : 0})`;
@@ -41413,7 +41391,10 @@ function uiPlaceTrackCard() {
   const items = stack ? [...stack.querySelectorAll('.toast-item:not(.leaving):not(.is-hidden)')].reverse() : [];
   if (!items.length) return;
   // 收起时第 i 条（0 是最新、在最前）往上挪 10px·i、按底边缩小 5%·i；offsetHeight 不受 transform 影响。
-  const extent = Math.max(...items.map((el, i) => i * 10 + el.offsetHeight * (1 - i * 0.05)));
+  // 摊开时（里面有失败的）一条挨一条，隔 8px。
+  const extent = stack.classList.contains('spread')
+    ? items.reduce((sum, el) => sum + el.offsetHeight + 8, -8)
+    : Math.max(...items.map((el, i) => i * 10 + el.offsetHeight * (1 - i * 0.05)));
   const needed = Math.ceil(window.innerHeight - stack.getBoundingClientRect().bottom + extent + 12);
   if (needed > (parseFloat(getComputedStyle(card).bottom) || 0)) card.style.bottom = `${needed}px`;
 }
@@ -41647,7 +41628,7 @@ async function uiGreetOnce() {
   const hello = hour < 5 ? '夜深了' : hour < 12 ? '早上好' : hour < 18 ? '下午好' : '晚上好';
   const has = [items.length && `${items.length} 件待办`, now && `${now} 条任务`].filter(Boolean).join('、');
   toast(has ? `${hello}，今天有 ${has}` : `${hello}，今天没有待办`, {
-    tone:'info', desc:[taskTypeBreakdown(items, { long:true }).join('、'), late && `任务${now ? '另' : ''}有 ${late} 条已过期`].filter(Boolean).join('；')
+    tone:'info', desc:[taskTypeBreakdown(items, { long:true }).join('、'), late && `任务${now ? '另' : ''}有 ${late} 条逾期`].filter(Boolean).join('；')
   });
 }
 // App 开着过了午夜（或者从睡眠里醒来）：日期一变就重画待办、「今日待办」，昨天「稍后」的提醒回来，并补上当天的问候。
@@ -42300,14 +42281,14 @@ function uiRevealTheme(button, next, change) {
       { duration:450, easing:'ease-in-out', pseudoElement:'::view-transition-new(root)' });
   }).catch(() => {});
 }
-// 翻月、翻年：内容从翻过去的那一边滑进来；换看法、换设置页：浮上来。点按钮的处理函数先画好，这里只管动。
+// 翻月、翻年：内容从翻过去的那一边滑进来，卡片和格子线不动（以前整块连卡片一起变淡，看着像闪了一下）；换看法、换设置页：浮上来。点按钮的处理函数先画好，这里只管动。
 const uiTurns = [
-  ['#calendarPrevBtn', '#calendarGrid', -1],
-  ['#calendarNextBtn', '#calendarGrid', 1],
-  ['[data-my-task-month="-1"]', '#myTaskMonthGrid', -1],
-  ['[data-my-task-month="1"]', '#myTaskMonthGrid', 1],
-  ['[data-subs-cal-shift="-1"]', '#subsCalendar', -1],
-  ['[data-subs-cal-shift="1"]', '#subsCalendar', 1],
+  ['#calendarPrevBtn', '#calendarGrid .calendar-day > *', -1],
+  ['#calendarNextBtn', '#calendarGrid .calendar-day > *', 1],
+  ['[data-my-task-month="-1"]', '#myTaskMonthGrid .my-task-day > *', -1],
+  ['[data-my-task-month="1"]', '#myTaskMonthGrid .my-task-day > *', 1],
+  ['[data-subs-cal-shift="-1"]', '#subsCalendar :is(.subs-cal-cell, .subs-cal-ym > *)', -1],
+  ['[data-subs-cal-shift="1"]', '#subsCalendar :is(.subs-cal-cell, .subs-cal-ym > *)', 1],
   ['[data-cost-year="-1"]', '.page.active .cost-table', -1],
   ['[data-cost-year="1"]', '.page.active .cost-table', 1],
   ['[data-my-task-view]', '#page-my-tasks [data-my-task-pane]:not([hidden])', 0],
@@ -42316,7 +42297,8 @@ const uiTurns = [
 document.addEventListener('click', event => {
   const turn = uiTurns.find(([button]) => event.target.closest?.(button));
   if (!turn || uiTurns.same) return;
-  document.querySelector(turn[1])?.animate([{ opacity:.35, transform:turn[2] ? `translateX(${turn[2] * 16}px)` : 'translateY(7px)' }, { opacity:1, transform:'none' }], { duration:300, easing:'cubic-bezier(.16,1,.3,1)' });
+  // 只写起点，终点是它自己的样子：上月底、下月初的格子本来就是半透明的，写死动到 1 会先变实再跳回去。
+  document.querySelectorAll(turn[1]).forEach(el => el.animate([{ offset:0, opacity:.35, transform:turn[2] ? `translateX(${turn[2] * 16}px)` : 'translateY(7px)' }], { duration:300, easing:'cubic-bezier(.16,1,.3,1)' }));
 });
 // 页签的白色滑块从上一个选项滑过来。按下前记住它在哪，点按钮的处理函数换好 .active 以后再从那里开始。
 document.addEventListener('click', event => {

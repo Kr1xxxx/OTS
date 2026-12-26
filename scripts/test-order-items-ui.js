@@ -174,13 +174,19 @@ const order1 = (page, id) => h.order(page, id);
       const read = items => normalizeAiExtractedFields({ amount:600, items }).itemsJson;
       return {
         items:JSON.parse(read([{ name:' Lace wig ', spec:'22 inch', qty:'5', unit:'pcs', unitPrice:'$1,120.50' }, { name:'Free gift' }, { qty:2 }])),
+        prices:['0.335', '€3,20', '1.280,50', '1.280', '1,200', 3.125].map(unitPrice => JSON.parse(read([{ name:'a', qty:1, unitPrice }]))[0].unitPrice),
         none:[undefined, null, 'wig', {}, [], ['wig'], [null], [{ name:'wig' }]].map(read).filter(Boolean),
         merged:mergeAiPasteAnalysis({ extracted:{ itemsJson:'[{"name":"local"}]' }, clientMatches:[] }, { amount:600 }, 'x').extracted.itemsJson,
         prompt:aiOrderPrompt('x').includes('"unitPrice"')
       };
     });
     assert.deepEqual(ai.items, [{ name:'Lace wig', spec:'22 inch', qty:5, unit:'pcs', unitPrice:1120.5 }, { name:'Free gift', spec:'', qty:null, unit:'', unitPrice:null }]);
+    assert.deepEqual(ai.prices, [0.335, 3.2, 1280.5, null, 1200, 3.125]);
     assert.deepEqual([ai.none, ai.merged, ai.prompt], [[], undefined, true]);
+
+    // 两个窗口都改了同一张单的明细：问的那一行写得出两边各是什么，不是一段 JSON。
+    assert.equal(await page.evaluate(() => macConflictLine({ path:['orders', '1', 'order', 'items'], mine:[{ name:'Lace wig', qty:2, unitPrice:120 }], theirs:undefined })),
+      `订单 ${(await order1(page, '1')).num} · 订单明细：那边「没有」/ 你的「Lace wig 2 × 120」`);
 
     // ---- 7. 导出：一样货一行 ----
     const sheet = await page.evaluate(() => exportSheetTable('items', { orders:state.orders.filter(item => item.id === '1') }).rows);

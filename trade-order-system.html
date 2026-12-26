@@ -11252,6 +11252,10 @@ function macConflictLine(item) {
       const text = list => (list || []).map(item => `${item.date.slice(5)} ${item.amount}`).join('、') || '没有';
       return `订单 ${num} · 收款记录：那边「${text(item.theirs)}」/ 你的「${text(item.mine)}」`;
     }
+    if (rest[1] === 'items') {
+      const text = list => (list || []).map(item => `${item.name || item.spec || '没写品名'} ${item.qty ?? '?'} × ${item.unitPrice ?? '?'}`).join('、') || '没有';
+      return `订单 ${num} · 订单明细：那边「${text(item.theirs)}」/ 你的「${text(item.mine)}」`;
+    }
     label = `订单 ${num} · ${pasteOrderFieldLabel(rest[1]) || rest[1] || '内容'}`;
   } else if (root === 'customers') {
     // 整份档案只有一边还在：说是谁删了，不把另一边的整段数据截一段显示出来。
@@ -16042,14 +16046,14 @@ function findCurrencyInText(text) {
 // 一行最多看 200 个字，逐行处理，再长的文字也不会越认越慢。
 function findOrderItemsInText(text) {
   const currency = '(?:US\\$|A\\$|C\\$|[$€£¥￥₺]|USD|EUR|GBP|CNY|RMB|AUD|CAD|TRY|美元|美金|欧元|英镑|元)';
-  const number = '(\\d[\\d,]*(?:\\.\\d{1,4})?)';
+  const number = '(?<![\\d.,])(\\d(?:[\\d.,]*\\d)?)';
   const unit = '(?:pcs?|pieces?|sets?|pairs?|trays?|box(?:es)?|packs?|units?|bundles?|wigs?|dozens?|个|件|条|顶|盒|套|副|对|包|把|盘|只|支)';
   const totalTail = new RegExp(`(?:=|＝|小计|合计|共|\\btotal)\\s*[:：]?\\s*(${currency})?\\s*${number}\\s*(${currency})?\\s*[。.;；]?$`, 'i');
   const priceTail = new RegExp(`(@|\\bat\\b|(?<![a-z])x|[×*]|单价\\s*[:：]?|[-–—,，:：])?\\s*(${currency})?\\s*${number}\\s*(${currency})?\\s*((?:/|per|a|每|一)\\s*${unit}|each|ea\\.?|/ea)?\\s*[)）。.;；,，]?$`, 'i');
   const quantityTail = new RegExp(`(?:((?<![a-z])x|[×*]|\\bqty\\b\\s*[:：]?|数量\\s*[:：]?)\\s*)?(?<![\\d.])(\\d{1,6})\\s*(${unit})?\\s*[,，()（）]?\\s*$`, 'i');
   const quantityHead = new RegExp(`^(\\d{1,6})\\s*(?:(${unit})(?![a-z])\\s*(?:of\\b)?|[x×*](?=\\s))\\s*(?=\\S)`, 'i');
   const shipping = new RegExp(`^(?:shipping|freight|postage|delivery|运费|邮费|快递费)(?:\\s*(?:fee|cost|charge)s?)?\\s*[:：=-]?\\s*(${currency})?\\s*${number}\\s*(${currency})?$`, 'i');
-  const value = raw => Number(String(raw).replace(/,/g, ''));
+  const value = raw => /^\d[\d.,]*$/.test(raw) ? pastedItemNumber(raw) : NaN;
   const near = (a, b) => Math.abs(a - b) < 0.05;
   const clean = name => name.replace(/^[\s,，:：;；|/-]+|[\s,，:：;；|/(（-]+$/g, '');
   const items = [];
@@ -16058,7 +16062,7 @@ function findOrderItemsInText(text) {
     if (raw.length > 200 || !/\d/.test(raw)) return;
     const cells = raw.split(/\t|\|/).map(cell => cell.trim()).filter(Boolean);
     if (cells.length >= 4) {
-      const [qty, price, total] = cells.slice(-3).map(cell => value(cell.replace(new RegExp(currency, 'ig'), '').trim() || NaN));
+      const [qty, price, total] = cells.slice(-3).map(cell => value(cell.replace(new RegExp(currency, 'ig'), '').trim()));
       if (qty > 0 && price > 0 && near(qty * price, total)) items.push({ name:cells[0], spec:cells.slice(1, -3).join(' '), qty, unit:'', unitPrice:price });
       return;
     }
@@ -16075,6 +16079,8 @@ function findOrderItemsInText(text) {
     const head = line.slice(0, priceMatch.index).trim();
     const tail = head.match(quantityTail);
     const lead = head.match(quantityHead);
+    // 「50-100 pcs $4.5/pc」是按数量报的价，不是订了 100 件。
+    if (tail && /\d\s*(?:[-–—~～至到]|\bto\b)\s*$/i.test(head.slice(0, tail.index))) return;
     let qty; let itemUnit; let name;
     // 光一个数字可能是尺寸或色号（wig 22 @ $120）：要有 × 或单位才算数量；「5 × $120」的 × 在单价前面，也算。
     if (tail && (tail[1] || tail[3] || /^[x×*]$/i.test(mark)) && clean(head.slice(0, tail.index))) {
@@ -17300,8 +17306,19 @@ function aiMoneyNumber(value) {
   }
   return Number(text.replace(/[.,]/g, ''));
 }
+// 明细里的数量和单价：€3,20 是 3.2，1,280.5 和 1.280,50 都是 1280.5，$0.335 就是 0.335。
+// 「1.280」可能是 1280 也可能是 1.28，认不准，返回 NaN。粘贴识别和 AI 识别共用。
+function pastedItemNumber(value) {
+  if (typeof value === 'number') return value;
+  const text = String(value ?? '').replace(/[^\d.,-]/g, '');
+  const [dot, comma] = [text.lastIndexOf('.'), text.lastIndexOf(',')];
+  if (dot > comma && comma >= 0) return Number(text.replace(/,/g, ''));
+  if (comma > dot && dot >= 0) return Number(text.replace(/\./g, '').replace(',', '.'));
+  if (/^-?0[.,]\d+$/.test(text) || /^-?\d+\.\d{4,}$/.test(text)) return Number(text.replace(',', '.'));
+  return /^-?\d{1,3}\.\d{3}$/.test(text) ? NaN : aiMoneyNumber(text);
+}
 function aiOrderItemsJson(raw) {
-  const number = value => value === undefined || value === null || value === '' ? null : aiMoneyNumber(value);
+  const number = value => value === undefined || value === null || value === '' ? null : pastedItemNumber(value);
   const items = normalizeOrderItems((Array.isArray(raw) ? raw : []).filter(item => item && typeof item === 'object')
     .map(({ name, spec, qty, unit, unitPrice }) => ({ name, spec, qty:number(qty), unit, unitPrice:number(unitPrice) })))
     .filter(item => item.name);

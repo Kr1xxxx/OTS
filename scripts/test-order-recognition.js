@@ -66,6 +66,7 @@ vm.runInContext(html.match(/^const customerPasteFieldOrder = .*;$/m)[0].replace(
   'pasteTotalLabelPattern',
   'findAmountInText',
   'findOrderItemsInText',
+  'pastedItemNumber',
   'orderItemNumber',
   'normalizeOrderItems',
   'orderItemsJson',
@@ -892,11 +893,19 @@ for (const address of ['27 Sample Crescent Floor 2', 'Sample Rd.', 'Unit 1208', 
     ['睫毛托盘 0.07 C卷 120盒 单价 3.5美元', ['睫毛托盘 0.07 C卷', 120, '盒', 3.5]],
     ['4x4 closure 10 pcs, $25/pc', ['4x4 closure', 10, 'pcs', 25]],
     ['curly wig (3 pcs) $1,090.50 each', ['curly wig', 3, 'pcs', 1090.5]],
-    ['body wave\t3\t$110\t$330', ['body wave', 3, '', 110]]
+    ['body wave\t3\t$110\t$330', ['body wave', 3, '', 110]],
+    // 欧洲写法：逗号是小数点，点是千分位。
+    ['lash tray × 10 @ €3,20', ['lash tray', 10, '', 3.2]],
+    ['2 pcs wig 1.280,50 € each', ['wig', 2, 'pcs', 1280.5]],
+    ['wig\t10\t€3,20\t€32,00', ['wig', 10, '', 3.2]],
+    ['lash tray 100 pcs @ $0.335', ['lash tray', 100, 'pcs', 0.335]],
+    ['lash 0.07 C 8-14mm 10 trays @ $3', ['lash 0.07 C 8-14mm', 10, 'trays', 3]]
   ];
   known.forEach(([text, item]) => assert.deepEqual(items(text), [item], text));
   for (const text of ['wig 22 @ $120', '613 blonde wig @ $120', '13x4 lace frontal @ $50', '22 inch wig @ $120', 'Order 3 wigs $540', '5 wigs total $540', '30 pcs lash × $5 total $160',
-    '20 pcs × 120', 'Total: $1,280.00', 'Deposit 30% $160', '5 pcs @ $20, 3 pcs @ $30', 'ship to 5 Main St $20', '12800元', 'wig\t5\t2\t11']) {
+    '20 pcs × 120', 'Total: $1,280.00', 'Deposit 30% $160', '5 pcs @ $20, 3 pcs @ $30', 'ship to 5 Main St $20', '12800元', 'wig\t5\t2\t11',
+    // 1.280 分不清是 1280 还是 1.28；一段数量是报价档位，不是订了多少。
+    'wig 5 pcs @ $1.280', '50-100 pcs $4.5/pc', 'wig 20 - 30 pcs $5 each', '50～100 盒 单价 3.5', 'wig 50 to 100 pcs @ $5']) {
     assert.deepEqual(items(text), [], `Not an item: ${text}`);
   }
   assert.deepEqual(items('Shipping: $45'), [], 'shipping alone is not an item list');

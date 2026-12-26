@@ -20,7 +20,10 @@ function orderIndexById(data = {}) {
 function diffStateData(current = {}, next = {}) {
   // A backup from before customers had ids differs from the current data in those two fields on every record;
   // that is not a change the restore makes to anything the user sees.
-  const strip = order => JSON.stringify({ ...order, feishuNotification:undefined, customerId:undefined });
+  // The same goes for a backup from before single payments were recorded: the page turns its paid total into one
+  // payment marked `legacy` on reading, so an order that holds nothing else has not changed.
+  const payments = list => Array.isArray(list) && list.every(item => item?.legacy === true) ? undefined : list;
+  const strip = order => JSON.stringify({ ...order, feishuNotification:undefined, customerId:undefined, payments:payments(order.payments) });
   const profile = record => JSON.stringify(record && typeof record === 'object' && !Array.isArray(record) ? { ...record, id:undefined } : record);
   const before = orderIndexById(current);
   const after = orderIndexById(next);

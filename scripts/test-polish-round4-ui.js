@@ -63,10 +63,10 @@ const events = (page, root) => page.locator(`${root} .roadmap-event`).evaluateAl
     await page.waitForFunction(() => [...document.querySelectorAll('#customerModal .roadmap-event')].length === 1);
     assert.deepEqual(await events(page, '#customerModal'), ['已收 $0 → $200']);
     assert.equal(await paidDot(page, '#customerModal'), paidColor, '同一条收款记录，两处的圆点一个颜色');
-    // 一条记录同时写着阶段和收款也算收款；只改收款方式的不算收过钱，「付款记录」照样写已收多少。
+    // 一条记录同时写着阶段和收款也算收款；只改收款方式的不算收过钱，照样一笔收款写一条。
     const paidTypes = await page.evaluate(() => ['收齐全款：已收 $0 → $615，阶段从 报价 进入生产中', '保存订单更新：阶段：报价 → 生产中；已收：- → 200', '订单阶段从 报价 调整为 生产中，定金按预付 $200 记为已收', '订单阶段从 报价 调整为 生产中', '待办已处理：收款（已催款）· 待收款 $415'].map(orderLogType));
     assert.deepEqual(paidTypes, ['payment', 'payment', 'payment', 'order', 'follow']);
-    assert.deepEqual(await page.evaluate(() => orderRoadmapEvents({ ...state.orders.find(order => order.id === 'a1'), logs:[{ time:'2026-01-02 10:00', text:'保存订单更新：收款方式：PayPal → Stripe' }] }).filter(event => event.title === '付款记录').map(event => event.meta)), ['已收 $200 USD']);
+    assert.deepEqual(await page.evaluate(() => orderRoadmapEvents({ ...state.orders.find(order => order.id === 'a1'), logs:[{ time:'2026-01-02 10:00', text:'保存订单更新：收款方式：PayPal → Stripe' }] }).filter(event => event.title === '收款').map(event => event.meta)), ['以前的已收 $200 USD · PayPal']);
     // 拖着选字松手不打开订单。
     const words = await page.locator('#customerModal .roadmap-event .roadmap-title').boundingBox();
     await page.mouse.move(words.x + 2, words.y + 10);

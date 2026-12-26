@@ -31,4 +31,9 @@ function extractFunction(name, { source = html, optional = false } = {}) {
   throw new Error(`Unclosed function: ${name}`);
 }
 
-module.exports = { pagePath, html, extractFunction };
+// The functions behind an order's payments, for a test that runs a function which records money. The context has to
+// provide parseDate, normalizeDate, datePickerToday and renamedPaymentChannel.
+const paymentFunctions = ['paymentMoney', 'orderPaymentsTotal', 'paymentDay', 'orderPaymentsFor', 'newPaymentId', 'setOrderPaid']
+  .map(name => extractFunction(name)).join('\n');
+
+module.exports = { pagePath, html, extractFunction, paymentFunctions };

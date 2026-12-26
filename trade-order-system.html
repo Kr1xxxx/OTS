@@ -3333,7 +3333,7 @@ html[data-theme] .btn-danger:hover { background:color-mix(in oklab, var(--s-red)
 html[data-theme] .btn-ghost { background:transparent; border-color:transparent; }
 html[data-hide-amounts] #amountsBtn { background:var(--accent-tint); color:var(--accent); }
 /* 藏起金额时，抽屉里能直接改的金额和业绩目标的框也显示成圆点，点进去填的时候照常显示。 */
-html[data-hide-amounts] :is([data-dedit="amount"], [data-dedit="paidAmount"], #targetAmountInput):not(:focus) { -webkit-text-security:disc; }
+html[data-hide-amounts] :is([data-dedit="amount"], #detailPayAmount, #targetAmountInput):not(:focus) { -webkit-text-security:disc; }
 html[data-theme] .btn-ghost:hover { background:var(--gray-100); box-shadow:none; }
 html[data-theme] .btn-icon { width:36px; padding:0; }
 html[data-theme] .btn[hidden] { display:none; }
@@ -4746,7 +4746,6 @@ html[data-theme] .detail-edit-grid textarea { min-height:72px; resize:vertical; 
 html[data-theme] .detail-cur-in { position:relative; display:flex; align-items:center; gap:8px; }
 html[data-theme] .detail-cur-in > span { position:absolute; left:14px; color:var(--gray-500); font-size:13px; pointer-events:none; }
 html[data-theme] .detail-cur-in input { flex:1; padding-left:32px; min-width:0; }
-html[data-theme] .detail-cur-in.with-btn .btn { flex:none; height:var(--field-h); min-height:0; padding:0 18px; }
 html[data-theme] .detail-switch { display:inline-flex; align-items:center; gap:10px; margin-top:14px; font-size:13px; color:var(--gray-900); cursor:pointer; user-select:none; }
 html[data-theme] .detail-switch input { position:absolute; opacity:0; width:0; height:0; }
 html[data-theme] .detail-switch i { width:34px; height:20px; border-radius:999px; background:var(--gray-300, var(--surface-border-strong)); position:relative; transition:background var(--motion-fast) var(--ease); flex:none; }
@@ -4783,6 +4782,24 @@ html[data-theme] .detail-ship-add input:hover { border-color:var(--surface-borde
 html[data-theme] .detail-ship-add input:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-tint); }
 @media (max-width: 640px) { html[data-theme] .detail-ship-row { grid-template-columns:1fr; } html[data-theme] .detail-ship-actions { grid-column:1; grid-row:auto; } }
 html[data-theme] .order-detail-deposit { margin-top:8px; font-size:13px; color:var(--gray-700); }
+/* 收款记录：一笔一行；到账日是能改的日期框，平时看着像字，指着、聚焦时露出框。 */
+html[data-theme] .detail-pay-row { display:grid; grid-template-columns:122px minmax(0,1fr) auto auto; gap:12px; align-items:center; min-height:46px; border-bottom:1px solid var(--surface-border); font-size:14px; }
+html[data-theme] .detail-pay-row > .muted { font-size:13px; }
+html[data-theme] .detail-pay-row input[data-date-input] { --date-icon:none; width:calc(100% + 12px); height:30px; min-height:30px; margin-left:-12px; padding:0 10px; border-color:transparent; background:transparent; box-shadow:none; color:var(--gray-500); font-size:13px; }
+html[data-theme] .detail-pay-row input[data-date-input]:is(:hover, :focus, .date-open) { --date-icon:inherit; border-color:var(--surface-border); background:var(--surface-soft); }
+html[data-theme] .detail-pay-what small { margin-left:8px; color:var(--gray-500); font-size:13px; }
+html[data-theme] .detail-pay-row strong { font-weight:600; color:var(--semantic-paid); font-variant-numeric:tabular-nums; }
+html[data-theme] .detail-pay-row .icon-plain { display:grid; place-items:center; width:30px; height:30px; margin-right:-8px; padding:0; border:0; border-radius:999px; background:transparent; color:var(--gray-400); cursor:pointer; }
+html[data-theme] .detail-pay-row .icon-plain:is(:hover, :focus-visible) { background:var(--surface-soft); color:var(--s-red); }
+html[data-theme] .detail-pay-row .icon-plain svg { width:15px; height:15px; }
+html[data-theme] .order-detail-body .detail-pay-new[hidden] { display:none; }
+html[data-theme] .order-detail-body .detail-section-title-row .muted { font-size:13px; }
+html[data-theme] .order-detail-body .detail-pay-new { margin-bottom:18px; padding:16px; border:0; border-radius:var(--radius); background:var(--surface-soft); }
+html[data-theme] .detail-pay-new .detail-edit-grid { grid-template-columns:1.1fr 1fr 1fr; }
+html[data-theme] .detail-pay-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; }
+html[data-theme] .detail-pay-foot .muted { font-size:12px; }
+html[data-theme] .detail-pay-foot .muted.is-warn { color:var(--s-amber); }
+@media (max-width: 820px) { html[data-theme] .detail-pay-new .detail-edit-grid { grid-template-columns:minmax(0,1fr); } }
 html[data-theme] .order-detail-due-chip { font-weight:600; }
 html[data-theme] .order-detail-due-chip.is-due { color:var(--s-amber); }
 html[data-theme] .order-detail-due-chip.is-paid { color:var(--s-green); }
@@ -7454,6 +7471,10 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
             <span class="amount-range-text" id="amountRangeText"></span>
             <span class="amount-range-text" id="amountRangeNote" hidden></span>
           </div>
+          <div class="segment-control compact order-list-density" id="amountPaidView" role="group" aria-label="已收算在哪个月">
+            <button class="segment-option active" type="button" data-amount-paid-view="order" aria-pressed="true">按下单月份</button>
+            <button class="segment-option" type="button" data-amount-paid-view="receipt" aria-pressed="false">按到账月份</button>
+          </div>
         </div>
         <div class="amount-kpi-board" id="amountKpiBoard">
           <div class="report-stat"><div class="report-label" data-sticker="💰">订单额</div><div class="report-value" id="reportUsd">$0 USD</div><div class="report-sub">草稿和报价不计</div></div>
@@ -7465,7 +7486,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
         <div class="amount-main-grid">
           <section class="panel chart-panel">
             <div class="section-head">
-              <div class="amount-chart-heading"><div class="section-title">订单额与已收</div><span class="section-meta">USD · 按订单归属月份</span></div>
+              <div class="amount-chart-heading"><div class="section-title">订单额与已收</div><span class="section-meta" id="amountChartMeta">USD · 按订单归属月份</span></div>
               <div class="chart-legend">
                 <span><i class="legend-dot"></i>订单额</span>
                 <span><i class="legend-dot paid"></i>已收</span>
@@ -8375,7 +8396,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
       <div class="pick-field">
         <div class="pick-label" id="exportFormatLabel">导出成什么</div>
         <div class="pick-options" role="radiogroup" aria-labelledby="exportFormatLabel">
-          <label class="pick-option"><input type="radio" name="exportFormat" value="xlsx" checked><b>表格</b><span>Excel，客户和订单各一张表</span></label>
+          <label class="pick-option"><input type="radio" name="exportFormat" value="xlsx" checked><b>表格</b><span>Excel，勾上的每样一张表</span></label>
           <label class="pick-option"><input type="radio" name="exportFormat" value="json"><b>备份</b><span>JSON，以后可以再导入</span></label>
         </div>
       </div>
@@ -10970,6 +10991,13 @@ function macMergeExchangeSettings(base, mine, theirs, ctx) {
   out.auto = newerAuto;
   return out;
 }
+// 两边的记录合成一份：一样的只留一条，新的在前。
+function macMergeEntries(mine, theirs) {
+  const seen = new Set();
+  const all = [...mine, ...theirs].filter(entry => { const key = macStableJson(entry); if (seen.has(key)) return false; seen.add(key); return true; });
+  const time = entry => String(entry?.time || '');
+  return all.map((entry, index) => ({ entry, index })).sort((a, b) => time(b.entry).localeCompare(time(a.entry)) || a.index - b.index).map(item => item.entry);
+}
 // 两个窗口改了同一位客户的不同资料时，档案里每次保存都会动的几样不算冲突：
 // 变更记录两边各加了一条（合在一起，新的在前，和保存档案时一样最多留 customerHistoryLimit 条，本来更长的不截）、更新时间（取晚的那个）、
 // 原来没有这个字段、一边存成了空的（表单保存会把没填的字段写成空字符串）。返回 undefined = 照常算冲突。
@@ -10977,11 +11005,7 @@ function macMergeExchangeSettings(base, mine, theirs, ctx) {
 const customerHistoryLimit = 200;
 function macMergeProfileField(field, base, mine, theirs) {
   if (field === 'history' && Array.isArray(mine) && Array.isArray(theirs)) {
-    const seen = new Set();
-    const all = [...mine, ...theirs].filter(entry => { const key = macStableJson(entry); if (seen.has(key)) return false; seen.add(key); return true; });
-    const time = entry => String(entry?.time || '');
-    return all.map((entry, index) => ({ entry, index })).sort((a, b) => time(b.entry).localeCompare(time(a.entry)) || a.index - b.index)
-      .slice(0, Math.max(mine.length, theirs.length, customerHistoryLimit)).map(item => item.entry);
+    return macMergeEntries(mine, theirs).slice(0, Math.max(mine.length, theirs.length, customerHistoryLimit));
   }
   if (field === 'updated' && typeof mine === 'string' && typeof theirs === 'string') return mine > theirs ? mine : theirs;
   if (base === undefined && (mine === '' || theirs === '')) return mine === '' ? theirs : mine;
@@ -11012,6 +11036,46 @@ function macMergeIdList(base, mine, theirs, path, ctx) {
   return [...ids.map(id => merged.get(id)), ...noId];
 }
 const macOrderBuckets = ['orders', 'trashOrders', 'deletedOrders'];
+// 两个窗口给同一张单各记了收款：按收款编号合在一起，一笔都不丢，已收按合起来的重算；这时两边都会动的
+// 更新时间、操作记录、按已收推出来的定金跟着合，不为它们来问。
+// 说不准的不合，照同一处改得不一样来问选哪边：同一笔两边改得不一样；合起来超过订单金额；
+// 两边新记了金额一样的一笔（可能是同一笔钱）；两边都动了已收、有一边改的是总数（见 newPaymentId）。
+// 返回换好的 [我的, 那边的]；只有一边动过收款时原样返回。
+function macMergeOrderPayments(base, mine, theirs, prefer) {
+  const same = (a, b) => macStableJson(a) === macStableJson(b);
+  const lists = [base, mine, theirs].map(order => order?.payments || []);
+  if (!base || !mine || !theirs || same(lists[0], lists[1]) || same(lists[0], lists[2]) || same(lists[1], lists[2])) return [mine, theirs];
+  const [B, M, T] = lists.map(list => new Map(list.map(item => [item.id, item])));
+  // 来问的时候已收跟着收款记录走：选了哪边，两样都用那边的。
+  const ask = () => {
+    const { paidAmount, depositAmount, depositPercent } = prefer === 'mine' ? mine : theirs;
+    const deposit = mine.depositFromPaid && theirs.depositFromPaid ? { depositAmount, depositPercent } : {};
+    return [mine, theirs].map(order => ({ ...order, ...deposit, paidAmount }));
+  };
+  const payments = [];
+  for (const id of new Set([...B.keys(), ...T.keys(), ...M.keys()])) {
+    const [b, m, t] = [B.get(id), M.get(id), T.get(id)];
+    if (!same(m, b) && !same(t, b) && !same(m, t)) return ask();
+    const kept = same(m, b) ? t : m;
+    if (kept) payments.push(kept);
+  }
+  const [newMine, newTheirs] = [M, T].map(map => [...map.values()].filter(item => !B.has(item.id)));
+  if (newMine.some(a => newTheirs.some(b => a.amount === b.amount && !same(a, b)))) return ask();
+  const totalMoved = [lists[1], lists[2]].every(list => orderPaymentsTotal(list) !== orderPaymentsTotal(lists[0]));
+  if (totalMoved && [...newMine, ...newTheirs].some(item => item.id.startsWith('total-'))) return ask();
+  const total = orderPaymentsTotal(payments);
+  if (total < 0 || total > orderAmountValue(same(mine.amount, base.amount) ? theirs : mine)) return ask();
+  const logs = macMergeEntries(mine.logs || [], theirs.logs || []);
+  const updated = String(mine.updated || '') > String(theirs.updated || '') ? mine.updated : theirs.updated;
+  const deposit = mine.depositFromPaid && theirs.depositFromPaid ? { depositAmount:total, depositPercent:depositPercent(theirs.amount, total) } : {};
+  const merged = {};
+  setOrderPaid(merged, total, { payments });
+  return [mine, theirs].map(order => {
+    const next = { ...order, ...deposit, paidAmount:total, payments:merged.payments, logs, updated };
+    if (!next.payments) delete next.payments;
+    return next;
+  });
+}
 function macMergeOrderBuckets(base, mine, theirs, ctx) {
   const wrap = data => {
     const map = new Map();
@@ -11021,7 +11085,8 @@ function macMergeOrderBuckets(base, mine, theirs, ctx) {
   const B = wrap(base), M = wrap(mine), T = wrap(theirs);
   const merged = new Map();
   [...new Set([...T.keys(), ...M.keys()])].forEach(id => {
-    const value = macMergeValue(B.get(id), M.get(id), T.get(id), ['orders', id], ctx);
+    const [mineOrder, theirOrder] = macMergeOrderPayments(B.get(id)?.order, M.get(id)?.order, T.get(id)?.order, ctx.prefer);
+    const value = macMergeValue(B.get(id), M.has(id) ? { ...M.get(id), order:mineOrder } : undefined, T.has(id) ? { ...T.get(id), order:theirOrder } : undefined, ['orders', id], ctx);
     if (value?.order && macOrderBuckets.includes(value.bucket)) merged.set(id, value);
   });
   const out = {};
@@ -11094,6 +11159,10 @@ function macConflictLine(item) {
     const num = wrapper?.order?.num || all.find(order => String(order.id) === id)?.num || id;
     if (!rest.length) return `订单 ${num}：${item.mine === undefined ? '本窗口删除了，那边改了' : '那边删除了，本窗口改了'}`;
     if (rest[0] === 'bucket') return `订单 ${num} · 所在位置：那边「${macBucketName(item.theirs)}」/ 你的「${macBucketName(item.mine)}」`;
+    if (rest[1] === 'payments') {
+      const text = list => (list || []).map(item => `${item.date.slice(5)} ${item.amount}`).join('、') || '没有';
+      return `订单 ${num} · 收款记录：那边「${text(item.theirs)}」/ 你的「${text(item.mine)}」`;
+    }
     label = `订单 ${num} · ${pasteOrderFieldLabel(rest[1]) || rest[1] || '内容'}`;
   } else if (root === 'customers') {
     // 整份档案只有一边还在：说是谁删了，不把另一边的整段数据截一段显示出来。
@@ -11865,6 +11934,59 @@ function normalizeOrderSettings(raw = {}) {
 }
 // #endregion
 // #region Normalizing orders, shipments and the whole state
+// ===== 收款记录 =====
+// 订单的 payments：[{ id, amount, date:'YYYY-MM-DD', channel, note, legacy }]，币种跟订单，按到账日排；一笔都没有时不写这个字段。
+// 「已收」paidAmount 照旧存着，永远等于这些加起来。改已收只走 setOrderPaid（载入时由 normalizeActiveOrder 对齐一次）。
+// 有 paidAmount、没有收款记录的是升级前的单：补一笔 legacy，日期用下单那天（按到账月份的数就和按下单月份的一样，
+// 以后改备注也不会跑到别的月份），编号固定，每次读出来都一样。
+// 退款是一笔负数，合计不小于 0（现在界面上不能记，数据里认）。不认识的字段原样留着。
+const legacyPaymentId = 'pay-before';
+// 只抹掉浮点误差，不改位数：旧单的金额可能有三位小数。
+function paymentMoney(value) { return Math.round((Number(value) || 0) * 1e6) / 1e6; }
+function orderPaymentsTotal(payments) {
+  return paymentMoney((Array.isArray(payments) ? payments : []).reduce((sum, item) => sum + Number(item?.amount || 0), 0));
+}
+function paymentDay(value) { return parseDate(value).getFullYear() > 1970 ? normalizeDate(value) : ''; }
+// 整理收款记录并对齐到 total，返回新数组：多出来的从最近到账的那笔往回减，少的补一笔（fill 是补的那笔的 id、日期、收款方式）。
+function orderPaymentsFor(raw, total, fill = {}) {
+  const ids = new Set();
+  const freeId = id => {
+    let next = id;
+    for (let n = 2; ids.has(next); n += 1) next = `${id}-${n}`;
+    ids.add(next);
+    return next;
+  };
+  const build = item => ({
+    ...item,
+    id:freeId(String(item.id || 'pay')),
+    amount:paymentMoney(item.amount),
+    date:paymentDay(item.date) || fill.date || '',
+    channel:renamedPaymentChannel(String(item.channel || fill.channel || '')),
+    note:String(item.note || '')
+  });
+  const byDate = (a, b) => a.date.localeCompare(b.date);
+  const list = (Array.isArray(raw) ? raw : []).filter(item => paymentMoney(item?.amount)).map(build).sort(byDate);
+  let extra = paymentMoney(orderPaymentsTotal(list) - Math.max(0, Number(total) || 0));
+  for (let index = list.length - 1; index >= 0 && extra > 0; index -= 1) {
+    const { amount } = list[index];
+    if (amount <= 0) continue;
+    if (amount > extra) list[index] = { ...list[index], amount:paymentMoney(amount - extra) };
+    else list.splice(index, 1);
+    extra = paymentMoney(Math.max(0, extra - amount));
+  }
+  if (extra < 0) list.push(build({ ...fill, amount:-extra }));
+  return list.sort(byDate);
+}
+// kind：pay 是抽屉里一笔一笔记的；total 是改了已收总数、按差额补的，两个窗口合并时据此知道两边的不能直接相加。
+function newPaymentId(kind = 'pay') { return `${kind}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`; }
+// 改已收的唯一入口。total：累计已收；多出来的记成一笔（date 默认今天，channel 默认这张单的收款方式），少了从最近一笔往回减。
+// payments：抽屉里一笔一笔改过的记录，不传就用订单现在的。
+function setOrderPaid(order, total, { date, channel, payments = order.payments } = {}) {
+  const list = orderPaymentsFor(payments, total, { id:newPaymentId('total'), date:date || datePickerToday(), channel:channel || order.paymentChannel });
+  order.paidAmount = total;
+  if (list.length) order.payments = list;
+  else delete order.payments;
+}
 // 已收按填的记，在哪个阶段都一样：进已发货 / 已完成不再把没收的钱记成已收（用户 2026-11-18）。
 function normalizeOrderPaymentInput(data = {}, amountValue = 0, orderTypeValue = '定金订单') {
   const amount = Math.max(0, Number(amountValue || 0));
@@ -12046,6 +12168,11 @@ function normalizeActiveOrder(o = {}) {
     stage
   };
   if (!payment.depositFromPaid) delete normalized.depositFromPaid;
+  // 旧版本只认已收、不认收款记录：对不上时以已收为准。
+  normalized.payments = orderPaymentsFor(o.payments, normalized.paidAmount, {
+    id:legacyPaymentId, legacy:true, date:amountOrderDay(normalized), channel:normalized.paymentChannel
+  });
+  if (!normalized.payments.length) delete normalized.payments;
   return normalized;
 }
 function normalizeArchivedOrder(o = {}, timeKey = 'trashedAt') {
@@ -13502,6 +13629,12 @@ function usdTotal(orders) {
 }
 function usdPaidTotal(orders) {
   return orders.reduce((sum, order) => sum + orderPaidUsd(order), 0);
+}
+// 这些订单的每一笔收款，按它自己的到账日折美元（usdPaidTotal 是按下单日折的）。
+function orderReceipts(orders) {
+  return orders.flatMap(order => (order.payments || []).map((payment, index) => ({
+    order, payment, index, usd:payment.amount * (ecbUsdRateForOrder({ currency:order.currency, createdAt:payment.date }) || 0)
+  })));
 }
 function usdDueTotal(orders) {
   return orders.reduce((sum, order) => sum + orderDueUsd(order), 0);
@@ -20328,9 +20461,10 @@ function orderRoadmapEvents(order = {}) {
       meta: key === currentStage ? ['当前阶段', order.note].filter(Boolean).join(' · ') : '已过这一步'
     });
   });
-  if (orderPaidValue(order) > 0 && !logs.some(log => orderLogMovesPaid(log.text))) {
-    events.push({ type:'payment', time: order.updated || created, title:'付款记录', meta:`已收 ${money(orderPaidValue(order), order.currency || 'USD')}` });
-  }
+  // 记录里写过已收变化的单不重复；没写过的（导入的、很早以前的），一笔收款一条。
+  if (!logs.some(log => orderLogMovesPaid(log.text))) (order.payments || []).forEach((payment, index) => {
+    events.push({ type:'payment', time:payment.date || created, title:'收款', meta:[`${orderPaymentLabel(order, index)} ${money(payment.amount, order.currency || 'USD')}`, payment.channel].filter(Boolean).join(' · ') });
+  });
   if (order.shippedAt || cleanNumber || currentStage === 'shipment') {
     const carrier = carrierName(order.carrier === 'auto' ? detectCarrier(order.trackingNumber) : order.carrier);
     events.push({ type:'shipment', time: order.shippedAt || order.logisticsUpdated || order.updated || created, title:'发货', meta:`${carrier} · ${cleanNumber || '未填写单号'}` });
@@ -20404,6 +20538,8 @@ function orderChangeSummary(before, after) {
     // 改币种等于改了钱的单位，最该留痕。
     ['currency', '币种'],
     ['paidAmount', '已收'],
+    // 已收没变、只改了某一笔的到账日：也留痕。
+    ['payments', '收款记录', v => (v || []).map(item => `${item.date} ${item.channel} ${item.amount} ${after.currency || 'USD'}`).join('、')],
     ['depositAmount', '定金'],
     ['productType', '产品类型'],
     ['paymentChannel', '收款方式'],
@@ -20422,7 +20558,8 @@ function orderChangeSummary(before, after) {
     .filter(([key]) => !(key === 'partialShipment' && !before.partialShipment && !after.partialShipment))
     // 全款单的定金就是总额，跟着金额变，不用另记一条。
     .filter(([key]) => !(key === 'depositAmount' && (after.orderType || '定金订单') === '全款订单'))
-    .filter(([key]) => key === 'attachments' ? JSON.stringify(before[key] || []) !== JSON.stringify(after[key] || []) : String(before[key] ?? '') !== String(after[key] ?? ''))
+    .filter(([key]) => key !== 'payments' || (before.payments && String(before.paidAmount) === String(after.paidAmount)))
+    .filter(([key, , format]) => key === 'payments' ? format(before[key]) !== format(after[key]) : key === 'attachments' ? JSON.stringify(before[key] || []) !== JSON.stringify(after[key] || []) : String(before[key] ?? '') !== String(after[key] ?? ''))
     .map(([key, label, format]) => {
       const from = format ? format(before[key]) : before[key];
       const to = format ? format(after[key]) : after[key];
@@ -21396,6 +21533,30 @@ function renderOrderDetailRelatedOrders(record = {}, currentOrderId = '') {
     </button>`;
   }).join('')}</div>`;
 }
+// 这一笔是定金、尾款还是全款：看它是第几笔、收到它时收齐了没有。升级前的单只有一个总数，说不出是哪几笔。
+function orderPaymentLabel(order, index) {
+  const payment = order.payments[index];
+  if (payment.legacy) return '以前的已收';
+  if (payment.amount < 0) return '退款';
+  const amount = orderAmountValue(order);
+  if (amount > 0 && orderPaymentsTotal(order.payments.slice(0, index + 1)) >= paymentMoney(amount)) return index ? '尾款' : '全款';
+  return !index && (order.orderType || '定金订单') === '定金订单' ? '定金' : `第 ${index + 1} 笔`;
+}
+// 「收款」页的收款记录。order 只用到 payments、amount、currency、orderType：抽屉里改了还没存的也用它画。
+function renderOrderPayments(order, editable = false) {
+  const payments = order.payments || [];
+  const currency = storedCurrency(order.currency);
+  const rows = payments.map((payment, index) => {
+    const amount = money(payment.amount, currency);
+    const guessed = payment.legacy ? ' title="升级前只记了总数，日期按下单那天写"' : '';
+    const date = editable
+      ? `<input type="text" data-date-input data-date-required autocomplete="off" spellcheck="false" aria-label="这笔 ${escapeAttr(amount)} 的到账日" data-pay-date="${escapeAttr(payment.id)}" max="${datePickerToday()}" value="${escapeAttr(payment.date)}">`
+      : `<span class="muted">${escapeAttr(payment.date)}</span>`;
+    return `<div class="detail-pay-row"${guessed}>${date}<span class="detail-pay-what">${orderPaymentLabel(order, index)}<small>${escapeAttr([payment.channel, payment.note, payment.legacy ? '日期是估的' : ''].filter(Boolean).join(' · '))}</small></span><strong class="value-paid">${escapeAttr(amount)}</strong>${editable ? `<button class="icon-plain" type="button" data-pay-remove="${escapeAttr(payment.id)}" title="删除这笔" aria-label="删除 ${escapeAttr(payment.date)} 的 ${escapeAttr(amount)}">${uiIcon('trash')}</button>` : ''}</div>`;
+  }).join('');
+  return `<div class="detail-section-title-row"><div class="detail-section-title">收款记录${payments.length ? ` · ${payments.length} 笔` : ''}</div>${payments.length ? '<span class="muted">已收 = 这些加起来</span>' : ''}</div>
+    ${rows || '<div class="muted">还没有收款。</div>'}`;
+}
 function renderOrderDetail(order, source = 'active') {
   const product = productTypeDef(order.productType);
   const payment = paymentChannelDef(order.paymentChannel);
@@ -21413,10 +21574,8 @@ function renderOrderDetail(order, source = 'active') {
   const currencyOptions = currencyDefs.map(c => `<option value="${escapeAttr(c.code)}"${c.code === currencyCode ? ' selected' : ''}>${escapeAttr(`${c.code} · ${c.symbol}`)}</option>`).join('')
     + (currencyDefs.some(c => c.code === currencyCode) ? '' : `<option value="${escapeAttr(currencyCode)}" selected>${escapeAttr(currencyCode)} · 列表外币种</option>`);
   const currencySymbol = currencyDef(currencyCode).symbol || currencyCode;
-  const stageKey = normalizeStage(order.stage);
   const depositOrder = (order.orderType || '定金订单') === '定金订单';
   const depositValue = Number(order.depositAmount || 0);
-  const depositPlaceholder = depositOrder && stageKey === 'quote' && depositValue > 0 ? `定金 ${amountsHidden ? amountMask : depositValue}` : '';
   const infoSection = editable ? `
       <section class="detail-section detail-edit-section">
         <div class="detail-edit-grid">
@@ -21451,14 +21610,22 @@ function renderOrderDetail(order, source = 'active') {
         <div class="detail-note-body"><div class="detail-value">${escapeAttr(order.note)}</div></div>
       </section>` : ''}`;
   const paymentEdit = editable ? `
+      <section class="detail-section detail-pay-new" data-pay-new${balance > 0 ? '' : ' hidden'}>
+        <div class="detail-section-title">收到一笔</div>
+        <div class="detail-edit-grid">
+          <div class="field"><label for="detailPayAmount">金额</label><div class="detail-cur-in"><span data-detail-cur-symbol>${escapeAttr(currencySymbol)}</span><input id="detailPayAmount" type="number" min="0" step="0.01" inputmode="decimal" value="${balance}"></div></div>
+          <div class="field"><label for="detailPayDate">哪天到的</label><input id="detailPayDate" type="text" data-date-input data-date-required autocomplete="off" spellcheck="false" max="${datePickerToday()}" value="${datePickerToday()}"></div>
+          <div class="field"><label for="detailPayChannel">收款方式</label><select id="detailPayChannel">${editOptions('paymentChannel', payment.value)}</select></div>
+        </div>
+        <div class="detail-pay-foot"><span class="muted">金额先填好了剩下的待收，收到多少改成多少</span><button class="btn btn-primary btn-small" type="button" data-pay-add>记下</button></div>
+      </section>
       <section class="detail-section detail-edit-section">
         <div class="detail-edit-grid">
           ${editField('订单金额', 'amount', `<div class="detail-cur-in"><span data-detail-cur-symbol>${escapeAttr(currencySymbol)}</span><input type="number" min="0" step="0.01" inputmode="decimal" data-dedit="amount" value="${escapeAttr(String(order.amount ?? ''))}"></div>`)}
-          ${editField('已收', 'paidAmount', `<div class="detail-cur-in with-btn"><span data-detail-cur-symbol>${escapeAttr(currencySymbol)}</span><input type="number" min="0" step="0.01" inputmode="decimal" data-dedit="paidAmount" value="${escapeAttr(paid ? String(paid) : '')}"${depositPlaceholder ? ` placeholder="${escapeAttr(depositPlaceholder)}"` : ''}><button class="btn btn-small" type="button" data-detail-paid-full>收齐</button></div>`)}
           ${editField('收款方式', 'paymentChannel', `<select data-dedit="paymentChannel">${editOptions('paymentChannel', payment.value)}</select>`)}
           ${editField('币种', 'currency', `<select data-dedit="currency">${currencyOptions}</select>`)}
         </div>
-        <p class="muted detail-edit-hint">收到钱就把「已收」改成累计收到的总数，付款截图在「附件」页加。</p>
+        <p class="muted detail-edit-hint">付款截图在「附件」页加。</p>
       </section>` : '';
   const depositLine = depositOrder && depositValue > 0
     ? `<div class="order-detail-deposit">定金：${money(depositValue, currencyCode)}${orderAmountValue(order) ? `（${Math.round(depositValue / orderAmountValue(order) * 100)}%）` : ''} · ${paid >= depositValue ? '已收' : (paid > 0 ? `已收 ${money(paid, currencyCode)}，还差 ${money(depositValue - paid, currencyCode)}` : '未收')}</div>`
@@ -21495,7 +21662,9 @@ function renderOrderDetail(order, source = 'active') {
         <div class="order-detail-payment-head"><div><span>订单金额</span><strong>${money(order.amount, currencyCode)}</strong></div><div><span>已收</span><strong class="value-paid">${money(paid, currencyCode)}</strong></div><div><span>待收</span><strong class="${balance > 0 ? 'value-balance' : 'value-paid'}">${balance > 0 ? money(balance, currencyCode) : '已收齐'}</strong></div></div>
         <div class="order-detail-paybar" aria-label="已收 ${paidRate}%"><i style="width:${paidRate}%"></i></div>
         ${depositLine}
-      </section>${paymentEdit}
+      </section>
+      <section class="detail-section" data-pay-list>${renderOrderPayments(order, editable)}</section>
+      ${editable ? `<input type="hidden" data-dedit="paidAmount" value="${escapeAttr(paid ? String(paid) : '')}"><input type="hidden" data-dedit="payments" value="${escapeAttr(JSON.stringify(order.payments || []))}">` : ''}${paymentEdit}
     </div>
     <div class="order-detail-panel" data-detail-tab="logistics" hidden>
       ${renderDetailLogisticsSection(order, editable)}
@@ -21576,6 +21745,7 @@ function openOrderDetail(id, { tab = '' } = {}) {
   // 同一张单就地刷新（改阶段、撤销、补运单号、收齐尾款、重新发送等）：抽屉里还没保存的输入先记下，重画后放回去，
   // 仍算没保存。以前整块重画后直接标成干净，备注等输入被静默清空，关抽屉也不再提示。
   const carried = drawerOpen && detailOrderId === id && typeof uiDetailChangedValues === 'function' ? uiDetailChangedValues() : null;
+  const typedPayment = carried && uiDetailTypedPayment();
   // 换到另一张单：上一张保存失败、留在内存里的改动撤回（入口已先问过要不要放弃）。
   if (detailOrderId !== id && typeof failedSaveUndo === 'function') failedSaveUndo(body);
   detailOrderId = id;
@@ -21634,6 +21804,7 @@ function openOrderDetail(id, { tab = '' } = {}) {
   if (typeof uiDetailTab === 'function') uiDetailTab(uiDetailTab.current, true);
   if (typeof uiDetailMarkClean === 'function') uiDetailMarkClean();
   if (carried && Object.keys(carried).length) uiDetailRestoreValues(carried);
+  if (typedPayment) uiDetailRestoreTypedPayment(typedPayment);
 }
 async function openCustomerFromOrderDetail(name = '') {
   const clean = String(name || '').trim();
@@ -22321,6 +22492,12 @@ function fillMonthOptions(select, months = [], value = '') {
   }
   select.value = list.includes(value) ? value : (list[0] || '');
 }
+// 已收算在哪个月：order 按下单月份（默认，这批订单到今天收了多少），receipt 按到账月份（这段时间进来多少钱）。
+// 只换「已收」这一样，订单额、待收、分组一直按下单月份；每次打开软件回到默认。
+let amountPaidView = 'order';
+function amountReceipts(months) {
+  return orderReceipts(state.orders.filter(isRevenueOrder)).filter(item => !months || months.includes(item.payment.date.slice(0, 7)));
+}
 let chartRangeTouched = false;
 // 金额页的区间同月内记住（和工作台订单额的月份同一规则）：刷新、重启 App 后还是上次选的；跨月回到「本月」。
 const amountRangeStoreKey = 'trade-order-amount-range';
@@ -22359,7 +22536,8 @@ function effectiveChartRange() {
   const revenue = state.orders.filter(isRevenueOrder);
   if (!revenue.length) return selected;
   const thisMonth = normalizeMonth(new Date().toISOString());
-  const inMonth = month => revenue.some(o => normalizeMonth(o.orderMonth || o.createdAt || o.updated) === month);
+  const inMonth = month => revenue.some(o => normalizeMonth(o.orderMonth || o.createdAt || o.updated) === month)
+    || (amountPaidView === 'receipt' && amountReceipts([month]).length > 0);
   if (inMonth(thisMonth)) return selected;
   return inMonth(monthOffset(thisMonth, -1)) ? 'last' : '6';
 }
@@ -22398,7 +22576,8 @@ function renderAmountReport() {
   // 不跟时间范围走、数全部订单：下单超 30 天的单本来就落在默认「本月」之外，以前按区间过滤，默认永远是 $0，
   // 而工作台同一时刻写着「下单超 30 天未收清 N」。和工作台待收款卡同一个口径。
   const overdueOrders = state.orders.filter(o => !o.isDraft && orderDueAged(o));
-  const paidTotal = usdPaidTotal(list);
+  const receipts = amountPaidView === 'receipt' ? amountReceipts(monthsForRange) : null;
+  const paidTotal = receipts ? receipts.reduce((sum, item) => sum + item.usd, 0) : usdPaidTotal(list);
   const dueTotal = usdDueTotal(list);
   const overdueTotal = usdDueTotal(overdueOrders);
   document.getElementById('reportUsd').textContent = summaryMoney(usdTotal(list), 'USD');
@@ -22414,7 +22593,20 @@ function renderAmountReport() {
   document.getElementById('reportCount').textContent = counted.length;
   const total = usdTotal(list);
   const paidSub = document.getElementById('reportPaidSub');
-  if (paidSub) paidSub.textContent = `收款率 ${total ? Math.floor(paidTotal / total * 100) : 0}%`;
+  // 按到账月份时不写收款率：分子分母不是同一批订单。升级前的单只有总数，它们的到账日是估的，写出来占多少。
+  const guessed = (receipts || []).filter(item => item.payment.legacy).reduce((sum, item) => sum + item.usd, 0);
+  if (paidSub) {
+    paidSub.innerHTML = receipts
+      ? statSubHtml([`${receipts.length} 笔`, guessed ? `其中 ${summaryMoney(guessed, 'USD')} 日期是估的` : '按到账日算'])
+      : escapeAttr(`收款率 ${total ? Math.floor(paidTotal / total * 100) : 0}%`);
+    paidSub.title = guessed ? '升级前的订单只记了已收总数，到账日按下单那天算。在订单的「收款」页把日期改对，这里就跟着对' : '';
+  }
+  document.querySelectorAll('[data-amount-paid-view]').forEach(btn => {
+    const on = btn.dataset.amountPaidView === amountPaidView;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', String(on));
+  });
+  document.getElementById('amountChartMeta').textContent = receipts ? 'USD · 订单额按下单月份，已收按到账月份' : 'USD · 按订单归属月份';
   const countSub = document.getElementById('reportCountSub');
   if (countSub) countSub.textContent = `${counted.length ? `平均 ${summaryMoney(total / counted.length, 'USD')}` : '平均 -'}${zeroCount ? ` · 另有 ${zeroCount} 张 0 元单不计` : ''}`;
   const rangeText = document.getElementById('amountRangeText');
@@ -22474,6 +22666,16 @@ function renderAmountTimeTable() {
     current.due += orderDueUsd(order);
     map.set(key, current);
   });
+  // 按到账月份：已收这一列换成那天 / 那个月进来的钱，没下单只收了钱的日子也占一行。
+  if (amountPaidView === 'receipt') {
+    map.forEach(row => { row.paid = 0; });
+    amountReceipts([...config.allowed]).forEach(({ payment, usd }) => {
+      const key = payment.date.slice(0, config.mode === 'day' ? 10 : 7);
+      const current = map.get(key) || { key, count:0, total:0, paid:0, due:0 };
+      current.paid += usd;
+      map.set(key, current);
+    });
+  }
   const rows = [...map.values()].sort((a, b) => b.key.localeCompare(a.key));
   const body = rows.map(row => {
     // 只有 1 单时客单价就是订单总额，写「—」。
@@ -22739,7 +22941,10 @@ async function changeTargetMonth(nextMonth) {
 function chartMonths(range = effectiveChartRange()) {
   const thisMonth = normalizeMonth(new Date().toISOString());
   if (range === 'all') {
-    const formal = state.orders.filter(isRevenueOrder).map(o => normalizeMonth(o.orderMonth || o.createdAt || o.updated)).filter(Boolean).sort();
+    const formal = [
+      ...state.orders.filter(isRevenueOrder).map(o => normalizeMonth(o.orderMonth || o.createdAt || o.updated)),
+      ...(amountPaidView === 'receipt' ? amountReceipts().map(item => item.payment.date.slice(0, 7)) : [])
+    ].filter(Boolean).sort();
     if (!formal.length) return [thisMonth];
     return monthsBetween(formal[0] < thisMonth ? formal[0] : thisMonth, formal.at(-1) > thisMonth ? formal.at(-1) : thisMonth);
   }
@@ -22769,6 +22974,7 @@ function amountChartConfig() {
   const mode = dayRange ? 'day' : 'month';
   const keys = mode === 'day' ? months.flatMap(daysInMonth) : months;
   const rangeOrders = state.orders.filter(order => isRevenueOrder(order) && months.includes(normalizeMonth(order.orderMonth || order.createdAt || order.updated)));
+  const receipts = amountPaidView === 'receipt' ? amountReceipts(months) : null;
   const data = keys.map(key => {
     const orders = rangeOrders.filter(order => mode === 'day'
       ? amountOrderDay(order) === key
@@ -22777,7 +22983,7 @@ function amountChartConfig() {
       key,
       label: mode === 'day' ? compactDayLabel(key) : compactMonthLabel(key),
       total: usdTotal(orders),
-      paid: usdPaidTotal(orders)
+      paid: receipts ? receipts.filter(item => item.payment.date.startsWith(key)).reduce((sum, item) => sum + item.usd, 0) : usdPaidTotal(orders)
     };
   });
   return { mode, data, rangeOrders };
@@ -22786,7 +22992,7 @@ function renderAmountChart() {
   const el = document.getElementById('amountChart');
   if (!el) return;
   const { mode, data, rangeOrders } = amountChartConfig();
-  const rawMax = Math.max(...data.map(d => d.total), 1);
+  const rawMax = Math.max(...data.flatMap(d => [d.total, d.paid]), 1);
   // 刻度至少取整数，否则金额很小或没有数据时会出现 0 0 1 1 1 这样的重复刻度。
   const step = Math.max(1, Math.pow(10, Math.floor(Math.log10(rawMax / 4))));
   const max = Math.ceil(rawMax / 4 / step) * step * 4;
@@ -22876,7 +23082,7 @@ function renderAmountSideChart(orders) {
             `).join('') || '<div class="muted">暂无数据。</div>'}
           </div>
         </div>
-        <div class="side-chart-note">已收是这些订单到今天为止的累计收款，不是当月现金到账。</div>
+        <div class="side-chart-note">${amountPaidView === 'receipt' ? '已收是这段时间到账的钱，不管是哪个月下的单。' : '已收是这些订单到今天为止的累计收款，不是当月现金到账。'}</div>
       </div>
     `;
   };
@@ -27597,6 +27803,9 @@ function buildOrderFromFormData(data = {}, { existing = null, isDraft = false, s
     updated: nowText(),
     logs: existing ? [...(existing.logs || [])] : []
   };
+  // 新建的单按下单日记到账（补录旧单时不记成今天）；已有的单，多出来的那笔记今天。
+  const orderDay = paymentDay(order.createdAt);
+  setOrderPaid(order, order.paidAmount, { payments:data.payments ?? existing?.payments, date:!existing && orderDay && orderDay < today ? orderDay : today });
   // 用户手动把已完成的单改回别的阶段：记下当时的批次，自动完成规则（全部签收）不再把它推回去，直到单号变了。
   const hold = existing && normalizeStage(existing.stage) === 'done' && stageValue !== 'done'
     ? orderShipmentSignature({ shipments })
@@ -27615,6 +27824,8 @@ function buildOrderFromFormData(data = {}, { existing = null, isDraft = false, s
       && roundMoneyValue(existing.paidAmount) === roundMoneyValue(orderAmountValue(existing))
       && roundMoneyValue(order.paidAmount) === roundMoneyValue(orderAmountValue(order));
     if (paidUnchanged || autoFullFollowsAmount) ['paidBeforeSettle', 'paidBeforeDeposit', 'depositAutoPaid'].forEach(key => { if (existing[key] !== undefined) order[key] = existing[key]; });
+    // 自动记的全款只有一笔：金额改了就改这一笔，不拆成两笔。
+    if (autoFullFollowsAmount && existing.payments?.length === 1) order.payments = [{ ...existing.payments[0], amount:paymentMoney(order.paidAmount) }];
     if (autoFullFollowsAmount) order.depositAutoPaid = roundMoneyValue(Math.max(0, Number(order.paidAmount || 0) - Math.max(0, finiteMoneyOrNull(order.paidBeforeDeposit) || 0)));
     if (normalizeStage(existing.stage) !== stageValue) restoreNote = restoreAutoPaymentsOnStageExit(order, existing.stage, stageValue, { keepPaid:!paidUnchanged && !autoFullFollowsAmount });
   }
@@ -27796,7 +28007,7 @@ async function upsertOrder(form, options = {}) {
 // host：保存期间设成 inert、没写进数据库时记撤回的元素（订单表单或抽屉）。newOrder()：这次算不算新单（复制出来还没保存过的单也算）。
 // form：号码撞车时标红聚焦哪张表单的订单号（抽屉没有这个框，只提示）。onBuilt(order)：订单算好、号码没有撞车、马上要写进内存时调用；onSaved()：写进数据库后、重画之前调用。
 // 返回 true 已保存，false 没写进数据库（改动留在内存里，放弃时撤回），undefined 被拦下、什么都没改。
-async function saveOrderData(data, { host, existing = null, isDraft = false, isEdit = false, newOrder = () => false, stageTouched = false, form = null, noteStage = data.stage, onBuilt = null, onSaved = null } = {}) {
+async function saveOrderData(data, { host, existing = null, isDraft = false, isEdit = false, newOrder = () => false, stageTouched = false, form = null, noteStage = data.stage, said = null, onBuilt = null, onSaved = null } = {}) {
   const order = buildOrderFromFormData(data, { existing, isDraft, stageTouched });
   if (rejectDuplicateOrderNum(form, order)) return;
   onBuilt?.(order);
@@ -27827,12 +28038,15 @@ async function saveOrderData(data, { host, existing = null, isDraft = false, isE
   if (typeof feishuPendingCopies !== 'undefined') feishuPendingCopies.delete(order.id);
   onSaved?.();
   render();
+  // 改的是收款：提示写清哪一笔，「撤销」认的是刚存好的这一版。
+  if (said?.undo) Object.assign(said, { after:paymentUndoSnapshot(order), version:bumpOrderUndoVersion(order.id) });
+  const followUp = said?.undo ? { undo:said.undo, group:orderToastGroup(order.id) } : typeof orderSaveFollowUpAction === 'function' ? orderSaveFollowUpAction(order, existing) : undefined;
   // noteStage：拿哪个阶段比较，说明「已按收款放到某阶段」。订单弹窗用表单里选的阶段；抽屉用保存前的阶段。
-  const successText = `${isDraft ? '订单草稿已保存' : (isEdit ? '订单已保存' : '订单已创建')}${orderStageSaveNote(order, noteStage, existing)}`;
-  if (isDraft || !notificationRequested) toast(successText, typeof orderSaveFollowUpAction === 'function' ? orderSaveFollowUpAction(order, existing) : undefined);
+  const successText = `${said ? said.text : isDraft ? '订单草稿已保存' : (isEdit ? '订单已保存' : '订单已创建')}${orderStageSaveNote(order, noteStage, existing)}`;
+  if (isDraft || !notificationRequested) toast(successText, followUp);
   else {
     // 订单已经在数据库里：马上告诉用户、按钮马上恢复。群消息在后台发，结果另给一条提示（以前要等飞书，最长几分钟）。
-    toast(`${successText}，正在发送群消息…`, typeof orderSaveFollowUpAction === 'function' ? orderSaveFollowUpAction(order, existing) : undefined);
+    toast(`${successText}，正在发送群消息…`, followUp);
     completeOrderNotification(order.id, true, successText).catch(() => {});
   }
   return true;
@@ -27891,7 +28105,7 @@ function duplicateOrder() {
   // 源单结算 / 自动记定金时留下的标记不属于新单：以前一起带过来，副本以后从「已发货」退回时，
   // 已收金额会被「还原」成源单当年的数字，保存提示也会凭空写「还没收的按已收齐记」。
   // 已去掉的「下一步」（next）只留在源单的存档里，不带到新单上。
-  ['paidBeforeSettle', 'paidBeforeDeposit', 'depositAutoPaid', 'autoDoneHold', 'partialShipment', 'trashedAt', 'deletedAt', 'deletedDoneTasks', 'next']
+  ['payments', 'paidBeforeSettle', 'paidBeforeDeposit', 'depositAutoPaid', 'autoDoneHold', 'partialShipment', 'trashedAt', 'deletedAt', 'deletedDoneTasks', 'next']
     .forEach(key => { delete copy[key]; });
   state.orders.unshift(copy);
   if (typeof feishuPendingCopies !== 'undefined') feishuPendingCopies.add(copy.id);
@@ -27944,7 +28158,10 @@ function undoOrderChange(id, { before, after, version, logText, doneText }) {
     return false;
   }
   const paidBefore = order.paidAmount;
-  Object.keys(before).forEach(key => { if (order[key] === after[key]) setOrDeleteField(order, key, before[key]); });
+  // 收款记录按内容比：这张单中间存过一次备注、或和别的窗口合并过，数组换了一份但一笔没动。
+  const untouched = key => order[key] === after[key] || (key === 'payments' && JSON.stringify(order.payments) === JSON.stringify(after.payments));
+  Object.keys(before).filter(untouched).forEach(key => setOrDeleteField(order, key, before[key]));
+  if (orderPaymentsTotal(order.payments) !== paymentMoney(order.paidAmount)) setOrderPaid(order, order.paidAmount);
   if (typeof uiTrackingQuickCardClose === 'function') uiTrackingQuickCardClose(id);
   const paidRestored = order.paidAmount !== paidBefore;
   bumpOrderUndoVersion(id);
@@ -28124,12 +28341,12 @@ function adjustPaymentForManualMove(order, fromStage, toStage) {
   let text = '';
   if (from === 'quote' && ['production', 'balance'].includes(to) && (order.orderType || '定金订单') === '定金订单' && Number(order.paidAmount || 0) <= 0 && Number(order.depositAmount || 0) > 0 && order.depositFromPaid !== true) {
     order.paidBeforeDeposit = Math.max(0, Number(order.paidAmount || 0));
-    order.paidAmount = Math.min(amount, Number(order.depositAmount));
+    setOrderPaid(order, Math.min(amount, Number(order.depositAmount)));
     order.depositAutoPaid = order.paidAmount;
     text = `，定金按预付 ${plainMoney(order.paidAmount, order.currency || 'USD')} 记为已收`;
   } else if (from === 'quote' && ['production', 'balance'].includes(to) && order.orderType === '全款订单' && Number(order.paidAmount || 0) <= 0 && amount > 0) {
     order.paidBeforeDeposit = Math.max(0, Number(order.paidAmount || 0));
-    order.paidAmount = amount;
+    setOrderPaid(order, amount);
     order.depositAutoPaid = amount;
     text = `，全款 ${plainMoney(amount, order.currency || 'USD')} 记为已收`;
   }
@@ -28152,7 +28369,7 @@ function restoreAutoPaymentsOnStageExit(order, fromStage, toStage, { keepPaid = 
   if (to === 'quote' && from !== 'quote') {
     const auto = finiteMoneyOrNull(order.depositAutoPaid);
     if (!keepPaid && auto !== null && roundMoneyValue(order.paidAmount) === roundMoneyValue(auto)) {
-      order.paidAmount = roundMoneyValue(Math.max(0, finiteMoneyOrNull(order.paidBeforeDeposit) || 0));
+      setOrderPaid(order, roundMoneyValue(Math.max(0, finiteMoneyOrNull(order.paidBeforeDeposit) || 0)));
       text += `，自动记的${order.orderType === '全款订单' ? '全款' : '定金'} ${plainMoney(auto, currency)} 恢复为未收`;
     }
     delete order.paidBeforeDeposit;
@@ -28162,7 +28379,7 @@ function restoreAutoPaymentsOnStageExit(order, fromStage, toStage, { keepPaid = 
 }
 // 进入已发货 / 已完成会顺带补发货状态；报价 → 生产中会记定金。撤销时这些一起还原，不只改回阶段。
 function stageMoveSnapshot(order = {}) {
-  return { stage:order.stage, paidAmount:order.paidAmount, paidBeforeDeposit:order.paidBeforeDeposit, depositAutoPaid:order.depositAutoPaid, logisticsStatus:order.logisticsStatus, shippedAt:order.shippedAt, logisticsUpdated:order.logisticsUpdated, shipments:order.shipments, autoDoneHold:order.autoDoneHold };
+  return { stage:order.stage, paidAmount:order.paidAmount, payments:order.payments, paidBeforeDeposit:order.paidBeforeDeposit, depositAutoPaid:order.depositAutoPaid, logisticsStatus:order.logisticsStatus, shippedAt:order.shippedAt, logisticsUpdated:order.logisticsUpdated, shipments:order.shipments, autoDoneHold:order.autoDoneHold };
 }
 function undoOrderStageMove(id, before, after, version) {
   return undoOrderChange(id, {
@@ -28361,9 +28578,29 @@ const exportSheets = {
       { key:'updated', label:'更新时间', value:o => o.updated }
     ],
     common:['num', 'client', 'country', 'createdAt', 'amount', 'paid', 'currency', 'productType', 'stage', 'tracking', 'orderDetail', 'note']
+  },
+  // 一笔收款一行，跟着「订单」同一个范围走；默认不勾。
+  payments:{
+    name:'收款记录', unit:'笔', columnsKey:'ots-export-payment-columns-v1',
+    records:orders => orderReceipts(orders),
+    columns:[
+      { key:'date', label:'到账日', value:r => r.payment.date },
+      { key:'num', label:'订单号', value:r => r.order.num },
+      { key:'client', label:'客户', value:r => r.order.client },
+      { key:'what', label:'哪一笔', value:r => orderPaymentLabel(r.order, r.index) },
+      { key:'amount', label:'金额', money:true, value:r => r.payment.amount },
+      { key:'currency', label:'币种', value:r => r.order.currency || 'USD' },
+      { key:'usd', label:'金额 USD', money:true, value:r => r.usd },
+      { key:'channel', label:'收款方式', value:r => r.payment.channel },
+      { key:'guessed', label:'日期是估的', value:r => r.payment.legacy ? '是' : '' },
+      { key:'note', label:'备注', value:r => r.payment.note }
+    ],
+    common:['date', 'num', 'client', 'amount', 'currency', 'channel']
   }
 };
 const exportSheetIds = Object.keys(exportSheets);
+// 跟着订单范围（月份、当前筛选）走的表。
+function exportFollowsOrders(id) { return id !== 'customers'; }
 // 一张表：第一行是表头。keys 是要导出的列（按表里的固定顺序排，不按点的先后），不传时全部列。
 function exportSheetTable(id, { orders = state.orders, keys = null } = {}) {
   const sheet = exportSheets[id];
@@ -28377,8 +28614,9 @@ function exportSheetTable(id, { orders = state.orders, keys = null } = {}) {
 // choice 是 exportModalChoice() 的结果。
 function exportTables({ sheets, columns, orders, month, filterOn }) {
   if (!exportSourceReady()) return Promise.resolve(false);
-  const scope = !sheets.includes('orders') ? '' : filterOn ? '-当前筛选' : month === 'all' ? '' : `-${monthLabel(month)}`;
-  const name = sheets.map(id => exportSheets[id].name).join('和');
+  const scope = !sheets.some(exportFollowsOrders) ? '' : filterOn ? '-当前筛选' : month === 'all' ? '' : `-${monthLabel(month)}`;
+  const names = sheets.map(id => exportSheets[id].name);
+  const name = [names.slice(0, -1).join('、'), names.at(-1)].filter(Boolean).join('和');
   return download(`${name}${scope}-${datePickerToday()}.xlsx`, xlsxFile(sheets.map(id => exportSheetTable(id, { orders, keys:columns[id] }))));
 }
 // ---- Excel 文件（.xlsx）----
@@ -28505,12 +28743,14 @@ function syncExportModal() {
   if (!modal || !exportSheetBox('orders')) return;
   const choice = exportModalChoice();
   const json = choice.format === 'json';
-  const withOrders = json || choice.sheets.includes('orders');
-  const counts = { customers:clientHistory().length, orders:choice.orders.length };
+  const withOrders = json || choice.sheets.some(exportFollowsOrders);
+  const counts = { customers:clientHistory().length, orders:choice.orders.length, payments:choice.orders.reduce((sum, order) => sum + (order.payments || []).length, 0) };
   const scope = choice.filterOn ? '订单列表当前筛选' : choice.month === 'all' ? '全部月份' : monthLabel(choice.month);
   document.getElementById('exportSub').textContent = [
     !json && choice.sheets.includes('customers') ? `${counts.customers} 位客户` : '',
-    withOrders ? `${counts.orders} 笔订单 · ${scope}` : ''
+    json || choice.sheets.includes('orders') ? `${counts.orders} 笔订单` : '',
+    !json && choice.sheets.includes('payments') ? `${counts.payments} 笔收款` : '',
+    withOrders ? scope : ''
   ].filter(Boolean).join(' · ') || '还没有勾选内容';
   document.getElementById('exportSheetsField').hidden = json;
   document.getElementById('exportFilterRow').hidden = !exportModalFromList || !withOrders;
@@ -28542,7 +28782,7 @@ function syncExportModal() {
     box.querySelector('[data-export-action="all"]').textContent = picked === total ? '全不选' : '全选';
   });
   const empty = choice.sheets.find(id => !choice.columns[id].length);
-  const problem = json ? '' : !choice.sheets.length ? '客户和订单至少勾一样' : empty ? `「${exportSheets[empty].name}」至少选一列` : '';
+  const problem = json ? '' : !choice.sheets.length ? '客户、订单、收款记录至少勾一样' : empty ? `「${exportSheets[empty].name}」至少选一列` : '';
   const go = document.getElementById('exportGoBtn');
   if (!go.dataset.morph) {
     go.textContent = json ? '导出备份' : '导出表格';
@@ -28563,7 +28803,7 @@ function openExportModal({ fromList = false } = {}) {
     const { name, columns } = exportSheets[id];
     const stored = new Set(exportStoredColumns(id));
     return `<div class="export-sheet" data-export-sheet="${id}">
-      <div class="export-sheet-head"><label class="pick-check"><input type="checkbox" data-export-pick ${!fromList || id === 'orders' ? 'checked' : ''}><span><b>${name}</b><span class="pick-count"></span></span></label><button class="pick-link" type="button" data-export-action="columns" aria-controls="exportColumns-${id}"></button></div>
+      <div class="export-sheet-head"><label class="pick-check"><input type="checkbox" data-export-pick ${id === 'orders' || id === 'customers' && !fromList ? 'checked' : ''}><span><b>${name}</b><span class="pick-count"></span></span></label><button class="pick-link" type="button" data-export-action="columns" aria-controls="exportColumns-${id}"></button></div>
       <div class="export-sheet-columns" id="exportColumns-${id}" hidden>
         <div class="pick-well" role="group" aria-label="${name}导出哪些列">${columns.map(column => `<label class="pick-check"><input type="checkbox" data-export-column value="${column.key}" ${stored.has(column.key) ? 'checked' : ''}><span>${escapeAttr(column.label)}</span></label>`).join('')}</div>
         <span class="pick-links"><button class="pick-link" type="button" data-export-action="common">只留常用</button><button class="pick-link" type="button" data-export-action="all"></button></span>
@@ -28739,6 +28979,13 @@ function prepareImportedData(raw) {
         order[field] = parsed;
       }
     });
+    // 收款记录里手改过的金额同一套规则（带千分位、币种符号的换成数字，认不出就不导入）。
+    (Array.isArray(order.payments) ? order.payments : []).forEach(item => {
+      if (!item || typeof item !== 'object') return;
+      const parsed = parseImportedMoney(item.amount);
+      if (parsed === null) problems.push(`${name} 的收款记录「${String(item.amount).slice(0, 30)}」`);
+      else item.amount = parsed;
+    });
   }));
   if (problems.length) throw new Error(`文件里有 ${problems.length} 个金额不是数字，没有导入：${problems.slice(0, 5).join('、')}${problems.length > 5 ? ' 等' : ''}。请改成纯数字（例如 1200.50）再导入`);
   source.demoCleared = true;
@@ -28802,6 +29049,11 @@ function stateDiff(current = {}, next = {}) {
 // 合并导入：文件里的订单按 id 新增或更新（放进文件里的那一栏），文件里没有的订单一张不删；
 // 只加现在没有的客户档案和目标，已有的档案、设置都不动（单月文件里的档案可能比现在的旧）。
 // 订单号已被现有的另一张单占用时跳过这张，预览里说出来。
+// 升级前导出的文件只有已收的总数：这边已经一笔一笔记过的留着，按文件里的已收对齐，不换成一笔「以前的已收」。
+function keepImportedPayments(order, existing) {
+  if (!existing?.payments || !order.payments?.every(item => item.legacy)) return;
+  setOrderPaid(order, order.paidAmount, { payments:existing.payments, date:order.payments[0].date });
+}
 function mergeImportedState(current, incoming, { updateCustomers = false, recovery } = {}) {
   const next = JSON.parse(JSON.stringify(current));
   const buckets = ['orders', 'trashOrders', 'deletedOrders'];
@@ -28842,6 +29094,7 @@ function mergeImportedState(current, incoming, { updateCustomers = false, recove
     const order = currentName && currentName !== original.client ? { ...original, client:currentName } : original;
     if (order !== original) renamedAway.set(original.client, original.customerId);
     const from = where.get(order.id);
+    keepImportedPayments(order, from && next[from].find(item => item.id === order.id));
     if (from === bucket) {
       next[bucket][next[bucket].findIndex(item => item.id === order.id)] = order;
     } else {
@@ -38097,6 +38350,12 @@ document.getElementById('chartRange')?.addEventListener('change', e => {
   chartRangeTouched = true;
   saveAmountRangeChoice();
 });
+document.getElementById('amountPaidView').addEventListener('click', e => {
+  const btn = e.target.closest('[data-amount-paid-view]');
+  if (!btn) return;
+  amountPaidView = btn.dataset.amountPaidView;
+  renderAmountReport();
+});
 document.getElementById('amountSideChart').addEventListener('click', e => {
   const btn = e.target.closest('[data-amount-structure]');
   if (!btn) return;
@@ -41567,7 +41826,23 @@ function uiDetailDirty() {
   const body = document.getElementById('orderDetailBody');
   return !!body && body._cleanFingerprint !== undefined && JSON.stringify(uiDetailEditValues()) !== body._cleanFingerprint;
 }
-function uiDetailUnsaved() { return uiDetailDirty() || !!document.getElementById('orderDetailBody')?._failedSave; }
+// 「收到一笔」里打了金额还没记下：也算没保存；点「保存」时一起记上。只换了日期、收款方式不算。没打过、又清空了返回 null。
+function uiDetailTypedPayment() {
+  const amount = document.getElementById('detailPayAmount');
+  if (!amount?.dataset.typed || !amount.value.trim() || amount.closest('[hidden]')) return null;
+  return { amount:amount.value, date:document.getElementById('detailPayDate').value, channel:document.getElementById('detailPayChannel').value };
+}
+function uiDetailRestoreTypedPayment(typed) {
+  const amount = document.getElementById('detailPayAmount');
+  if (!amount) return;
+  amount.value = typed.amount;
+  amount.dataset.typed = 'true';
+  document.getElementById('detailPayDate').value = typed.date;
+  const channel = document.getElementById('detailPayChannel');
+  channel.value = typed.channel;
+  syncAppSelect(channel);
+}
+function uiDetailUnsaved() { return !!uiDetailTypedPayment() || uiDetailDirty() || !!document.getElementById('orderDetailBody')?._failedSave; }
 // 抽屉里改过的字段（和上次标干净时比），例如 { note:'…', amount:'…' }。
 function uiDetailChangedValues() {
   const body = document.getElementById('orderDetailBody');
@@ -41763,7 +42038,7 @@ function quickAdvanceStage(id) {
 }
 // 收齐时会改的字段：撤销按这几个字段逐个还原（之后又改过的保留新值）。
 function paidFullSnapshot(order = {}) {
-  return { stage:order.stage, paidAmount:order.paidAmount, paidBeforeDeposit:order.paidBeforeDeposit, depositAutoPaid:order.depositAutoPaid };
+  return { stage:order.stage, paidAmount:order.paidAmount, payments:order.payments, paidBeforeDeposit:order.paidBeforeDeposit, depositAutoPaid:order.depositAutoPaid };
 }
 // 报价单还没收过定金，一次收的是全款；生产中 / 待发货收的是尾款。
 function quickPaidLabel(order = {}) {
@@ -41779,7 +42054,7 @@ function quickMarkPaidFull(id) {
   const what = quickPaidLabel(order);
   const before = paidFullSnapshot(order);
   const previousPaid = orderPaidValue(order);
-  order.paidAmount = amount;
+  setOrderPaid(order, amount);
   // 真的收齐了：报价 → 生产中时自动记的定金不再算「自动」，之后退回报价也不会被清零。
   delete order.paidBeforeDeposit;
   delete order.depositAutoPaid;
@@ -42250,6 +42525,8 @@ function uiDetailEditValues() {
 // 换订单类型时它上面的已收是真收到的钱。返回 { data, stageTouched }：stageTouched 只在按收款改了阶段时为 true。
 function orderDataWithDrawerValues(base, values = {}, { order = {}, saved = null } = {}) {
   const data = { ...base };
+  // 抽屉里一笔一笔改过的收款记录；没改就不交，保存时沿用订单现在的。
+  if (values.payments !== undefined && values.payments !== JSON.stringify(order.payments || [])) data.payments = JSON.parse(values.payments);
   const selects = new Set(['productType', 'paymentChannel', 'orderType', 'urgentOrder', 'fullPaymentStatus', 'stage']);
   const numbers = new Set(['amount', 'paidAmount']);
   const textareas = new Set(['orderDetail', 'note']);
@@ -42327,7 +42604,9 @@ function orderDataWithDrawerValues(base, values = {}, { order = {}, saved = null
   return { data, stageTouched };
 }
 function uiDetailFieldError(name, text) {
-  const field = document.querySelector(`#orderDetailBody [data-dedit="${name}"]`);
+  // 已收没有自己的框（它是收款记录加起来的）：指到「收到一笔」的金额；已收齐时那张卡收着，指到订单金额。
+  const payAmount = document.querySelector('#orderDetailBody [data-pay-new]:not([hidden]) #detailPayAmount');
+  const field = name === 'paidAmount' && payAmount || document.querySelector(`#orderDetailBody [data-dedit="${name === 'paidAmount' ? 'amount' : name}"]`);
   const wrap = field?.closest('.field');
   if (wrap) { wrap.classList.remove('ui-err'); void wrap.offsetWidth; wrap.classList.add('ui-err'); }
   if (field) {
@@ -42350,8 +42629,140 @@ function uiDetailSettleDates(body) {
   });
   return bad;
 }
+// 抽屉里现在的收款记录（改了还没存的也在里面）。
+function uiDetailPayments(body) {
+  return JSON.parse(body.querySelector('[data-dedit="payments"]').value);
+}
+// 换掉抽屉里的收款记录，已收跟着变；列表、上面三个数、「收到一笔」的金额由 input 事件重画。
+function uiDetailSetPayments(body, payments) {
+  const total = orderPaymentsTotal(payments);
+  body.querySelector('[data-dedit="payments"]').value = JSON.stringify(payments);
+  const paid = body.querySelector('[data-dedit="paidAmount"]');
+  paid.value = total ? String(total) : '';
+  paid.dispatchEvent(new Event('input', { bubbles:true }));
+}
+// 「收到一笔」里的内容加进收款记录。返回撤回它的函数；没打过金额返回 null；填得不对标红，返回 false。
+function uiDetailTakeTypedPayment(body) {
+  const typed = uiDetailTypedPayment();
+  if (!typed) return null;
+  const amount = paymentMoney(roundMoneyValue(typed.amount));
+  if (!(amount > 0)) { uiDetailFieldError('paidAmount', '收到的金额要大于 0'); return false; }
+  if (!uiDetailPaymentDayOk(typed.date)) { document.getElementById('detailPayDate').focus(); return false; }
+  const before = uiDetailPayments(body);
+  delete document.getElementById('detailPayAmount').dataset.typed;
+  uiDetailSetPayments(body, orderPaymentsFor([...before, { ...typed, id:newPaymentId(), amount }], orderPaymentsTotal(before) + amount));
+  return () => { uiDetailSetPayments(body, before); uiDetailRestoreTypedPayment(typed); };
+}
+// 抽屉开着时，后台换进了另一个窗口改过的收款：抽屉里的清单还是旧的，照它存会把那边记的一笔盖掉。
+// 先换成最新的（没保存的输入留着），返回 true。没存成、留在内存里等重试的不算。
+function uiDetailRefreshPayments() {
+  const body = document.getElementById('orderDetailBody');
+  const order = state.orders.find(o => o.id === detailOrderId);
+  if (!order || !body?._cleanFingerprint || body._failedSave || body.dataset.saving) return false;
+  const shown = JSON.parse(JSON.parse(body._cleanFingerprint).payments || '[]');
+  if (macStableJson(shown) === macStableJson(order.payments || [])) return false;
+  openOrderDetail(order.id);
+  return true;
+}
+// 正在记一笔时写在「记下」旁边：提示条会盖住这个按钮，人没法马上再点。
+function uiDetailAskPaymentAgain() {
+  const note = uiDetailTypedPayment() && document.querySelector('#orderDetailBody .detail-pay-foot .muted');
+  if (note) {
+    note.textContent = '还没存：另一个窗口刚改过这张单的收款，已换成最新的，核对后再点一次';
+    note.setAttribute('role', 'status');
+    note.classList.add('is-warn');
+    // 清单多了一行，这句和按钮可能被挤到看不见的地方。
+    note.scrollIntoView({ block:'center' });
+    return;
+  }
+  toast('另一个窗口刚改过这张单的收款，已换成最新的', { tone:'warn', desc:'这次还没有存，请核对后再点一次' });
+}
+function uiDetailPaymentDayOk(date) {
+  if (date && date <= datePickerToday()) return true;
+  toast(date ? '到账日不能是以后的日子' : '请填哪天到的', { tone:'error' });
+  return false;
+}
+// 记下、删除一笔、改到账日：改完马上存。抽屉里只改了收款时，提示写清是哪一笔，能撤销。
+// 没存成（被拦下、选了回去修改）就撤回；没写进数据库的留着，和别的改动一样等重试。
+// text：拿到写金额的函数，返回这句话。提示里的金额可能藏着，订单记录里存真实的数。
+async function uiDetailSavePayments(text, change) {
+  const body = document.getElementById('orderDetailBody');
+  const id = detailOrderId;
+  if (!body || body.dataset.saving || !canSubmitStoredData()) return;
+  if (uiDetailRefreshPayments()) { uiDetailAskPaymentAgain(); return; }
+  const revert = change(body);
+  if (!revert) return;
+  const only = Object.keys(uiDetailChangedValues()).every(key => ['paidAmount', 'payments'].includes(key));
+  const order = state.orders.find(o => o.id === id);
+  const before = only && order ? paymentUndoSnapshot(order) : null;
+  const said = { text:text(money), undo:before && (() => undoOrderChange(id, {
+    before, after:said.after, version:said.version,
+    logText:() => `撤销：${text(plainMoney)}`,
+    doneText:(current, name) => `已撤销：${name} 已收 ${money(orderPaidValue(current), current.currency || 'USD')}`
+  })) };
+  const saved = await uiDetailSave({ said });
+  if (!saved && !body._failedSave && detailOrderId === id) revert();
+}
+// 改一笔收款会带动的字段：撤销按这些还原。
+function paymentUndoSnapshot(order) {
+  return { ...paidFullSnapshot(order), depositAmount:order.depositAmount, depositPercent:order.depositPercent, depositFromPaid:order.depositFromPaid };
+}
+document.getElementById('orderDetailBody')?.addEventListener('click', e => {
+  const body = e.currentTarget;
+  if (e.target.closest('[data-pay-add]')) {
+    const amount = document.getElementById('detailPayAmount');
+    if (!amount.value.trim()) { uiDetailFieldError('paidAmount', '请填收到的金额'); return; }
+    amount.dataset.typed = 'true';
+    const currency = body.querySelector('[data-dedit="currency"]').value;
+    const value = roundMoneyValue(amount.value);
+    uiDetailSavePayments(format => `已记下 ${format(value, currency)}`, uiDetailTakeTypedPayment);
+    return;
+  }
+  const remove = e.target.closest('[data-pay-remove]');
+  if (!remove) return;
+  const before = uiDetailPayments(body);
+  const gone = before.find(item => item.id === remove.dataset.payRemove);
+  const currency = body.querySelector('[data-dedit="currency"]').value;
+  uiDetailSavePayments(format => `已删除 ${gone.date.slice(5)} 收的 ${format(gone.amount, currency)}`, () => {
+    uiDetailSetPayments(body, before.filter(item => item !== gone));
+    return () => uiDetailSetPayments(body, before);
+  });
+});
+document.getElementById('orderDetailBody')?.addEventListener('change', e => {
+  const input = e.target.closest('[data-pay-date]');
+  if (!input) return;
+  const body = e.currentTarget;
+  const before = uiDetailPayments(body);
+  const old = before.find(item => item.id === input.dataset.payDate);
+  if (!old || input.value === old.date) return;
+  if (!uiDetailPaymentDayOk(input.value)) { input.value = old.date; return; }
+  // 自己填过到账日，就不再是估的。
+  const { legacy, ...rest } = old;
+  const day = input.value;
+  uiDetailSavePayments(() => `到账日改成 ${day.slice(5)}`, () => {
+    uiDetailSetPayments(body, orderPaymentsFor(before.map(item => item === old ? { ...rest, date:input.value } : item), orderPaymentsTotal(before)));
+    return () => uiDetailSetPayments(body, before);
+  });
+});
+document.getElementById('orderDetailBody')?.addEventListener('input', e => {
+  if (e.target.id === 'detailPayAmount') e.target.dataset.typed = 'true';
+});
 // promote：草稿点「转为正式订单」。草稿点「保存」仍存成草稿（以前直接转成正式单，还默认发飞书群）。
-async function uiDetailSave({ promote = false } = {}) {
+// said：改的是收款时，保存好的提示写什么、怎么撤销。存进去了返回 true。
+async function uiDetailSave({ promote = false, said = null } = {}) {
+  const body = document.getElementById('orderDetailBody');
+  const busy = body?.dataset.saving || ['detailSaveBtn', 'detailPromoteBtn'].some(btnId => document.getElementById(btnId)?.dataset.morph === 'busy');
+  // 只改了备注这些：换成最新的收款接着存；打了一笔还没记的，先让人看一眼。
+  if (body && !busy && !said && uiDetailRefreshPayments() && uiDetailTypedPayment()) { uiDetailAskPaymentAgain(); return; }
+  // 金额打在「收到一笔」里、直接点了保存：先记上这一笔。
+  const revert = body && !busy ? uiDetailTakeTypedPayment(body) : null;
+  if (revert === false) return;
+  const id = detailOrderId;
+  const saved = await uiDetailSaveValues({ promote, said });
+  if (revert && !saved && !body._failedSave && detailOrderId === id) revert();
+  return saved;
+}
+async function uiDetailSaveValues({ promote, said }) {
   const id = detailOrderId;
   const { order, source } = findOrderRecord(id);
   if (!order || source !== 'active') return;
@@ -42367,7 +42778,8 @@ async function uiDetailSave({ promote = false } = {}) {
   // 日期框里手打的内容先落定（⌘S 不让输入框失焦，没有 change）：认得出改成 YYYY-MM-DD，认不出就改回原值、不保存。
   const badDate = uiDetailSettleDates(body);
   if (badDate) {
-    uiDetailFieldError(badDate.dataset.dedit, '');
+    if (badDate.dataset.dedit) uiDetailFieldError(badDate.dataset.dedit, '');
+    else badDate.focus();
     return;
   }
   // 什么都没改：不写空记录、不刷新「最近更新」（以前订单会被顶到看板这一列最前面）。
@@ -42417,7 +42829,7 @@ async function uiDetailSave({ promote = false } = {}) {
   uiMorph(saveBtn, 'busy', '保存中…');
   // 保存期间抽屉不能输入（persistFormState 把它设成 inert）：焦点原来在抽屉里的话，没存进去时放回去。
   const focused = body.contains(document.activeElement) ? document.activeElement : null;
-  try { saved = await uiDetailSaveOrder(body, data, { id, isDraft:keepDraft, isEdit:!pendingNew, pendingNew, stageTouched, noteStage:order.stage }); } finally { uiMorph(saveBtn, 'idle'); }
+  try { saved = await uiDetailSaveOrder(body, data, { id, isDraft:keepDraft, isEdit:!pendingNew, pendingNew, stageTouched, noteStage:order.stage, said }); } finally { uiMorph(saveBtn, 'idle'); }
   if (!saved) {
     // 没存进去：抽屉里的输入原样留着、仍算没保存（留在内存里的改动由抽屉记着，关抽屉 / 换单 / 选放弃时撤回）。
     if (focused?.isConnected && (!document.activeElement || document.activeElement === document.body)) focused.focus({ preventScroll:true });
@@ -42426,13 +42838,14 @@ async function uiDetailSave({ promote = false } = {}) {
   failedSaveForget(body);
   // 保存期间用户可能已经换到另一张单：只刷新还停在这张单上的抽屉，别的单不动（以前会强行切回来，另一张单没保存的输入被丢掉）。
   const drawerStillHere = detailOrderId === id && document.getElementById('orderDetailDrawer')?.classList.contains('open');
-  if (!drawerStillHere) return;
+  if (!drawerStillHere) return true;
   uiDetailMarkClean();
   if (state.orders.some(o => o.id === id)) openOrderDetail(id);
+  return true;
 }
 // 抽屉的保存：和订单弹窗的 upsertOrder 一样先确认已付 / 定金没超过金额，再交给 saveOrderData。
 // 保存期间抽屉上记着 data-saving（关抽屉、换单时据此说「正在保存」）。返回值同 saveOrderData。
-async function uiDetailSaveOrder(body, data, { id, isDraft, isEdit, pendingNew, stageTouched, noteStage }) {
+async function uiDetailSaveOrder(body, data, { id, isDraft, isEdit, pendingNew, stageTouched, noteStage, said }) {
   if (body.dataset.saving || !canSubmitStoredData()) return;
   body.dataset.saving = 'true';
   try {
@@ -42451,19 +42864,10 @@ async function uiDetailSaveOrder(body, data, { id, isDraft, isEdit, pendingNew, 
       newOrder:() => pendingNew,
       stageTouched,
       noteStage,
+      said,
       onSaved:() => { delete body.dataset.saving; }
     });
   } finally { delete body.dataset.saving; }
-}
-function uiDetailPaidFull() {
-  const body = document.getElementById('orderDetailBody');
-  const amount = body?.querySelector('[data-dedit="amount"]');
-  const paid = body?.querySelector('[data-dedit="paidAmount"]');
-  if (!amount || !paid) return;
-  paid.value = amount.value;
-  paid.dispatchEvent(new Event('input', { bubbles:true }));
-  paid.classList.add('ui-flash');
-  setTimeout(() => paid.classList.remove('ui-flash'), 600);
 }
 document.getElementById('detailSaveBtn')?.addEventListener('click', () => uiDetailSave());
 document.getElementById('detailPromoteBtn')?.addEventListener('click', () => uiDetailSave({ promote:true }));
@@ -42525,9 +42929,6 @@ document.getElementById('detailDuplicateBtn')?.addEventListener('click', async (
   editingId = id;
   duplicateOrder();
 });
-document.getElementById('orderDetailBody')?.addEventListener('click', e => {
-  if (e.target.closest('[data-detail-paid-full]')) uiDetailPaidFull();
-});
 // 抽屉里改金额时，顶部的已收 / 待收摘要跟着动，不用等保存。
 // 改币种时金额框前的符号、摘要也跟着换；待收为 0 时写「已收全款」并变绿。
 function uiDetailLiveSummary(body) {
@@ -42550,6 +42951,14 @@ function uiDetailLiveSummary(body) {
   }
   const bar = body.querySelector('.order-detail-paybar i');
   if (bar) bar.style.width = `${rate}%`;
+  // 收款记录、「收到一笔」跟着走：金额没动过就一直是剩下的待收，收齐了收起来。
+  const list = body.querySelector('[data-pay-list]');
+  const card = body.querySelector('[data-pay-new]');
+  if (!list || !card) return;
+  list.innerHTML = renderOrderPayments({ payments:uiDetailPayments(body), amount, currency, orderType:body.querySelector('[data-dedit="orderType"]')?.value }, true);
+  card.hidden = !(due > 0);
+  const next = document.getElementById('detailPayAmount');
+  if (!next.dataset.typed) next.value = roundMoneyValue(due);
 }
 document.getElementById('orderDetailBody')?.addEventListener('input', e => {
   if (!e.target.matches('[data-dedit="amount"], [data-dedit="paidAmount"], [data-dedit="currency"]')) return;

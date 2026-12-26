@@ -93,6 +93,12 @@ const data = {
     await page.locator('#analysisSources').scrollIntoViewIfNeeded();
     await shot('analysis');
 
+    // 藏起金额时，这一块的成交、花费、每花 1 元带来也都盖住。
+    await page.click('#amountsBtn');
+    assert.deepEqual((await sourceRows()).slice(0, 2), ['阿里国际站 | 1 位 · 2 单 · ••••', '独立站 | 1 位 · 1 单 · ••••']);
+    assert.deepEqual(await cells(), ['阿里今年花了••••平台费用 1–11 月', '每花 1 元带来••••成交 ••••']);
+    await page.click('#amountsBtn');
+
     // 点一个来源：客户页只看它。
     await page.click('[data-analysis-source="独立站"]');
     await page.waitForSelector('#page-customers.active');

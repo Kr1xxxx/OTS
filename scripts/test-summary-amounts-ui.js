@@ -15,7 +15,7 @@ const { chromium } = require('playwright');
       demoCleared:true, demoCustomersCleared:true,
       customers:{'Example Buyer':{name:'Example Buyer',country:'United States',currency:'USD'}},
       performanceTargets:{'2026-10':20000.123},
-      orders:[{id:'summary-example',num:'TEST-SUMMARY',client:'Example Buyer',country:'United States',currency:'USD',amount:12345.678,paidAmount:4567.891,orderMonth:'2026-10',createdAt:'2026-10-01',updated:'2026-10-16 12:00',stage:'production',productType:'睫毛',paymentChannel:'Paypal',logs:[],attachments:[]}]
+      orders:[{id:'summary-example',num:'TEST-SUMMARY',client:'Example Buyer',country:'United States',currency:'USD',amount:12345.678,paidAmount:4567.891,orderMonth:'2026-10',createdAt:'2026-10-01',updated:'2026-10-16 12:00',stage:'production',productType:'睫毛',paymentChannel:'PayPal',logs:[],attachments:[]}]
     };
     await page.route('**/*', route => {
       const pathname = new URL(route.request().url()).pathname;

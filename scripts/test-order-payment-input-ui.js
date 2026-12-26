@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'trade-order-system.html'), 'utf8');
 const month = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; })();
-const base = { country:'🇺🇸 美国 United States', currency:'USD', amount:1000, paidAmount:0, depositAmount:0, depositPercent:0, orderType:'定金订单', stage:'quote', productType:'睫毛', paymentChannel:'Paypal', createdAt:`${month}-01`, orderMonth:month, updated:`${month}-01 09:00`, logs:[], logisticsStatus:'未发货', shipments:[], attachments:[], note:'' };
+const base = { country:'🇺🇸 美国 United States', currency:'USD', amount:1000, paidAmount:0, depositAmount:0, depositPercent:0, orderType:'定金订单', stage:'quote', productType:'睫毛', paymentChannel:'PayPal', createdAt:`${month}-01`, orderMonth:month, updated:`${month}-01 09:00`, logs:[], logisticsStatus:'未发货', shipments:[], attachments:[], note:'' };
 const deposit = { orderType:'定金订单', depositAmount:300, depositPercent:30 };
 const full = { orderType:'全款订单', depositAmount:1000, depositPercent:100 };
 const PASTE_FORCE_KEYS = ['createdAt', 'currency', 'paymentChannel', 'productType', 'orderType', 'trackingNumber', 'carrier', 'fullPaymentStatus', 'urgentOrder', 'shipmentStatus', 'stage'];

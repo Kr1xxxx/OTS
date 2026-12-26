@@ -49,7 +49,7 @@
    ]
   ],
   "country": "United Kingdom",
-  "paymentMethod": "Paypal",
+  "paymentMethod": "PayPal",
   "paymentEmail": "alex.pay@example.com"
  },
  {
@@ -102,7 +102,7 @@
    ]
   ],
   "country": "United States",
-  "paymentMethod": "Paypal",
+  "paymentMethod": "PayPal",
   "paymentEmail": "eliza.billing@example.com"
  },
  {
@@ -186,7 +186,7 @@
    ]
   ],
   "country": "United Kingdom",
-  "paymentMethod": "Paypal",
+  "paymentMethod": "PayPal",
   "paymentEmail": "harper.billing@example.com"
  },
  {
@@ -270,7 +270,7 @@
    ]
   ],
   "country": "United Kingdom",
-  "paymentMethod": "Paypal",
+  "paymentMethod": "PayPal",
   "paymentEmail": "jordan.pay@example.com"
  },
  {
@@ -301,7 +301,7 @@
    "30310"
   ],
   "country": "United States",
-  "paymentMethod": "Paypal",
+  "paymentMethod": "PayPal",
   "paymentEmail": "bri.money@example.com"
  },
  {
@@ -363,7 +363,7 @@
    ]
   ],
   "country": "Australia",
-  "paymentMethod": "Paypal",
+  "paymentMethod": "PayPal",
   "paymentEmail": "chloe@example.com.au"
  },
  {
@@ -474,7 +474,7 @@
    ]
   ],
   "country": "New Zealand",
-  "paymentMethod": "Paypal",
+  "paymentMethod": "PayPal",
   "paymentEmail": "grace.pay@example.co.nz"
  },
  {
@@ -590,7 +590,7 @@
    ]
   ],
   "country": "United States",
-  "paymentMethod": "Paypal",
+  "paymentMethod": "PayPal",
   "paymentEmail": "destiny.pay@example.com"
  },
  {
@@ -645,7 +645,7 @@
    ]
   ],
   "country": "United Kingdom",
-  "paymentMethod": "Paypal",
+  "paymentMethod": "PayPal",
   "paymentEmail": "oliver.pay@example.co.uk"
  },
  {
@@ -750,7 +750,7 @@
    ]
   ],
   "country": "France",
-  "paymentMethod": "Paypal",
+  "paymentMethod": "PayPal",
   "paymentEmail": "camille.pay@example.fr"
  },
  {
@@ -832,7 +832,7 @@
    ]
   ],
   "country": "Canada",
-  "paymentMethod": "Paypal",
+  "paymentMethod": "PayPal",
   "paymentEmail": "zara.pay@example.ca"
  }
 ]

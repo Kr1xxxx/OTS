@@ -11,7 +11,7 @@ const TZ = 'Asia/Shanghai';
 const pad = n => String(n).padStart(2, '0');
 const day = (offset, base = '2026-11-07') => { const [y, m, d] = base.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, d + offset)); return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`; };
 const at = (date, time = '10:00') => new Date(`${date}T${time}:00+08:00`).getTime();
-const base = { currency:'USD', logisticsStatus:'未发货', orderMonth:'2026-11', logs:[], productType:'假发', paymentChannel:'Paypal', owner:'未分配', country:'🇺🇸 美国 United States', shipments:[], attachments:[], orderType:'定金订单', depositAmount:300, amount:1000 };
+const base = { currency:'USD', logisticsStatus:'未发货', orderMonth:'2026-11', logs:[], productType:'假发', paymentChannel:'PayPal', owner:'未分配', country:'🇺🇸 美国 United States', shipments:[], attachments:[], orderType:'定金订单', depositAmount:300, amount:1000 };
 const order = (id, extra) => ({ ...base, id, num:`T-${id}`, client:`Client ${id}`, paidAmount:0, stage:'quote', createdAt:day(-20), updated:`${day(-1)} 09:00`, ...extra });
 const orders = [
   // 报价单：过了最晚发出日期 + 加急（客户要求昨天收到）+ 10 天没动 → 发货期限、加急、跟进三条，只显示发货期限。

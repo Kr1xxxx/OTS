@@ -28,7 +28,7 @@ const context = vm.createContext({
   normalizeStage: value => String(value || '').trim().toLowerCase(),
   depositPercent: (amount, paid) => Number(amount || 0) > 0 ? Math.round((Number(paid || 0) / Number(amount)) * 100) : 0,
   productTypeDefs: [{ value: '假发' }, { value: '睫毛' }],
-  paymentChannelDefs: [{ value: '阿里巴巴' }, { value: 'Paypal' }, { value: '西联' }, { value: 'Zelle' }, { value: 'Stripe' }, { value: 'TT' }],
+  paymentChannelDefs: [{ value: '阿里巴巴' }, { value: 'PayPal' }, { value: '西联' }, { value: 'Zelle' }, { value: 'Stripe' }, { value: 'TT' }],
   renamedPaymentChannels: { '信用卡': 'Stripe' },
   orderTypeDefs: [{ value: '定金订单' }, { value: '全款订单' }],
   currencyDefs: [{ code: 'USD' }, { code: 'EUR' }, { code: 'GBP' }, { code: 'CNY' }, { code: 'AUD' }, { code: 'CAD' }],
@@ -36,7 +36,7 @@ const context = vm.createContext({
   canadaProvinceNamePattern: 'Alberta|British Columbia|Manitoba|New Brunswick|Newfoundland and Labrador|Nova Scotia|Ontario|Prince Edward Island|Quebec|Saskatchewan|Northwest Territories|Nunavut|Yukon',
   pasteRecognitionLineLimit: 4000,
   state: { orders: [], customers: {} },
-  defaultOrderSettings: { defaultProductType: '假发', defaultPaymentChannel: 'Paypal', defaultOrderType: '全款订单' },
+  defaultOrderSettings: { defaultProductType: '假发', defaultPaymentChannel: 'PayPal', defaultOrderType: '全款订单' },
   defaultAiSettings: { enabled: '否', provider: 'zhipu', apiKey: '', apiKeySaved: false, apiKeyMask: '', baseUrl: 'https://example.test/v1', model: 'glm-4.7-flashx', lastTestAt: '', lastTestStatus: '尚未测试连接' }
 });
 context.clientHistory = () => Object.entries(context.state.customers || {}).map(([name, profile]) => ({ client: name, ...profile }));
@@ -308,8 +308,8 @@ assert.equal(evaluateJson(`analyzePasteText(${JSON.stringify('Total USD 500\nRem
   assert.equal(vm.runInContext(`findPaymentChannelInText(${JSON.stringify(text)})`, context), '', `普通单词不能误识别付款方式：${text}`);
 });
 [
-  ['Payment: PayPal', 'Paypal'],
-  ['Payment: PP', 'Paypal'],
+  ['Payment: PayPal', 'PayPal'],
+  ['Payment: PP', 'PayPal'],
   ['Payment: Western Union', '西联'],
   ['Payment: Zelle', 'Zelle'],
   ['Payment: credit card', 'Stripe'],
@@ -689,9 +689,9 @@ assert.equal(vm.runInContext(`customerNameCollision(customerRecords, 'Morgan Sam
 assert.equal(vm.runInContext(`normalizeOrderProductType('假发')`, context), '假发');
 assert.equal(vm.runInContext(`normalizeOrderProductType('')`, context), '假发');
 assert.equal(vm.runInContext(`normalizeOrderPaymentChannel('TT')`, context), 'TT');
-assert.equal(vm.runInContext(`normalizeOrderPaymentChannel('信用卡')`, context), 'Stripe', '改名前存的「信用卡」读成 Stripe，不退回默认的 Paypal');
+assert.equal(vm.runInContext(`normalizeOrderPaymentChannel('信用卡')`, context), 'Stripe', '改名前存的「信用卡」读成 Stripe，不退回默认的 PayPal');
 assert.equal(vm.runInContext(`normalizeOrderSettings({ defaultPaymentChannel:'信用卡' }).defaultPaymentChannel`, context), 'Stripe');
-assert.equal(vm.runInContext(`normalizeOrderPaymentChannel('')`, context), 'Paypal');
+assert.equal(vm.runInContext(`normalizeOrderPaymentChannel('')`, context), 'PayPal');
 assert.deepEqual(
   evaluateJson(`normalizeOrderSettings({ defaultPaymentChannel:'TT', defaultOrderType:'定金订单' })`),
   { defaultProductType: '睫毛', defaultPaymentChannel: 'TT', defaultOrderType: '定金订单', productDefaultRevision:1, serialDigits:2 }

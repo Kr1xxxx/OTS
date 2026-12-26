@@ -23,7 +23,7 @@ function syntheticData(orderCount) {
       id: `bench-${i}`, num: `BENCH-${String(i).padStart(6, '0')}`, client: `Bench Buyer ${i % customerCount}`,
       country: 'United States', currency: 'USD', amount: 500 + (i % 97) * 13.5, paidAmount: (i % 3) * 200,
       orderMonth: month, createdAt: `${month}-10`, updated: `${month}-12 10:00`, stage: stages[i % stages.length],
-      productType: '睫毛', paymentChannel: 'Paypal', note: 'synthetic benchmark order',
+      productType: '睫毛', paymentChannel: 'PayPal', note: 'synthetic benchmark order',
       logs: [{ time: `${month}-10 09:00`, text: 'created' }, { time: `${month}-11 09:00`, text: 'updated' }], attachments: []
     };
   });

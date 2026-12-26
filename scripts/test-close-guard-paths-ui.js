@@ -20,7 +20,7 @@ async function launch() {
     const page = await browser.newPage({ viewport:{ width:1440, height:920 } });
     const today = new Date();
     const month = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
-    const base = { currency:'USD', logisticsStatus:'未发货', createdAt:`${month}-01`, orderMonth:month, updated:`${month}-01 09:00`, logs:[], productType:'假发', paymentChannel:'Paypal', owner:'未分配' };
+    const base = { currency:'USD', logisticsStatus:'未发货', createdAt:`${month}-01`, orderMonth:month, updated:`${month}-01 09:00`, logs:[], productType:'假发', paymentChannel:'PayPal', owner:'未分配' };
     const orders = [
       { ...base, id:'o1', num:'K1001', client:'Demo Beauty Supply', country:'🇺🇸 美国 United States', amount:6000, paidAmount:1800, depositAmount:1800, orderType:'定金订单', stage:'balance', note:'saved note o1',
         trackingNumber:'1Z999AA10123456784', carrier:'UPS', logisticsStatus:'运输中',
@@ -254,7 +254,7 @@ async function launch() {
     assert.equal(await isOpen('orderModal'), true);
     await reset();
 
-    // P2-5: an old lowercase customer name is not touched by focusing in and out: no edit, payment stays Paypal.
+    // P2-5: an old lowercase customer name is not touched by focusing in and out: no edit, payment stays PayPal.
     await page.evaluate(() => openOrder('o2'));
     await settle();
     await page.locator('#orderForm [name="client"]').click();
@@ -262,7 +262,7 @@ async function launch() {
     await page.locator('#orderForm [name="note"]').click();
     await settle();
     assert.equal(await page.locator('#orderForm [name="client"]').inputValue(), 'alice smith');
-    assert.equal(await page.locator('#orderForm [name="paymentChannel"]').inputValue(), 'Paypal', 'focusing the customer must not swap the payment method');
+    assert.equal(await page.locator('#orderForm [name="paymentChannel"]').inputValue(), 'PayPal', 'focusing the customer must not swap the payment method');
     assert.equal(await orderDirty(), false, 'focus in / out of a lowercase customer is not an edit');
     // Typing the same customer in another case still is an edit, but keeps the order's payment method.
     const client = page.locator('#orderForm [name="client"]');
@@ -275,7 +275,7 @@ async function launch() {
     await page.locator('#orderForm [name="note"]').click();
     await settle();
     assert.equal(await client.inputValue(), 'Alice Smith', 'a typed name is still capitalized');
-    assert.equal(await page.locator('#orderForm [name="paymentChannel"]').inputValue(), 'Paypal', 'the same customer in another case keeps the payment method');
+    assert.equal(await page.locator('#orderForm [name="paymentChannel"]').inputValue(), 'PayPal', 'the same customer in another case keeps the payment method');
     await reset();
 
     // P1-2: drawer with an unsaved note. Stage bar, 编辑订单, 客户档案, 复制订单 and a related order all ask.

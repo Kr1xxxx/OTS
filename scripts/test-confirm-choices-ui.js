@@ -37,7 +37,7 @@ const { contrastHelpers, contrast } = require('./helpers/contrast');
       }));
       const pasteLike = {
         title:'用识别结果改这张订单？', sub:'粘贴识别 · 2 处和现在不一样', message:'下面这些已经有内容，和识别结果不一样：',
-        blocks:[{ type:'rows', rows:[{ label:'金额', from:'7500', to:'8200' }, { label:'收款方式', from:'TT', to:'Paypal' }] }],
+        blocks:[{ type:'rows', rows:[{ label:'金额', from:'7500', to:'8200' }, { label:'收款方式', from:'TT', to:'PayPal' }] }],
         choices:[{ label:'全部改', desc:'这 2 处换成识别结果' }, { label:'只补空字段', desc:'这 2 处保持不变' }],
         cancelText:'取消'
       };

@@ -9,7 +9,7 @@ const { launchBrowser, html } = require('./helpers/board-page');
 const TZ = 'Asia/Shanghai';
 const at = (date, time = '10:00') => new Date(`${date}T${time}:00+08:00`).getTime();
 const LONG = 'Kora Hair Johannesburg Wholesale Imports and Beauty Supply Ltd';
-const base = { currency:'USD', logisticsStatus:'未发货', logs:[], productType:'假发', paymentChannel:'Paypal', owner:'未分配', country:'🇺🇸 美国 United States', shipments:[], attachments:[] };
+const base = { currency:'USD', logisticsStatus:'未发货', logs:[], productType:'假发', paymentChannel:'PayPal', owner:'未分配', country:'🇺🇸 美国 United States', shipments:[], attachments:[] };
 const fixture = () => ({
   orders:[
     { ...base, id:'a1', num:'K7001', client:'Aurora Hair Studio', orderType:'全款订单', amount:2000, paidAmount:2000, stage:'production', createdAt:'2026-11-03', orderMonth:'2026-11', updated:'2026-11-03 09:00', latestShipDate:'2026-11-19', urgentOrder:true },

@@ -453,7 +453,7 @@ async function capture(page, name) {
     assert.equal(await firm.locator('[data-cost-month="office|2026-11"]').innerText(), '¥450');
     // 平台费用那边不受影响。
     assert.equal(store.list().months.platform.ad['2026-11'], 3300);
-    assert.equal(await firm.locator('tr', { hasText:'业务 2 人' }).locator('.cost-due').innerText(), '2026-12-31 为止 · 还有 41 天');
+    assert.equal(squash(await firm.locator('tr', { hasText:'业务 2 人' }).locator('.cost-due').innerText()), '2026-12-31 为止 · 还有 41 天');
 
     // 续一年：改一笔的弹窗里点，变成新的一笔，类别、名称、金额照上一笔，开始日接在它结束的第二天。
     await firm.locator('[data-cost-edit]', { hasText:'业务 2 人' }).click();
@@ -513,6 +513,29 @@ async function capture(page, name) {
     await firm.locator('tr', { hasText:'跟单 1 人' }).locator('td.on.e').waitFor();
     assert.equal(await firm.locator('tr', { hasText:'跟单 1 人' }).locator('td.on').count(), 3);
     await firm.locator('[data-cost-year="-1"]').click();
+
+    // 最小的窗口（默认 90% 时页面 1333 宽，100% 时 1200 宽）：两张表都不用左右滚，数字不缺字，填格子时输入框放得下六位数。
+    const tableFit = root => root.locator('.cost-scroll').evaluate(box => {
+      const cut = [...box.querySelectorAll('td, th')].filter(cell => {
+        if (!cell.cellIndex || !cell.textContent.trim()) return false;
+        const text = document.createRange();
+        text.selectNodeContents(cell);
+        const inner = text.getBoundingClientRect(), outer = cell.getBoundingClientRect();
+        return inner.left < outer.left - 1 || inner.right > outer.right + 1;
+      }).map(cell => cell.textContent.trim());
+      return { extra:box.scrollWidth - box.clientWidth, cut };
+    });
+    for (const width of [1333, 1200]) {
+      await page.setViewportSize({ width, height:760 });
+      assert.deepEqual(await tableFit(firm), { extra:0, cut:[] }, `公司成本 ${width}`);
+      await firm.locator('[data-cost-month="office|2026-11"]').click();
+      assert.ok(await firm.locator('[data-cost-month-input]').evaluate(input => { input.value = '123456.78'; return input.scrollWidth <= input.clientWidth; }), `填格子 ${width}`);
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => setPage('platform'));
+      assert.deepEqual(await tableFit(page.locator('#page-platform')), { extra:0, cut:[] }, `平台费用 ${width}`);
+      await page.evaluate(() => setPage('company'));
+    }
+    await page.setViewportSize({ width:1440, height:1000 });
 
     // 表底下的「平台费用」点一下就到平台费用那页。
     await firm.locator('[data-cost-goto="platform"]').click();

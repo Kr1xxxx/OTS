@@ -28,7 +28,7 @@ async function launch() {
   const browser = await launch();
   try {
     const html = fs.readFileSync(path.join(__dirname, '..', 'trade-order-system.html'), 'utf8');
-    const base = { currency:'USD', logisticsStatus:'未发货', createdAt:`${month}-01`, orderMonth:month, updated:`${daysAgo(9)} 09:00`, logs:[], productType:'假发', paymentChannel:'Paypal', owner:'未分配', country:'🇺🇸 美国 United States' };
+    const base = { currency:'USD', logisticsStatus:'未发货', createdAt:`${month}-01`, orderMonth:month, updated:`${daysAgo(9)} 09:00`, logs:[], productType:'假发', paymentChannel:'PayPal', owner:'未分配', country:'🇺🇸 美国 United States' };
     const orders = [
       // UPS 发货 8 天：不再自动完成，留在已发货等用户手动确认。
       { ...base, id:'u1', num:'K3001', client:'Ups Bounce', amount:500, paidAmount:500, orderType:'全款订单', stage:'shipment',

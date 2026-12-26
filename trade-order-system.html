@@ -3333,7 +3333,7 @@ html[data-theme] .btn-danger:hover { background:color-mix(in oklab, var(--s-red)
 html[data-theme] .btn-ghost { background:transparent; border-color:transparent; }
 html[data-hide-amounts] #amountsBtn { background:var(--accent-tint); color:var(--accent); }
 /* 藏起金额时，抽屉里能直接改的金额和业绩目标的框也显示成圆点，点进去填的时候照常显示。 */
-html[data-hide-amounts] :is([data-dedit="amount"], #detailPayAmount, #targetAmountInput):not(:focus) { -webkit-text-security:disc; }
+html[data-hide-amounts] :is([data-dedit="amount"], [data-dedit="costGoods"], [data-dedit="costFreight"], [data-pay-fee], #detailPayAmount, #targetAmountInput):not(:focus) { -webkit-text-security:disc; }
 html[data-theme] .btn-ghost:hover { background:var(--gray-100); box-shadow:none; }
 html[data-theme] .btn-icon { width:36px; padding:0; }
 html[data-theme] .btn[hidden] { display:none; }
@@ -6214,6 +6214,56 @@ html[data-theme] .cost-table tr.cost-all td.now { background:color-mix(in oklab,
   html[data-theme] :is(.cost-count, .cost-fold-i) { margin-left:4px; }
 }
 html[data-theme] .cost-table tr.cost-all small { display:block; margin-top:3px; color:var(--gray-500); font:500 11.5px/1.2 var(--sans); }
+/* 利润：表的样子照公司成本；柱子从零线往上（赚）往下（亏）画。 */
+html[data-theme] .profit-k-goods { --cost-k:var(--viz-blue); } html[data-theme] .profit-k-freight { --cost-k:var(--viz-teal); } html[data-theme] .profit-k-fee { --cost-k:var(--viz-amber); }
+html[data-theme] .profit-k-platform { --cost-k:var(--viz-orange); } html[data-theme] .profit-k-company { --cost-k:var(--viz-gray); } html[data-theme] .profit-k-renewals { --cost-k:var(--accent); } html[data-theme] .profit-k-missing { --cost-k:var(--gray-300); }
+html[data-theme] .profit-stack { position:relative; display:block; }
+html[data-theme] .profit-stack i { position:absolute; left:0; background:var(--viz-green); }
+html[data-theme] .profit-stack i.minus { border-radius:3px 3px 6px 6px; background:var(--s-red); }
+html[data-theme] #profitPage span.cost-name { cursor:default; }
+html[data-theme] #profitPage .cost-table :is(td, tr.cost-total td).profit-minus { color:var(--s-red); }
+html[data-theme] #profitPage .cost-table tr.profit-net td:not(.profit-minus, .cost-share) { color:var(--semantic-paid); }
+html[data-theme] #profitPage .cost-table tr.profit-net td:first-child { color:var(--gray-900); }
+html[data-theme] .cost-stat > b.profit-plus { color:var(--semantic-paid); }
+html[data-theme] .cost-stat > b.profit-minus { color:var(--s-red); }
+html[data-theme] .profit-notes { display:flex; flex-wrap:wrap; align-items:center; gap:6px 18px; color:var(--gray-600); font-size:13px; }
+html[data-theme] :is(.profit-notes, .profit-missing)[hidden] { display:none; }
+html[data-theme] .profit-notes .is-warn { color:var(--s-amber); }
+html[data-theme] .profit-note-btn { display:inline-flex; align-items:center; gap:4px; padding:0; border:0; background:none; color:var(--accent-ink); font:inherit; cursor:pointer; }
+html[data-theme] .profit-note-btn .ui-icon { width:14px; height:14px; transition:transform .18s var(--ease-out, ease); }
+html[data-theme] .profit-note-btn[aria-expanded="true"] .ui-icon { transform:rotate(90deg); }
+html[data-theme] .profit-missing-list { display:grid; max-height:320px; margin-top:8px; overflow:auto; }
+html[data-theme] .profit-missing-list button { display:grid; grid-template-columns:140px minmax(0, 1fr) 80px 130px; align-items:center; gap:12px; padding:10px 4px; border:0; border-top:1px solid var(--hairline); background:none; color:var(--gray-800); font:500 13px/1.3 var(--sans); text-align:left; cursor:pointer; }
+html[data-theme] .profit-missing-list button:first-child { border-top:0; }
+html[data-theme] .profit-missing-list button:hover b { color:var(--accent); }
+html[data-theme] .profit-missing-list b { color:var(--gray-900); font-weight:600; }
+html[data-theme] .profit-missing-list span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+html[data-theme] .profit-missing-list small { color:var(--gray-500); font-size:12px; }
+html[data-theme] .profit-missing-list em { font-style:normal; text-align:right; font-variant-numeric:tabular-nums; }
+/* 抽屉「收款」页：这一单赚多少。 */
+html[data-theme] .detail-profit-head { margin-top:18px; }
+html[data-theme] .detail-profit-head strong { font-size:17px; }
+html[data-theme] .detail-profit-head .value-loss { color:var(--s-red); }
+html[data-theme] .detail-profit-more { margin:8px 0 0; }
+html[data-theme] :is([data-profit-hint], .detail-profit-more, .detail-profit-fees)[hidden] { display:none; }
+html[data-theme] .detail-profit-fees { display:grid; gap:8px; margin-top:8px; }
+html[data-theme] .detail-profit-fee { display:grid; grid-template-columns:minmax(0, 1fr) 150px; align-items:center; gap:12px; color:var(--gray-700, var(--gray-800)); font-size:13px; }
+/* 设置 › 利润算法 */
+html[data-theme] .profit-preview { flex:none; font-size:13px; line-height:1.6; text-align:right; }
+html[data-theme] .profit-preview strong { display:block; color:var(--gray-900); font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; }
+html[data-theme] .profit-form .data-action > div:first-child { flex:1; min-width:0; }
+html[data-theme] .profit-form .data-action > .field { flex:none; width:230px; margin:0; }
+html[data-theme] .profit-ratios { display:flex; flex-wrap:wrap; gap:8px 22px; margin-top:10px; font-size:13px; }
+html[data-theme] .profit-ratio { display:inline-flex; align-items:center; gap:8px; }
+html[data-theme] .profit-num { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+html[data-theme] .profit-form .profit-num .muted { margin:0; }
+html[data-theme] .profit-form .profit-num input { width:62px; height:34px; min-height:34px; padding:0 10px; border:1px solid var(--surface-border-strong); border-radius:var(--control-radius); background:var(--surface-bg); color:var(--gray-900); font:500 13px/1 var(--sans); text-align:right; font-variant-numeric:tabular-nums; }
+html[data-theme] .profit-fee-rates { display:grid; grid-template-columns:repeat(auto-fit, minmax(310px, 1fr)); gap:10px 28px; margin-top:12px; }
+html[data-theme] .profit-fee-rate { display:flex; align-items:center; gap:10px; font-size:13px; }
+html[data-theme] .profit-fee-rate b { flex:none; width:64px; font-weight:500; }
+/* 续费弹窗里的「不算进利润」：不占高，一屏还放得下。 */
+html[data-theme] .subs-grp .subs-skip { min-height:20px; }
+html[data-theme] .profit-form-foot { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:10px; margin-top:18px; }
 /* 记一笔弹窗：比续费的小弹窗宽一点，下面是摊到哪几个月的小条。 */
 html[data-theme] .cost-modal { width:min(580px, calc(100% - 48px)); }
 html[data-theme] .cost-modal :is(.subs-fields, .subs-field, .subs-seg)[hidden] { display:none; }
@@ -7045,6 +7095,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           <button class="nav-sub-item" type="button" data-page="amount">金额统计</button>
           <button class="nav-sub-item" type="button" data-page="analysis">经营分析</button>
           <button class="nav-sub-item" type="button" data-page="targets">业绩目标</button>
+          <button class="nav-sub-item" type="button" data-page="profit">利润</button>
         </div>
       </div>
       <button class="nav-item" data-page="platform" data-nav-group="costs" data-mobile-label="费用" aria-controls="navCosts"><svg class="nav-icon ui-icon" aria-hidden="true"><use href="#i-cash"/></svg><span class="nav-text">费用</span><svg class="nav-sub-chev ui-icon" aria-hidden="true"><use href="#i-chev"/></svg></button>
@@ -7449,6 +7500,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
         <button class="segment-option" type="button" role="tab" data-page="amount"><span class="nav-text">金额统计</span></button>
         <button class="segment-option" type="button" role="tab" data-page="analysis"><span class="nav-text">经营分析</span></button>
         <button class="segment-option" type="button" role="tab" data-page="targets"><span class="nav-text">业绩目标</span></button>
+        <button class="segment-option" type="button" role="tab" data-page="profit"><span class="nav-text">利润</span></button>
       </div>
       <section class="amount-report" id="amount-report">
         <div class="amount-filter-row">
@@ -7508,6 +7560,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
         <button class="segment-option" type="button" role="tab" data-page="amount"><span class="nav-text">金额统计</span></button>
         <button class="segment-option" type="button" role="tab" data-page="analysis"><span class="nav-text">经营分析</span></button>
         <button class="segment-option" type="button" role="tab" data-page="targets"><span class="nav-text">业绩目标</span></button>
+        <button class="segment-option" type="button" role="tab" data-page="profit"><span class="nav-text">利润</span></button>
       </div>
       <section class="analysis-page" id="analysisSection">
         <div class="business-toolbar">
@@ -7547,7 +7600,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
             </section>
           </div>
         </div>
-        <p class="analysis-footnote"><span id="businessRateStatus"></span>。草稿和报价阶段的订单不计。已收为这些订单截至目前的累计收款，不是当月现金到账。成本在「公司成本」和「平台费用」页，这里只看收入。</p>
+        <p class="analysis-footnote"><span id="businessRateStatus"></span>。草稿和报价阶段的订单不计。已收为这些订单截至目前的累计收款，不是当月现金到账。这里只看收入，扣掉成本以后剩多少在「利润」页。</p>
       </section>
     </section>
 
@@ -7556,6 +7609,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
         <button class="segment-option" type="button" role="tab" data-page="amount"><span class="nav-text">金额统计</span></button>
         <button class="segment-option" type="button" role="tab" data-page="analysis"><span class="nav-text">经营分析</span></button>
         <button class="segment-option" type="button" role="tab" data-page="targets"><span class="nav-text">业绩目标</span></button>
+        <button class="segment-option" type="button" role="tab" data-page="profit"><span class="nav-text">利润</span></button>
       </div>
       <section class="target-page">
         <div class="target-layout">
@@ -7590,6 +7644,16 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           </div>
         </section>
       </section>
+    </section>
+
+    <section class="page" id="page-profit">
+      <div class="segment-control insights-tabs" role="tablist" aria-label="数据与目标">
+        <button class="segment-option" type="button" role="tab" data-page="amount"><span class="nav-text">金额统计</span></button>
+        <button class="segment-option" type="button" role="tab" data-page="analysis"><span class="nav-text">经营分析</span></button>
+        <button class="segment-option" type="button" role="tab" data-page="targets"><span class="nav-text">业绩目标</span></button>
+        <button class="segment-option" type="button" role="tab" data-page="profit"><span class="nav-text">利润</span></button>
+      </div>
+      <section class="cost-page" id="profitPage"></section>
     </section>
 
     <section class="page" id="page-platform">
@@ -7736,6 +7800,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           <button class="settings-menu-item" type="button" data-settings-tab="customer">客户设置</button>
           <button class="settings-menu-item" type="button" data-settings-tab="order">订单设置</button>
           <button class="settings-menu-item" type="button" data-settings-tab="exchange">汇率设置</button>
+          <button class="settings-menu-item" type="button" data-settings-tab="profit">利润算法</button>
           <button class="settings-menu-item" type="button" data-settings-tab="tracking-api">物流追踪</button>
           <button class="settings-menu-item" type="button" data-settings-tab="ai">AI 识别</button>
           <button class="settings-menu-item" type="button" data-settings-tab="feishu">飞书通知</button>
@@ -7896,6 +7961,53 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
                 </div>
               </form>
             </div>
+          </div>
+          <div class="settings-panel" data-settings-panel="profit">
+            <div class="section-head">
+              <div>
+                <div class="section-title">利润算法</div>
+                <div class="section-meta">「利润」页和每张单的「这一单赚多少」都照这里算。改了以后所有月份重算，订单本身不动。</div>
+              </div>
+              <div class="profit-preview" aria-live="polite"><span class="muted" id="profitPreviewMonth"></span><strong id="profitPreviewValue"></strong></div>
+            </div>
+            <form class="profit-form" id="profitSettingsForm" novalidate>
+              <div class="data-actions">
+                <div class="data-group-title">收入</div>
+                <div class="data-action">
+                  <div><strong>收入按什么算</strong><div class="muted">已收：钱到账的那个月才算收入，货款和运费跟着到账的比例一起算。订单额：下单那个月就把整张单算进去。</div></div>
+                  <div class="field"><select name="incomeBasis" aria-label="收入按什么算"><option value="paid">已收的钱</option><option value="amount">订单额</option></select></div>
+                </div>
+                <div class="data-group-title">每张单的成本</div>
+                <div class="data-action">
+                  <div><strong>货款没填的单</strong><div class="muted">填了比例的产品按「订单额 × 比例」估，数字旁边标「估」；没填比例的不估，利润页会写有几单没填。</div><div class="profit-ratios" data-profit-ratios></div></div>
+                  <div class="field"><select name="estimateGoods" aria-label="货款没填的单估不估"><option value="yes">按比例估</option><option value="no">不估</option></select></div>
+                </div>
+                <div class="data-action profit-fee-row">
+                  <div><strong>手续费</strong><div class="muted">每收到一笔，按那一笔的收款方式自动算：金额 × 百分比 + 每笔固定。单张订单里可以改成实际扣的数。下面先填的是常见的数，请照自己账户的费率改。</div><div class="profit-fee-rates" data-profit-fee-rates></div></div>
+                </div>
+                <div class="data-group-title">开支</div>
+                <div class="data-action">
+                  <div><strong>平台费用</strong><div class="muted">「费用 › 平台费用」里每个月的合计。</div></div>
+                  <div class="field"><select name="includePlatform" aria-label="平台费用算不算"><option value="yes">算</option><option value="no">不算</option></select></div>
+                </div>
+                <div class="data-action">
+                  <div><strong>公司成本</strong><div class="muted">「费用 › 公司成本」里每个月的合计。</div></div>
+                  <div class="field"><select name="includeCompany" aria-label="公司成本算不算"><option value="yes">算</option><option value="no">不算</option></select></div>
+                </div>
+                <div class="data-action">
+                  <div><strong>续费</strong><div class="muted">已经扣掉的续费。个别项已经记在公司成本里的，在那一项的编辑里打开「不算进利润」，<span data-profit-skipped>现在没有。</span></div></div>
+                  <div class="field"><select name="includeRenewals" aria-label="续费算不算"><option value="yes">算</option><option value="no">不算</option></select></div>
+                </div>
+                <div class="data-action">
+                  <div><strong>周期超过一个月的续费</strong><div class="muted">平分：一年的钱平分到 12 个月，和费用页的年费一样。扣费当月：哪个月扣的就全记在哪个月。</div></div>
+                  <div class="field"><select name="renewalYearly" aria-label="周期超过一个月的续费怎么算"><option value="spread">平分到每个月</option><option value="charge">记在扣费当月</option></select></div>
+                </div>
+              </div>
+              <div class="profit-form-foot">
+                <button class="btn" type="button" id="profitResetBtn">恢复默认</button>
+                <button class="btn btn-primary" type="submit">保存利润算法</button>
+              </div>
+            </form>
           </div>
           <div class="settings-panel" data-settings-panel="tracking-api">
             <div class="section-head">
@@ -8899,6 +9011,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
                 <button class="subs-btn sm" type="button" data-sub-opt-save="cycle">添加</button><button class="subs-btn sm ghost" type="button" data-sub-opt-cancel="cycle">取消</button>
               </div>
             </div>
+            <div class="subs-field full"><label class="subs-renew subs-skip"><input type="checkbox" name="subSkipProfit"><i aria-hidden="true"></i><span>不算进利润 <small>已经记在公司成本里的打开它，免得扣两次</small></span></label></div>
           </div>
           <div class="subs-fields subs-grp" role="group" aria-labelledby="subscriptionGroupTime">
             <h4 class="subs-grp-h" id="subscriptionGroupTime">时间</h4>
@@ -11137,7 +11250,7 @@ function macMergeHasDuplicateNums(data) {
   return false;
 }
 const macMergeSettingLabels = {
-  orderSettings:'订单设置', boardCardSettings:'卡片设置', exchangeSettings:'汇率设置', paymentMethods:'客户常用收款方式', customerTags:'客户标签',
+  orderSettings:'订单设置', boardCardSettings:'卡片设置', exchangeSettings:'汇率设置', profitSettings:'利润算法', paymentMethods:'客户常用收款方式', customerTags:'客户标签',
   customerLevels:'客户等级', customerLevelRules:'等级规则', owners:'负责人', performanceTargets:'业绩目标', doneTasks:'待办处理记录',
   snoozedTasks:'稍后处理的待办', customerDuplicateIgnores:'客户去重设置', trackingLookups:'物流查询记录'
 };
@@ -11744,7 +11857,7 @@ function toggleAmountsHidden() {
   else safeStorage.removeItem(hideAmountsKey);
   applyAmountsHidden();
   // 设置页上只有正在填的框，重画会把没保存的冲掉。
-  if (document.getElementById('page-settings').classList.contains('active')) uiRenderNotifs();
+  if (document.getElementById('page-settings').classList.contains('active')) { uiRenderNotifs(); renderProfitPreview(); }
   else render();
 }
 // #endregion
@@ -12198,6 +12311,7 @@ function normalizeState(raw) {
     orderSettings: normalizeOrderSettings(raw.orderSettings || {}),
     boardCardSettings: normalizeBoardCardSettings(raw.boardCardSettings || {}),
     exchangeSettings: normalizeExchangeSettings(raw.exchangeSettings),
+    profitSettings: normalizeProfitSettings(raw.profitSettings),
     trackingLookups: Array.isArray(raw.trackingLookups) && raw.trackingLookups.length
       ? capTrackingLookups(raw.trackingLookups).map(item => ({
         ...item,
@@ -19209,6 +19323,7 @@ const globalSearchPageDefs = [
   { page:'amount', title:'金额统计', icon:'chart', keywords:'jetj jine tongji sj shuju data stats 数据与目标 收款 销售 统计 美元 人民币 汇率 报表 趋势' },
   { page:'analysis', title:'经营分析', icon:'chart', keywords:'jyfx jingying fenxi analysis 经营分析 环比 上月 产品贡献 客户贡献 新客户 老客户 待收' },
   { page:'targets', title:'业绩目标', icon:'chart', keywords:'yjmb yeji mubiao targets goals 目标 完成率 销售' },
+  { page:'profit', title:'利润', icon:'chart', keywords:'lr lirun ml maoli jy jieyu profit margin 毛利 毛利率 结余 赚多少 货款 运费 手续费 成本' },
   { page:'platform', title:'平台费用', icon:'cash', keywords:'ptfy pingtai feiyong fy 费用 alfy ali alibaba 阿里巴巴 阿里费用 国际站 基础会员 出口通 金品诚企 问鼎 wending 顶级展位 顶展 竞拍 点击 广告费 直通车 p4p 年费 分摊 粘贴' },
   { page:'company', title:'公司成本', icon:'cash', keywords:'gscb gongsi chengben yunying feiyong 公司运营费用 运营成本 开支 工资 社保 房租 物业 水电 网络 办公 差旅 软件 分摊' },
   { page:'subscriptions', title:'续费列表', alias:'续费', icon:'repeat', keywords:'xflb xf xufei liebiao subscriptions renewals 订阅 VPS 扣费 会员 软件 服务器 域名' },
@@ -19804,6 +19919,7 @@ function renderPageContent(page, { entering = false } = {}) {
     amount: () => { renderMonthSelects(); renderAmountReport(); },
     analysis: renderAnalysisPage,
     targets: renderPerformanceTargets,
+    profit: () => renderProfitPage({ entering }),
     platform: () => renderCostPage('platform', { entering }),
     company: () => renderCostPage('company', { entering }),
     calendar: renderCalendarPage,
@@ -19814,7 +19930,7 @@ function renderPageContent(page, { entering = false } = {}) {
     'subs-calendar': () => renderSubscriptionCalendarPage({ entering }),
     'subs-analysis': () => renderSubscriptionAnalysisPage({ entering }),
     'subs-history': () => renderSubscriptionHistoryPage({ entering }),
-    settings: () => { renderSettings(); renderExchangeSettings(); }
+    settings: () => { renderSettings(); renderExchangeSettings(); renderProfitSettings(); }
   };
   pages[page]?.();
 }
@@ -20539,7 +20655,9 @@ function orderChangeSummary(before, after) {
     ['currency', '币种'],
     ['paidAmount', '已收'],
     // 已收没变、只改了某一笔的到账日：也留痕。
-    ['payments', '收款记录', v => (v || []).map(item => `${item.date} ${item.channel} ${item.amount} ${after.currency || 'USD'}`).join('、')],
+    ['payments', '收款记录', v => (v || []).map(item => `${item.date} ${item.channel} ${item.amount} ${after.currency || 'USD'}${item.fee === undefined ? '' : `（手续费 ¥${item.fee}）`}`).join('、')],
+    ['costGoods', '货款'],
+    ['costFreight', '运费'],
     ['depositAmount', '定金'],
     ['productType', '产品类型'],
     ['paymentChannel', '收款方式'],
@@ -21664,7 +21782,7 @@ function renderOrderDetail(order, source = 'active') {
         ${depositLine}
       </section>
       <section class="detail-section" data-pay-list>${renderOrderPayments(order, editable)}</section>
-      ${editable ? `<input type="hidden" data-dedit="paidAmount" value="${escapeAttr(paid ? String(paid) : '')}"><input type="hidden" data-dedit="payments" value="${escapeAttr(JSON.stringify(order.payments || []))}">` : ''}${paymentEdit}
+      ${editable ? `<input type="hidden" data-dedit="paidAmount" value="${escapeAttr(paid ? String(paid) : '')}"><input type="hidden" data-dedit="payments" value="${escapeAttr(JSON.stringify(order.payments || []))}">` : ''}${paymentEdit}${editable ? renderOrderProfitSection(order) : ''}
     </div>
     <div class="order-detail-panel" data-detail-tab="logistics" hidden>
       ${renderDetailLogisticsSection(order, editable)}
@@ -21790,6 +21908,7 @@ function openOrderDetail(id, { tab = '' } = {}) {
     customerBtn.dataset.customer = orderDetailCustomerKey(order) || '';
     customerBtn.style.display = order.client ? '' : 'none';
   }
+  renderDetailProfit();
   setModalOpenState('orderDetailDrawer', true);
   // 刚打开时焦点放在当前页签上（以前落在「复制订单号」小图标上，窄屏 / 键盘操作时看起来像被选中了）。
   if (!drawerOpen && typeof window.requestAnimationFrame === 'function') {
@@ -27805,6 +27924,11 @@ function buildOrderFromFormData(data = {}, { existing = null, isDraft = false, s
   };
   // 新建的单按下单日记到账（补录旧单时不记成今天）；已有的单，多出来的那笔记今天。
   const orderDay = paymentDay(order.createdAt);
+  // 货款、运费（人民币，只有抽屉里能填）：没填就没有这个键，和 0 不一样。
+  ['costGoods', 'costFreight'].forEach(key => {
+    const cost = profitNumber(data[key] ?? existing?.[key]);
+    if (cost !== null) order[key] = roundMoneyValue(cost);
+  });
   setOrderPaid(order, order.paidAmount, { payments:data.payments ?? existing?.payments, date:!existing && orderDay && orderDay < today ? orderDay : today });
   // 用户手动把已完成的单改回别的阶段：记下当时的批次，自动完成规则（全部签收）不再把它推回去，直到单号变了。
   const hold = existing && normalizeStage(existing.stage) === 'done' && stageValue !== 'done'
@@ -28105,7 +28229,8 @@ function duplicateOrder() {
   // 源单结算 / 自动记定金时留下的标记不属于新单：以前一起带过来，副本以后从「已发货」退回时，
   // 已收金额会被「还原」成源单当年的数字，保存提示也会凭空写「还没收的按已收齐记」。
   // 已去掉的「下一步」（next）只留在源单的存档里，不带到新单上。
-  ['payments', 'paidBeforeSettle', 'paidBeforeDeposit', 'depositAutoPaid', 'autoDoneHold', 'partialShipment', 'trashedAt', 'deletedAt', 'deletedDoneTasks', 'next']
+  // 货款、运费是那一张单实际花的，新单另填。
+  ['payments', 'costGoods', 'costFreight', 'paidBeforeSettle', 'paidBeforeDeposit', 'depositAutoPaid', 'autoDoneHold', 'partialShipment', 'trashedAt', 'deletedAt', 'deletedDoneTasks', 'next']
     .forEach(key => { delete copy[key]; });
   state.orders.unshift(copy);
   if (typeof feishuPendingCopies !== 'undefined') feishuPendingCopies.add(copy.id);
@@ -28954,7 +29079,7 @@ function parseImportedMoney(value) {
   if (!/^-?\d+(\.\d+)?$/.test(text)) return null;
   return Number(text);
 }
-const importMoneyFields = [['amount', '订单金额'], ['paidAmount', '已收'], ['depositAmount', '定金'], ['paidBeforeSettle', '收齐前已付']];
+const importMoneyFields = [['amount', '订单金额'], ['paidAmount', '已收'], ['depositAmount', '定金'], ['paidBeforeSettle', '收齐前已付'], ['costGoods', '货款'], ['costFreight', '运费']];
 const importFileMaxBytes = 15 * 1024 * 1024;
 // 导入文件 → 规范好的数据 + 预览要说的话。导入的文件一律当作用户自己的数据：不再往里补示例订单 / 示例客户
 // （以前 {"orders":[]} 会变成 14 张示例订单，旧格式文件会加回 14 位示例客户）。
@@ -30591,6 +30716,7 @@ function applySubscriptionData(data) {
   if (Array.isArray(data.defaultPaymentMethods)) subscriptionState.defaultPaymentMethods = data.defaultPaymentMethods;
   refreshSubscriptionTryRate();
   renderDashPayouts();
+  renderProfitViews();
   queueDailyBriefs();
 }
 // 里拉汇率：有里拉的项（或正在填一项里拉的）才去取，一天取一次（服务端也只一天问一次银行）；没取到半小时后再试。
@@ -30616,6 +30742,7 @@ function refreshSubscriptionTryRate({ needed = false } = {}) {
       if (subscriptionDetailId) renderSubscriptionDetail();
       if (subscriptionDraft) renderSubscriptionPreview();
       if (typeof uiRenderNotifs === 'function') uiRenderNotifs();
+      renderProfitViews();
     } catch (_) {
       // 没取到：先按上次取到的（或估的数）算，底下那句写着；半小时后再试。
     } finally {
@@ -30646,6 +30773,7 @@ async function refreshSubscriptionReminders() {
         uiNotifLogEvent({ id:`subs-load-${subscriptionLocalDate()}`, kind:'error', title:'续费提醒没读出来', sub:`${error.message || '读取续费数据失败'}，稍后会自动重试；打开续费页也会重试`, pill:'续费' });
       }
       renderDashPayouts();
+      renderProfitViews();
       return;
     }
   }
@@ -33054,11 +33182,11 @@ function openSubscriptionEditor(id = '', { resubscribe = false, origin = '' } = 
     ...existing, ...subscriptionCycleFields(existing), paymentMethod:existing.paymentMethod || '', provider:existing.provider || '', autoRenew:existing.autoRenew !== false,
     amount:String(schedule.recurringAmount), stopOn:existing.stopOn || '', priceChanges:subscriptionPriceChanges(existing),
     remindDays:Number.isInteger(existing.extra?.remindDays) ? String(existing.extra.remindDays) : '',
-    iconChoice:typeof existing.extra?.icon === 'string' ? existing.extra.icon : '', iconImage:existing.iconImage || '', colorPick:existing.extra?.colorPick === true
+    iconChoice:typeof existing.extra?.icon === 'string' ? existing.extra.icon : '', iconImage:existing.iconImage || '', colorPick:existing.extra?.colorPick === true, skipProfit:existing.extra?.skipProfit === true
   } : {
     id:'', name:'', note:'', amount:'', currency:'CNY', cycleUnit:'month', cycleCount:1, paymentMethod:'', provider:'', autoRenew:true, startDate:today,
     category:subscriptionCategories[0], color:subscriptionColors[0][0], status:'active', endsOn:'', stopOn:'', priceChanges:[], remindDays:'', nextDate:'',
-    iconChoice:'', iconImage:'', colorPick:false
+    iconChoice:'', iconImage:'', colorPick:false, skipProfit:false
   };
   subscriptionDraft.stopCustom = false;
   // Re-subscribing starts a fresh billing cycle from today as a NEW record: the expired one stays as it is,
@@ -33093,6 +33221,7 @@ function openSubscriptionEditor(id = '', { resubscribe = false, origin = '' } = 
   form.elements.subProvider.value = subscriptionDraft.provider;
   form.elements.subAutoRenew.checked = subscriptionDraft.autoRenew;
   form.elements.subRemind.value = subscriptionDraft.remindDays;
+  form.elements.subSkipProfit.checked = subscriptionDraft.skipProfit;
   // Providers already typed on other records, so Cloudflare and cloudflare do not both appear.
   const providers = new Map();
   subscriptionState.items.forEach(item => { const name = String(item.provider || '').trim(); if (name && !providers.has(name.toLowerCase())) providers.set(name.toLowerCase(), name); });
@@ -33130,6 +33259,7 @@ function reopenSubscriptionEditorWithDraft(draft, message = '', base = null) {
   form.elements.subProvider.value = draft.provider || '';
   form.elements.subAutoRenew.checked = draft.autoRenew !== false;
   form.elements.subRemind.value = draft.remindDays || '';
+  form.elements.subSkipProfit.checked = draft.skipProfit === true;
   syncSubscriptionEditorControls();
   renderSubscriptionPreview();
   showSubscriptionEditError(message);
@@ -33650,11 +33780,13 @@ function subscriptionFromNext(old, payload, amountChanged, effective) {
   };
 }
 function subscriptionDraftPayload(draft) {
-  const { stopCustom, resubscribeOf, nextDate, remindDays, iconChoice, iconImage, colorPick, ...rest } = draft;
-  const { remindDays:_old, icon:_oldIcon, colorPick:_oldPick, ...extra } = draft.extra || {};
+  const { stopCustom, resubscribeOf, nextDate, remindDays, iconChoice, iconImage, colorPick, skipProfit, ...rest } = draft;
+  const { remindDays:_old, icon:_oldIcon, colorPick:_oldPick, skipProfit:_oldSkip, ...extra } = draft.extra || {};
   if (remindDays !== '' && remindDays !== undefined) extra.remindDays = Number(remindDays);
   // 颜色：不存 = 跟着图标；自己点过色块存 colorPick，color 就是点的那个。
   if (colorPick) extra.colorPick = true;
+  // 「不算进利润」：已经记在公司成本里的，利润不再扣一次（见 profitRenewalMonths）。
+  if (skipProfit) extra.skipProfit = true;
   // 图标：空 = 按名称自动认；letter 首字；image 上传的图片；其余是品牌。没选图片时不留着图片。
   const choice = iconChoice === 'image' && !iconImage ? '' : iconChoice || '';
   if (choice) extra.icon = choice;
@@ -34060,6 +34192,7 @@ function syncSubscriptionAutoRenew(checked) {
 document.getElementById('subscriptionEditForm').addEventListener('change', event => {
   if (!subscriptionDraft) return;
   if (event.target.name === 'subAutoRenew') syncSubscriptionAutoRenew(event.target.checked);
+  if (event.target.name === 'subSkipProfit') subscriptionDraft.skipProfit = event.target.checked;
   if (event.target.name === 'subRemind') {
     subscriptionDraft.remindDays = event.target.value;
     syncSubscriptionEditorControls();
@@ -34087,7 +34220,7 @@ document.getElementById('subscriptionEditForm').addEventListener('input', event 
     syncSubscriptionAutoRenew(event.target.checked);
     return;
   }
-  if (event.target.name === 'subRemind') return;
+  if (['subRemind', 'subSkipProfit'].includes(event.target.name)) return;
   if (event.target.name === 'subIconBrand') {
     if (subscriptionDraft && event.target.value) pickSubscriptionIcon(event.target.value);
     return;
@@ -34392,6 +34525,7 @@ async function readCosts(book) {
   const open = costBookIds.find(id => document.getElementById(`page-${id}`).classList.contains('active')) || book;
   if (open) renderCostPage(open);
   renderDashPayouts();
+  renderProfitViews();
 }
 // 从搜索打开一笔：去它那一页，翻到算得到它的那一年（今年算得到就是今年）。
 function openCostYear(id) {
@@ -35458,6 +35592,539 @@ document.getElementById('dashPayoutList').addEventListener('click', event => {
   if (row?.payoutSub) openSubscriptionDetail(row.payoutSub);
   else if (row?.payoutCost) openCostYear(row.payoutCost);
   else if (row?.payoutPage) setPage(row.payoutPage);
+});
+// #endregion
+// #region Profit: the rules, one order, by month, the page, the settings
+// 利润。算法全在这一节的前半段（到 profitYearData 为止），抽屉「这一单赚多少」、「利润」页、设置里的预览都只用这里算出来的数，要改口径改这里：
+//   每张单：毛利 = 收入 − 货款 − 运费 − 手续费；每个月：结余 = 各单毛利 − 平台费用 − 公司成本 − 续费。
+// 全部折成人民币、按分算（整数），显示到元。只读订单、汇率、costState、subscriptionState，算出来的数不存，不进 state、报表、导出和导入；
+// 存的只有设置 state.profitSettings、订单上的 costGoods / costFreight（人民币，没有这个键 = 没填，和 0 不一样）和收款记录里手改过的 fee（人民币）。
+function defaultProfitSettings() {
+  return {
+    incomeBasis:'paid', // paid 已收的钱（记在到账那个月）；amount 订单额（全记在下单那个月）
+    estimateGoods:false, goodsRatio:{}, // 货款没填的单按「订单额 × 比例」估，{ 产品类型:百分比 }
+    // 占位的常见数，不是他的费率。
+    feeRates:{ 阿里巴巴:{ percent:2, fixedUsd:0 }, PayPal:{ percent:4.4, fixedUsd:.3 }, 西联:{ percent:0, fixedUsd:0 }, Zelle:{ percent:0, fixedUsd:0 }, Stripe:{ percent:4.4, fixedUsd:.3 }, TT:{ percent:0, fixedUsd:0 } },
+    includePlatform:true, includeCompany:true, includeRenewals:true,
+    renewalYearly:'spread' // spread 平分到这一期的每个月；charge 记在扣费当月
+  };
+}
+// 0 或以上的数；空着、认不出是 null。
+function profitNumber(value, max = Infinity) {
+  if (value === '' || value === null || value === undefined || typeof value === 'boolean') return null;
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 && number <= max ? number : null;
+}
+function normalizeProfitSettings(raw) {
+  const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const settings = defaultProfitSettings();
+  if (source.incomeBasis === 'amount') settings.incomeBasis = 'amount';
+  if (source.renewalYearly === 'charge') settings.renewalYearly = 'charge';
+  settings.estimateGoods = source.estimateGoods === true;
+  ['includePlatform', 'includeCompany', 'includeRenewals'].forEach(key => { settings[key] = source[key] !== false; });
+  Object.entries(source.goodsRatio || {}).forEach(([type, value]) => {
+    const percent = profitNumber(value, 100);
+    if (percent) settings.goodsRatio[type] = percent;
+  });
+  Object.entries(source.feeRates || {}).forEach(([channel, rate]) => {
+    const before = settings.feeRates[channel] || { percent:0, fixedUsd:0 };
+    settings.feeRates[channel] = { percent:profitNumber(rate?.percent, 100) ?? before.percent, fixedUsd:profitNumber(rate?.fixedUsd) ?? before.fixedUsd };
+  });
+  return settings;
+}
+// 元 → 分，四舍五入；差一点点到半分的是浮点误差，补上。
+function profitCents(yuan) { return Math.sign(yuan) * Math.round(Math.abs(yuan) * 100 + 1e-6); }
+// 折成人民币（元，不取整）：先照订单额那一套折美元，再乘那个月的汇率。人民币的单不用折。没有这种币的汇率时是 null。
+function profitCny(amount, currency, date, month = String(date).slice(0, 7)) {
+  if (currency === 'CNY') return amount;
+  const usd = ecbUsdRateForOrder({ currency, createdAt:date });
+  return usd ? amount * usd * exchangeRateForMonth(month) : null;
+}
+// 一张单。lines 是每个月各记多少（收入、货款、运费、手续费），「利润」页把所有单的 lines 加起来；其余是整张单，还没收的那部分（rest）先估，expected 就是「预计」。
+// 货款没填又没法估时 goods 和 gross 是 null。外币没有汇率时 rateMissing，什么都不算。
+function orderProfit(order, settings = normalizeProfitSettings(state.profitSettings), today = datePickerToday()) {
+  const byPaid = settings.incomeBasis === 'paid';
+  const currency = storedCurrency(order.currency || 'USD');
+  const amount = orderAmountValue(order);
+  const orderMonth = normalizeMonth(order.orderMonth || order.createdAt || order.updated);
+  const orderDate = String(order.createdAt || orderMonth);
+  const feeFor = (channel, cny, month) => {
+    const rate = settings.feeRates[channel];
+    return rate ? profitCents(cny * rate.percent / 100 + rate.fixedUsd * exchangeRateForMonth(month)) : 0;
+  };
+  const orderCny = profitCny(amount, currency, orderDate, orderMonth);
+  const receipts = (order.payments || []).map(payment => {
+    const month = payment.date.slice(0, 7);
+    const cny = profitCny(payment.amount, currency, payment.date);
+    const own = profitNumber(payment.fee);
+    // 退款（负数的一笔）不算手续费。
+    return { payment, month, cny, income:profitCents(cny), fee:own !== null ? profitCents(own) : payment.amount > 0 ? feeFor(payment.channel, cny, month) : 0, ownFee:own !== null };
+  });
+  // 还没收的：按已收算时用今天的汇率；按订单额算时整张单都在下单那个月。
+  const due = orderDueValue(order);
+  const [restDate, restMonth] = byPaid ? [today, today.slice(0, 7)] : [orderDate, orderMonth];
+  const restCny = due > 0 ? profitCny(due, currency, restDate, restMonth) : 0;
+  if ([orderCny, restCny, ...receipts.map(item => item.cny)].includes(null)) return { rateMissing:true, orderMonth, receipts, lines:[] };
+  const rest = due > 0 ? { income:profitCents(restCny), fee:feeFor(order.paymentChannel, restCny, restMonth) } : { income:0, fee:0 };
+
+  const ownGoods = profitNumber(order.costGoods);
+  const ratio = settings.estimateGoods ? settings.goodsRatio[order.productType] || 0 : 0;
+  const goods = ownGoods !== null ? profitCents(ownGoods) : ratio ? profitCents(orderCny * ratio / 100) : null;
+  const freight = profitCents(profitNumber(order.costFreight) || 0);
+  const fees = receipts.reduce((sum, item) => sum + item.fee, 0);
+  const lines = [];
+  if (byPaid) {
+    // 货款和运费跟着收款的比例走：到这一笔为止一共该记多少，减去上一笔为止记过的，加起来正好是全部；多收了也只记到十成。
+    let paid = 0, goodsDone = 0, freightDone = 0;
+    receipts.forEach(item => {
+      paid += item.payment.amount;
+      const part = amount > 0 ? Math.min(1, Math.max(0, paid / amount)) : 0;
+      const [goodsNow, freightNow] = [Math.round((goods || 0) * part), Math.round(freight * part)];
+      lines.push({ month:item.month, income:item.income, goods:goodsNow - goodsDone, freight:freightNow - freightDone, fee:item.fee });
+      [goodsDone, freightDone] = [goodsNow, freightNow];
+    });
+    // 0 元单（补发、样品）没有收款可跟，花掉的记在下单那个月，不然永远不进利润。
+    if (!amount && (goods || freight)) lines.push({ month:orderMonth, income:0, goods:goods || 0, freight, fee:0 });
+  } else lines.push({ month:orderMonth, income:profitCents(orderCny), goods:goods || 0, freight, fee:fees + rest.fee });
+  const income = byPaid ? receipts.reduce((sum, item) => sum + item.income, 0) + rest.income : profitCents(orderCny);
+  const fee = fees + rest.fee;
+  const gross = goods === null ? null : income - goods - freight - fee;
+  return { rateMissing:false, orderMonth, income, goods, estimated:ownGoods === null && goods !== null, freight, fee, gross, margin:gross !== null && income > 0 ? gross / income : null, expected:due > 0, receipts, rest, lines };
+}
+// 已经扣掉的续费，每个月多少（分）。months 是要算的那几个月，照先后排。周期超过一个月的一笔，平分时从扣费那个月起每月一份，零头放最后一份（和费用页的年费一样）。
+function profitRenewalMonths(months, settings, today) {
+  const totals = months.map(() => 0);
+  if (!months.length) return totals;
+  const indexOf = month => (Number(month.slice(0, 4)) - Number(months[0].slice(0, 4))) * 12 + Number(month.slice(5, 7)) - Number(months[0].slice(5, 7));
+  const until = [today, `${months.at(-1)}-31`].sort()[0];
+  subscriptionState.items.filter(item => item.extra?.skipProfit !== true).forEach(item => {
+    subscriptionCharges(item, '2000-01-01', until, subscriptionRates(), { today }).filter(charge => subscriptionChargePaid(charge, today)).forEach(charge => {
+      const cents = profitCents(charge.cny);
+      const { unit, count } = subscriptionCycle(charge.term);
+      const parts = settings.renewalYearly === 'charge' ? 1 : unit === 'month' ? count : Math.max(1, Math.round(count / 30.4375));
+      const share = Math.floor(cents / parts);
+      const start = indexOf(charge.date);
+      for (let part = Math.max(0, -start); part < parts && start + part < months.length; part += 1) {
+        totals[start + part] += part === parts - 1 ? cents - share * (parts - 1) : share;
+      }
+    });
+  });
+  return totals;
+}
+// 一年。每一行是 12 个数（分），本月以后的都是 0，shown 是算到第几个月。
+// income 是全部收入；没填货款又没法估的单不进毛利，它们的收入单独在 missing 里，所以 income − missing − goods − freight − fee = gross。
+function profitYearData(year, settings = normalizeProfitSettings(state.profitSettings), today = datePickerToday()) {
+  const months = Array.from({ length:12 }, (_, index) => costMonthKey(year, index + 1));
+  const shown = months.filter(month => month <= today.slice(0, 7)).length;
+  const zeros = () => months.map(() => 0);
+  const data = { months, shown, income:zeros(), missing:zeros(), goods:zeros(), freight:zeros(), fee:zeros(), orders:[], missingOrders:[], rateMissing:[], estimated:0, guessed:0 };
+  state.orders.filter(isRevenueOrder).forEach(order => {
+    const profit = orderProfit(order, settings, today);
+    if (profit.rateMissing) {
+      if ([profit.orderMonth, ...profit.receipts.map(item => item.month)].some(month => months.includes(month))) data.rateMissing.push(order);
+      return;
+    }
+    const own = { order, profit, income:0, goods:0, freight:0, fee:0 };
+    let counted = false;
+    profit.lines.forEach(line => {
+      const index = months.indexOf(line.month);
+      if (index < 0 || index >= shown) return;
+      counted = true;
+      ['income', 'goods', 'freight', 'fee'].forEach(key => { own[key] += line[key]; });
+      data.income[index] += line.income;
+      if (profit.goods === null) data.missing[index] += line.income;
+      else ['goods', 'freight', 'fee'].forEach(key => { data[key][index] += line[key]; });
+    });
+    if (!counted) return;
+    data.orders.push(own);
+    if (profit.goods === null) data.missingOrders.push(own);
+    if (profit.estimated) data.estimated += 1;
+    if (settings.incomeBasis === 'paid') data.guessed += profit.receipts.filter(item => item.payment.legacy && months.includes(item.month)).reduce((sum, item) => sum + item.income, 0);
+  });
+  const book = (on, id) => on ? costYearData(id, year).total.map((value, index) => index < shown ? value : 0) : zeros();
+  data.platform = book(settings.includePlatform, 'platform');
+  data.company = book(settings.includeCompany, 'company');
+  data.renewals = zeros();
+  if (settings.includeRenewals) profitRenewalMonths(months.slice(0, shown), settings, today).forEach((value, index) => { data.renewals[index] = value; });
+  data.gross = data.income.map((value, index) => value - data.missing[index] - data.goods[index] - data.freight[index] - data.fee[index]);
+  data.spent = data.platform.map((value, index) => value + data.company[index] + data.renewals[index]);
+  data.net = data.gross.map((value, index) => value - data.spent[index]);
+  return data;
+}
+function profitMoney(cents) {
+  if (amountsHidden) return amountMask;
+  const yuan = Math.round(cents / 100);
+  return `${yuan < 0 ? '-' : ''}¥${formatNumber(Math.abs(yuan))}`;
+}
+function profitPercent(part, whole) { return whole > 0 ? `${(part / whole * 100).toFixed(1)}%` : ''; }
+function profitRateText(settings, channel) {
+  const { percent, fixedUsd } = settings.feeRates[channel] || { percent:0, fixedUsd:0 };
+  return [percent || !fixedUsd ? `${percent}%` : '', fixedUsd ? `$${fixedUsd.toFixed(2)}` : ''].filter(Boolean).join(' + ');
+}
+
+// ---- 抽屉「收款」页：这一单赚多少 ----
+function detailCostInputHtml(attrs, value, placeholder) {
+  return `<div class="detail-cur-in"><span>¥</span><input type="number" min="0" step="0.01" inputmode="decimal" ${attrs} placeholder="${escapeAttr(placeholder)}" value="${escapeAttr(String(value ?? ''))}"></div>`;
+}
+function renderOrderProfitSection(order) {
+  return `<section class="detail-section detail-edit-section" data-detail-profit>
+        <div class="detail-section-title-row"><div class="detail-section-title">这一单赚多少</div><span class="muted" data-profit-basis></span></div>
+        <div class="detail-edit-grid">
+          <div class="field"><label>货款</label>${detailCostInputHtml('data-dedit="costGoods" aria-label="货款，人民币"', order.costGoods, '没填')}</div>
+          <div class="field"><label>运费</label>${detailCostInputHtml('data-dedit="costFreight" aria-label="运费，人民币"', order.costFreight, '没填算 0')}</div>
+        </div>
+        <div class="order-detail-payment-head detail-profit-head" data-profit-figures aria-live="polite"></div>
+        <p class="muted detail-edit-hint" data-profit-hint></p>
+        <button class="link-btn detail-profit-more" type="button" data-profit-fees-toggle aria-expanded="false">手续费改成实际扣的</button>
+        <div class="detail-profit-fees" data-profit-fees hidden></div>
+      </section>`;
+}
+// 抽屉里现在的样子（改了还没存的也算）对应的订单。
+function uiDetailProfitOrder(body) {
+  const { order } = findOrderRecord(detailOrderId);
+  const value = name => body.querySelector(`[data-dedit="${name}"]`)?.value;
+  return { ...order, amount:value('amount'), paidAmount:value('paidAmount'), currency:value('currency'), paymentChannel:value('paymentChannel'), productType:value('productType'), costGoods:value('costGoods'), costFreight:value('costFreight'), payments:uiDetailPayments(body) };
+}
+// fees：手续费那几行也重画（正在里面打字时不重画，光标会丢）。
+function renderDetailProfit({ fees = true } = {}) {
+  const body = document.getElementById('orderDetailBody');
+  const section = body?.querySelector('[data-detail-profit]');
+  if (!section) return;
+  const settings = normalizeProfitSettings(state.profitSettings);
+  const order = uiDetailProfitOrder(body);
+  const profit = orderProfit(order, settings);
+  const byPaid = settings.incomeBasis === 'paid';
+  section.querySelector('[data-profit-basis]').textContent = byPaid ? '每笔按到账那个月的汇率折成人民币' : '订单额按下单那个月的汇率折成人民币';
+  const figures = section.querySelector('[data-profit-figures]');
+  const hint = section.querySelector('[data-profit-hint]');
+  const toggle = section.querySelector('[data-profit-fees-toggle]');
+  const list = section.querySelector('[data-profit-fees]');
+  const charged = profit.receipts.filter(item => item.payment.amount > 0);
+  if (profit.rateMissing) {
+    figures.innerHTML = '';
+    hint.hidden = false;
+    hint.textContent = `还没有 ${storedCurrency(order.currency)} 的汇率，算不出这一单赚多少。`;
+    toggle.hidden = list.hidden = true;
+    return;
+  }
+  const channels = [...new Set([...charged.map(item => item.payment.channel), ...(profit.expected ? [order.paymentChannel] : [])])];
+  const feeLabel = profit.receipts.some(item => item.ownFee) ? '手续费 · 有改过的' : channels.length === 1 ? `手续费 · ${channels[0]}${amountsHidden ? '' : ` ${profitRateText(settings, channels[0])}`}` : '手续费';
+  const missing = profit.goods === null;
+  const gross = ['毛利', profit.margin === null ? '' : `${Math.round(profit.margin * 100)}%`, !missing && profit.expected ? '预计' : ''].filter(Boolean).join(' · ');
+  figures.innerHTML = `<div><span>${escapeAttr(feeLabel)}</span><strong>${profitMoney(profit.fee)}</strong></div>
+    <div><span>货款和运费${profit.estimated ? ' · 估' : ''}</span><strong>${missing ? '没填货款' : profitMoney(profit.goods + profit.freight)}</strong></div>
+    <div><span>${gross}</span><strong class="${missing ? '' : profit.gross < 0 ? 'value-loss' : 'value-paid'}">${missing ? '—' : profitMoney(profit.gross)}</strong></div>`;
+  hint.textContent = [
+    missing ? '填了货款才算得出毛利。' : profit.estimated ? `货款没填，先按订单额的 ${settings.goodsRatio[order.productType]}% 估。` : '',
+    profit.expected ? `还没收的 ${money(orderDueValue(order), storedCurrency(order.currency))} 先按${byPaid ? '这个月' : '下单那个月'}的汇率和 ${order.paymentChannel} 的费率估。` : '',
+    isRevenueOrder(order) ? '' : '报价阶段和草稿不进「利润」页。'
+  ].filter(Boolean).join('');
+  hint.hidden = !hint.textContent;
+  toggle.hidden = !charged.length;
+  // 有改过的就一直露着；没有的点一下才出来。
+  if (profit.receipts.some(item => item.ownFee)) toggle.setAttribute('aria-expanded', 'true');
+  list.hidden = toggle.hidden || toggle.getAttribute('aria-expanded') !== 'true';
+  if (!fees) return;
+  list.innerHTML = charged.map(item => {
+    const auto = orderProfit({ ...order, payments:order.payments.map(({ fee, ...payment }) => payment) }, settings).receipts.find(other => other.payment.id === item.payment.id).fee;
+    const label = `${item.payment.date} · ${item.payment.channel} · ${money(item.payment.amount, storedCurrency(order.currency))}`;
+    return `<div class="detail-profit-fee"><span>${escapeAttr(label)}</span><div class="field">${detailCostInputHtml(`data-pay-fee="${escapeAttr(item.payment.id)}" aria-label="${escapeAttr(label)} 实际扣的手续费，人民币"`, item.ownFee ? item.payment.fee : '', amountsHidden ? '自动算' : `自动 ${(auto / 100).toFixed(2)}`)}</div></div>`;
+  }).join('');
+}
+document.getElementById('orderDetailBody').addEventListener('input', event => {
+  const fee = event.target.closest('[data-pay-fee]');
+  if (fee) {
+    // 空着 = 自动算；填的不是 0 或以上的数，先不改（保存时会说）。
+    const body = event.currentTarget;
+    const value = profitNumber(fee.value);
+    const payments = uiDetailPayments(body).map(({ fee:old, ...payment }) => payment.id !== fee.dataset.payFee ? { ...payment, ...(old === undefined ? {} : { fee:old }) } : value === null ? payment : { ...payment, fee:roundMoneyValue(value) });
+    body.querySelector('[data-dedit="payments"]').value = JSON.stringify(payments);
+    renderDetailProfit({ fees:false });
+  } else if (event.target.matches('[data-dedit="costGoods"], [data-dedit="costFreight"], [data-dedit="amount"], [data-dedit="paidAmount"]')) renderDetailProfit();
+});
+document.getElementById('orderDetailBody').addEventListener('change', event => {
+  if (event.target.matches('[data-dedit="currency"], [data-dedit="paymentChannel"], [data-dedit="productType"]')) renderDetailProfit();
+});
+document.getElementById('orderDetailBody').addEventListener('click', event => {
+  const toggle = event.target.closest('[data-profit-fees-toggle]');
+  if (!toggle) return;
+  toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+  renderDetailProfit();
+});
+
+// ---- 「利润」页 ----
+const profitPage = { year:0, missingOpen:false };
+// 开支要用的两份数据还差哪份。没读到之前不写结余：少减了开支的数比没有数更糟。
+function profitUnread(settings) {
+  return [(settings.includePlatform || settings.includeCompany) && !costState.loaded && '费用', settings.includeRenewals && !subscriptionState.loaded && '续费'].filter(Boolean);
+}
+// again：进到这一页时再读一次费用（别的窗口可能改过）；续费启动时铃铛已经在读，没读出来的再试。
+function loadProfitSources({ again = false } = {}) {
+  if (!isMacAppMode() || !macStateReady || loginPending()) return;
+  if (!costState.loading && (again || !costState.loaded && !costState.error)) loadCosts();
+  if (!again) return;
+  if (subscriptionState.loaded) reloadSubscriptionsQuietly();
+  else if (subscriptionReminderRetry.tries) refreshSubscriptionReminders();
+}
+// 费用、续费读回来或改了以后，开着的利润页和设置里的预览跟着重画。
+function renderProfitViews() {
+  if (document.getElementById('page-profit').classList.contains('active')) renderProfitPage();
+  if (document.getElementById('page-settings').classList.contains('active')) renderProfitPreview();
+}
+function profitYearRange() {
+  const max = Number(datePickerToday().slice(0, 4));
+  const years = state.orders.filter(isRevenueOrder).flatMap(order => [normalizeMonth(order.orderMonth || order.createdAt || order.updated), ...(order.payments || []).map(item => item.date)]).map(date => Number(date.slice(0, 4)));
+  return { min:Math.min(max, ...years.filter(year => year > 1970), ...costBookIds.map(book => costYearRange(book).min)), max };
+}
+function profitRoot() {
+  const root = document.getElementById('profitPage');
+  if (!root.firstElementChild) {
+    root.innerHTML = `<div class="cost-bar">
+        <div class="cost-year" role="group" aria-label="切换年份"><button class="cost-year-btn" type="button" data-cost-year="-1" aria-label="上一年"><svg class="ui-icon" aria-hidden="true"><use href="#i-chev"/></svg></button><span class="cost-year-title" aria-live="polite">-</span><button class="cost-year-btn" type="button" data-cost-year="1" aria-label="下一年"><svg class="ui-icon" aria-hidden="true"><use href="#i-chev"/></svg></button></div>
+        <span class="cost-rule"></span><span class="cost-grow"></span>
+        <button class="btn" type="button" data-profit-action="settings">改算法</button>
+        <button class="btn" type="button" data-profit-action="export">导出</button>
+      </div>
+      <div class="cost-error" role="alert" hidden></div>
+      <div class="cost-stats"></div>
+      <div class="profit-notes" hidden></div>
+      <section class="panel cost-panel profit-missing" hidden></section>
+      <section class="panel cost-panel"><div class="cost-scroll"></div></section>`;
+  }
+  return root;
+}
+function renderProfitPage({ entering = false } = {}) {
+  const root = profitRoot();
+  const today = datePickerToday();
+  const range = profitYearRange();
+  if (!profitPage.year) profitPage.year = range.max;
+  loadProfitSources({ again:entering });
+  const settings = normalizeProfitSettings(state.profitSettings);
+  const { year } = profitPage;
+  const current = year === range.max;
+  const month = Number(today.slice(5, 7));
+  const data = profitYearData(year, settings, today);
+  const unread = profitUnread(settings);
+  const sum = list => list.reduce((total, value) => total + value, 0);
+  const byPaid = settings.incomeBasis === 'paid';
+  const [income, missing, spent, net] = [data.income, data.missing, data.spent, data.net].map(sum);
+  const direct = sum(data.goods) + sum(data.freight) + sum(data.fee);
+  const word = byPaid ? '已收' : '订单额';
+  const name = current ? '今年' : `${year} 年`;
+  const months = data.shown > 1 ? `1–${data.shown} 月` : '1 月';
+  root.querySelector('.cost-year-title').textContent = `${year}年`;
+  root.querySelector('[data-cost-year="-1"]').disabled = year <= range.min;
+  root.querySelector('[data-cost-year="1"]').disabled = year >= range.max;
+  root.querySelector('.cost-rule').textContent = [byPaid ? '已收按到账那个月算' : '整张单记在下单那个月', '美元按当月汇率折成人民币', current ? `${month} 月算到今天` : ''].filter(Boolean).join(' · ');
+  const error = root.querySelector('.cost-error');
+  const failed = unread.length && !isMacAppMode() ? ['平台费用、公司成本和续费只在 Mac App 里记录，这里算不出结余。'] : [unread.includes('费用') && costState.error, unread.includes('续费') && (subscriptionState.error || subscriptionReminderRetry.tries) && '续费没读出来，切到别的页再回来会重试。'].filter(Boolean);
+  error.hidden = !failed.length;
+  error.textContent = failed.join(' ');
+  const waiting = unread.length ? `${unread.join('和')}还没读到` : '';
+  const spentNames = [settings.includePlatform && '平台费用', settings.includeCompany && '公司成本', settings.includeRenewals && '续费'].filter(Boolean);
+  const stats = [
+    ['💵', `${name}${word}`, profitMoney(income), [byPaid ? '到账的钱' : '下单的金额', months]],
+    ['📦', '货款、运费、手续费', profitMoney(direct), [income > 0 ? `占${word} ${Math.round(direct / income * 100)}%` : '还没有', missing ? '不含没填货款的单' : '']],
+    ['🧾', '开支', waiting ? '—' : profitMoney(spent), waiting ? [waiting] : spentNames.length ? spentNames : ['设置里都选了不算']],
+    ['💰', `${name}结余`, waiting ? '—' : profitMoney(net), [waiting || (income > 0 ? `占${word} ${Math.round(net / income * 100)}%` : '毛利减去开支')], waiting ? '' : net < 0 ? 'profit-minus' : 'profit-plus']
+  ];
+  root.querySelector('.cost-stats').innerHTML = stats.map(([sticker, label, value, sub, tone = '']) =>
+    `<div class="cost-stat"><span data-sticker="${sticker}">${escapeAttr(label)}</span><b class="${tone}">${escapeAttr(value)}</b><small>${statSubHtml(sub)}</small></div>`).join('');
+  const missingCount = data.missingOrders.length;
+  const notes = [
+    missingCount && `<button class="profit-note-btn" type="button" data-profit-missing aria-expanded="${profitPage.missingOpen}">有 ${missingCount} 单没填货款，${escapeAttr(profitMoney(missing))} 没算进毛利<svg class="ui-icon" aria-hidden="true"><use href="#i-chev"/></svg></button>`,
+    data.estimated && `<span>${data.estimated} 单的货款是按比例估的</span>`,
+    data.rateMissing.length && `<span class="is-warn">${data.rateMissing.length} 单的币种没有汇率，没算进来：${escapeAttr(data.rateMissing.slice(0, 3).map(order => order.num).join('、'))}${data.rateMissing.length > 3 ? ' 等' : ''}</span>`,
+    data.guessed && `<span title="有收款记录以前只记了已收总数，到账日按下单那天算。在订单的「收款」页把日期改对，这里就跟着对">${escapeAttr(profitMoney(data.guessed))} 的到账日是估的</span>`
+  ].filter(Boolean);
+  const notesEl = root.querySelector('.profit-notes');
+  notesEl.hidden = !notes.length;
+  notesEl.innerHTML = notes.join('');
+  const list = root.querySelector('.profit-missing');
+  list.hidden = !(missingCount && profitPage.missingOpen);
+  list.innerHTML = list.hidden ? '' : `<div class="section-title">没填货款的单</div><div class="profit-missing-list">${data.missingOrders.map(({ order, income:own }) =>
+    `<button type="button" data-profit-order="${escapeAttr(order.id)}"><b>${escapeAttr(order.num || '-')}</b><span>${escapeAttr(clientDisplayName(order.client || '未命名客户'))}</span><small>${escapeAttr(order.productType || '')}</small><em>${word} ${escapeAttr(profitMoney(own))}</em></button>`).join('')}</div>`;
+  renderProfitTable(root, data, settings, { nowIndex:current ? month - 1 : -1, unread:Boolean(waiting) });
+}
+// 样子照公司成本那张表：结余的柱子在月份表头上面，亏的月份往下画、红的。
+function renderProfitTable(root, data, settings, { nowIndex, unread }) {
+  const sum = list => list.reduce((total, value) => total + value, 0);
+  const now = index => index === nowIndex ? ' class="now"' : '';
+  const word = settings.incomeBasis === 'paid' ? '已收' : '订单额';
+  const income = sum(data.income);
+  const cells = (list, { tone = false, blank = false } = {}) => list.map((value, index) => {
+    const color = tone && value < 0 && !blank ? 'profit-minus' : '';
+    const names = [index === nowIndex ? 'now' : '', color].filter(Boolean).join(' ');
+    return `<td${names ? ` class="${names}"` : ''}>${index >= data.shown ? '' : blank || !value ? '—' : profitMoney(value)}</td>`;
+  }).join('');
+  const tail = (list, { tone = false, blank = false } = {}) => `<td class="sum${tone && sum(list) < 0 && !blank ? ' profit-minus' : ''}">${blank ? '—' : profitMoney(sum(list))}</td><td class="cost-share">${blank ? '' : profitPercent(sum(list), income)}</td>`;
+  const row = (kind, label, list, { small = '', goto = '', ...options } = {}) => `<tr><td>${goto
+    ? `<button class="cost-name" type="button" data-profit-goto="${goto}"><b><i class="cost-dot profit-k-${kind}"></i>${label} <span aria-hidden="true">›</span></b></button>`
+    : `<span class="cost-name"><b><i class="cost-dot profit-k-${kind}"></i>${label}</b>${small ? `<small>${small}</small>` : ''}</span>`}</td>${cells(list, options)}${tail(list, options)}</tr>`;
+  const total = (label, list, { cls = '', ...options } = {}) => `<tr class="cost-total ${cls}"><td>${label}</td>${cells(list, options)}${tail(list, options)}</tr>`;
+  const shown = data.net.slice(0, data.shown);
+  const [high, low] = [Math.max(0, ...shown), Math.max(0, ...shown.map(value => -value))];
+  let bars = '';
+  if (!unread && high + low) {
+    const best = shown.indexOf(Math.max(...shown));
+    const zero = low / (high + low) * 100;
+    bars = `<tr class="cost-bars"><td class="cost-corner"><div class="section-title">每个月结余</div><small>最高 ${best + 1} 月 ${profitMoney(shown[best])}</small></td>${data.months.map((_, index) => {
+      if (index >= data.shown) return '<td></td>';
+      const value = data.net[index];
+      const label = `${index + 1} 月结余 ${profitMoney(value)}：毛利 ${profitMoney(data.gross[index])}，开支 ${profitMoney(data.spent[index])}`;
+      const height = Math.abs(value) / (high + low) * 100;
+      return `<td><div class="cost-stack profit-stack" role="img" aria-label="${escapeAttr(label)}" title="${escapeAttr(label)}">${value ? `<i class="${value < 0 ? 'minus' : ''}" style="height:${height.toFixed(2)}%;bottom:${(value < 0 ? zero - height : zero).toFixed(2)}%"></i>` : ''}</div></td>`;
+    }).join('')}<td></td><td></td></tr>`;
+  }
+  const textEm = cents => { const text = profitMoney(cents); const commas = text.split(',').length - 1; const minus = text.startsWith('-') ? 1 : 0; return (text.length - commas - minus) * .65 + commas * .27 + minus * .4; };
+  const lists = [data.income, data.gross, data.spent, data.net];
+  const monthEm = Math.max(3.4, ...lists.flat().map(textEm));
+  const sumEm = Math.max(3.4, ...lists.map(list => textEm(sum(list))));
+  root.querySelector('.cost-scroll').innerHTML = `<table class="cost-table${monthEm > 4.2 ? ' long' : ''}" style="--cost-m:${monthEm.toFixed(2)}em;--cost-s:${sumEm.toFixed(2)}em;--cost-p:4.4em"><colgroup><col class="cost-c-name">${data.months.map(() => '<col>').join('')}<col class="cost-c-sum"><col class="cost-c-share"></colgroup>
+    <thead>${bars}<tr class="cost-months"><th scope="col">项目</th>${data.months.map((_, index) => `<th scope="col"${now(index)}>${index + 1}月</th>`).join('')}<th scope="col">全年</th><th scope="col">占${word}</th></tr></thead>
+    <tbody>${total(word, data.income)}
+    ${sum(data.missing.map(Math.abs)) ? row('missing', '没填货款的单', data.missing, { small:`这些${word}不进毛利` }) : ''}
+    ${row('goods', '货款', data.goods, { small:settings.estimateGoods ? '每单填的，没填的按比例估' : '每单填的' })}
+    ${row('freight', '运费', data.freight)}
+    ${row('fee', '手续费', data.fee, { small:'按收款方式自动算' })}
+    ${total('毛利', data.gross, { tone:true })}
+    ${settings.includePlatform ? row('platform', '平台费用', data.platform, { goto:'platform', blank:!costState.loaded }) : ''}
+    ${settings.includeCompany ? row('company', '公司成本', data.company, { goto:'company', blank:!costState.loaded }) : ''}
+    ${settings.includeRenewals ? row('renewals', '续费', data.renewals, { goto:'subscriptions', blank:!subscriptionState.loaded }) : ''}
+    ${total('结余', data.net, { cls:'profit-net', tone:true, blank:unread })}</tbody></table>`;
+}
+// 导出：每个月一行、各项一列，下面是每一张单。到分。
+function exportProfit() {
+  const settings = normalizeProfitSettings(state.profitSettings);
+  const unread = profitUnread(settings);
+  if (unread.length) { toast(`${unread.join('和')}还没读到，等读到再导出`, { tone:'warn' }); return; }
+  const { year } = profitPage;
+  const data = profitYearData(year, settings);
+  const yuan = cents => cents / 100; // 交数字：写成文字的负数会被 csvCell 当公式加上 '，表格里加不起来
+  const sum = list => list.reduce((total, value) => total + value, 0);
+  const columns = [[settings.incomeBasis === 'paid' ? '已收' : '订单额', 'income'], ['没填货款的单', 'missing'], ['货款', 'goods'], ['运费', 'freight'], ['手续费', 'fee'], ['毛利', 'gross'], ['平台费用', 'platform'], ['公司成本', 'company'], ['续费', 'renewals'], ['结余', 'net']];
+  const rows = [['月份', ...columns.map(([label]) => label)]];
+  data.months.slice(0, data.shown).forEach((month, index) => rows.push([month, ...columns.map(([, key]) => yuan(data[key][index]))]));
+  rows.push(['全年', ...columns.map(([, key]) => yuan(sum(data[key])))], []);
+  rows.push([`${year} 年里的单`, '客户', columns[0][0], '货款', '运费', '手续费', '毛利', '备注']);
+  data.orders.forEach(({ order, profit, income, goods, freight, fee }) => {
+    const missing = profit.goods === null;
+    rows.push([order.num || '', order.client || '', yuan(income), missing ? '' : yuan(goods), yuan(freight), yuan(fee), missing ? '' : yuan(income - goods - freight - fee), missing ? '没填货款，不进毛利' : profit.estimated ? '货款是估的' : '']);
+  });
+  download(`利润-${year}.csv`, `\ufeff${rows.map(row => row.map(value => csvCell(value)).join(',')).join('\r\n')}\r\n`);
+}
+document.getElementById('profitPage').addEventListener('click', event => {
+  const year = event.target.closest('[data-cost-year]');
+  if (year) {
+    profitPage.year += Number(year.dataset.costYear);
+    return renderProfitPage();
+  }
+  const action = event.target.closest('[data-profit-action]')?.dataset.profitAction;
+  if (action === 'export') return exportProfit();
+  if (action === 'settings') return openSettingsAt('profit');
+  const goto = event.target.closest('[data-profit-goto]');
+  if (goto) return setPage(goto.dataset.profitGoto);
+  if (event.target.closest('[data-profit-missing]')) {
+    profitPage.missingOpen = !profitPage.missingOpen;
+    renderProfitPage();
+    return document.querySelector('#profitPage [data-profit-missing]').focus({ preventScroll:true });
+  }
+  const order = event.target.closest('[data-profit-order]');
+  if (order) openOrderDetail(order.dataset.profitOrder, { tab:'payment' });
+});
+
+// ---- 设置 ›「利润算法」 ----
+function profitFormInputHtml(name, label, unit) {
+  return `<span class="profit-num"><input name="${escapeAttr(name)}" type="text" inputmode="decimal" autocomplete="off" aria-label="${escapeAttr(label)}">${unit ? `<span class="muted">${unit}</span>` : ''}</span>`;
+}
+function fillProfitForm(form, settings) {
+  const el = form.elements;
+  const text = value => value ? String(value) : '';
+  el.incomeBasis.value = settings.incomeBasis;
+  el.estimateGoods.value = settings.estimateGoods ? 'yes' : 'no';
+  el.renewalYearly.value = settings.renewalYearly;
+  ['includePlatform', 'includeCompany', 'includeRenewals'].forEach(key => { el[key].value = settings[key] ? 'yes' : 'no'; });
+  productTypeDefs.forEach(({ value }) => { el[`ratio-${value}`].value = text(settings.goodsRatio[value]); });
+  paymentChannelDefs.forEach(({ value }) => {
+    el[`percent-${value}`].value = String(settings.feeRates[value].percent);
+    el[`fixed-${value}`].value = String(settings.feeRates[value].fixedUsd);
+  });
+  form.querySelectorAll('select').forEach(select => syncSelectControl(select));
+}
+// 表单现在的样子（没保存的也算）。填错的那一格在 bad 里，算的时候当它没改。
+function profitSettingsFromForm(form) {
+  const el = form.elements;
+  const settings = normalizeProfitSettings(state.profitSettings);
+  let bad = null;
+  const read = (name, max, put) => {
+    const raw = el[name].value.trim().replace(/%$/, '');
+    const value = raw ? profitNumber(raw, max) : 0;
+    if (value === null) bad ||= el[name];
+    else put(value);
+  };
+  settings.incomeBasis = el.incomeBasis.value;
+  settings.estimateGoods = el.estimateGoods.value === 'yes';
+  settings.renewalYearly = el.renewalYearly.value;
+  ['includePlatform', 'includeCompany', 'includeRenewals'].forEach(key => { settings[key] = el[key].value === 'yes'; });
+  productTypeDefs.forEach(({ value:type }) => read(`ratio-${type}`, 100, value => {
+    if (value) settings.goodsRatio[type] = value;
+    else delete settings.goodsRatio[type];
+  }));
+  paymentChannelDefs.forEach(({ value:channel }) => {
+    const rate = settings.feeRates[channel] = { ...settings.feeRates[channel] };
+    read(`percent-${channel}`, 100, value => { rate.percent = value; });
+    read(`fixed-${channel}`, 1000, value => { rate.fixedUsd = value; });
+  });
+  return { settings, bad };
+}
+function renderProfitSettings() {
+  const form = document.getElementById('profitSettingsForm');
+  const ratios = form.querySelector('[data-profit-ratios]');
+  if (!ratios.firstElementChild) {
+    ratios.innerHTML = productTypeDefs.map(({ value }) => `<span class="profit-ratio">${escapeAttr(value)}${profitFormInputHtml(`ratio-${value}`, `${value}的货款占订单额百分之几`, '%')}</span>`).join('');
+    form.querySelector('[data-profit-fee-rates]').innerHTML = paymentChannelDefs.map(({ value }) => `<div class="profit-fee-rate"><b>${escapeAttr(value)}</b>${profitFormInputHtml(`percent-${value}`, `${value}手续费百分比`, '%')}<span class="muted">+</span>${profitFormInputHtml(`fixed-${value}`, `${value}每笔固定手续费，美元`, '美元 / 笔')}</div>`).join('');
+  }
+  settingsFormFill(form, () => fillProfitForm(form, normalizeProfitSettings(state.profitSettings)));
+  renderProfitPreview();
+}
+// 右上角：照表单里现在的值（还没保存的也算），这个月是多少。
+function renderProfitPreview() {
+  if (!document.querySelector('[data-settings-panel="profit"]').classList.contains('active')) return;
+  const form = document.getElementById('profitSettingsForm');
+  loadProfitSources();
+  const { settings } = profitSettingsFromForm(form);
+  const today = datePickerToday();
+  const index = Number(today.slice(5, 7)) - 1;
+  const data = profitYearData(Number(today.slice(0, 4)), settings, today);
+  document.getElementById('profitPreviewMonth').textContent = `照现在的设置，${index + 1} 月`;
+  document.getElementById('profitPreviewValue').textContent = `毛利 ${profitMoney(data.gross[index])} · 结余 ${profitUnread(settings).length ? '—' : profitMoney(data.net[index])}`;
+  const skipped = subscriptionState.items.filter(item => item.extra?.skipProfit === true).length;
+  form.querySelector('[data-profit-skipped]').textContent = skipped ? `现在有 ${skipped} 项。` : '现在没有。';
+}
+document.getElementById('profitSettingsForm').addEventListener('input', renderProfitPreview);
+document.getElementById('profitSettingsForm').addEventListener('change', renderProfitPreview);
+document.getElementById('profitSettingsForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  if (form.dataset.saving || !canSubmitStoredData()) return;
+  const { settings, bad } = profitSettingsFromForm(form);
+  if (bad) {
+    toast(`「${bad.getAttribute('aria-label')}」要填 0 或以上的数${/^fixed-/.test(bad.name) ? '' : '，最多 100'}`, { tone:'error' });
+    bad.focus();
+    bad.select();
+    return;
+  }
+  state.profitSettings = normalizeProfitSettings(settings);
+  settingsFormRefill(form);
+  render();
+  if (!await settingsFormPersist(form)) return;
+  toast('利润算法已保存，所有月份已重算');
+});
+// 只把表单换成默认值，点了保存才算数：他填过的费率不会被一下子冲掉。
+document.getElementById('profitResetBtn').addEventListener('click', () => {
+  fillProfitForm(document.getElementById('profitSettingsForm'), defaultProfitSettings());
+  renderProfitPreview();
+  toast('已换成默认值，点「保存利润算法」才生效', { tone:'info' });
 });
 // #endregion
 // #region My tasks: the owner's own list, quick add, drawer
@@ -38004,7 +38671,7 @@ function setPage(page) {
   if (changed) closeGlobalSearchPanel();
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === `page-${target}`));
   document.querySelectorAll('[data-page]').forEach(btn => btn.classList.toggle('active', btn.dataset.page === target));
-  const names = { dashboard:'工作台', 'my-tasks':'任务', 'order-list':'订单', 'search-results':'搜索结果', logistics:'物流', amount:'金额统计', targets:'业绩目标', calendar:'日历', analysis:'经营分析', platform:'平台费用', company:'公司成本', customers:'客户', deleted:'已删除订单', subscriptions:'续费列表', 'subs-calendar':'续费日历', 'subs-analysis':'续费分析', 'subs-history':'续费历史', settings:'设置' };
+  const names = { dashboard:'工作台', 'my-tasks':'任务', 'order-list':'订单', 'search-results':'搜索结果', logistics:'物流', amount:'金额统计', targets:'业绩目标', profit:'利润', calendar:'日历', analysis:'经营分析', platform:'平台费用', company:'公司成本', customers:'客户', deleted:'已删除订单', subscriptions:'续费列表', 'subs-calendar':'续费日历', 'subs-analysis':'续费分析', 'subs-history':'续费历史', settings:'设置' };
   document.querySelector('.page-title').textContent = names[target] || '工作台';
   const activeNav = document.querySelector(`.nav-item[data-page="${target}"]`);
   if (activeNav && window.matchMedia('(max-width: 820px)').matches) {
@@ -38166,6 +38833,7 @@ function uiSettingsTab(tab) {
   if (!btn) return;
   document.querySelectorAll('[data-settings-tab]').forEach(item => item.classList.toggle('active', item === btn));
   document.querySelectorAll('[data-settings-panel]').forEach(panel => panel.classList.toggle('active', panel.dataset.settingsPanel === tab));
+  if (tab === 'profit') renderProfitPreview();
 }
 // 侧栏「设置」带红点时，点进去直接落在接口状态页。
 document.querySelector('.nav-item[data-page="settings"]')?.addEventListener('click', () => {
@@ -39309,6 +39977,7 @@ document.querySelector('.settings-menu').addEventListener('click', e => {
   if (tab === 'ai') refreshAiUsage();
   if (tab === 'feishu') refreshFeishuStatus();
   if (tab === 'daily-brief') openDailyBriefSettings();
+  if (tab === 'profit') renderProfitPreview();
 });
 document.getElementById('refreshAiUsageBtn').addEventListener('click', () => refreshAiUsage());
 // ===== 设置 → 飞书通知 =====
@@ -40490,9 +41159,9 @@ function uiNavCounts() {
 }
 function uiAfterPageChange(changed) {
   const page = document.querySelector('.page.active');
-  const inInsights = ['page-amount', 'page-targets', 'page-analysis'].includes(page?.id);
+  const inInsights = ['page-amount', 'page-targets', 'page-analysis', 'page-profit'].includes(page?.id);
   document.querySelector('.nav-item[data-nav-group="insights"]')?.classList.toggle('active', inInsights);
-  // 数据与目标（金额统计 / 经营分析 / 业绩目标）和费用（平台费用 / 公司成本）的二级菜单只在自己那几页展开，和续费的一样。
+  // 数据与目标（金额统计 / 经营分析 / 业绩目标 / 利润）和费用（平台费用 / 公司成本）的二级菜单只在自己那几页展开，和续费的一样。
   document.getElementById('navInsights')?.classList.toggle('open', inInsights);
   const inCosts = ['page-platform', 'page-company'].includes(page?.id);
   document.querySelector('.nav-item[data-nav-group="costs"]')?.classList.toggle('active', inCosts);
@@ -42376,6 +43045,7 @@ function checkMonthRollover() {
   }
   const [lastYear, thisYear] = [previous, current].map(month => Number(month.slice(0, 4)));
   costBookIds.forEach(book => { if (costState.year[book] === lastYear) costState.year[book] = thisYear; });
+  if (profitPage.year === lastYear) profitPage.year = thisYear;
   // 新的一个月：最近取到的汇率马上写进新月份那格，不等下一次联网；上个月那格停在原来的数。
   carryPerformanceTarget();
   applyAutoExchangeRate();
@@ -42527,6 +43197,8 @@ function orderDataWithDrawerValues(base, values = {}, { order = {}, saved = null
   const data = { ...base };
   // 抽屉里一笔一笔改过的收款记录；没改就不交，保存时沿用订单现在的。
   if (values.payments !== undefined && values.payments !== JSON.stringify(order.payments || [])) data.payments = JSON.parse(values.payments);
+  // 货款、运费同样：没改就不交。清空了交空的，存成没填。
+  ['costGoods', 'costFreight'].forEach(name => { if (values[name] !== undefined && values[name] !== String(order[name] ?? '')) data[name] = values[name]; });
   const selects = new Set(['productType', 'paymentChannel', 'orderType', 'urgentOrder', 'fullPaymentStatus', 'stage']);
   const numbers = new Set(['amount', 'paidAmount']);
   const textareas = new Set(['orderDetail', 'note']);
@@ -42801,6 +43473,18 @@ async function uiDetailSaveValues({ promote, said }) {
   // 已付金额同样不能是负数：以前 -50 照样保存，已付变成 0，阶段从尾款退回报价。
   if (values.paidAmount !== undefined && String(values.paidAmount).trim() !== '' && (!Number.isFinite(Number(values.paidAmount)) || Number(values.paidAmount) < 0)) {
     uiDetailFieldError('paidAmount', '已收要填 0 或以上的数字');
+    return;
+  }
+  // 货款、运费和手改的手续费：空着可以，填了就要是 0 或以上（number 框里认不出的字读出来是空的，看 badInput）。
+  const badCost = [...body.querySelectorAll('[data-dedit="costGoods"], [data-dedit="costFreight"], [data-pay-fee]')].find(input => input.validity.badInput || input.value !== '' && profitNumber(input.value) === null);
+  if (badCost) {
+    const name = badCost.dataset.dedit;
+    if (name) uiDetailFieldError(name, `${name === 'costGoods' ? '货款' : '运费'}要填 0 或以上的数字，没有就空着`);
+    else {
+      uiDetailTab('payment', true);
+      badCost.focus();
+      toast('手续费要填 0 或以上的数字，空着就自动算', { tone:'error' });
+    }
     return;
   }
   // 抽屉下面还开着订单弹窗：照旧先问弹窗里的改动、再关掉它（以前保存要借用订单表单；现在不借了，但这一步用户看得到，先不动）。

@@ -104,7 +104,7 @@ async function capture(page, name) {
     assert.deepEqual(await page.locator('.sidebar .nav-item[data-nav-group]').evaluateAll(list => list.map(el => el.dataset.navGroup)), ['insights', 'costs', 'subs']);
     await page.locator('.nav-item[data-page="amount"]').click();
     await page.waitForFunction(() => document.getElementById('navInsights').classList.contains('open'));
-    assert.deepEqual(await page.locator('#navInsights .nav-sub-item').allInnerTexts(), ['金额统计', '经营分析', '业绩目标']);
+    assert.deepEqual(await page.locator('#navInsights .nav-sub-item').allInnerTexts(), ['金额统计', '经营分析', '业绩目标', '利润']);
     assert.equal(await page.locator('#navCosts').evaluate(el => el.classList.contains('open')), false);
     await page.locator('.nav-item[data-nav-group="costs"]').click();
     const root = page.locator('.cost-page[data-cost-book="platform"]');

@@ -106,16 +106,16 @@ const { html } = require('./helpers/page-source');
     await settle();
 
     // 顶栏的页名：有二级菜单的每一页写自己的名字，不写上一级的（以前三页都叫「数据与目标」，两页都叫「费用」）。
-    const names={amount:'金额统计',analysis:'经营分析',targets:'业绩目标',platform:'平台费用',company:'公司成本',subscriptions:'续费列表','subs-calendar':'续费日历','subs-analysis':'续费分析','subs-history':'续费历史',settings:'设置',dashboard:'工作台'};
+    const names={amount:'金额统计',analysis:'经营分析',targets:'业绩目标',profit:'利润',platform:'平台费用',company:'公司成本',subscriptions:'续费列表','subs-calendar':'续费日历','subs-analysis':'续费分析','subs-history':'续费历史',settings:'设置',dashboard:'工作台'};
     for (const [target,name] of Object.entries(names)) {
       await page.evaluate(target=>setPage(target),target);
       assert.equal(await page.locator('.page-title').innerText(),name,'page name of '+target);
     }
 
-    // 2. 数据与目标的二级菜单：金额统计 / 经营分析 / 业绩目标，互相能切，侧栏「数据与目标」一直亮着（宽窗口页顶不放页签）。
+    // 2. 数据与目标的二级菜单：金额统计 / 经营分析 / 业绩目标 / 利润，互相能切，侧栏「数据与目标」一直亮着（宽窗口页顶不放页签）。
     await page.evaluate(()=>setPage('amount'));
     await settle();
-    for (const target of ['analysis','targets','amount']) {
+    for (const target of ['analysis','targets','profit','amount']) {
       await page.locator('#navInsights [data-page="'+target+'"]').click();
       await settle();
       assert.equal(await page.evaluate(()=>document.querySelector('.page.active')?.id),'page-'+target,'insight tab '+target);

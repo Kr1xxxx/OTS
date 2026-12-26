@@ -49,7 +49,7 @@ const ecbRates = [{ date:'2020-03-01', rates:{ USD:1.1 } }, { date:'2020-05-01',
     const card = page.locator('#orderDetailBody [data-pay-new]');
     const amount = page.locator('#detailPayAmount');
     const rows = () => page.locator('#orderDetailBody .detail-pay-row').evaluateAll(els => els.map(el => [el.querySelector('[data-pay-date]').value, el.querySelector('.detail-pay-what').firstChild.textContent, el.querySelector('strong').textContent]));
-    const head = () => page.locator('#orderDetailBody .order-detail-payment-head strong').allTextContents();
+    const head = () => page.locator('#orderDetailBody .order-detail-payment strong').allTextContents();
     const open = async id => {
       await page.evaluate(id => openOrderDetail(id, { tab:'payment' }), id);
       await page.waitForFunction(id => detailOrderId === id && document.getElementById('orderDetailDrawer').classList.contains('open'), id);

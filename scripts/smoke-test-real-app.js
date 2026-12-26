@@ -7,6 +7,7 @@
 //    原生端写出 update-ok-<版本>。更新器靠这个文件判断「新版本能用」。
 // 2. 坏掉的包：同一个 App 拷一份，让页面主脚本在启动时抛错。窗口照样能开、页面照样「加载完成」，
 //    但不能写 update-ok，这样更新器才会把它退回旧版本。
+// 3. 「出 PI」：页面交一张纸给原生端，做得出 PDF（到系统的保存框为止）。
 //
 // 用法：node scripts/smoke-test-real-app.js --app mac-app/TradeOrderSystem.app
 // 给 CI 用。在自己的 Mac 上跑之前先退出 OTS：App 只允许开一份，开着的话这里起的那一份会直接退出。
@@ -108,16 +109,30 @@ async function main() {
     assert.ok(!fs.existsSync(path.join(recovery.dataDir, 'trade-order-system.sqlite')), 'no fresh database replaces the missing one');
   } finally { await stop(recovery); }
 
-  // The same app with a page whose script throws while starting.
-  const brokenRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ots-real-broken-app-'));
-  const brokenApp = path.join(brokenRoot, 'TradeOrderSystem.app');
-  execFileSync('/usr/bin/ditto', [app, brokenApp]);
-  const brokenPage = path.join(brokenApp, 'Contents', 'Resources', 'trade-order-system.html');
-  const html = fs.readFileSync(brokenPage, 'utf8');
+  // The same app with another end to its page's script.
+  const copyRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ots-real-app-copy-'));
+  const copyApp = path.join(copyRoot, 'TradeOrderSystem.app');
+  execFileSync('/usr/bin/ditto', [app, copyApp]);
+  const copyPage = path.join(copyApp, 'Contents', 'Resources', 'trade-order-system.html');
+  const html = fs.readFileSync(copyPage, 'utf8');
   const marker = 'appScriptCompleted = true;\nreportAppBooted();\n</script>';
   assert.equal(html.split(marker).length, 2, 'the page ends with its boot report');
-  fs.writeFileSync(brokenPage, html.replace(marker, `throw new Error("broken build");\n${marker}`));
-  const bad = launch(brokenApp, version, 'bad');
+
+  // 「出 PI」: the page hands over a sheet and the app makes a PDF of it, up to the save panel.
+  fs.writeFileSync(copyPage, html.replace(marker, () => marker.replace('</script>', `setTimeout(() => {
+    const sheets = piSheets(piData({ num:'K1', client:'Example', amount:10 }, {}, { companyName:'Example Co.' }));
+    window.webkit.messageHandlers.savePdf.postMessage({ html:piDocument(sheets), pages:sheets.length, name:'PI-K1-Example.pdf' });
+  }, 1000);\n</script>`)));
+  const paper = launch(copyApp, version, 'paper');
+  try {
+    const made = 'OTS: PDF ready';
+    await waitFor(() => paper.output().includes(made) || !running(paper.child), 90000);
+    assert.ok(paper.output().includes(made) && running(paper.child), `the page's PI did not become a PDF\n${describe(paper)}`);
+  } finally { await stop(paper); }
+
+  // A page whose script throws while starting.
+  fs.writeFileSync(copyPage, html.replace(marker, `throw new Error("broken build");\n${marker}`));
+  const bad = launch(copyApp, version, 'bad');
   try {
     // Its server came up (so the window is loading the page), then give the page as long as the good one needed, and more.
     assert.ok(await waitFor(() => fs.existsSync(bad.lock) || !running(bad.child), 60000) && fs.existsSync(bad.lock),
@@ -128,9 +143,9 @@ async function main() {
     assert.ok(running(bad.child), `the broken copy was running the whole time\n${describe(bad)}`);
   } finally {
     await stop(bad);
-    fs.rmSync(brokenRoot, { recursive: true, force: true });
+    fs.rmSync(copyRoot, { recursive: true, force: true });
   }
-  console.log(`Real app boot check passed: V${version} in its own window (WKWebView) confirmed a working page; a copy whose script throws on start did not.`);
+  console.log(`Real app boot check passed: V${version} in its own window (WKWebView) confirmed a working page and made a PDF; a copy whose script throws on start did not.`);
 }
 
 module.exports = { running, argument, waitFor, launch, stop, describe };

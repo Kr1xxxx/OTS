@@ -94,7 +94,7 @@ const { html } = require('./helpers/page-source');
     await page.evaluate(()=>openOrderDetail('o-due'));
     await settle();
     assert.equal(await page.locator('#detailCopyTextBtn, #detailCopyMenu').count(),0,'order drawer has no 文案 button');
-    assert.deepEqual(await page.locator('.order-detail-topline .order-action-group .btn:visible').allInnerTexts().then(t=>t.map(s=>s.trim())),['客户档案','复制订单','完整编辑…']);
+    assert.deepEqual(await page.locator('.order-detail-topline .order-action-group .btn:visible').allInnerTexts().then(t=>t.map(s=>s.trim())),['客户档案','复制订单','出 PI','完整编辑…']);
     await page.evaluate(()=>closeOrderDetail());
     await page.evaluate(()=>setPage('settings'));
     await page.locator('[data-settings-tab="order"]').click();

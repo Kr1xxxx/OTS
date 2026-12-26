@@ -103,7 +103,7 @@ function seededStore() {
     const category = page.locator('#subsArcCategory');
     const centre = () => category.locator('.arc-center').innerText();
     await endsOn(centre, /每月合计\s*¥168\.98\s*3 类/);
-    await endsOn(() => category.locator('.arc-legend').innerText(), /软件\s*1 项\s*¥21\.23\s*13%\s*AI\s*1 项\s*¥142\.00\s*84%\s*其他\s*1 项\s*¥5\.75\s*3%/);
+    await endsOn(() => category.locator('.arc-legend').innerText(), /AI\s*1 项\s*¥142\.00\s*84%\s*软件\s*1 项\s*¥21\.23\s*13%\s*其他\s*1 项\s*¥5\.75\s*3%/);
     await category.locator('.arc-row[data-key="AI"]').hover();
     await endsOn(centre, /AI\s*¥142\.00\s*占 84%/);
     assert.equal(await category.locator('.arc-seg[data-dim]').count(), 2);

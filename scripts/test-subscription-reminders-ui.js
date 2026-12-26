@@ -117,7 +117,7 @@ const addMonths = (text, months) => {
     await click('', { locator:option });
     await page.waitForFunction(() => document.getElementById('subscriptionRemind').value === '14');
     assert.match(await page.locator('#subscriptionAutoRenewText').innerText(), /提前 14 天提醒/);
-    assert.match(await page.locator('#subscriptionPreviewWhen').innerText(), /10天后扣费/);
+    assert.match(await page.locator('#subscriptionPreviewWhen').innerText(), /10 天后扣费/);
     await click('#subscriptionSaveBtn');
     await page.waitForFunction(() => !document.getElementById('subscriptionEditModal').classList.contains('open'));
     await h.waitToast(page, 'Vultr 已添加');
@@ -130,7 +130,7 @@ const addMonths = (text, months) => {
     await click('#notifBtn');
     const vultrCard = bellCards().filter({ hasText:'Vultr' });
     await vultrCard.waitFor();
-    assert.equal(await vultrCard.locator('.notif-cd').innerText(), '10天后扣费');
+    assert.equal(await vultrCard.locator('.notif-cd').innerText(), '10 天后扣费');
     await page.keyboard.press('Escape');
 
     // ---- 3. Analysis: the number animation's keyframes are parsed (a stray } used to swallow them) ----

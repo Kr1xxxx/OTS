@@ -42,12 +42,12 @@ const customers = {
     });
     assert.equal(pay.meta, false, 'the 已收 N% · 收款方式 · 订单类型 line is gone');
     assert.ok(!/收款方式 PayPal · 定金订单/.test(pay.text), pay.text);
-    assert.deepEqual([pay.amount, pay.paid], ['订单金额', '已收'], 'the input is called 已收 like the big number above it');
-    assert.equal(pay.hint, '收到钱就把「已收」改成累计收到的总数，付款截图在「附件」页加。');
+    assert.deepEqual([pay.amount, pay.paid], ['订单金额', undefined], '已收 is the sum of the payments, not a field of its own');
+    assert.equal(pay.hint, '付款截图在「附件」页加。');
     assert.ok(/定金：\$930 USD（30%） · 已收/.test(pay.text), `the deposit line stays: ${pay.text}`);
     assert.deepEqual([pay.channelNative, pay.currencyNative], [false, false], 'payment channel and currency stay dropdowns');
     // The summary still follows the inputs before saving.
-    await page.fill('#orderDetailBody [data-dedit="paidAmount"]', '3100');
+    await page.fill('#orderDetailBody [data-dedit="amount"]', '930');
     assert.equal(await page.evaluate(() => document.querySelectorAll('.order-detail-payment-head strong')[2].textContent), '已收齐');
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.getElementById('confirmModal').classList.contains('open'));

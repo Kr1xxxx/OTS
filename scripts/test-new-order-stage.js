@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 
-const { extractFunction } = require('./helpers/page-source');
+const { extractFunction, paymentFunctions } = require('./helpers/page-source');
 
 const context = vm.createContext({
   Date,
@@ -27,6 +27,9 @@ const context = vm.createContext({
   normalizePaymentChannelValue(value) { return String(value || '').trim(); },
   nextOrderNum() { return 'SO26082799'; },
   normalizeDate() { return '2026-08-27'; },
+  parseDate(value) { return new Date(value || 0); },
+  datePickerToday() { return '2026-08-27'; },
+  renamedPaymentChannel(value) { return value; },
   nowText() { return '2026-08-27 12:00'; },
   normalizeMonth() { return '2026-08'; },
   finalizedOrderAttachments(value) { return value || []; },
@@ -37,6 +40,7 @@ const context = vm.createContext({
   money(value, currency = 'USD') { return `${currency} ${value}`; },
   stageDef(key) { return { name:key }; }
 });
+vm.runInContext(paymentFunctions, context);
 vm.runInContext(extractFunction('finiteMoneyOrNull'), context);
 vm.runInContext(extractFunction('restoreAutoPaymentsOnStageExit'), context);
 vm.runInContext(extractFunction('normalizeOrderNum'), context);

@@ -91,7 +91,7 @@ const { readXlsx } = require('./helpers/read-xlsx');
     assert.equal(await page.locator('#exportMonthField').isVisible(), false, 'the month range is about orders');
     await pick('customers', '客户');
     assert.equal(await page.locator('#exportGoBtn').isDisabled(), true);
-    assert.equal(await text('#exportFootInfo'), '客户和订单至少勾一样');
+    assert.equal(await text('#exportFootInfo'), '客户、订单、收款记录至少勾一样');
     await pick('customers', '客户');
     await h.click(page, '#exportGoBtn', '导出表格');
     await closed();

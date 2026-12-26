@@ -207,7 +207,7 @@ const PASTE_FORCE_KEYS = ['createdAt', 'currency', 'paymentChannel', 'productTyp
     assert.deepEqual(await order('o-full-partial'), { stage:'production', amount:1000, paidAmount:500, depositAmount:1000, depositPercent:100, orderType:'全款订单' });
     // 抽屉里给全款单填已收 500，保存后还是 500。
     await page.evaluate(() => openOrderDetail('o-full-drawer', { tab:'payment' }));
-    const drawerPaid = page.locator('#orderDetailBody [data-dedit="paidAmount"]').first();
+    const drawerPaid = page.locator('#detailPayAmount');
     await drawerPaid.click({ clickCount:3 });
     await page.keyboard.type('500');
     await page.locator('#detailSaveBtn').click();

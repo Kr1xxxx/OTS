@@ -34112,7 +34112,7 @@ function costItemLines(item, today = datePickerToday()) {
   const bid = costBidNote(item, today);
   const click = costClickCents(item);
   const clickText = click ? `每次点击 ${costClickText(click)} · 月均 ${item.clicks.toLocaleString('en-US')} 次` : '';
-  const total = item.per === 'month' ? '每月固定' : `总额 ${costMoney(item.amount * 100)}`;
+  const total = item.per === 'month' ? '每月固定' : `总额\u00a0${costMoney(item.amount * 100)}`;
   let line;
   if (bid || dueText) {
     line = [bid && `<span class="${bid.soon ? 'cost-due' : 'cost-bid-past'}">${escapeAttr(bid.text)}</span>`, dueText && `<span class="cost-due">${escapeAttr(dueText)}</span>`, escapeAttr(total)].filter(Boolean).join(' · ');

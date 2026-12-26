@@ -77,10 +77,23 @@ async function tasks() {
     await h.endsOn(() => page.locator('.gliding').count(), 0);
     await page.click('[data-my-task-view="calendar"]');
     assert.deepEqual(await played(page), []);
-    // 翻月：往后翻从右边进来，往前翻从左边。
+    // 翻月：往后翻从右边进来，往前翻从左边；动的是格子里的内容，月历本身不动。
     await page.click('[data-my-task-month="1"]');
     await page.click('[data-my-task-month="-1"]');
-    assert.deepEqual((await played(page)).filter(item => item.id === 'myTaskMonthGrid').map(item => item.from), ['translateX(16px)', 'translateX(-16px)']);
+    const turned = await played(page);
+    assert.deepEqual([...new Set(turned.map(item => item.from).filter(from => from.startsWith('translateX')))], ['translateX(16px)', 'translateX(-16px)']);
+    assert.equal(turned.some(item => item.id === 'myTaskMonthGrid'), false);
+    // 月底和下月初两页都有：这几天的任务跟着整页走，不从最下一行飞到最上一行。
+    await page.evaluate(() => {
+      const month = document.getElementById('myTaskMonthGrid').dataset.month;
+      myTaskState.tasks.forEach(task => { task.dueOn = `${subscriptionMonthShift(month, 1)}-01`; });
+      renderMyTasks();
+    });
+    assert.ok(await page.locator('#myTaskMonthGrid .out [data-my-task-id]').count());
+    await still(page);
+    await played(page);
+    await page.click('[data-my-task-month="1"]');
+    assert.deepEqual((await played(page)).filter(item => item.from.startsWith('translate(')), []);
     assert.deepEqual(errors, []);
   } finally { await close(); }
 }

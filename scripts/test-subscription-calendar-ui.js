@@ -160,6 +160,13 @@ const now = new Date('2026-03-18T10:00:00+08:00');
     }
     await page.setViewportSize({ width:1440, height:920 });
     await h.frames(page);
+    // 按年看时翻年也有动作（卡片里的内容滑进来），翻回来还是 2026 年。
+    assert.ok(await page.evaluate(() => {
+      document.querySelector('[data-subs-cal-shift="1"]').click();
+      return document.querySelector('#subsCalendar .subs-cal-ym > *').getAnimations().length;
+    }));
+    await page.locator('[data-subs-cal-shift="-1"]').click();
+    assert.equal(await page.locator('#subsCalTitle').innerText(), '2026年');
     await months.nth(4).click();
     assert.equal(await page.locator('#subsCalTitle').innerText(), '2026年5月');
     assert.equal(await page.locator('#subsCalMode [aria-pressed="true"]').innerText(), '月');

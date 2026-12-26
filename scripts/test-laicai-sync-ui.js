@@ -171,6 +171,7 @@ const shots = process.env.LAICAI_SHOTS || '';
     await page.click(ask('o1700000000009', 'laicai'));
     await line('已同步 4 张，还有 1 张没传上去');
     assert.deepEqual(laicai.sent().at(-1).keep_lai, ['amount', 'stage']);
+    assert.equal(await page.isVisible(ask('o1700000000010', 'same')), true, '来财里有同号的单，可以说是同一张');
     laicai.freed = true;
     await page.click(ask('o1700000000010', 'retry'));
     await line('已同步 5 张');

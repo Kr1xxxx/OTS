@@ -152,13 +152,16 @@ function createLaicaiSync({ currentDatabase, send, imagePath, now = Date.now, de
       rows.forEach((row, id) => {
         if (row.state === 'old') return;
         const order = here.get(id);
-        const next = { ...row };
+        const next = { ...row, todo:order ? pictureUrls(order).filter(url => !row.files[url]).length : 0 };
+        let answerGone = false;
         if (order && isFormal(order)) {
           next.num = text(order.num);
           next.client = text(order.client);
-          next.todo = pictureUrls(order).filter(url => !row.files[url]).length;
           const changed = row.hash !== fingerprint(orderPayload(order, s.profile(order.client)), row.in_laicai);
           if (changed || !row.in_laicai && row.state === 'left') next.state = 'pending';
+          // 人答的是改之前的那张单：单子又改了，旧的回答就不算，让来财重新问。
+          answerGone = changed && Object.keys(row.answer || {}).length > 0;
+          if (answerGone) next.answer = {};
           else if (row.result.status === 'ots_deleted') { next.state = 'sent'; next.result = {}; }
           if (next.state === 'pending' && row.state !== 'pending') { next.tries = 0; next.next_try = 0; }
         } else if (!row.in_laicai) {
@@ -169,7 +172,7 @@ function createLaicaiSync({ currentDatabase, send, imagePath, now = Date.now, de
           next.state = 'left';
           if (row.result.status !== 'removed') next.result = { status:'ots_deleted' };
         }
-        if (['state', 'num', 'client', 'todo'].some(key => next[key] !== row[key]) || row.state === 'new') s.put(next);
+        if (['state', 'num', 'client', 'todo'].some(key => next[key] !== row[key]) || row.state === 'new' || answerGone) s.put(next);
       });
     });
   }
@@ -184,13 +187,17 @@ function createLaicaiSync({ currentDatabase, send, imagePath, now = Date.now, de
     let response;
     try { response = await send(path, options); } catch (_) { response = { status:0 }; }
     const { status, data } = response;
+    // 来财的回答都带 ok；没有的是半路上别人回的（防火墙的拦截页、转发出错），当成暂时连不上，不算来财拒绝。
+    const theirs = typeof data?.ok === 'boolean';
     // 403 forbidden：登录没问题，是来财里这个账号不是系统管理员，重新登录没有用。
     if (status === 403 && data?.error === 'forbidden') stopped = 'not_admin';
-    else if (status === 401 || status === 403) stopped = 'login';
+    else if (status === 401 || (status === 403 && theirs)) stopped = 'login';
     else if (status === 426) stopped = 'old_version';
     else if (status === 429) limitedUntil = now() + Math.min(3600, Math.max(1, Number(data?.retry_after_s) || 600)) * 1000;
     // 接口整个找不到（来财那边还没上线）也当成暂时连不上，不算这些单被拒绝。
-    else if (!status || status >= 500 || status === 408 || (status === 404 && path === 'ots/orders')) {
+    else if (!theirs || status >= 500 || status === 408 || (status === 404 && path === 'ots/orders')) {
+      // 图片传不上去只让这张图片过一会儿再来，别的图片和订单照传。
+      if (path !== 'ots/orders') return { status:0 };
       offlineTries += 1;
       offlineUntil = now() + wait(offlineTries);
     } else {
@@ -250,15 +257,16 @@ function createLaicaiSync({ currentDatabase, send, imagePath, now = Date.now, de
     return true;
   }
 
+  const hasPicture = row => row.in_laicai === 'yes' && row.todo > 0 && ['sent', 'needs-answer', 'refused'].includes(row.state);
   async function sendPicture(s) {
-    const row = s.rows().find(item => item.in_laicai === 'yes' && item.todo > 0 && ['sent', 'needs-answer', 'refused'].includes(item.state) && item.next_try <= now());
-    const order = row && s.order(row.id);
-    const url = order && pictureUrls(order).find(item => !row.files[item]);
-    if (!url) return false;
+    const next = s.rows().filter(item => hasPicture(item) && item.next_try <= now()).sort((a, b) => a.tries - b.tries)
+      .map(row => { const order = s.order(row.id); return { row, order, url:order && pictureUrls(order).find(item => !row.files[item]) }; }).find(item => item.url);
+    if (!next) return false;
+    const { row, order, url } = next;
     const done = entry => {
       const latest = store()?.row(row.id);
       if (!latest) return false;
-      store().put({ ...latest, files:{ ...latest.files, [url]:entry }, todo:Math.max(0, latest.todo - 1), updated_at:now() });
+      store().put({ ...latest, files:{ ...latest.files, [url]:entry }, todo:Math.max(0, latest.todo - 1), tries:0, next_try:0, updated_at:now() });
       return true;
     };
     let bytes;
@@ -270,6 +278,11 @@ function createLaicaiSync({ currentDatabase, send, imagePath, now = Date.now, de
     const query = new URLSearchParams({ order:row.id, sha, name:pictureName(order, url) });
     const response = await ask(`ots/files?${query}`, { method:'POST', headers:{ 'Content-Type':'application/octet-stream', 'Content-Length':bytes.length }, body:bytes, timeout:60000, deadline:180000 });
     if (!response) return false;
+    if (!response.status) {
+      const latest = store()?.row(row.id);
+      if (latest) store().put({ ...latest, tries:latest.tries + 1, next_try:now() + wait(latest.tries + 1) });
+      return Boolean(latest);
+    }
     if (response.status === 200) return done({ sha });
     if (response.status === 404 || response.status === 410) {
       const latest = store()?.row(row.id);
@@ -304,7 +317,7 @@ function createLaicaiSync({ currentDatabase, send, imagePath, now = Date.now, de
   // 一轮跑完：还有没传的，到该再试的时候再来；都传完了也隔几分钟看一眼。
   function plan() {
     if (!isOn() || stopped) return;
-    const waiting = store().rows().filter(row => row.state === 'pending').map(row => row.next_try);
+    const waiting = store().rows().filter(row => row.state === 'pending' || hasPicture(row)).map(row => row.next_try);
     const next = dirty ? 0 : waiting.length ? Math.min(...waiting) : now() + tickMs;
     runIn(Math.max(Math.min(delayMs, 1000), Math.min(tickMs, Math.max(next, holdUntil()) - now())));
   }
@@ -357,10 +370,12 @@ function createLaicaiSync({ currentDatabase, send, imagePath, now = Date.now, de
     return status();
   }
 
+  // 来财里已经有人录了同号的单：很可能就是这张，让人说「是同一张」。早就连着的单改号撞了别人的不算。
+  const sameNumber = row => row.state === 'refused' && row.result.error === 'num_taken' && row.in_laicai !== 'yes';
   const view = row => ({
     id:row.id, num:row.num, client:row.client, state:row.state, ask:row.state === 'needs-answer' ? row.result.status : '', message:text(row.result.message),
     ...(row.result.candidates ? { candidates:row.result.candidates } : {}), ...(row.result.conflicts ? { conflicts:row.result.conflicts } : {}),
-    ...(row.in_laicai === 'maybe' ? { unsure:true } : {}),
+    ...(row.in_laicai === 'maybe' ? { unsure:true } : {}), ...(sameNumber(row) ? { sameNumber:true } : {}),
     pictureProblems:Object.values(row.files).map(file => file.problem).filter(Boolean)
   });
   const waitingFor = row => ['pending', 'needs-answer', 'refused'].includes(row.state) || (row.state === 'sent' && row.todo > 0);
@@ -398,7 +413,7 @@ function createLaicaiSync({ currentDatabase, send, imagePath, now = Date.now, de
       : asked === 'possible_duplicate' && choice === 'create' ? { create_anyway:true }
         : asked === 'conflict' && choice === 'ots' && open.length ? { use_ots:fields(open), ...(locked.length ? { keep_lai:fields(locked) } : {}) }
           : asked === 'conflict' && choice === 'laicai' ? { keep_lai:fields(conflicts) } : null;
-    if (asked === 'possible_duplicate' && choice === 'same') s.put({ ...row, state:'old', result:{ status:'same_order' }, answer:{}, updated_at:now() });
+    if (choice === 'same' && (asked === 'possible_duplicate' || (row && sameNumber(row)))) s.put({ ...row, state:'old', result:{ status:'same_order' }, answer:{}, updated_at:now() });
     else if (given) s.put({ ...row, state:'pending', answer:{ ...row.answer, ...given }, tries:0, next_try:0, updated_at:now() });
     else fail('这张单的情况变了，请再看一下', 409);
     run();

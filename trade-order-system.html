@@ -21751,7 +21751,10 @@ function laicaiAskHtml(order) {
     const open = conflicts.some(item => !item.locked);
     lines = [open ? '两边都改过，用哪边的？' : '两边不一样，这几项只能在来财改', ...conflicts.map(item => `${laicaiFieldNames[item.field] || item.field}：OTS 是 ${laicaiConflictValue(item.field, item.ots)}，来财是 ${laicaiConflictValue(item.field, item.lai)}${open && item.locked ? '（只能以来财为准）' : ''}`)];
     buttons = (open ? button('ots', '用 OTS 的') : '') + button('laicai', '以来财为准');
-  } else lines = [`来财没有收：${order.message || '没说原因'}`];
+  } else {
+    lines = [`来财没有收：${order.message || '没说原因'}`];
+    if (order.sameNumber) buttons = button('same', '是同一张，不传') + retry;
+  }
   return `<div class="laicai-ask" data-laicai-order="${escapeAttr(order.id)}"><strong>${laicaiOrderName(order)}</strong>${lines.filter(Boolean).map(line => `<div>${escapeAttr(line)}</div>`).join('')}<div class="laicai-ask-buttons">${buttons}</div></div>`;
 }
 // 一组可以展开的订单；太多的只列前 30 张。rowText：订单 → 后面那句灰字。

@@ -233,6 +233,74 @@ async function setup(run, { on = true, start = [] } = {}) {
     assert.equal(w.sync.status().sent, 1);
   });
 
+  // 半路上别人回的（没有 ok 的拦截页、转发出错）不算来财拒绝：过一会儿自己再传，也不叫人重新登录。
+  for (const status of [200, 302, 400, 403]) {
+    await setup(async w => {
+      w.laicai.reply = () => ({ status, data:{} });
+      w.save(b => b.orders.push(order('a1')));
+      await waitFor(() => w.sync.status().problem === 'offline', `a stray ${status} waits`);
+      assert.equal(w.state('a1').state, 'pending');
+      w.laicai.reply = () => null;
+      w.clock += 2 * minute;
+      w.save();
+      await w.settled();
+      assert.equal(w.state('a1').state, 'sent');
+    });
+  }
+
+  // 答过还没传成，单子又改了：旧的回答不算，重新问。没改就带着回答再传。
+  await setup(async w => {
+    w.laicai.rule = item => item.pick || item.keep_lai ? null : { status:'customer_choice', candidates:[{ id:'9', name:'A', country:'US', where:'live' }] };
+    w.save(b => b.orders.push(order('e1'), order('e2')));
+    await w.settled();
+    w.laicai.reply = () => ({ status:503 });
+    w.sync.answer({ id:'e1', choice:'customer', customerId:'9' });
+    w.sync.answer({ id:'e2', choice:'customer', customerId:'9' });
+    await waitFor(() => w.sync.status().problem === 'offline', 'the answers did not arrive');
+    w.save(b => { b.orders[0].client = 'Someone Else'; });
+    await w.quiet();
+    w.laicai.reply = () => null;
+    w.clock += 5 * minute;
+    w.save();
+    await w.settled();
+    assert.equal(w.state('e1').ask, 'customer_choice', '改过的重新问');
+    assert.equal(w.laicai.orders.has('e1'), false);
+    assert.equal(w.state('e2').state, 'sent');
+  });
+
+  // 来财里已经有同号的单：可以说「是同一张」，以后不传；已经连着的单改号撞了别人的，不给这个选择。
+  await setup(async w => {
+    w.save(b => b.orders.push(order('s1')));
+    await w.settled();
+    w.laicai.rule = () => ({ status:'refused', error:'num_taken', message:'订单号已经有了' });
+    w.save(b => { b.orders[0].num = 'K-9'; b.orders.push(order('s2')); });
+    await w.settled();
+    assert.deepEqual([w.state('s1').sameNumber, w.state('s2').sameNumber], [undefined, true]);
+    assert.throws(() => w.sync.answer({ id:'s1', choice:'same' }), /情况变了/);
+    w.sync.answer({ id:'s2', choice:'same' });
+    assert.deepEqual([w.state('s2').state, w.state('s2').status], ['old', 'same_order']);
+  });
+
+  // 一张图片老传不上去：别的图片和新订单照传；它自己过一会儿再来。退回报价又拿掉图片的单不再占着位置。
+  await setup(async w => {
+    for (const name of ['bad', 'good', 'gone']) fs.writeFileSync(path.join(w.dir, `${name}.png`), name);
+    const withPicture = (id, name) => order(id, { attachments:[{ name, fileUrl:`/attachments/${name}.png` }] });
+    w.laicai.reply = call => call.kind === 'files' && call.name !== 'good' ? { status:503 } : null;
+    w.save(b => b.orders.push(withPicture('p1', 'good'), withPicture('p2', 'bad'), withPicture('p3', 'gone')));
+    await waitFor(() => w.laicai.pictures.length === 1, 'the good picture goes through');
+    w.save(b => b.orders.push(order('p4')));
+    await waitFor(() => w.state('p4')?.state === 'sent', 'a new order does not wait');
+    assert.equal(w.sync.status().problem, '');
+    w.save(b => { Object.assign(b.orders[2], { stage:'quote', attachments:[] }); });
+    await w.quiet();
+    w.laicai.reply = () => null;
+    w.clock += 60 * minute;
+    w.save();
+    await w.settled();
+    assert.equal(w.laicai.pictures.length, 2);
+    assert.equal(w.sync.status().waiting, 0);
+  });
+
   // 要人选的：先选客户，再问是不是同一张单；两次的回答一起带上。
   await setup(async w => {
     const candidates = [{ id:'9', name:'Test Buyer', country:'US', where:'live' }, { id:'10', name:'Test Buyer', country:'FR', where:'pool' }];

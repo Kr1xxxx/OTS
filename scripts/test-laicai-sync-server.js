@@ -120,6 +120,8 @@ const order = (id, more = {}) => ({ id, num:`K-${id}`, client:'Test Buyer', amou
 
     // 同步的表读不了：保存照样成功。
     const db = new DatabaseSync(path.join(dataDir, 'trade-order-system.sqlite'));
+    // 服务可能正在记 d2 的结果：和软件自己的连接一样等一下，不马上报「database is locked」。
+    db.exec('PRAGMA busy_timeout = 5000');
     db.exec('DROP TABLE laicai_sync_orders; DROP TABLE laicai_sync_meta;');
     db.close();
     await save([order('a1'), order('c1')]);

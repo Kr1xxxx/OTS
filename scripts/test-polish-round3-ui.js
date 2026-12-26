@@ -7,6 +7,7 @@
 // 4. order list, nothing found: no page bar under it; clearing brings it back
 // 5. customer › WhatsApp: a failed read says so in the panel, with the button that reads again
 // 6. renewal history: two columns that read down the left one, then down the right one
+// 7. logistics query box: carrier labels that take two rows push the button down instead of sliding under it
 // Customers, orders and renewals are made up.
 const assert = require('node:assert/strict');
 const { launchBrowser, openBoard, h, base, day } = require('./helpers/board-page');
@@ -106,9 +107,16 @@ const orders = Array.from({ length:12 }, (_, index) => ({ ...base, id:`p${index}
     assert.ok(rows[0].x === rows[1].x && rows[1].x === rows[2].x && rows[0].y < rows[1].y && rows[1].y < rows[2].y, `the first three run down the left column: ${JSON.stringify(rows)}`);
     assert.ok(rows[3].x > rows[0].x && rows[3].y === rows[0].y && rows[4].y === rows[1].y, `the rest run down the right one, on the same lines: ${JSON.stringify(rows)}`);
 
+    // ---- 7. logistics query box ----
+    await page.evaluate(() => setPage('logistics'));
+    await page.locator('#trackingLookupInput').fill('1234567890\n871032796510\n1Z999AA10123456784\nabc');
+    await page.waitForFunction(() => document.querySelectorAll('#trackingDetect .ship-pill').length === 4);
+    const gap = await page.evaluate(() => document.getElementById('trackingLookupBtn').getBoundingClientRect().top - Math.max(...[...document.querySelectorAll('#trackingDetect > *')].map(el => el.getBoundingClientRect().bottom)));
+    assert.ok(gap >= 4, `the labels end above the button: ${gap}`);
+
     assert.deepEqual(errors, []);
     await context.close();
-    console.log('Polish round 3 UI passed: Monday-first date picker, search panel footer, results page, empty order list, WhatsApp retry, renewal history columns.');
+    console.log('Polish round 3 UI passed: Monday-first date picker, search panel footer, results page, empty order list, WhatsApp retry, renewal history columns, logistics labels.');
   } finally {
     await browser.close();
   }

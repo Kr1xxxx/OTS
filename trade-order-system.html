@@ -4363,7 +4363,7 @@ html[data-theme] .kpi-spark circle { fill:var(--accent); animation:uiPop .4s 1.2
 html[data-theme] .stat-sub .up { color:var(--s-green); }
 html[data-theme] .stat-sub .down { color:var(--s-red); }
 /* 「A · B · C」折行：分隔点画在每段左边让出来的 1em 里，整行往左挪 1em 再裁掉，行首那段的点就不见了。 */
-html[data-theme] .meta-bits { display:block; margin-left:-1em; clip-path:inset(0 0 0 1em); }
+html[data-theme] .meta-bits { display:block; white-space:normal; margin-left:-1em; clip-path:inset(0 0 0 1em); }
 html[data-theme] .meta-bit { display:inline-block; max-width:100%; padding-left:1em; vertical-align:top; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 html[data-theme] .meta-bit > i { display:inline-block; width:1em; margin-left:-1em; font-style:normal; text-align:center; white-space:pre; }
 html[data-theme] .stats .stat-sub > .meta-bits { max-height:3em; }
@@ -4944,7 +4944,7 @@ html[data-theme] .logistics-query-heading { display:flex; align-items:baseline; 
 html[data-theme] .logistics-query-panel .logistics-query { display:grid; grid-template-columns:minmax(0,1fr) 230px; gap:12px 14px; align-items:start; }
 html[data-theme] .logistics-query-panel .field { margin:0; }
 html[data-theme] .logistics-query-panel textarea { min-height:84px; height:84px; padding:10px 14px; resize:vertical; border-radius:14px; font-size:13px; line-height:1.6; font-variant-numeric:tabular-nums; }
-html[data-theme] .logistics-query-side { display:flex; flex-direction:column; justify-content:space-between; gap:12px; height:84px; }
+html[data-theme] .logistics-query-side { display:flex; flex-direction:column; justify-content:space-between; gap:12px; min-height:84px; }
 html[data-theme] .tracking-detect { display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-height:24px; color:var(--gray-500); font-size:12px; }
 html[data-theme] .tracking-detect-empty { color:var(--gray-500); }
 html[data-theme] #trackingLookupBtn { width:100%; height:36px; border-radius:999px; gap:6px; }

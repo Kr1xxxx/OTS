@@ -202,7 +202,7 @@ const risks = page => page.evaluate(() => buildTaskItems().filter(task => String
     assert.equal(await text(page, '#logisticsCount'), '9 个包裹 · 8 张订单');
     const listText = await text(page, '#logisticsList');
     assert.doesNotMatch(listText, /Done Long Ago|Done Ups|Draft Holder/, '已完成和草稿默认不在列表里');
-    assert.doesNotMatch(listText, /在途 60天/);
+    assert.doesNotMatch(listText, /在途 60 ?天/);
     const firstRow = await text(page, '#logisticsList .ship-row');
     assert.match(firstRow, /Three Parcels[\s\S]*异常[\s\S]*DHL 2222 2222 22[\s\S]*第 3\/3 批[\s\S]*已 3 天/, '异常件排最前，写明第几批，徽标写「已 N 天」');
     assert.doesNotMatch(firstRow, /DHL · |异常 · 已/, '承运商和「异常」各只写一次（PR-B）');
@@ -233,7 +233,7 @@ const risks = page => page.evaluate(() => buildTaskItems().filter(task => String
     const doneUps = page.locator('#logisticsList .ship-row', { hasText:'Done Ups' });
     await doneUps.waitFor();
     assert.match(await doneUps.innerText(), /已完成/);
-    assert.doesNotMatch(await doneUps.innerText(), /在途 20天/, '已完成的单不再挂「在途 N 天」');
+    assert.doesNotMatch(await doneUps.innerText(), /在途 20 ?天/, '已完成的单不再挂「在途 N 天」');
     assert.doesNotMatch(await text(page, '#logisticsList'), /Done Long Ago/, '只看近 30 天完成的');
     await clickAt(page, '#logisticsIncludeDone');
     await page.waitForFunction(() => !/Done Ups/.test(document.getElementById('logisticsList').innerText));

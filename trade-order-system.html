@@ -6182,7 +6182,10 @@ html[data-theme] .cost-table tr.cost-all td.now { background:color-mix(in oklab,
   html[data-theme] .cost-table.long { font-size:12px; }
   /* 正在填的格子比列宽：往左盖住前一格一点，六位带小数也看得全。 */
   html[data-theme] .cost-table td.editing { z-index:1; padding:4px 0; }
-  html[data-theme] .cost-month-input { width:84px; margin-left:calc(100% - 84px); }
+  html[data-theme] .cost-month-input { width:86px; margin-left:calc(100% - 86px); padding:0 4px; }
+  html[data-theme] .cost-table .cost-edit-hint { padding-right:26px; }
+  html[data-theme] .cost-fold { text-align:left; }
+  html[data-theme] .cost-count { flex:none; }
 }
 @media(max-width:1439px) {
   html[data-theme] .cost-table { --cost-gap:8px; --cost-sum:calc(var(--cost-s) + var(--cost-gap)); font-size:12px; }
@@ -6190,6 +6193,8 @@ html[data-theme] .cost-table tr.cost-all td.now { background:color-mix(in oklab,
 }
 @media(max-width:1299px) {
   html[data-theme] .cost-table { --cost-gap:5px; font-size:11.5px; }
+  html[data-theme] .cost-table tr.cost-group td:first-child { padding-right:4px; }
+  html[data-theme] :is(.cost-count, .cost-fold-i) { margin-left:4px; }
 }
 html[data-theme] .cost-table tr.cost-all small { display:block; margin-top:3px; color:var(--gray-500); font:500 11.5px/1.2 var(--sans); }
 /* 记一笔弹窗：比续费的小弹窗宽一点，下面是摊到哪几个月的小条。 */

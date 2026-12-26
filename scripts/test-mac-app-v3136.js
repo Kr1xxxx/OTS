@@ -167,12 +167,26 @@ function checkNativeSources() {
   const notifications = read('mac-app/native/Sources/TradeOrderSystemNative/TaskNotifications.swift');
   assert.match(main, /message\.name == "taskReminders"/, 'main.swift: the page hands its timed tasks over');
   assert.match(main, /message\.name == "dailyBriefs"/, 'main.swift: the page hands its daily briefs over');
-  assert.match(main, /kind == \.task \? "otsOpenTaskReminder" : "otsOpenDailyBrief"[\s\S]{0,80}evaluateJavaScript\("window\.\\\(function\) && window\.\\\(function\)\(/, 'main.swift: a clicked reminder opens its task, a clicked brief the dashboard');
+  assert.match(main, /openInPage\(kind == \.task \? "otsOpenTaskReminder" : "otsOpenDailyBrief", id\)/, 'main.swift: a clicked reminder opens its task, a clicked brief the dashboard');
+  assert.match(main, /func openInPage\([\s\S]{0,400}evaluateJavaScript\("window\.\\\(function\) && window\.\\\(function\)\(/, 'main.swift: the page opens what the host asks for');
+  // The menu bar icon, the quick task box and closing the window. scripts/smoke-test-mac-bar.js uses them in the built
+  // app; here: every page function the host names exists in the page, and every way out still leads to a saved quit.
+  const pageHtml = read('trade-order-system.html');
+  for (const name of new Set([...main.matchAll(/"(ots[A-Z]\w+)"|window\.(ots[A-Z]\w+)/g)].map(match => match[1] || match[2]))) {
+    assert.ok(new RegExp(`window\\.${name} = `).test(pageHtml), `main.swift calls ${name}, which the page does not define`);
+  }
+  assert.match(main, /if macBar\.keepRunning, pageBooted \{ hideMainWindow\(\) \} else \{ beginTermination\(replyToApplication: false\) \}/, 'main.swift: a closed window stays only with a working page and when the page asked for it');
+  assert.match(main, /func hideMainWindow\(\)[\s\S]{0,300}flushPendingSave/, 'main.swift: closing the window sends what is not saved yet');
+  assert.match(main, /applicationShouldHandleReopen[\s\S]{0,200}showMainWindow\(\)/, 'main.swift: the Dock icon brings the window back');
+  const quickPanel = read('mac-app/native/Sources/TradeOrderSystemNative/QuickTaskPanel.swift');
+  assert.match(quickPanel, /\.nonactivatingPanel/, 'QuickTaskPanel.swift: the app in front stays in front');
+  assert.match(quickPanel, /hidesOnDeactivate = false/, 'QuickTaskPanel.swift: the box shows while OTS is in the back');
   assert.match(notifications, /pathExtension == "app"[\s\S]{0,120}UNUserNotificationCenter\.current\(\) : nil/, 'TaskNotifications.swift: no notification centre outside an app bundle');
   assert.match(notifications, /case \.notDetermined:[\s\S]{0,300}guard current\(\)\.values\.contains\(where: \{ !\$0\.isEmpty \}\) else \{ return \}[\s\S]{0,80}requestAuthorization/, 'TaskNotifications.swift: permission is asked for only with something to announce');
   // The Swift files must stay balanced (no Swift compiler here): brackets in code only, skipping
   // comments and string literals but counting the code inside string interpolations \( … ).
-  for (const [name, text] of [['main.swift', main], ['AppUpdater.swift', updater], ['TaskNotifications.swift', notifications]]) {
+  for (const [name, text] of [['main.swift', main], ['AppUpdater.swift', updater], ['TaskNotifications.swift', notifications], ['QuickTaskPanel.swift', quickPanel],
+    ...['MenuBarItem.swift', 'GlobalHotKey.swift'].map(name => [name, read(`mac-app/native/Sources/TradeOrderSystemNative/${name}`)])]) {
     assert.deepEqual(swiftBracketBalance(text), { '{':0, '(':0, '[':0 }, `${name}: unbalanced brackets`);
   }
 }

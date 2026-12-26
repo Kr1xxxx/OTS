@@ -5321,6 +5321,8 @@ html[data-theme] .exchange-rules { color:var(--gray-500); font-size:12px; line-h
 html[data-theme] #dailyBriefForm { row-gap:16px; }
 html[data-theme] #dailyBriefForm .field { max-width:180px; }
 html[data-theme] #dailyBriefForm .link-btn { display:inline; margin:0; padding:0; color:var(--accent-ink); font-size:inherit; }
+html[data-theme] .settings-note { min-width:0; margin-top:-6px; color:var(--gray-600); font-size:12px; line-height:1.5; }
+html[data-theme] .settings-note.is-warning { color:var(--orange-700, var(--orange-600)); }
 html[data-theme] .daily-brief-card { max-width:560px; padding:4px 16px; border:1px solid var(--hairline); border-radius:16px; background:var(--surface-soft); }
 html[data-theme] .daily-brief-title { display:block; padding:10px 0; color:var(--gray-900); font-size:13.5px; font-weight:600; }
 html[data-theme] .daily-brief-row { display:grid; grid-template-columns:22px minmax(0, 1fr) auto; gap:8px; padding:10px 0; border-top:1px solid var(--hairline); font-size:13px; line-height:1.5; }
@@ -7759,6 +7761,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           <button class="settings-menu-item" type="button" data-settings-tab="ai">AI 识别</button>
           <button class="settings-menu-item" type="button" data-settings-tab="feishu">飞书通知</button>
           <button class="settings-menu-item" type="button" data-settings-tab="daily-brief">每日简报</button>
+          <button class="settings-menu-item" type="button" data-settings-tab="mac-bar">菜单栏和快捷键</button>
           <button class="settings-menu-item" type="button" data-settings-tab="api">接口状态<i class="menu-alert" id="settingsApiAlert" hidden></i></button>
           <button class="settings-menu-item" type="button" data-settings-tab="appearance">外观</button>
         </aside>
@@ -8038,6 +8041,17 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
             <div class="settings-card">
               <div><strong>今天这条</strong><div class="muted">照现在的单子和任务写的，到点前改了会跟着变</div></div>
               <div class="daily-brief-card" id="dailyBriefPreview"></div>
+            </div>
+          </div>
+          <div class="settings-panel" data-settings-panel="mac-bar">
+            <div class="section-head"><div><div class="section-title">菜单栏和快捷键</div><div class="section-meta">正在用别的软件时，看一眼今天的事，或者记一条任务，不用切回 OTS</div></div></div>
+            <div class="settings-card">
+              <form class="settings-form" id="macBarForm" autocomplete="off" novalidate>
+                <label class="pick-switch settings-switch span-2"><input type="checkbox" role="switch" name="icon"><span><b>菜单栏图标</b><small>屏幕右上角的小图标，旁边是今天和逾期的任务数。点开能勾掉任务、看要收的钱</small></span></label>
+                <div class="field"><label for="macBarHotKey">快捷键记任务</label><select id="macBarHotKey" name="hotKey" aria-describedby="macBarHotKeyNote"></select></div>
+                <div class="settings-note span-2" id="macBarHotKeyNote"></div>
+                <label class="pick-switch settings-switch span-2"><input type="checkbox" role="switch" name="stay"><span><b>关掉窗口后留在菜单栏</b><small>点红色的关闭按钮只收起窗口，图标和快捷键照样能用；点菜单栏的「打开 OTS」或 Dock 里的图标，窗口就回来。要退出按 ⌘Q</small></span></label>
+              </form>
             </div>
           </div>
           <div class="settings-panel" data-settings-panel="appearance">
@@ -9158,12 +9172,12 @@ const safeStorage = {
     queueServerPref(key, null);
   }
 };
-// 主题、强调色、「发送到飞书群」的选择、每日问候、通知列表和已读、工作台布局、订单列表行距、续费列表分组、任务页看清单还是看板、业绩目标是不是沿用来的、金额是不是藏起来、每日简报几点发到哪。
+// 主题、强调色、「发送到飞书群」的选择、每日问候、通知列表和已读、工作台布局、订单列表行距、续费列表分组、任务页看清单还是看板、业绩目标是不是沿用来的、金额是不是藏起来、每日简报几点发到哪、菜单栏图标和快捷键。
 // localStorage 跟着页面地址走，地址里有端口：上次的端口被占、Mac App 换了端口启动，这些就全没了
 // （主题回到默认，几百条通知全部变回未读）。所以本机服务在数据目录里也存一份，并写进它发出的页面
 // （ots-prefs 这个 meta）：页面一开始就用它盖住 localStorage，之后每次改动两边都写。
 // 服务那边的 null 表示「特意清掉了」（比如主题改回跟随系统），页面这边还留着旧值的话也清掉。
-const serverPrefKeys = new Set(['trade-order-system-theme', 'ots-accent-v1', 'ots-skin-v1', 'ots-feishu-send-v1', 'ots-greet-v1', 'ots-notif-read-v1', 'ots-notif-events-v1', 'ots-dashboard-layout-v1', 'ots-order-list-density-v1', 'ots-renewal-group-v1', 'ots-my-tasks-view-v1', 'ots-my-tasks-group-v1', 'ots-target-carried-v1', 'ots-hide-amounts-v1', 'ots-daily-brief-v1']);
+const serverPrefKeys = new Set(['trade-order-system-theme', 'ots-accent-v1', 'ots-skin-v1', 'ots-feishu-send-v1', 'ots-greet-v1', 'ots-notif-read-v1', 'ots-notif-events-v1', 'ots-dashboard-layout-v1', 'ots-order-list-density-v1', 'ots-renewal-group-v1', 'ots-my-tasks-view-v1', 'ots-my-tasks-group-v1', 'ots-target-carried-v1', 'ots-hide-amounts-v1', 'ots-daily-brief-v1', 'ots-mac-bar-v1']);
 const pendingServerPrefs = new Map();
 let serverPrefsAdopted = false;
 let serverPrefTimer = 0;
@@ -11611,6 +11625,7 @@ let appFirstLoadDrawn = false;
 let appBootReportMode = '';
 function reportAppBooted() {
   if (!appScriptCompleted) return;
+  syncMacBar();
   // 要登录、还停在登录页（数据要登录后才读）：按服务端体检说数据库能不能读来报，见 loginGateHealth。
   if (loginGateHealth !== null && !appBootReportMode && !appFirstLoadDrawn) {
     appBootReportMode = loginGateHealth ? 'login' : 'login-failed';
@@ -11792,6 +11807,7 @@ function toggleAmountsHidden() {
   if (amountsHidden) safeStorage.setItem(hideAmountsKey, '1');
   else safeStorage.removeItem(hideAmountsKey);
   applyAmountsHidden();
+  syncMacBar();
   // 设置页上只有正在填的框，重画会把没保存的冲掉。
   if (document.getElementById('page-settings').classList.contains('active')) uiRenderNotifs();
   else render();
@@ -19521,6 +19537,11 @@ function buildGlobalSearchResults(query = '', { allTracking = false } = {}) {
 function globalSearchCapture(query) {
   return [...query].length < 2 ? null : myTaskParseQuick(query, datePickerToday(), myTaskNowTime());
 }
+// 记下以后说一句认出了什么：「明天 15:00 · 优先级 高 · 工作」。
+function myTaskSavedText(task) {
+  const when = [task.dueOn && myTaskDayText(task.dueOn, datePickerToday()), task.dueTime].filter(Boolean).join(' ');
+  return [when, task.priority && `优先级 ${myTaskPriorityNames[task.priority]}`, task.category, myTaskRepeatNames[task.repeat]].filter(Boolean).join(' · ');
+}
 let globalSearchCapturing = false;
 // ⌘↵ 或点那一行：记成任务，人留在这一页。没记成的话搜的字留着。
 async function captureGlobalSearchTask() {
@@ -19537,9 +19558,8 @@ async function captureGlobalSearchTask() {
       closeGlobalSearchPanel();
       input.blur();
     }
-    const when = [task.dueOn && myTaskDayText(task.dueOn, datePickerToday()), task.dueTime].filter(Boolean).join(' ');
     toast(`记下了：${task.title}`, {
-      desc:[when, task.priority && `优先级 ${myTaskPriorityNames[task.priority]}`, task.category, myTaskRepeatNames[task.repeat]].filter(Boolean).join(' · '),
+      desc:myTaskSavedText(task),
       action:() => openRemindedMyTask(task.id), actionText:'打开'
     });
   } catch (error) {
@@ -35971,6 +35991,7 @@ function applyMyTasks({ tasks, columns, task }) {
   renderMyTasks();
   uiNavCounts();
   syncTaskReminders();
+  syncMacBar();
   queueDailyBriefs();
   uiRenderNotifs();
   const later = myTaskOpenLater;
@@ -37609,30 +37630,38 @@ function dailyBriefTop(items, unit, line) {
   const rest = items.length - dailyBriefLines;
   return [...items.slice(0, dailyBriefLines).map(line), rest > 0 && `还有 ${rest} ${unit}`].filter(Boolean);
 }
+// 今天该催的单（简报和菜单栏用）。照工作台待办的规则，按「稍后」放一放的不算；算以后哪天时把它们算回来。
+function ordersToCollect({ includeSnoozed = false } = {}) {
+  return todayTaskItems(buildTaskItems({ includeSnoozed })).filter(item => item.type === 'payment').map(item => state.orders.find(order => order.id === item.orderId));
+}
+// 在路上的货：几票，其中派送中的几票（out 是那几行）。
+function parcelsOnTheWay() {
+  const moving = logisticsRows().filter(row => row.shipment && logisticsInTransit.includes(row.status));
+  const out = moving.filter(row => row.status === '派送中');
+  return { count:logisticsParcelKeys(moving).size, out, outCount:logisticsParcelKeys(out).size };
+}
 // 一天的简报。date 可以是以后的日子：按「到那天还是现在这样」算。金额照实写，藏起金额时也一样。
 function dailyBrief(date) {
   return withRealAmounts(() => onDay(date, () => {
     const today = date === datePickerToday();
     const rows = [];
     // 「稍后」只到今天为止，明天起照常提醒。
-    const reminders = perOrder => todayTaskItems(buildTaskItems({ perOrder, includeSnoozed:!today }));
-    const dueOrders = reminders(false).filter(item => item.type === 'payment').map(item => state.orders.find(order => order.id === item.orderId));
+    const dueOrders = ordersToCollect({ includeSnoozed:!today });
     const usd = summaryMoney(usdDueTotal(dueOrders), 'USD');
     // 有的单还没取到汇率：合计里没有它，写「起」。
     const dueTotal = dueOrders.length ? `${usd}${dueOrders.some(order => !ecbUsdRateForOrder(order)) ? ' 起' : ''}` : '';
     if (dueOrders.length) rows.push({ icon:'💵', title:`要收的钱 ${dueOrders.length} 笔`, amount:dueTotal, lines:dailyBriefTop(dueOrders, '笔', order => `${clientDisplayName(order.client)} ${plainMoney(orderDueValue(order), order.currency)} · 下单 ${orderAgeDays(order)} 天`) });
     // 一张单只写最要紧的一条，和工作台的待办一样；催款的上面已经有了。
-    const follow = reminders(true).filter(item => item.type !== 'payment');
+    const follow = todayTaskItems(buildTaskItems({ perOrder:true, includeSnoozed:!today })).filter(item => item.type !== 'payment');
     if (follow.length) rows.push({ icon:'💬', title:`该跟进 ${follow.length} 件`, amount:'', lines:dailyBriefTop(follow, '件', item => `${item.title} · ${item.reason.replace(/，该跟进了$/, '')}`) });
     const due = myTasksDueToday(myTaskState.tasks, date);
     const now = due.filter(task => task.dueOn === date).sort(myTaskDayOrder);
     const late = due.length - now.length;
     const lateText = late ? `${now.length ? '另有 ' : '任务 '}${late} 条已过期` : '';
     if (due.length) rows.push({ icon:'✅', title:now.length ? `任务 ${now.length} 条` : lateText, amount:'', lines:now.length ? [...dailyBriefTop(now, '条', task => [task.dueTime, task.title].filter(Boolean).join(' ')), lateText].filter(Boolean) : dailyBriefTop(due.sort((a, b) => a.dueOn.localeCompare(b.dueOn)), '条', task => `${task.dueOn.slice(5)} ${task.title}`) });
-    const moving = logisticsRows().filter(row => row.shipment && logisticsInTransit.includes(row.status));
-    const parcels = logisticsParcelKeys(moving).size;
+    const { count:parcels, out:outNow } = parcelsOnTheWay();
     // 「派送中」说的是今天，明天的那条就不知道了。
-    const out = today ? moving.filter(row => row.status === '派送中') : [];
+    const out = today ? outNow : [];
     if (parcels) rows.push({ icon:'🚚', title:`在路上 ${parcels} 票`, amount:'', lines:dailyBriefTop(out, '票', row => `${clientDisplayName(row.order.client)} 的 ${carrierName(row.carrier)} 派送中`) });
     const pay = subscriptionState.loaded || costState.loaded ? dashPayoutRows(date) : [];
     const cnyTotal = (list, key = 'cny') => subscriptionWhole(list.reduce((sum, row) => sum + row[key], 0));
@@ -37662,7 +37691,7 @@ function dailyBriefReady() {
 let dailyBriefTimer = 0;
 function queueDailyBriefs() {
   clearTimeout(dailyBriefTimer);
-  dailyBriefTimer = setTimeout(() => syncDailyBriefs(), 1500);
+  dailyBriefTimer = setTimeout(() => { syncDailyBriefs(); syncMacBar(); }, 1500);
 }
 let dailyBriefSent = '';
 let dailyBriefChanged = false;
@@ -37771,6 +37800,150 @@ function formatClock(iso) {
     syncDailyBriefs({ changed:['on', 'time', 'feishu'].some(name => prefs[name] !== before[name]) });
   });
   form.addEventListener('submit', event => { event.preventDefault(); form.elements.time.blur(); });
+})();
+// #endregion
+// #region Menu bar and quick task: what the Mac app shows outside its window
+// 菜单栏图标、它的菜单、全局快捷键叫出来的小框都是 Mac 壳画的（MenuBarItem.swift、QuickTaskPanel.swift）。内容、认字和存都在这里：
+// 每次有变动就把要显示的整份交过去（macBar），壳反过来只问三件事：这行字认出了什么、存下、勾掉一条。
+// 三样开没开、用哪个键是界面偏好（ots-mac-bar-v1，见 serverPrefKeys），不进 state。
+const macBarKey = 'ots-mac-bar-v1';
+// 只给这几个选：都不是 macOS 和常用软件的键。壳认识的键在 MenuBarContent.swift 的 HotKey 里，加一个要两边一起加。
+const macBarHotKeys = { 'alt+cmd+K':'⌥⌘K', 'ctrl+cmd+K':'⌃⌘K', 'shift+cmd+Space':'⇧⌘空格', 'alt+Space':'⌥空格', '':'不用快捷键' };
+const macBarTaskLines = 6;
+const macBarDueLines = 3;
+function macBarPrefs() {
+  let saved = {};
+  try { saved = JSON.parse(safeStorage.getItem(macBarKey)) || {}; } catch (_) { /* 当作没存过 */ }
+  return { icon:saved.icon !== false, hotKey:Object.hasOwn(macBarHotKeys, saved.hotKey ?? '-') ? saved.hotKey : 'alt+cmd+K', stay:saved.stay !== false };
+}
+// 还不能看数据、不能记的时候说一句为什么；能的话是空的。
+function macBarNote() {
+  return loginPending() ? '先打开 OTS 登录' : !macHasReadDatabase() ? '数据还没读出来' : '';
+}
+function macBarContent() {
+  const { icon, hotKey, stay } = macBarPrefs();
+  const base = { icon, hotKey, keepRunning:stay && Boolean(icon || hotKey), note:macBarNote() };
+  if (base.note || !icon) return base;
+  const today = datePickerToday();
+  const { due, late, now } = myTaskDueCounts(today);
+  const tasks = myTaskGroups(due, today, 'time').flatMap(group => group.items);
+  const collect = ordersToCollect();
+  const parcels = parcelsOnTheWay();
+  return {
+    ...base,
+    count:due.length,
+    tasksHead:!myTaskState.loaded ? '还没读出来' : [now && `今天 ${now} 条`, late && `逾期 ${late} 条`].filter(Boolean).join(' · ') || '今天没有',
+    tasks:tasks.slice(0, macBarTaskLines).map(task => ({ id:task.id, title:task.title, when:myTaskLateText(task, today) || task.dueTime || '今天', late:myTaskIsLate(task, today), priority:task.priority })),
+    moreTasks:Math.max(0, tasks.length - macBarTaskLines),
+    dueHead:collect.length ? `${collect.length} 笔` : '',
+    // 菜单也在屏幕上：藏起金额时这里一样盖住。
+    due:collect.slice(0, macBarDueLines).map(order => ({ id:order.id, name:clientDisplayName(order.client), amount:money(orderDueValue(order), order.currency) })),
+    moreDue:Math.max(0, collect.length - macBarDueLines),
+    foot:parcels.count ? `在路上 ${parcels.count} 票${parcels.outCount ? ` · ${parcels.outCount} 票派送中` : ''}` : ''
+  };
+}
+// 和上次交的一样就不再交；没有变动时每分钟也看一次（到点、过了午夜）。
+let macBarSent = '';
+function syncMacBar() {
+  const handler = window.webkit?.messageHandlers?.macBar;
+  if (!handler) return;
+  const content = macBarContent();
+  const text = JSON.stringify(content);
+  if (text === macBarSent) return;
+  macBarSent = text;
+  handler.postMessage(content);
+}
+setInterval(syncMacBar, 60 * 1000);
+// 打开菜单、换了一天、电脑醒来时壳调它：窗口收着时页面自己的钟走得慢。
+window.otsRefreshMacBar = syncMacBar;
+// 壳问的三件事都回 { ok, text }，没做成时 text 是原因。
+async function answerMacBar(run) {
+  const note = macBarNote();
+  if (note) return { ok:false, text:note };
+  try {
+    return { ok:true, text:'', ...await run() };
+  } catch (error) {
+    if (error.status === 409 || error.status === 404) loadMyTasks();
+    return { ok:false, text:myTaskMenuFailed[error.status] || error.message };
+  }
+}
+// 正在打的这行字认出了什么：和任务页的输入框同一套认法。
+window.otsReadQuickTask = text => answerMacBar(() => ({
+  chips:myTaskParseQuick(text, datePickerToday(), myTaskNowTime()).found.map(({ kind, label }) => ({ text:label, alert:kind === 'priority' && label.endsWith(myTaskPriorityNames[3]) }))
+}));
+window.otsSaveQuickTask = text => answerMacBar(async () => {
+  const { found:_found, ...values } = myTaskParseQuick(text, datePickerToday(), myTaskNowTime());
+  const { task } = await writeMyTasks('save', { task:values });
+  return { text:[`记下了：${task.title}`, myTaskSavedText(task)].filter(Boolean).join(' · ') };
+});
+// 菜单里勾掉一条；菜单没关之前再点一下是撤销，和页面里的「撤销」一样回到原来的地方，会重复的把长出来的下一次收回。
+const macBarFinished = new Map();
+// 勾上马上又点一下：第二下排在第一下后面，不然它看到的还是没勾的样子。
+let macBarFinishing = Promise.resolve();
+window.otsFinishTask = (id, done) => {
+  const run = macBarFinishing.then(() => answerMacBar(() => finishTaskFromMacBar(id, done)));
+  macBarFinishing = run;
+  return run;
+};
+async function finishTaskFromMacBar(id, done) {
+  // 页面里前一下还在存：等它存完，按最新的改。
+  await myTaskWrites;
+  const task = findMyTask(id);
+  if (!task) throw Object.assign(new Error(), { status:404 });
+  if (done === (task.status === 'done')) return {};
+  if (done) {
+    const { spawned } = await writeMyTasks('move', { id, status:'done', index:0 });
+    macBarFinished.set(id, { status:task.status, index:task.position, ...(spawned && { undoSpawn:spawned.id }) });
+  } else {
+    await writeMyTasks('move', { id, ...(macBarFinished.get(id) || { status:myTaskHome(task), index:myTaskState.tasks.length }) });
+    macBarFinished.delete(id);
+  }
+  return {};
+}
+// 点了「要收的钱」里的一单，打开它的收款页；没带单号的是「还有 N 笔」，去工作台。开着的窗口不盖住，没保存的先问。
+window.otsOpenDueOrder = async id => {
+  if (loginPending()) return;
+  const drawer = document.getElementById('orderDetailDrawer');
+  if (drawer.classList.contains('open') && detailOrderId !== id) {
+    if (!await uiDetailConfirmLeave('查看其它订单')) return;
+    closeOrderDetail();
+  }
+  if (myTaskDrawerOpen()) await closeMyTaskGuarded();
+  if (document.querySelector('.modal-backdrop.open')) return toast('先关掉开着的窗口，再看这张单', { tone:'info', ms:20000, action:() => window.otsOpenDueOrder(id), actionText:'打开' });
+  if (id) openOrderDetail(id, { tab:'payment' });
+  else setPage('dashboard');
+};
+// ----- 设置 › 菜单栏和快捷键 -----
+// macOS 不给用这个键（别的软件先占了）：壳说一声，写在设置里。
+let macBarHotKeyRefused = false;
+window.otsHotKeyRefused = refused => {
+  macBarHotKeyRefused = refused;
+  renderMacBarSettings();
+};
+function renderMacBarSettings() {
+  const prefs = macBarPrefs();
+  const form = document.getElementById('macBarForm');
+  form.elements.icon.checked = prefs.icon;
+  form.elements.stay.checked = prefs.stay;
+  form.elements.stay.disabled = !prefs.icon && !prefs.hotKey;
+  form.elements.hotKey.value = prefs.hotKey;
+  const note = document.getElementById('macBarHotKeyNote');
+  const refused = Boolean(macBarHotKeyRefused && prefs.hotKey);
+  note.textContent = !isMacAppMode() ? '只在 Mac App 里有'
+    : refused ? '这个键被别的软件占用了，按了没有反应。换一个试试'
+    : prefs.hotKey ? `在任何软件里按 ${macBarHotKeys[prefs.hotKey]}，打一句话回车就记下，时间和优先级照任务页那样认` : '不用的话，菜单栏里也能记';
+  note.classList.toggle('is-warning', refused);
+}
+(function bindMacBarSettings() {
+  const form = document.getElementById('macBarForm');
+  form.elements.hotKey.innerHTML = Object.entries(macBarHotKeys).map(([value, name]) => `<option value="${value}">${name}${value === 'alt+cmd+K' ? '（默认）' : ''}</option>`).join('');
+  // 改了马上算数，没有「保存」。
+  form.addEventListener('change', () => {
+    safeStorage.setItem(macBarKey, JSON.stringify({ icon:form.elements.icon.checked, hotKey:form.elements.hotKey.value, stay:form.elements.stay.checked }));
+    renderMacBarSettings();
+    syncMacBar();
+  });
+  form.addEventListener('submit', event => event.preventDefault());
 })();
 // #endregion
 // #region Dashboard layout: the 12-column grid, the saved layout and the edit mode
@@ -39572,6 +39745,7 @@ document.querySelector('.settings-menu').addEventListener('click', e => {
   if (tab === 'ai') refreshAiUsage();
   if (tab === 'feishu') refreshFeishuStatus();
   if (tab === 'daily-brief') openDailyBriefSettings();
+  if (tab === 'mac-bar') renderMacBarSettings();
 });
 document.getElementById('refreshAiUsageBtn').addEventListener('click', () => refreshAiUsage());
 // ===== 设置 → 飞书通知 =====

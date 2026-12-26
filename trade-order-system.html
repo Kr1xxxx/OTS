@@ -5927,10 +5927,11 @@ html[data-theme] .tracking-group-line { color:var(--gray-600); font-size:12px; }
   html[data-theme] .tracking-group-fields { grid-template-columns:minmax(0, 1fr); }
 }
 /* 设置 › 同步到来财：要你选的订单一张一块（哪张单、来财问什么、几个按钮）；试跑结果和「OTS 里已删」是可以展开的几组。 */
-html[data-theme] .laicai-ask { display:grid; gap:4px; padding:14px 0; border-bottom:1px solid var(--hairline); color:var(--gray-600); font-size:12.5px; line-height:1.5; }
+html[data-theme] #laicaiOrders { min-width:0; }
+html[data-theme] .laicai-ask { display:grid; grid-template-columns:minmax(0, 1fr); gap:4px; padding:14px 0; border-bottom:1px solid var(--hairline); color:var(--gray-600); font-size:12.5px; line-height:1.5; }
 html[data-theme] .laicai-ask > strong { color:var(--gray-900); font-size:13.5px; font-weight:500; }
 html[data-theme] .laicai-ask-buttons { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
-html[data-theme] .laicai-ask-buttons .btn { height:32px; min-height:32px; padding:0 14px; border-radius:999px; font-size:12.5px; }
+html[data-theme] .laicai-ask-buttons .btn { height:auto; min-height:32px; max-width:100%; padding:5px 14px; white-space:normal; text-align:left; border-radius:999px; font-size:12.5px; }
 html[data-theme] .laicai-trial { border-bottom:0; }
 html[data-theme] .laicai-row { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; padding:7px 0 7px 17px; border-bottom:1px solid var(--hairline); color:var(--gray-900); font-size:12.5px; }
 html[data-theme] .laicai-row small { color:var(--gray-500); font-size:12px; }
@@ -21702,6 +21703,7 @@ const laicaiFieldNames = {
 const laicaiValueNames = { stage:{ paid:'生产中', shipment:'已发货', done:'已完成' }, orderType:{ full:'全款订单', deposit:'定金订单' }, balanceOwed:{ true:'还有', false:'没有' } };
 let laicaiPollTimer = 0;
 let laicaiLineTimer = 0;
+let laicaiBusy = false;
 function laicaiPanelOpen() {
   return isMacAppMode() && Boolean(document.querySelector('#page-settings.active [data-settings-panel="laicai"].active'));
 }
@@ -21743,8 +21745,11 @@ function laicaiAskHtml(order) {
     lines = ['来财里已经有很像的订单，是同一张吗？', ...candidates.map(item => [item.num, item.created_at, money(item.amount, item.currency), item.owner].filter(Boolean).join(' · '))];
     buttons = button('same', '是同一张，不传') + button('create', '是另一张，照传');
   } else if (order.ask === 'conflict') {
-    lines = ['两边都改过，用哪边的？', ...(order.conflicts || []).map(item => `${laicaiFieldNames[item.field] || item.field}：OTS 是 ${laicaiConflictValue(item.field, item.ots)}，来财是 ${laicaiConflictValue(item.field, item.lai)}`)];
-    buttons = button('ots', '用 OTS 的') + button('laicai', '保留来财的');
+    // locked：来财不让 OTS 改的几项（例如来财自己记过收款），只能以来财为准。
+    const conflicts = order.conflicts || [];
+    const open = conflicts.some(item => !item.locked);
+    lines = [open ? '两边都改过，用哪边的？' : '两边不一样，这几项只能在来财改', ...conflicts.map(item => `${laicaiFieldNames[item.field] || item.field}：OTS 是 ${laicaiConflictValue(item.field, item.ots)}，来财是 ${laicaiConflictValue(item.field, item.lai)}${open && item.locked ? '（只能以来财为准）' : ''}`)];
+    buttons = (open ? button('ots', '用 OTS 的') : '') + button('laicai', '以来财为准');
   } else lines = [`来财没有收：${order.message || '没说原因'}`];
   return `<div class="laicai-ask" data-laicai-order="${escapeAttr(order.id)}"><strong>${laicaiOrderName(order)}</strong>${lines.filter(Boolean).map(line => `<div>${escapeAttr(line)}</div>`).join('')}<div class="laicai-ask-buttons">${buttons}</div></div>`;
 }
@@ -21785,6 +21790,9 @@ async function refreshLaicaiSync() {
   }
 }
 async function laicaiAct(path, body, done = '') {
+  // 连点两下只算一次。
+  if (laicaiBusy) return;
+  laicaiBusy = true;
   try {
     renderLaicaiSync(await laicaiRequest(path, body));
     if (done) toast(done);
@@ -21794,7 +21802,7 @@ async function laicaiAct(path, body, done = '') {
   } catch (error) {
     toast('没有改成', { tone:'error', desc:error.message, detail:error.detail });
     refreshLaicaiSync();
-  }
+  } finally { laicaiBusy = false; }
 }
 function renderLaicaiTrial({ total, items }) {
   const of = (...statuses) => items.filter(item => statuses.includes(item.status));

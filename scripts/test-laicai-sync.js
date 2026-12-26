@@ -151,7 +151,7 @@ async function setup(run, { on = true, start = [] } = {}) {
     assert.equal(w.sync.status().problem, '');
   });
 
-  // 没网时点「重试」不用等。没传到的单在 OTS 里删了：不说它一定在来财。
+  // 没网时点「重试」不用等。
   await setup(async w => {
     w.laicai.reply = () => ({ status:503 });
     w.save(b => b.orders.push(order('x1')));
@@ -160,6 +160,29 @@ async function setup(run, { on = true, start = [] } = {}) {
     w.sync.retry();
     await w.settled();
     assert.equal(w.state('x1').state, 'sent');
+  });
+
+  // 来财那边还没有这个接口（404）：当成连不上，过后再传，不算来财不收。
+  await setup(async w => {
+    w.laicai.reply = () => ({ status:404 });
+    w.save(b => b.orders.push(order('early')));
+    await waitFor(() => w.sync.status().problem === 'offline', 'not there yet');
+    assert.equal(w.state('early').state, 'pending');
+    w.laicai.reply = () => null;
+    w.clock += 1.1 * minute;
+    w.save();
+    await w.settled();
+    assert.equal(w.state('early').state, 'sent');
+  });
+
+  // 备注很长的单：一次发的总量在来财的 256 KB 以内，分几次发完。编号来财不认的单不发，也不挡别的。
+  await setup(async w => {
+    w.save(b => { for (let i = 0; i < 6; i++) b.orders.push(order(`big${i}`, { note:'长'.repeat(25 * 1024) })); b.orders.push(order('bad id')); });
+    await waitFor(() => w.laicai.orders.size === 6, 'all the long ones');
+    await w.quiet();
+    assert.ok(w.laicai.calls.length > 1 && w.laicai.calls.every(call => Number(call.headers['content-length']) <= 256 * 1024), '每次都不超过 256 KB');
+    assert.ok(w.laicai.sent().every(item => item.id !== 'bad id'));
+    assert.deepEqual([w.state('bad id').state, /复制成一张新单/.test(w.state('bad id').message)], ['refused', true]);
   });
 
   // 太频繁：等来财说的那么久。
@@ -228,7 +251,7 @@ async function setup(run, { on = true, start = [] } = {}) {
     assert.deepEqual([...w.laicai.orders.keys()], ['q1']);
   });
 
-  // 两边都改过：用 OTS 的 / 保留来财的。
+  // 两边都改过：用 OTS 的 / 以来财为准；来财锁住的几项只能以来财为准。
   await setup(async w => {
     const conflicts = [{ field:'amount', ots:100, lai:120 }, { field:'note', ots:'', lai:'x' }];
     w.laicai.rule = item => !item.use_ots && !item.keep_lai ? { status:'conflict', conflicts } : null;
@@ -244,6 +267,19 @@ async function setup(run, { on = true, start = [] } = {}) {
     await w.settled();
     assert.equal(w.laicai.sent().at(-1).use_ots, undefined, '回答只用一次');
     assert.equal(w.state('c1').ask, 'conflict');
+    conflicts[0].locked = true;
+    w.save(b => b.orders.push(order('c3')));
+    await w.settled();
+    w.sync.answer({ id:'c3', choice:'ots' });
+    await w.settled();
+    assert.deepEqual([w.laicai.sent().at(-1).use_ots, w.laicai.sent().at(-1).keep_lai], [['note'], ['amount']]);
+    conflicts.pop();
+    w.save(b => b.orders.push(order('c4')));
+    await w.settled();
+    assert.throws(() => w.sync.answer({ id:'c4', choice:'ots' }), /情况变了/);
+    w.sync.answer({ id:'c4', choice:'laicai' });
+    await w.settled();
+    assert.equal(w.state('c4').state, 'sent');
   });
 
   // 来财没收：不自动重发，改了或点重试才再传；一张没收不挡别的。来财里删了：不再传。忙：过一会儿再传。
@@ -283,6 +319,19 @@ async function setup(run, { on = true, start = [] } = {}) {
     await w.quiet();
     assert.equal(w.laicai.pictures.length, 3);
     assert.equal(w.laicai.sent().length, orders, '只加图片不用重传订单');
+    // 超过 20 MB 的不发。传图片时才知道这张单在来财被删了：不再传，也不再问。
+    fs.writeFileSync(path.join(w.dir, 'huge.webp'), Buffer.alloc(20 * 1024 * 1024 + 1));
+    w.save(b => b.orders.push(order('p3', { attachments:[{ name:'大', fileUrl:'/attachments/huge.webp' }] })));
+    await w.settled();
+    assert.deepEqual(w.state('p3').pictureProblems, ['图片太大，来财最多收 20 MB']);
+    w.laicai.reply = call => call.kind === 'files' ? { status:410, data:{ ok:false } } : null;
+    w.save(b => b.orders.push(order('p4', { attachments:[picture('6.webp', 'six')] })));
+    await waitFor(() => w.state('p4')?.status === 'removed', 'removed in 来财');
+    const asked = w.laicai.calls.length;
+    w.laicai.reply = () => null;
+    w.save();
+    await w.quiet();
+    assert.equal(w.laicai.calls.length, asked);
     // 换过记录（例如换电脑）：来财说已经有的不再传。
     w.swapDatabase();
     w.sync.setOn(true);

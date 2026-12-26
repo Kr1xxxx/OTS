@@ -381,15 +381,19 @@ function createLaicaiSync({ currentDatabase, send, imagePath, now = Date.now, de
   }
 
   // choice：customer（选了哪位客户）、create（是另一张单）、same（就是同一张，不传）、ots / laicai（两边不一样，用哪边的）。
+  // 带 locked 的几项（例如来财自己记过收款的金额）来财不让改：选了用 OTS 的，这几项也以来财为准。
   function answer({ id, choice, customerId } = {}) {
     const s = needStore();
     const row = s.row(id);
     const asked = row?.state === 'needs-answer' ? row.result.status : '';
-    const fields = (row?.result.conflicts || []).map(item => item.field);
+    const conflicts = row?.result.conflicts || [];
+    const fields = items => items.map(item => item.field);
+    const open = conflicts.filter(item => !item.locked);
+    const locked = conflicts.filter(item => item.locked);
     const given = asked === 'customer_choice' && choice === 'customer' && (row.result.candidates || []).some(item => item.id === customerId && item.where === 'live') ? { pick:{ customer_id:customerId } }
       : asked === 'possible_duplicate' && choice === 'create' ? { create_anyway:true }
-        : asked === 'conflict' && choice === 'ots' ? { use_ots:fields }
-          : asked === 'conflict' && choice === 'laicai' ? { keep_lai:fields } : null;
+        : asked === 'conflict' && choice === 'ots' && open.length ? { use_ots:fields(open), ...(locked.length ? { keep_lai:fields(locked) } : {}) }
+          : asked === 'conflict' && choice === 'laicai' ? { keep_lai:fields(conflicts) } : null;
     if (asked === 'possible_duplicate' && choice === 'same') s.put({ ...row, state:'old', result:{ status:'same_order' }, answer:{}, updated_at:now() });
     else if (given) s.put({ ...row, state:'pending', answer:{ ...row.answer, ...given }, tries:0, next_try:0, updated_at:now() });
     else fail('这张单的情况变了，请再看一下', 409);

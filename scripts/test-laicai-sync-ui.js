@@ -132,6 +132,14 @@ const shots = process.env.LAICAI_SHOTS || '';
       await shot('6-answers-dark');
       await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
     }
+    assert.ok(await page.evaluate(() => {
+      const button = document.querySelector('[data-laicai-customer="8"]');
+      const text = button.textContent;
+      button.textContent = 'A very long company name '.repeat(12);
+      const inside = button.getBoundingClientRect().right <= button.closest('.settings-panel').getBoundingClientRect().right;
+      button.textContent = text;
+      return inside;
+    }), '客户名字很长时按钮不伸出去');
     await page.evaluate(() => { setPage('dashboard'); openOrderDetail('o1700000000007'); });
     await page.waitForSelector('[data-laicai-open]');
     assert.match(await page.textContent('[data-laicai-line]'), /没传完，要你选一下/);
@@ -144,13 +152,21 @@ const shots = process.env.LAICAI_SHOTS || '';
     await page.click('[data-laicai-customer="8"]');
     await line('已同步 3 张，还有 1 张没传上去');
     assert.deepEqual(laicai.sent().at(-1).pick, { customer_id:'8' });
-    await page.click(ask('o1700000000008', 'same'));
+    await page.dblclick(ask('o1700000000008', 'same'));
     await line('已同步 3 张');
+    assert.doesNotMatch(await page.textContent('#toast'), /没有改成/, '连点两下只算一次');
     await addOrder(order('o1700000000009', 'Velvet Room'));
     await addOrder(order('o1700000000010', 'Rosewood Beauty'));
     await openSection();
     await page.waitForFunction(() => document.querySelectorAll('.laicai-ask').length === 2);
     assert.match(await page.textContent('.laicai-ask[data-laicai-order="o1700000000009"]'), /订单金额：OTS 是 860，来财是 900.*阶段：OTS 是 生产中，来财是 已发货/);
+    assert.equal(await page.isVisible(ask('o1700000000009', 'ots')), true);
+    // 来财锁住的：写清楚；全锁住就只剩「以来财为准」。
+    const asked = conflicts => page.evaluate(conflicts => laicaiAskHtml({ id:'x', num:'1', client:'A', ask:'conflict', conflicts }), conflicts);
+    const note = { field:'note', ots:'a', lai:'b' };
+    const amount = { field:'amount', ots:1, lai:2, locked:true };
+    assert.match(await asked([note, amount]), /来财是 2（只能以来财为准）.*用 OTS 的/);
+    assert.doesNotMatch(await asked([amount]), /用 OTS 的/);
     await h.quiet(page);
     await page.click(ask('o1700000000009', 'laicai'));
     await line('已同步 4 张，还有 1 张没传上去');

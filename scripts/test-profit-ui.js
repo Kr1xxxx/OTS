@@ -188,6 +188,30 @@ const squash = text => text.replace(/\s+/g, ' ').trim();
     assert.deepEqual(errors, []);
     await first.context.close();
 
+    // 发了货没收齐的单：利润页写明还有多少成本没减；在抽屉里把订单金额改成 0（钱不收了），成本就全部减掉。
+    // 两个窗口改了同一样：冲突提示里写中文名和手续费，两边看得出差别；操作记录里 0 和没填分得开。
+    const owing = await openProfit({ browser, orders:[k10106, order('never', { amount:900, costGoods:2000, stage:'done', createdAt:'2026-12-01' })] });
+    await owing.page.evaluate(() => setPage('profit'));
+    assert.match(await owing.page.locator('.profit-notes').innerText(), /1 单已发货但没收齐，还有 ¥2,000 的货款和运费没减/);
+    await owing.page.evaluate(() => openOrderDetail('never', { tab:'payment' }));
+    await owing.page.locator('#orderDetailBody [data-dedit="amount"]').fill('0');
+    await owing.page.locator('#orderDetailBody [data-dedit="costFreight"]').fill('0');
+    await owing.page.evaluate(() => { uiDetailSave(); });
+    await owing.page.waitForFunction(() => state.orders.find(o => o.id === 'never').amount === 0);
+    assert.match(await owing.page.evaluate(() => state.orders.find(o => o.id === 'never').logs[0].text), /运费：- → ¥0/);
+    await owing.page.evaluate(() => { closeOrderDetail(); setPage('profit'); });
+    assert.equal(await owing.page.locator('.profit-notes').isVisible(), false);
+    assert.match(await owing.page.locator('#profitPage .cost-stat b').nth(1).innerText(), /¥5,867/, '3,867 + 2,000');
+    assert.deepEqual(await owing.page.evaluate(() => {
+      const base = state.orders.find(o => o.id === 'k10106');
+      const wrap = item => ({ orders:[item], trashOrders:[], deletedOrders:[], customers:{} });
+      const lines = (mine, theirs) => mergeMacStates(wrap(base), wrap(mine), wrap(theirs)).conflicts.map(macConflictLine);
+      const fee = value => ({ ...base, payments:base.payments.map((item, index) => index ? { ...item, fee:value } : item) });
+      return [...lines({ ...base, costGoods:1 }, { ...base, costGoods:2 }), ...lines(fee(10), fee(20))];
+    }), ['订单 K10106 · 货款：那边「2」/ 你的「1」', '订单 K10106 · 收款记录：那边「11-21 200、12-26 1090（手续费 ¥20）」/ 你的「11-21 200、12-26 1090（手续费 ¥10）」']);
+    assert.deepEqual(owing.errors, []);
+    await owing.context.close();
+
     // 7. 费用没读出来：不写结余，说清楚是哪一份；不算费用和续费的话照样算。
     const second = await openProfit({ browser, fail:{ '/api/costs':true } });
     await second.page.evaluate(() => setPage('profit'));

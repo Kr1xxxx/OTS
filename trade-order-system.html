@@ -11322,10 +11322,10 @@ function macConflictLine(item) {
     if (!rest.length) return `订单 ${num}：${item.mine === undefined ? '本窗口删除了，那边改了' : '那边删除了，本窗口改了'}`;
     if (rest[0] === 'bucket') return `订单 ${num} · 所在位置：那边「${macBucketName(item.theirs)}」/ 你的「${macBucketName(item.mine)}」`;
     if (rest[1] === 'payments') {
-      const text = list => (list || []).map(item => `${item.date.slice(5)} ${item.amount}`).join('、') || '没有';
+      const text = list => (list || []).map(item => `${item.date.slice(5)} ${item.amount}${item.fee === undefined ? '' : `（手续费 ¥${item.fee}）`}`).join('、') || '没有';
       return `订单 ${num} · 收款记录：那边「${text(item.theirs)}」/ 你的「${text(item.mine)}」`;
     }
-    label = `订单 ${num} · ${pasteOrderFieldLabel(rest[1]) || rest[1] || '内容'}`;
+    label = `订单 ${num} · ${{ costGoods:'货款', costFreight:'运费' }[rest[1]] || pasteOrderFieldLabel(rest[1]) || rest[1] || '内容'}`;
   } else if (root === 'customers') {
     // 整份档案只有一边还在：说是谁删了，不把另一边的整段数据截一段显示出来。
     if (!rest.length && (item.mine === undefined || item.theirs === undefined)) {
@@ -20708,8 +20708,8 @@ function orderChangeSummary(before, after) {
     ['paidAmount', '已收'],
     // 已收没变、只改了某一笔的到账日：也留痕。
     ['payments', '收款记录', v => (v || []).map(item => `${item.date} ${item.channel} ${item.amount} ${after.currency || 'USD'}${item.fee === undefined ? '' : `（手续费 ¥${item.fee}）`}`).join('、')],
-    ['costGoods', '货款'],
-    ['costFreight', '运费'],
+    ['costGoods', '货款', v => v === undefined ? '' : `¥${v}`],
+    ['costFreight', '运费', v => v === undefined ? '' : `¥${v}`],
     ['depositAmount', '定金'],
     ['productType', '产品类型'],
     ['paymentChannel', '收款方式'],
@@ -35915,8 +35915,9 @@ function orderProfit(order, settings = normalizeProfitSettings(state.profitSetti
 
   const ownGoods = profitNumber(order.costGoods);
   const ratio = settings.estimateGoods ? settings.goodsRatio[order.productType] || 0 : 0;
-  const goods = ownGoods !== null ? profitCents(ownGoods) : ratio ? profitCents(orderCny * ratio / 100) : null;
   const freight = profitCents(profitNumber(order.costFreight) || 0);
+  // 0 元单（补发、样品）没有收入可以按比例估；只填了运费也照减，不然这笔运费哪里都看不到。
+  const goods = ownGoods !== null ? profitCents(ownGoods) : !amount ? (freight ? 0 : null) : ratio ? profitCents(orderCny * ratio / 100) : null;
   const fees = receipts.reduce((sum, item) => sum + item.fee, 0);
   const lines = [];
   if (byPaid) {
@@ -35935,7 +35936,7 @@ function orderProfit(order, settings = normalizeProfitSettings(state.profitSetti
   const income = byPaid ? receipts.reduce((sum, item) => sum + item.income, 0) + rest.income : profitCents(orderCny);
   const fee = fees + rest.fee;
   const gross = goods === null ? null : income - goods - freight - fee;
-  return { rateMissing:false, orderMonth, income, goods, estimated:ownGoods === null && goods !== null, freight, fee, gross, margin:gross !== null && income > 0 ? gross / income : null, expected:due > 0, receipts, rest, lines };
+  return { rateMissing:false, orderMonth, income, goods, estimated:ownGoods === null && goods !== null && amount > 0, freight, fee, gross, margin:gross !== null && income > 0 ? gross / income : null, expected:due > 0, receipts, rest, lines };
 }
 // 已经扣掉的续费，每个月多少（分）。months 是要算的那几个月，照先后排。周期超过一个月的一笔，平分时从扣费那个月起每月一份，零头放最后一份（和费用页的年费一样）。
 function profitRenewalMonths(months, settings, today) {
@@ -35963,12 +35964,17 @@ function profitYearData(year, settings = normalizeProfitSettings(state.profitSet
   const months = Array.from({ length:12 }, (_, index) => costMonthKey(year, index + 1));
   const shown = months.filter(month => month <= today.slice(0, 7)).length;
   const zeros = () => months.map(() => 0);
-  const data = { months, shown, income:zeros(), missing:zeros(), goods:zeros(), freight:zeros(), fee:zeros(), orders:[], missingOrders:[], rateMissing:[], estimated:0, guessed:0 };
+  const data = { months, shown, income:zeros(), missing:zeros(), goods:zeros(), freight:zeros(), fee:zeros(), orders:[], missingOrders:[], rateMissing:[], estimated:0, guessed:0, owing:0, unspent:0 };
   state.orders.filter(isRevenueOrder).forEach(order => {
     const profit = orderProfit(order, settings, today);
     if (profit.rateMissing) {
       if ([profit.orderMonth, ...profit.receipts.map(item => item.month)].some(month => months.includes(month))) data.rateMissing.push(order);
       return;
+    }
+    // 货已经发了、钱没收齐的：货款和运费只减了收到的那几成，剩下的写在页面上，不然利润看着比实际高。按下单那年写。
+    if (settings.incomeBasis === 'paid' && profit.expected && profit.goods !== null && isSettledStage(normalizeStage(order.stage)) && months.includes(profit.orderMonth)) {
+      const rest = profit.goods + profit.freight - profit.lines.reduce((sum, line) => sum + line.goods + line.freight, 0);
+      if (rest > 0) { data.owing += 1; data.unspent += rest; }
     }
     const own = { order, profit, income:0, goods:0, freight:0, fee:0 };
     let counted = false;
@@ -35999,7 +36005,7 @@ function profitYearData(year, settings = normalizeProfitSettings(state.profitSet
 }
 function profitMoney(cents) {
   if (amountsHidden) return amountMask;
-  const yuan = Math.round(cents / 100);
+  const yuan = Math.sign(cents) * Math.round(Math.abs(cents) / 100); // 正负对称：-210.5 和 210.5 都进到 211
   return `${yuan < 0 ? '-' : ''}¥${formatNumber(Math.abs(yuan))}`;
 }
 function profitPercent(part, whole) { return whole > 0 ? `${(part / whole * 100).toFixed(1)}%` : ''; }
@@ -36061,7 +36067,7 @@ function renderDetailProfit({ fees = true } = {}) {
     <div><span>货款和运费${profit.estimated ? ' · 估' : ''}</span><strong>${missing ? '没填货款' : profitMoney(profit.goods + profit.freight)}</strong></div>
     <div><span>${gross}</span><strong class="${missing ? '' : profit.gross < 0 ? 'value-loss' : 'value-paid'}">${missing ? '—' : profitMoney(profit.gross)}</strong></div>`;
   hint.textContent = [
-    missing ? '填了货款才算得出毛利。' : profit.estimated ? `货款没填，先按订单额的 ${settings.goodsRatio[order.productType]}% 估。` : '',
+    missing ? '填了货款才算得出毛利。' : profit.estimated ? `货款没填，先按订单额的 ${settings.goodsRatio[order.productType]}% 估。` : profit.goods === 0 && profitNumber(order.costGoods) === null ? '货款没填，先只减运费。' : '',
     profit.expected ? `还没收的 ${money(orderDueValue(order), storedCurrency(order.currency))} 先按${byPaid ? '这个月' : '下单那个月'}的汇率和 ${order.paymentChannel} 的费率估。` : '',
     isRevenueOrder(order) ? '' : '报价阶段和草稿不进「利润」页。'
   ].filter(Boolean).join('');
@@ -36181,6 +36187,7 @@ function renderProfitPage({ entering = false } = {}) {
     missingCount && `<button class="profit-note-btn" type="button" data-profit-missing aria-expanded="${profitPage.missingOpen}">有 ${missingCount} 单没填货款，${escapeAttr(profitMoney(missing))} 没算进毛利<svg class="ui-icon" aria-hidden="true"><use href="#i-chev"/></svg></button>`,
     data.estimated && `<span>${data.estimated} 单的货款是按比例估的</span>`,
     data.rateMissing.length && `<span class="is-warn">${data.rateMissing.length} 单的币种没有汇率，没算进来：${escapeAttr(data.rateMissing.slice(0, 3).map(order => order.num).join('、'))}${data.rateMissing.length > 3 ? ' 等' : ''}</span>`,
+    data.owing && `<span class="is-warn" title="货款和运费跟着收款的比例减，尾款到了再减剩下的。尾款不收了的单，把订单金额改成实际收到的数，就会全部减掉">${data.owing} 单已发货但没收齐，还有 ${escapeAttr(profitMoney(data.unspent))} 的货款和运费没减</span>`,
     data.guessed && `<span title="有收款记录以前只记了已收总数，到账日按下单那天算。在订单的「收款」页把日期改对，这里就跟着对">${escapeAttr(profitMoney(data.guessed))} 的到账日是估的</span>`
   ].filter(Boolean);
   const notesEl = root.querySelector('.profit-notes');

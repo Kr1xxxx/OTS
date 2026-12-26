@@ -154,6 +154,24 @@ function expectedYear(orders, { basis = 'paid', ratio = {} } = {}) {
     assert.equal(small.missing[11], 284000);
     assert.equal(sum(small.gross), sum(small.income) - sum(small.missing) - sum(small.goods) - sum(small.freight) - sum(small.fee));
 
+    // 0 元单只填了运费：照减，不当成「没填货款」丢掉；开了估算也不标「估」。
+    // 发了货没收齐的：没减的货款和运费要报出来；把订单金额改成实际收到的数（一分没收到就是 0），就全部减掉。
+    const special = await page.evaluate(([sample, closed, never, making]) => {
+      state.orders = [sample, closed, never, making];
+      const year = settings => { const { goods, freight, missingOrders, estimated, owing, unspent } = profitYearData(2026, normalizeProfitSettings(settings)); return { cost:[...goods, ...freight].reduce((sum, value) => sum + value, 0), missing:missingOrders.length, estimated, owing, unspent }; };
+      const before = [year({}), year({ estimateGoods:true, goodsRatio:{ 睫毛:40 } }), year({ incomeBasis:'amount' }).owing, profitYearData(2025).owing];
+      state.orders = [sample, { ...closed, amount:200 }, { ...never, amount:0 }];
+      return [...before, year({})];
+    }, [
+      order('sample', { costFreight:210.5, createdAt:'2026-12-08' }),
+      order('closed', { amount:1290, costGoods:3200, costFreight:260, stage:'done' }, [['2026-11-21', 200]]),
+      order('never', { amount:900, costGoods:2000, stage:'shipment' }),
+      order('making', { amount:1000, costGoods:500 }, [['2026-12-01', 500]])
+    ]);
+    const paidPart = 49612 + 4031;
+    const before = { cost:21050 + paidPart + 25000, missing:0, estimated:0, owing:2, unspent:320000 + 26000 - paidPart + 200000 };
+    assert.deepEqual(special, [before, before, 0, 0, { cost:21050 + 346000 + 200000, missing:0, estimated:0, owing:0, unspent:0 }]);
+
     // 设置读进来：认不出的回默认，0 是有效的费率，比例只留大于 0、不超过 100 的。
     const cleaned = await page.evaluate(() => [normalizeProfitSettings(null), normalizeProfitSettings({ incomeBasis:'x', estimateGoods:'yes', goodsRatio:{ 睫毛:0, 假发:'35', 旧:120 }, feeRates:{ Stripe:{ percent:0, fixedUsd:'.5' }, PayPal:{ percent:-1 }, 旧方式:{ percent:3 } }, includeRenewals:false, renewalYearly:'charge' })]);
     assert.deepEqual(cleaned[0], await page.evaluate(() => defaultProfitSettings()));

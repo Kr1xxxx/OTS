@@ -5926,6 +5926,17 @@ html[data-theme] .tracking-group-line { color:var(--gray-600); font-size:12px; }
   html[data-theme] .tracking-group-status { max-width:none; padding-left:46px; text-align:left; }
   html[data-theme] .tracking-group-fields { grid-template-columns:minmax(0, 1fr); }
 }
+/* 设置 › 同步到来财：要你选的订单一张一块（哪张单、来财问什么、几个按钮）；试跑结果和「OTS 里已删」是可以展开的几组。 */
+html[data-theme] .laicai-ask { display:grid; gap:4px; padding:14px 0; border-bottom:1px solid var(--hairline); color:var(--gray-600); font-size:12.5px; line-height:1.5; }
+html[data-theme] .laicai-ask > strong { color:var(--gray-900); font-size:13.5px; font-weight:500; }
+html[data-theme] .laicai-ask-buttons { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+html[data-theme] .laicai-ask-buttons .btn { height:32px; min-height:32px; padding:0 14px; border-radius:999px; font-size:12.5px; }
+html[data-theme] .laicai-trial { border-bottom:0; }
+html[data-theme] .laicai-row { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; padding:7px 0 7px 17px; border-bottom:1px solid var(--hairline); color:var(--gray-900); font-size:12.5px; }
+html[data-theme] .laicai-row small { color:var(--gray-500); font-size:12px; }
+html[data-theme] .laicai-row .link-btn { padding:0; font-size:12px; }
+html[data-theme] .detail-edit-meta + [data-laicai-line] { margin-top:4px; }
+html[data-theme] [data-laicai-line].is-warning { color:var(--orange-700, var(--orange-600)); }
 /* 设置 › 接口状态：一个接口一行（名字 · 状态 · 最近调用 · 去设置的链接）。最近调用从物流页顶部挪来。 */
 html[data-theme] .api-status-list { display:block; padding-top:4px; padding-bottom:4px; }
 html[data-theme] .api-status-row { display:grid; grid-template-columns:96px 110px minmax(0,1fr) auto; gap:12px; align-items:center; min-height:44px; padding:6px 0; border-top:1px solid var(--hairline); }
@@ -7681,6 +7692,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           <button class="settings-menu-item" type="button" data-settings-tab="tracking-api">物流追踪</button>
           <button class="settings-menu-item" type="button" data-settings-tab="ai">AI 识别</button>
           <button class="settings-menu-item" type="button" data-settings-tab="feishu">飞书通知</button>
+          <button class="settings-menu-item" type="button" data-settings-tab="laicai">同步到来财</button>
           <button class="settings-menu-item" type="button" data-settings-tab="api">接口状态<i class="menu-alert" id="settingsApiAlert" hidden></i></button>
           <button class="settings-menu-item" type="button" data-settings-tab="appearance">外观</button>
         </aside>
@@ -7941,6 +7953,21 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
                   </div>
                 </div>
               </form>
+            </div>
+          </div>
+          <div class="settings-panel" data-settings-panel="laicai">
+            <div class="section-head"><div><div class="section-title">同步到来财</div><div class="section-meta">正式订单和它的图片自动传到来财，只传打开以后的新订单；来财那边的内容不会被删</div></div></div>
+            <div class="data-actions">
+              <div class="data-action">
+                <label class="pick-switch settings-switch"><input type="checkbox" role="switch" id="laicaiSwitch" disabled><span><b>自动同步</b><small id="laicaiLine" role="status" aria-live="polite">读取中…</small></span></label>
+                <button class="btn" type="button" id="laicaiLineBtn" hidden></button>
+              </div>
+              <div id="laicaiOrders"></div>
+              <div class="data-action laicai-trial">
+                <div><strong>先看看会怎么传</strong><div class="muted">拿最近 60 天的正式订单和来财比一遍，只给结果，不会真的传。</div></div>
+                <button class="btn" type="button" id="laicaiTrialBtn">试跑比对</button>
+              </div>
+              <div id="laicaiTrial" aria-live="polite"></div>
             </div>
           </div>
           <div class="settings-panel" data-settings-panel="appearance">
@@ -21274,6 +21301,7 @@ function renderOrderDetail(order, source = 'active') {
   const depositOrder = (order.orderType || '定金订单') === '定金订单';
   const depositValue = Number(order.depositAmount || 0);
   const depositPlaceholder = depositOrder && stageKey === 'quote' && depositValue > 0 ? `定金 ${depositValue}` : '';
+  const laicaiLine = '<div class="detail-edit-meta" data-laicai-line hidden></div>';
   const infoSection = editable ? `
       <section class="detail-section detail-edit-section">
         <div class="detail-edit-grid">
@@ -21288,6 +21316,7 @@ function renderOrderDetail(order, source = 'active') {
         </div>
         <label class="detail-switch"><input type="checkbox" data-dedit="urgentOrder"${order.urgentOrder ? ' checked' : ''}><i aria-hidden="true"></i><span>加急订单</span></label>
         <div class="detail-edit-meta">创建 ${escapeAttr(normalizeDate(order.createdAt || order.updated))} · 最近更新 ${escapeAttr(order.updated || '-')}</div>
+        ${laicaiLine}
       </section>` : `
       <section class="detail-section">
         <div class="detail-grid order-detail-facts">
@@ -21345,7 +21374,7 @@ function renderOrderDetail(order, source = 'active') {
         <div class="order-detail-permanent-note">${escapeAttr(customer.permanentNote)}</div>
       </section>` : '';
   return `
-    <div class="order-detail-panel" data-detail-tab="info">${permanentNote}${infoSection}
+    <div class="order-detail-panel" data-detail-tab="info">${permanentNote}${infoSection}${editable ? '' : laicaiLine}
     </div>
     <div class="order-detail-panel" data-detail-tab="payment" hidden>
       <section class="detail-section order-detail-payment">
@@ -21477,6 +21506,7 @@ function openOrderDetail(id, { tab = '' } = {}) {
     customerBtn.dataset.customer = orderDetailCustomerKey(order) || '';
     customerBtn.style.display = order.client ? '' : 'none';
   }
+  if (typeof showOrderLaicaiLine === 'function') showOrderLaicaiLine(id);
   setModalOpenState('orderDetailDrawer', true);
   // 刚打开时焦点放在当前页签上（以前落在「复制订单号」小图标上，窄屏 / 键盘操作时看起来像被选中了）。
   if (!drawerOpen && typeof window.requestAnimationFrame === 'function') {
@@ -21660,7 +21690,181 @@ function renderSettings() {
     if (nextAuto) nextAuto.textContent = /^(明天 )?\d/.test(next) ? `下一次 ${next}` : `下一次时段：${next}`;
   }
   renderTrackingApiCallLines();
+  refreshLaicaiSync();
 }
+// #endregion
+// #region Order sync to 来财: the settings section, the line in the order drawer
+// 传不传、传到哪了都在软件后台（mac-app/laicai-sync.js），这里只显示和按按钮；不进 state，也不存任何东西。
+const laicaiFieldNames = {
+  num:'订单号', createdAt:'创建日期', orderMonth:'归属月份', amount:'订单金额', paidAmount:'已收', currency:'币种', stage:'阶段', orderType:'订单类型', paymentMethod:'收款方式',
+  productType:'产品类型', trackingNumber:'运单号', carrier:'承运商', note:'订单备注', owner:'负责人', balanceOwed:'待收'
+};
+const laicaiValueNames = { stage:{ paid:'生产中', shipment:'已发货', done:'已完成' }, orderType:{ full:'全款订单', deposit:'定金订单' }, balanceOwed:{ true:'还有', false:'没有' } };
+let laicaiPollTimer = 0;
+let laicaiLineTimer = 0;
+function laicaiPanelOpen() {
+  return isMacAppMode() && Boolean(document.querySelector('#page-settings.active [data-settings-panel="laicai"].active'));
+}
+async function laicaiRequest(path, body) {
+  const res = await apiFetch(`/api/laicai-sync${path}`, body ? { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body) } : { cache:'no-store', timeoutMs:15000 });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.ok !== true) throw backendError(res, data);
+  return data;
+}
+function laicaiOrderName(order) {
+  return [order.num || '未编号订单', order.client || '未命名客户'].map(escapeAttr).join(' · ');
+}
+// [那一行字, 是否警示, 按钮上的字]
+function laicaiStateText({ mode, problem, sent, waiting }) {
+  if (mode === 'paused') return ['停下了：数据刚整份换过（恢复备份或导入）。看过没问题，再打开就接着传', true, ''];
+  if (mode !== 'on') return ['关着，什么都不传', false, ''];
+  if (problem === 'login') return ['请重新登录', true, '重新登录'];
+  if (problem === 'old_version') return ['请先更新 OTS，更新后接着传', true, ''];
+  const count = [sent ? `已同步 ${sent} 张` : '', waiting ? `还有 ${waiting} 张没传上去` : ''].filter(Boolean).join('，') || '开着，有新的正式订单就传';
+  return problem === 'offline' ? [`${count}。连不上来财，过一会儿自动再试`, true, '马上再试'] : [count, false, ''];
+}
+function laicaiConflictValue(field, value) {
+  const named = laicaiValueNames[field]?.[String(value)];
+  const text = named || String(value ?? '').replace(/\s+/g, ' ').trim() || '空';
+  return text.length > 40 ? `${text.slice(0, 40)}…` : text;
+}
+function laicaiAskHtml(order) {
+  const button = (choice, label, more = '') => `<button class="btn" type="button" data-laicai-choice="${choice}"${more}>${escapeAttr(label)}</button>`;
+  const retry = button('retry', '重试');
+  const candidates = order.candidates || [];
+  let lines;
+  let buttons = retry;
+  if (order.ask === 'customer_choice') {
+    const elsewhere = candidates.filter(item => item.where !== 'live');
+    const live = candidates.filter(item => item.where === 'live');
+    lines = [live.length ? '来财里是哪一位客户？' : '', elsewhere.length ? `${elsewhere.map(item => `${item.name}（${item.where === 'pool' ? '在公海' : '已删'}）`).join('、')}要先在来财拿回来，再点「重试」` : ''];
+    buttons = live.map(item => button('customer', [item.name, item.country].filter(Boolean).join(' · '), ` data-laicai-customer="${escapeAttr(item.id)}"`)).join('') + (elsewhere.length ? retry : '');
+  } else if (order.ask === 'possible_duplicate') {
+    lines = ['来财里已经有很像的订单，是同一张吗？', ...candidates.map(item => [item.num, item.created_at, money(item.amount, item.currency), item.owner].filter(Boolean).join(' · '))];
+    buttons = button('same', '是同一张，不传') + button('create', '是另一张，照传');
+  } else if (order.ask === 'conflict') {
+    lines = ['两边都改过，用哪边的？', ...(order.conflicts || []).map(item => `${laicaiFieldNames[item.field] || item.field}：OTS 是 ${laicaiConflictValue(item.field, item.ots)}，来财是 ${laicaiConflictValue(item.field, item.lai)}`)];
+    buttons = button('ots', '用 OTS 的') + button('laicai', '保留来财的');
+  } else lines = [`来财没有收：${order.message || '没说原因'}`];
+  return `<div class="laicai-ask" data-laicai-order="${escapeAttr(order.id)}"><strong>${laicaiOrderName(order)}</strong>${lines.filter(Boolean).map(line => `<div>${escapeAttr(line)}</div>`).join('')}<div class="laicai-ask-buttons">${buttons}</div></div>`;
+}
+// 一组可以展开的订单；太多的只列前 30 张。rowText：订单 → 后面那句灰字。
+function laicaiGroupHtml(label, orders, rowText, rowButton = '') {
+  const rows = orders.slice(0, 30).map(order => `<div class="laicai-row" data-laicai-order="${escapeAttr(order.id)}"><span>${laicaiOrderName(order)}</span><small>${escapeAttr(rowText(order))}</small>${rowButton}</div>`).join('');
+  const more = orders.length > 30 ? `<div class="laicai-row"><small>还有 ${orders.length - 30} 张没列出来</small></div>` : '';
+  return `<details class="analysis-action-group"><summary>${label} · ${orders.length} 张</summary>${rows}${more}</details>`;
+}
+function renderLaicaiSync(status) {
+  const toggle = document.getElementById('laicaiSwitch');
+  toggle.disabled = false;
+  toggle.checked = status.mode === 'on';
+  const [text, warning, action] = laicaiStateText(status);
+  const line = document.getElementById('laicaiLine');
+  if (line.textContent !== text) line.textContent = text;
+  line.classList.toggle('is-warning', warning);
+  const button = document.getElementById('laicaiLineBtn');
+  button.hidden = !action;
+  button.textContent = action;
+  const on = status.mode === 'on';
+  const html = !on ? '' : (status.asks.length ? `<div class="data-group-title">要你处理的 ${status.asks.length} 张</div>${status.asks.map(laicaiAskHtml).join('')}` : '')
+    + (status.pictures.length ? laicaiGroupHtml('有图片没传上去', status.pictures, order => [...new Set(order.pictureProblems)].join('；'), '<button class="link-btn" type="button" data-laicai-choice="retry">重试</button>') : '')
+    + (status.deleted.length ? laicaiGroupHtml('OTS 里已删，来财还在', status.deleted, () => '') : '');
+  // 内容没变就不重画：展开着的组、正要点的按钮不动。
+  const box = document.getElementById('laicaiOrders');
+  if (box._shown !== html) {
+    box.innerHTML = html;
+    box._shown = html;
+  }
+  window.clearTimeout(laicaiPollTimer);
+  if (status.moving) laicaiPollTimer = window.setTimeout(refreshLaicaiSync, 2500);
+}
+async function refreshLaicaiSync() {
+  if (!laicaiPanelOpen()) return;
+  try { renderLaicaiSync(await laicaiRequest('')); } catch (error) {
+    document.getElementById('laicaiLine').textContent = error.message;
+  }
+}
+async function laicaiAct(path, body, done = '') {
+  try {
+    renderLaicaiSync(await laicaiRequest(path, body));
+    if (done) toast(done);
+    // 刚答完的那张马上就去传：过一秒看结果。
+    window.clearTimeout(laicaiPollTimer);
+    laicaiPollTimer = window.setTimeout(refreshLaicaiSync, 1000);
+  } catch (error) {
+    toast('没有改成', { tone:'error', desc:error.message, detail:error.detail });
+    refreshLaicaiSync();
+  }
+}
+function renderLaicaiTrial({ total, items }) {
+  const of = (...statuses) => items.filter(item => statuses.includes(item.status));
+  const amount = item => money(item.amount, item.currency);
+  const names = item => item.candidates.map(candidate => candidate.name || candidate.num).filter(Boolean).join('、');
+  const known = of('updated', 'same', 'conflict', 'removed');
+  document.getElementById('laicaiTrial').innerHTML = `<div class="section-meta">比了 ${total} 张，什么都没传。</div>`
+    + laicaiGroupHtml('来财里没有，会新建', of('created'), item => `${amount(item)}${item.customer === 'new' ? ' · 客户也是新的' : ''}`)
+    + laicaiGroupHtml('可能来财里已经有', of('possible_duplicate'), item => `${amount(item)} · 像 ${names(item)}`)
+    + laicaiGroupHtml('要选是哪位客户', of('customer_choice'), item => names(item))
+    + laicaiGroupHtml('来财不收', of('refused', 'retry'), item => item.message || '来财正忙，过一会儿再试')
+    + (known.length ? laicaiGroupHtml('已经同步过', known, amount) : '');
+}
+async function runLaicaiTrial(event) {
+  const button = event.currentTarget;
+  if (button.dataset.morph === 'busy') return;
+  uiMorph(button, 'busy', '比对中…');
+  try {
+    renderLaicaiTrial(await laicaiRequest('/trial', {}));
+  } catch (error) {
+    document.getElementById('laicaiTrial').innerHTML = `<div class="section-meta">没有比成：${escapeAttr(error.message)}</div>`;
+  } finally {
+    uiMorph(button, 'idle');
+    refreshLaicaiSync();
+  }
+}
+function laicaiOrderText(order) {
+  if (order.status === 'same_order') return ['来财里已有这张单，不传', false];
+  if (order.state === 'old') return ['打开同步以前的订单，不传到来财', false];
+  if (order.status === 'removed') return ['来财里已删，不再同步', false];
+  if (order.status === 'ots_deleted') return ['OTS 里已删，来财还在', false];
+  if (order.ask) return ['没传完，要你选一下', true];
+  if (order.state === 'refused') return [`来财没有收：${order.message || '没说原因'}`, true];
+  if (order.waiting) return ['还没传到来财', false];
+  if (order.state !== 'sent') return ['', false];
+  return order.pictureProblems.length ? [`已同步到来财，${order.pictureProblems.length} 张图片没传上去`, true] : ['已同步到来财', false];
+}
+// 订单抽屉「订单信息」最下面那行：开着同步才有；还没传完的过几秒再看一次。
+async function showOrderLaicaiLine(id) {
+  window.clearTimeout(laicaiLineTimer);
+  if (!isMacAppMode()) return;
+  const status = await laicaiRequest(`?order=${encodeURIComponent(id)}`).catch(() => null);
+  const line = document.querySelector('#orderDetailBody [data-laicai-line]');
+  if (!line || detailOrderId !== id || !document.getElementById('orderDetailDrawer').classList.contains('open')) return;
+  const [text, warning] = status?.mode === 'on' && status.order ? laicaiOrderText(status.order) : ['', false];
+  line.hidden = !text;
+  line.innerHTML = warning ? `${escapeAttr(text)} <button class="link-btn" type="button" data-laicai-open>去处理</button>` : escapeAttr(text);
+  line.classList.toggle('is-warning', warning);
+  if (status?.order?.waiting && !warning) laicaiLineTimer = window.setTimeout(() => showOrderLaicaiLine(id), 5000);
+}
+document.getElementById('laicaiSwitch').addEventListener('change', event => {
+  const on = event.currentTarget.checked;
+  laicaiAct('/switch', { on }, on ? '已打开，之后的新订单会传到来财' : '已关闭，不再传到来财');
+});
+document.getElementById('laicaiLineBtn').addEventListener('click', event => {
+  if (event.currentTarget.textContent === '重新登录') loginLogout();
+  else laicaiAct('/retry', {});
+});
+document.getElementById('laicaiTrialBtn').addEventListener('click', runLaicaiTrial);
+document.getElementById('laicaiOrders').addEventListener('click', event => {
+  const button = event.target.closest('[data-laicai-choice]');
+  const id = button?.closest('[data-laicai-order]').dataset.laicaiOrder;
+  if (!id) return;
+  const choice = button.dataset.laicaiChoice;
+  if (choice === 'retry') laicaiAct('/retry', { id });
+  else laicaiAct('/answer', { id, choice, customerId:button.dataset.laicaiCustomer });
+});
+document.getElementById('orderDetailBody').addEventListener('click', event => {
+  if (event.target.closest('[data-laicai-open]')) openSettingsAt('laicai');
+});
 // #endregion
 // #region Client picker
 function renderClientOptions() {
@@ -37436,6 +37640,7 @@ function uiSettingsTab(tab) {
   if (!btn) return;
   document.querySelectorAll('[data-settings-tab]').forEach(item => item.classList.toggle('active', item === btn));
   document.querySelectorAll('[data-settings-panel]').forEach(panel => panel.classList.toggle('active', panel.dataset.settingsPanel === tab));
+  refreshLaicaiSync();
 }
 // 侧栏「设置」带红点时，点进去直接落在接口状态页。
 document.querySelector('.nav-item[data-page="settings"]')?.addEventListener('click', () => {
@@ -38572,6 +38777,7 @@ document.querySelector('.settings-menu').addEventListener('click', e => {
   document.querySelectorAll('[data-settings-panel]').forEach(panel => panel.classList.toggle('active', panel.dataset.settingsPanel === tab));
   if (tab === 'ai') refreshAiUsage();
   if (tab === 'feishu') refreshFeishuStatus();
+  refreshLaicaiSync();
 });
 document.getElementById('refreshAiUsageBtn').addEventListener('click', () => refreshAiUsage());
 // ===== 设置 → 飞书通知 =====

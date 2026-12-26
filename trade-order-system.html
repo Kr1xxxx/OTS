@@ -3389,6 +3389,9 @@ html[data-theme] #confirmOkBtn.btn-danger:hover { background:color-mix(in oklab,
 html[data-theme] .confirm-actions { gap:10px; }
 html[data-theme] .btn-danger:hover { background:color-mix(in oklab, var(--s-red) 20%, transparent); color:var(--danger-ink); border-color:transparent; }
 html[data-theme] .btn-ghost { background:transparent; border-color:transparent; }
+html[data-hide-amounts] #amountsBtn { background:var(--accent-tint); color:var(--accent); }
+/* 藏起金额时，抽屉里能直接改的金额和业绩目标的框也显示成圆点，点进去填的时候照常显示。 */
+html[data-hide-amounts] :is([data-dedit="amount"], [data-dedit="paidAmount"], #targetAmountInput):not(:focus) { -webkit-text-security:disc; }
 html[data-theme] .btn-ghost:hover { background:var(--gray-100); box-shadow:none; }
 html[data-theme] .btn-icon { width:36px; padding:0; }
 html[data-theme] .btn[hidden] { display:none; }
@@ -3485,7 +3488,7 @@ html[data-theme] .page.active.page-enter { overflow-anchor:none; }
    醒着的时钟前面的绿点向外扩 7px 光圈：留 8px 内边距不让 overflow 切掉，上下和右边用负外边距抵消。 */
 html[data-theme] .world-clock-strip { flex:0 0 auto; min-width:0; overflow:hidden; padding:8px; margin-block:-8px; margin-right:-8px; }
 html[data-theme] .top-actions { flex:0 0 auto; }
-@media (max-width: 1320px) { html[data-theme] .world-clock-strip { display:none; } }
+@media (max-width: 1360px) { html[data-theme] .world-clock-strip { display:none; } }
 
 @media (min-width: 821px) {
 /* 821–1080px 也保留侧栏（旧规则在 1080px 以下把它整列藏掉；Mac App 放大到 105% 以上、窗口稍窄时就会没有任何导航）。 */
@@ -4331,6 +4334,7 @@ html[data-theme] .customer-avatar { flex:none; width:32px; height:32px; display:
 html[data-theme] .customer-name-line strong { font-size:15px; font-weight:600; letter-spacing:-.01em; color:var(--gray-900); }
 html[data-theme] .customer-row .muted { font-size:12px; color:var(--gray-500); }
 html[data-theme] .customer-row .customer-updated { white-space:nowrap; }
+html[data-theme] .customer-row .customer-idle-days { color:var(--s-amber); }
 html[data-theme] .customer-cell-stack { gap:3px; }
 html[data-theme] .customer-cell-stack > strong { font-size:14px; font-weight:500; color:var(--gray-900); }
 /* 客户属性列窄（最小窗口）时放不下的标签整个藏起来，不再被列边切掉半个：标签折到第二行，最多只露第一行（标签 11.5px × 1.5 行高 + 上下各 1px 内边距和边框）；全部标签在这一格的 title 里。
@@ -4529,15 +4533,16 @@ html[data-theme] :is(#taskList, .calendar-task-list) .task-tick { min-width:82px
 html[data-theme] .task-icon.tone-orange { background:color-mix(in srgb, var(--s-orange) 14%, transparent); color:var(--s-orange); }
 html[data-theme] #taskList .task-group-head { padding:14px 4px 6px; border-top:1px solid var(--surface-border); font-size:12px; font-weight:600; color:var(--gray-600); }
 html[data-theme] #taskList .task-group-head + .task { border-top:0; }
-html[data-theme] #taskList .task-more { align-self:flex-start; margin:8px 4px 0; height:30px; padding:0 12px; border-radius:999px; border:1px solid var(--surface-border); background:var(--surface-bg); color:var(--gray-800); font-size:13px; cursor:pointer; }
-html[data-theme] #taskList .task-more:hover { border-color:var(--accent); color:var(--accent); }
+html[data-theme] :is(#taskList, #dashPayoutList) .task-more { align-self:flex-start; margin:8px 4px 0; height:30px; padding:0 12px; border-radius:999px; border:1px solid var(--surface-border); background:var(--surface-bg); color:var(--gray-800); font-size:13px; cursor:pointer; }
+html[data-theme] :is(#taskList, #dashPayoutList) .task-more:hover { border-color:var(--accent); color:var(--accent); }
 html[data-theme] .page-enter #taskList .task, html[data-theme] .page-enter .feed-item { animation:uiRowIn .4s var(--ease-out) backwards; animation-delay:calc(min(var(--i, 0), 10) * 22ms); }
-html[data-theme] #recentOrderList.activity-list { display:flex; flex-direction:column; gap:0; }
+html[data-theme] :is(#recentOrderList, #dashPayoutList).activity-list { display:flex; flex-direction:column; gap:0; }
 html[data-theme] .feed-item { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; padding:10px 6px; border:0; border-top:1px solid var(--surface-border); background:none; border-radius:0; text-align:left; font:inherit; color:inherit; cursor:pointer; transition:background var(--motion-fast) var(--ease), padding var(--motion-spring) var(--ease-spring); }
 html[data-theme] .feed-item:first-child { border-top:0; }
 html[data-theme] .feed-item:hover { background:var(--surface-soft); padding-left:10px; }
 html[data-theme] .feed-item b { font-weight:600; color:var(--gray-900); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 html[data-theme] .feed-when { color:var(--gray-500); font-size:12px; white-space:nowrap; }
+html[data-theme] .feed-when.is-amount { color:var(--gray-900); font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; }
 html[data-theme] .feed-desc { grid-column:1 / -1; color:var(--gray-600); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 html[data-theme] .segment-control.task-filter-bar { display:inline-flex; width:auto; max-width:100%; flex-wrap:wrap; }
 html[data-theme] .segment-control.task-filter-bar .segment-option { height:30px; min-height:30px; padding:0 12px; font-size:13px; flex:none; }
@@ -4592,18 +4597,18 @@ html[data-theme] .global-search-capture { margin-top:7px; padding:12px 9px; bord
 html[data-theme] .global-search-capture:is(:hover, :focus-visible) { border-radius:13px; background:color-mix(in oklab, var(--accent) 12%, var(--surface-bg)); }
 html[data-theme] .global-search-capture .global-search-title { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; white-space:normal; }
 html[data-theme] .global-search-capture .global-search-title > span:first-child { min-width:0; overflow-wrap:anywhere; }
-/* 工作台布局：五个模块（指标卡、订单进度、待办、任务、最近订单）排在 12 格网格里，按顺序流式排，一行放不下就换行。
+/* 工作台布局：六个模块（指标卡、订单进度、待办、任务、最近订单、要付的钱）排在 12 格网格里，按顺序流式排，一行放不下就换行。
    宽（--dash-span）、先后（--dash-order）、定高（data-dash-h + --dash-h）和收起（hidden）由脚本写在模块上，见「Dashboard layout」那一节。
-   待办、任务和最近订单外面那两层（.grid、aside）不参与排版，五个模块是同一个网格的孩子。内容区不到 1101 宽时不用网格，各占一行。 */
+   待办、任务和最近订单外面那两层（.grid、aside）不参与排版，六个模块是同一个网格的孩子。内容区不到 1101 宽时不用网格，各占一行。 */
 html[data-theme] #page-dashboard > .grid, html[data-theme] #page-dashboard > .grid > aside { display:contents; }
 html[data-theme] #page-dashboard [data-dash-module] { order:var(--dash-order, 0); min-width:0; }
 html[data-theme] #page-dashboard [data-dash-module][hidden] { display:none; }
-html[data-theme] .page.active.page-enter#page-dashboard :is(#tasks, #dashMyTasks, #recentOrders) { animation:uiRowIn .42s var(--ease-out) backwards; animation-delay:.06s; }
+html[data-theme] .page.active.page-enter#page-dashboard :is(#tasks, #dashMyTasks, #recentOrders, #dashPayouts) { animation:uiRowIn .42s var(--ease-out) backwards; animation-delay:.06s; }
 @media (min-width: 1101px) {
   html[data-theme] #page-dashboard.active { display:grid; grid-template-columns:repeat(12, minmax(0, 1fr)); column-gap:16px; row-gap:18px; align-items:start; }
   html[data-theme] #page-dashboard [data-dash-module] { grid-column:span var(--dash-span, 12); }
-  /* 同一行的待办、任务、最近订单底边对齐（自己拖过高度的不动）。 */
-  html[data-theme] #page-dashboard :is(#tasks, #dashMyTasks, #recentOrders):not([data-dash-h]) { align-self:stretch; }
+  /* 同一行的待办、任务、最近订单、要付的钱底边对齐（自己拖过高度的不动）。 */
+  html[data-theme] #page-dashboard :is(#tasks, #dashMyTasks, #recentOrders, #dashPayouts):not([data-dash-h]) { align-self:stretch; }
 }
 /* 指标卡按自己的宽排：不到 900 时排 3 列（原来那条 3 列的规则按视口宽写，管不到指标卡被拖窄的情况）。
    指标卡宽 = (网格宽 - 11 × 16) × 格数 / 12 + (格数 - 1) × 16，所以按网格宽给每个格数一条：网格宽 < (900 - 16 × (格数 - 1)) × 12 / 格数 + 176。
@@ -4627,12 +4632,12 @@ html[data-theme] #page-dashboard .board-panel { container:dash-board / inline-si
   html[data-theme] .board-head-actions .board-settings-btn { width:32px; padding:0; justify-content:center; }
   html[data-theme] .board-head-actions .board-settings-btn > span { display:none; }
 }
-/* 定高：看板的高指列高（和撑满第一屏那一行是同一个属性），待办、任务、最近订单的高是面板外高，里面的列表自己滚。820 px 以下不用。 */
+/* 定高：看板的高指列高（和撑满第一屏那一行是同一个属性），待办、任务、最近订单、要付的钱的高是面板外高，里面的列表自己滚。820 px 以下不用。 */
 @media (min-width: 821px) {
   html[data-theme] #page-dashboard .board-panel[data-dash-h] .board-column { height:var(--dash-h); }
-  html[data-theme] #page-dashboard :is(#tasks, #dashMyTasks, #recentOrders)[data-dash-h]:not([hidden]) { height:var(--dash-h); display:flex; flex-direction:column; min-height:0; }
-  html[data-theme] #page-dashboard :is(#tasks, #dashMyTasks, #recentOrders)[data-dash-h] > :not(.dash-edit) { flex:none; }
-  html[data-theme] #page-dashboard :is(#tasks, #dashMyTasks, #recentOrders)[data-dash-h] :is(#taskList, #dashMyTaskList, #recentOrderList) { flex:1 1 auto; min-height:0; overflow-y:auto; scrollbar-width:thin; }
+  html[data-theme] #page-dashboard :is(#tasks, #dashMyTasks, #recentOrders, #dashPayouts)[data-dash-h]:not([hidden]) { height:var(--dash-h); display:flex; flex-direction:column; min-height:0; }
+  html[data-theme] #page-dashboard :is(#tasks, #dashMyTasks, #recentOrders, #dashPayouts)[data-dash-h] > :not(.dash-edit) { flex:none; }
+  html[data-theme] #page-dashboard :is(#tasks, #dashMyTasks, #recentOrders, #dashPayouts)[data-dash-h] :is(#taskList, #dashMyTaskList, #recentOrderList, #dashPayoutList) { flex:1 1 auto; min-height:0; overflow-y:auto; scrollbar-width:thin; }
 }
 /* 待办变窄（拖到 4 到 6 格、排在右边一栏）：每条变成「图标 + 三行文字，按钮另起一行」，副标题收起，筛选条自己折行。
    只管用网格时拖窄了的待办：默认的 7 格在小窗口里也会不到 560，那时和不用网格的窄窗口、手机一样，保持原来的样子。 */
@@ -4646,12 +4651,12 @@ html[data-theme] #page-dashboard #tasks { container:dash-tasks / inline-size; }
     html[data-theme] #tasks:is([data-dash-span="4"], [data-dash-span="5"], [data-dash-span="6"]) > .section-head .section-meta { display:none; }
   }
 }
-/* 任务、最近订单拖窄（3、4 格）：副标题收起，「全部任务 →」「全部订单 →」不折成两行，标题栏和宽的时候一样只有一行。 */
-html[data-theme] :is(#dashMyTasks, #recentOrders) > .section-head > .link-btn { flex:none; white-space:nowrap; }
+/* 任务、最近订单、要付的钱拖窄（3、4 格）：副标题收起，「全部任务 →」「全部订单 →」不折成两行，标题栏和宽的时候一样只有一行。 */
+html[data-theme] :is(#dashMyTasks, #recentOrders, #dashPayouts) > .section-head > .link-btn { flex:none; white-space:nowrap; }
 @media (min-width: 1101px) {
-  html[data-theme] #page-dashboard :is(#dashMyTasks, #recentOrders) { container:dash-recent / inline-size; }
+  html[data-theme] #page-dashboard :is(#dashMyTasks, #recentOrders, #dashPayouts) { container:dash-recent / inline-size; }
   @container dash-recent (max-width: 360px) {
-    html[data-theme] :is(#dashMyTasks, #recentOrders) > .section-head .section-meta { display:none; }
+    html[data-theme] :is(#dashMyTasks, #recentOrders, #dashPayouts) > .section-head .section-meta { display:none; }
   }
 }
 
@@ -6802,6 +6807,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
 <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
 <symbol id="i-layout" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="10" height="6" rx="2"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></symbol>
 <symbol id="i-board" viewBox="0 0 24 24"><rect x="3" y="4" width="4.6" height="16" rx="1.6"/><rect x="9.7" y="4" width="4.6" height="10" rx="1.6"/><rect x="16.4" y="4" width="4.6" height="13" rx="1.6"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12c1-1.8 4.5-6 9.5-6s8.5 4.2 9.5 6c-1 1.8-4.5 6-9.5 6s-8.5-4.2-9.5-6z"/><circle cx="12" cy="12" r="3"/></symbol>
 <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 6.2A9.6 9.6 0 0 1 12 6c5 0 8.5 4.2 9.5 6-.4.8-1.3 2-2.6 3.2M6.3 7.8C4.3 9.1 3 10.9 2.5 12c1 1.8 4.5 6 9.5 6 1.4 0 2.7-.3 3.8-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
 <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></symbol>
 <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
@@ -7091,6 +7097,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
     <div class="world-clock-strip" id="worldClockStrip" aria-label="主要时区时间"></div>
     <div class="top-actions">
       <button class="btn btn-ghost btn-icon bell-btn" id="notifBtn" type="button" title="通知" aria-label="通知" aria-haspopup="dialog" aria-controls="notifPanel" aria-expanded="false"><svg class="ui-icon" aria-hidden="true"><use href="#i-bell"/></svg><span class="bell-badge" id="notifBadge" aria-hidden="true" hidden></span></button>
+      <button class="btn btn-ghost btn-icon theme-btn" id="amountsBtn" type="button" title="藏起金额" aria-label="藏起金额"><svg class="ui-icon" aria-hidden="true"><use href="#i-eye"/></svg></button>
       <button class="btn btn-ghost btn-icon theme-btn" id="themeBtn" title="切换白天/夜晚模式"><svg class="ui-icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
       <button class="btn" id="topNewCustomerBtn" title="新建客户" aria-label="新建客户"><svg class="ui-icon" aria-hidden="true"><use href="#i-user-plus"/></svg><span>新建客户</span></button>
       <button class="btn btn-primary" id="newOrderBtn" title="新建订单" aria-label="新建订单"><svg class="ui-icon" aria-hidden="true"><use href="#i-plus"/></svg><span>新建订单</span></button>
@@ -7192,6 +7199,16 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
             <div class="activity-list" id="recentOrderList"></div>
           </section>
         </aside>
+        <section class="panel" id="dashPayouts" data-dash-module="payouts">
+          <div class="section-head">
+            <div>
+              <div class="section-title">要付的钱</div>
+              <div class="section-meta" id="dashPayoutMeta">接下来 30 天</div>
+            </div>
+            <button class="link-btn" type="button" data-page-link="platform">费用 <span aria-hidden="true">→</span></button>
+          </div>
+          <div class="activity-list" id="dashPayoutList"></div>
+        </section>
       </section>
     </section>
 
@@ -9078,12 +9095,12 @@ const safeStorage = {
     queueServerPref(key, null);
   }
 };
-// 主题、强调色、「发送到飞书群」的选择、每日问候、通知列表和已读、工作台布局、订单列表行距、续费列表分组、任务页看清单还是看板、业绩目标是不是沿用来的。
+// 主题、强调色、「发送到飞书群」的选择、每日问候、通知列表和已读、工作台布局、订单列表行距、续费列表分组、任务页看清单还是看板、业绩目标是不是沿用来的、金额是不是藏起来。
 // localStorage 跟着页面地址走，地址里有端口：上次的端口被占、Mac App 换了端口启动，这些就全没了
 // （主题回到默认，几百条通知全部变回未读）。所以本机服务在数据目录里也存一份，并写进它发出的页面
 // （ots-prefs 这个 meta）：页面一开始就用它盖住 localStorage，之后每次改动两边都写。
 // 服务那边的 null 表示「特意清掉了」（比如主题改回跟随系统），页面这边还留着旧值的话也清掉。
-const serverPrefKeys = new Set(['trade-order-system-theme', 'ots-accent-v1', 'ots-skin-v1', 'ots-feishu-send-v1', 'ots-greet-v1', 'ots-notif-read-v1', 'ots-notif-events-v1', 'ots-dashboard-layout-v1', 'ots-order-list-density-v1', 'ots-renewal-group-v1', 'ots-my-tasks-view-v1', 'ots-my-tasks-group-v1', 'ots-target-carried-v1']);
+const serverPrefKeys = new Set(['trade-order-system-theme', 'ots-accent-v1', 'ots-skin-v1', 'ots-feishu-send-v1', 'ots-greet-v1', 'ots-notif-read-v1', 'ots-notif-events-v1', 'ots-dashboard-layout-v1', 'ots-order-list-density-v1', 'ots-renewal-group-v1', 'ots-my-tasks-view-v1', 'ots-my-tasks-group-v1', 'ots-target-carried-v1', 'ots-hide-amounts-v1']);
 const pendingServerPrefs = new Map();
 let serverPrefsAdopted = false;
 let serverPrefTimer = 0;
@@ -9148,6 +9165,25 @@ window.addEventListener('pagehide', () => { flushServerPrefs(); });
     if (local !== null) queueServerPref(key, local);
   });
 })();
+// 藏起金额（顶栏的小眼睛）：给别人看屏幕或截图时用。只在往屏幕上写的那几个格式化函数里换成「••••」，数据、导出、复制、
+// 飞书和系统通知都不变。要写进订单记录、拖出去的字，或者要他核对刚填的数时用 plainMoney()；金额已经写在记录里的
+// （订单记录、铃铛）显示时用 maskAmounts() 盖住。
+const hideAmountsKey = 'ots-hide-amounts-v1';
+const amountMask = '••••';
+let amountsHidden = safeStorage.getItem(hideAmountsKey) === '1';
+// 让一段代码按没藏起来算：里面的字要存下来。只能包同步的代码。
+function withRealAmounts(run) {
+  const before = amountsHidden;
+  amountsHidden = false;
+  try { return run(); } finally { amountsHidden = before; }
+}
+function maskAmounts(text) {
+  if (!amountsHidden) return text;
+  return String(text ?? '')
+    .replace(/(订单金额|已收|定金)：(?:-|[\d.]+) → (?:-|[\d.]+)/g, `$1：${amountMask} → ${amountMask}`)
+    .replace(/(?:US\$|A\$|C\$|[$€£¥￥₺])\s?\d[\d,]*(?:\.\d+)?万?/g, amountMask)
+    .replace(/\d[\d,]*(?:\.\d+)?(?=\s?(?:USD|EUR|GBP|CNY|RMB|AUD|CAD|TRY|美元|元))/g, amountMask);
+}
 // 中文输入法候选还没上屏时按的回车 / Esc 是给输入法的，不能当成「确定」「关闭」。
 // Chrome 里这一下 isComposing 为 true；Safari / Mac App（WKWebView）先结束输入法再派 keydown，
 // isComposing 已经是 false，只剩 keyCode 229 能认出来。
@@ -11626,6 +11662,24 @@ themeSystemQuery?.addEventListener?.('change', () => { if (themeMode() === 'syst
 function toggleTheme() {
   setThemeMode(themeToShow() === 'dark' ? 'light' : 'dark', document.getElementById('themeBtn'));
 }
+// 顶栏的小眼睛：藏起 / 显示金额。记在本机（见 serverPrefKeys），重开软件还是这样。
+function applyAmountsHidden() {
+  document.documentElement.toggleAttribute('data-hide-amounts', amountsHidden);
+  const btn = document.getElementById('amountsBtn');
+  const label = amountsHidden ? '显示金额' : '藏起金额';
+  btn.innerHTML = `<svg class="ui-icon" aria-hidden="true"><use href="#i-eye${amountsHidden ? '-off' : ''}"/></svg>`;
+  btn.title = label;
+  btn.setAttribute('aria-label', label);
+}
+function toggleAmountsHidden() {
+  amountsHidden = !amountsHidden;
+  if (amountsHidden) safeStorage.setItem(hideAmountsKey, '1');
+  else safeStorage.removeItem(hideAmountsKey);
+  applyAmountsHidden();
+  // 设置页上只有正在填的框，重画会把没保存的冲掉。
+  if (document.getElementById('page-settings').classList.contains('active')) uiRenderNotifs();
+  else render();
+}
 // #endregion
 // #region Settings normalizers: AI, tracking API, exchange, board cards, order options
 function normalizeAiSettings(raw = {}) {
@@ -12161,11 +12215,16 @@ function currencyDef(code) {
   return /^[A-Z]{3}$/.test(String(code || '')) ? { code, symbol:'', unknown:true } : currencyDefs[0];
 }
 function money(n, code = 'USD', maximumFractionDigits = 3) {
+  return amountsHidden ? `${amountMask} ${currencyDef(code).code}` : plainMoney(n, code, maximumFractionDigits);
+}
+// 藏起金额时也照实写：存进订单记录、拖出去的字，核对刚填的数。
+function plainMoney(n, code = 'USD', maximumFractionDigits = 3) {
   const c = currencyDef(code);
   return `${c.symbol}${formatNumber(Number(n || 0), maximumFractionDigits)} ${c.code}`;
 }
 // Summary display only: never round stored values, individual orders, rates or API costs.
 function summaryMoney(n, code = 'USD') {
+  if (amountsHidden) return amountMask;
   const c = currencyDef(code);
   // 原型格式：汇总金额只写币种符号 + 整数（$82,620），不带小数和币种代码；明细金额仍用 money() 保留原精度。
   if (c.unknown) return `${formatNumber(Math.round(Number(n || 0)))} ${c.code}`;
@@ -13450,6 +13509,7 @@ function usdDueTotal(orders) {
   return orders.reduce((sum, order) => sum + orderDueUsd(order), 0);
 }
 function rmbMoney(value) {
+  if (amountsHidden) return amountMask;
   return `¥${formatNumber(Math.round(Number(value || 0)))}`;
 }
 function getExchangeSettings() {
@@ -19160,6 +19220,38 @@ function globalSearchCostResults(query) {
     return [{ type:'cost', group:'费用', kind:costBooks[item.book].title, icon:'cash', id:item.id, title, subtitle:`${money} · ${item.startsOn} ${item.endsOn ? `至 ${item.endsOn}` : '起'}`, score:score + 22 }];
   });
 }
+// 整句就是「数字 + 币种」（1280 usd、¥9000、1.2 万元）时换算：外币折人民币，人民币折美元。只打数字的不算，那是在搜单号、搜金额。
+// 美元用这个月的汇率；欧元这些先按欧洲央行的价折成美元，里拉用续费页取到的那个价，手上没有汇率的不出。换算出来的不受「藏起金额」影响，那是刚打的数。
+const calcCurrencyWords = {
+  USD:'\\$|us\\$|usd|美元|美金|刀', CNY:'¥|rmb|cny|人民币|元|块|块钱', EUR:'€|eur|欧元', GBP:'£|gbp|英镑', AUD:'a\\$|aud|澳元|澳币', CAD:'c\\$|cad|加元|加币', TRY:'₺|try|里拉|土耳其里拉'
+};
+function parseCurrencyAmount(query) {
+  const words = Object.values(calcCurrencyWords).join('|');
+  const match = new RegExp(`^(${words})?\\s*(\\d{1,3}(?:,\\d{3})+|\\d+)(\\.\\d+)?\\s*(万)?\\s*(${words})?$`).exec(String(query || '').normalize('NFKC').trim().toLowerCase());
+  if (!match) return null;
+  const codeOf = word => word && Object.keys(calcCurrencyWords).find(code => new RegExp(`^(?:${calcCurrencyWords[code]})$`).test(word));
+  const [before, after] = [codeOf(match[1]), codeOf(match[5])];
+  if (!(before || after) || (before && after && before !== after)) return null;
+  const amount = Number(`${match[2].replaceAll(',', '')}${match[3] || ''}`) * (match[4] ? 10000 : 1);
+  return amount > 0 && amount < 1e12 ? { amount, currency:before || after } : null;
+}
+function globalSearchCalcResults(query) {
+  const typed = parseCurrencyAmount(query);
+  if (!typed) return [];
+  const month = exchangeLocalMonth();
+  const usd = exchangeRateForMonth(month);
+  const back = typed.currency === 'CNY';
+  const rate = typed.currency === 'TRY' ? subscriptionState.tryRate?.rate : back ? usd : usd * (ecbUsdRateForOrder({ currency:typed.currency, createdAt:subscriptionLocalDate() }) || 0);
+  if (!(rate > 0)) return [];
+  const value = Math.round((back ? typed.amount / rate : typed.amount * rate) * 100) / 100;
+  const symbol = code => code === 'TRY' ? subscriptionSymbol(code) : currencyDef(code).symbol;
+  const number = amount => formatNumber(amount, 2, Number.isInteger(amount) ? 0 : 2);
+  const source = typed.currency === 'TRY' ? '最近取到的汇率' : getExchangeSettings().monthlyRates[month] > 0 ? `${Number(month.slice(5))} 月的汇率` : '最近一个月的汇率';
+  return [{
+    type:'calc', group:'换算', kind:'回车复制', icon:'cash', id:typed.currency, copy:String(value), title:`${symbol(back ? 'USD' : 'CNY')}${number(value)}`,
+    subtitle:`${symbol(typed.currency)}${number(typed.amount)} ${back ? '÷' : '×'} ${formatNumber(rate, 4, 2)} · ${source}`, score:1000
+  }];
+}
 // 打开搜索时，三份里没读过的读一次（费用平时进了那一页才读），读回来重画面板。登录前不读。
 async function loadGlobalSearchData() {
   if (loginPending()) return;
@@ -19242,7 +19334,7 @@ function buildGlobalSearchResults(query = '', { allTracking = false } = {}) {
     const who = linkedOrders.length ? `${clientDisplayName(linkedOrders[0].client)}${linkedOrders.length > 1 ? ` 等 ${linkedOrders.length} 单` : ''}` : (item.displayClient || item.client || '未关联客户');
     results.push({ type:'tracking', group:'物流', kind:'物流', icon:'truck', id:item.id, orderId:item.orderId || '', title, subtitle:`${who} · ${carrierName(item.carrier)} · ${item.status || '待查询'}`, score:score + 25 });
   });
-  results.push(...globalSearchTaskResults(cleanQuery), ...globalSearchRenewalResults(cleanQuery), ...globalSearchCostResults(cleanQuery));
+  results.push(...globalSearchCalcResults(cleanQuery), ...globalSearchTaskResults(cleanQuery), ...globalSearchRenewalResults(cleanQuery), ...globalSearchCostResults(cleanQuery));
   return results.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
 }
 // 「记成任务」那一行：打的字不少于 2 个才有。认法和任务页的快速输入一样。
@@ -19390,6 +19482,7 @@ function openGlobalSearchOrder(id, source, options = {}) {
 }
 function activateGlobalSearchItem(item) {
   closeGlobalSearchPanel();
+  if (item.type === 'calc') copyText(item.copy, `已复制 ${item.copy}`);
   if (item.type === 'page') setPage(item.page);
   if (item.type === 'action') {
     if (item.action === 'new-order') document.getElementById('newOrderBtn')?.click();
@@ -19576,7 +19669,7 @@ function emptyStateHtml({ icon, title, text, action = '' }) {
 }
 function renderPageContent(page, { entering = false } = {}) {
   const pages = {
-    dashboard: () => { renderMonthSelects(); renderStats(); renderPipeline(); renderTrash(); renderRecentOrders(); renderTasks(); renderDashMyTasks(); },
+    dashboard: () => { renderMonthSelects(); renderStats(); renderPipeline(); renderTrash(); renderRecentOrders(); renderTasks(); renderDashMyTasks(); renderDashPayouts({ entering }); },
     'order-list': renderOrderListPage,
     'search-results': renderFullSearchResults,
     logistics: () => { renderLogistics(); renderPriceHistory(); },
@@ -20170,8 +20263,8 @@ function renderRoadmap(events = [], emptyText = '暂无路线图记录。') {
           <span class="roadmap-dot"></span>
           <div class="roadmap-card">
             <div class="roadmap-text">
-              <div class="roadmap-title">${escapeAttr(event.title)}</div>
-              ${event.meta ? `<div class="roadmap-meta">${escapeAttr(event.meta)}</div>` : ''}
+              <div class="roadmap-title">${escapeAttr(maskAmounts(event.title))}</div>
+              ${event.meta ? `<div class="roadmap-meta">${escapeAttr(maskAmounts(event.meta))}</div>` : ''}
             </div>
             ${event.action || ''}
           </div>
@@ -21256,7 +21349,7 @@ function renderDetailLogs(order) {
     <div class="detail-log">
       <div class="detail-log-dot" style="${index ? 'background:var(--gray-300)' : ''}"></div>
       <div>
-        <div>${escapeAttr(log.text)}</div>
+        <div>${escapeAttr(maskAmounts(log.text))}</div>
         <div class="detail-log-time">${escapeAttr(log.time || order.updated || '-')}</div>
       </div>
     </div>
@@ -21317,7 +21410,7 @@ function renderOrderDetail(order, source = 'active') {
   const stageKey = normalizeStage(order.stage);
   const depositOrder = (order.orderType || '定金订单') === '定金订单';
   const depositValue = Number(order.depositAmount || 0);
-  const depositPlaceholder = depositOrder && stageKey === 'quote' && depositValue > 0 ? `定金 ${depositValue}` : '';
+  const depositPlaceholder = depositOrder && stageKey === 'quote' && depositValue > 0 ? `定金 ${amountsHidden ? amountMask : depositValue}` : '';
   const infoSection = editable ? `
       <section class="detail-section detail-edit-section">
         <div class="detail-edit-grid">
@@ -22578,7 +22671,7 @@ async function saveTargetFromInput() {
     const answer = await appConfirm({
       title:'目标比平时大很多',
       sub:'确认金额',
-      message:`${monthLabel(month)}的目标填的是 ${summaryMoney(amount, 'USD')}，是平时（${summaryMoney(base, 'USD')}）的 ${Math.round(amount / base)} 倍。是不是多打了 0？`,
+      message:`${monthLabel(month)}的目标填的是 ${withRealAmounts(() => summaryMoney(amount, 'USD'))}，是平时（${withRealAmounts(() => summaryMoney(base, 'USD'))}）的 ${Math.round(amount / base)} 倍。是不是多打了 0？`,
       confirmText:'就是这个数',
       cancelText:'回去改',
       defaultFocus:'cancel'
@@ -22707,7 +22800,7 @@ function renderAmountChart() {
     return `M${x} ${floor}V${top + r}q0 ${-r} ${r} ${-r}h${bar - 2 * r}q${r} 0 ${r} ${r}V${floor}z`;
   };
   const y = value => pad.top + chartH - (value / max) * chartH;
-  const k = value => value >= 1000 ? `${(value / 1000).toFixed(value >= 10000 || value % 1000 === 0 ? 0 : 1)}k` : `${Math.round(value)}`;
+  const k = value => amountsHidden ? amountMask : value >= 1000 ? `${(value / 1000).toFixed(value >= 10000 || value % 1000 === 0 ? 0 : 1)}k` : `${Math.round(value)}`;
   // 按月：第一根和每年 1 月写年份；按天跨年时，第一天和每月 1 号写年份（「25/12/1」），看得出是哪一年。
   const crossYear = new Set(data.map(d => d.key.slice(0, 4))).size > 1;
   const axisLabel = (d, i) => mode === 'day'
@@ -22729,7 +22822,7 @@ function renderAmountChart() {
         <g data-chart-tip="${escapeAttr(tip)}" aria-label="${escapeAttr(tip)}">
           <path class="chart-bar" d="${barPath(cx - bar - 1, totalY)}"></path>
           <path class="chart-bar paid" d="${barPath(cx + 1, paidY)}"></path>
-          ${d.total && mode === 'month' ? `<text class="chart-value" x="${cx}" y="${Math.max(12, totalY - 7)}" text-anchor="middle">${k(d.total)}</text>` : ''}
+          ${d.total && mode === 'month' && !amountsHidden ? `<text class="chart-value" x="${cx}" y="${Math.max(12, totalY - 7)}" text-anchor="middle">${k(d.total)}</text>` : ''}
           ${i % labelEvery === 0 ? `<text class="chart-axis" x="${cx}" y="${height - 8}" text-anchor="middle">${escapeAttr(axisLabel(d, i))}</text>` : ''}
         </g>`;
       }).join('')}
@@ -24509,12 +24602,13 @@ function findTaskItem(id) {
   return buildTaskItems({ includeDone:true, includeSnoozed:true }).find(item => item.id === id);
 }
 function taskToastLabel(task = {}) {
-  return `${task.title || task.client || ''} ${task.reason || ''}`.trim();
+  return maskAmounts(`${task.title || task.client || ''} ${task.reason || ''}`.trim());
 }
 // 「完成 / 已催款 / 已跟进」：记下处理时间和再提醒的日期，在订单记录里留一条（不改订单的「最近更新」），
 // 弹 6 秒的撤销提示：撤销会放回原来的记录、删掉刚写的那条订单记录。
 function markTaskDone(id) {
-  const task = findTaskItem(id);
+  // 事由里的金额要写进订单记录，按真实的数取；弹出来的提示里再盖住。
+  const task = withRealAmounts(() => findTaskItem(id));
   if (!task) return;
   const key = task.doneKey || id;
   const today = normalizeDate(new Date().toISOString());
@@ -24550,7 +24644,7 @@ function markTaskDone(id) {
 }
 // 「已处理」页签里的「恢复提醒」：去掉处理记录，提醒马上回到待办；订单记录里也写一条。
 function restoreTaskReminder(id) {
-  const task = findTaskItem(id);
+  const task = withRealAmounts(() => findTaskItem(id));
   if (!task) return;
   const key = task.doneKey || id;
   delete state.doneTasks[key];
@@ -25167,6 +25261,22 @@ function customerInitials(name = '') {
   if (/^[A-Za-z]/.test(words[0])) return (words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase();
   return Array.from(words[0])[0];
 }
+// 「该回访了」：按这位客户自己平时隔多久下一单来看。成交单（isRevenueOrder，报价不算）按下单日排，相邻两次相隔天数的中位数
+// 是「平时约 M 天一单」，档案里填了复购周期的用填的数；离上一次超过 M 的 1.2 倍才进这一组。同一天的几单算一次，
+// 只下过一次、又没填周期的说不出「平时」，不进；还有没完成的单（报价也算）的不进，人家正在等。待办里的复购提醒是另一套，不受影响。
+const customerRevisitFactor = 1.2;
+function customerRevisit(customer = {}, today = normalizeDate(new Date().toISOString())) {
+  if (state.orders.some(order => order.client === customer.client && !order.isDraft && normalizeStage(order.stage) !== 'done')) return null;
+  const days = [...new Set(customerDealOrders(customer.orders).map(order => normalizeDate(order.createdAt || order.updated)))].filter(date => date > '1970-01-01').sort();
+  const cycle = Number(customer.repurchaseCycle || 0);
+  if (days.length < (cycle > 0 ? 1 : 2)) return null;
+  const gaps = days.slice(1).map((date, index) => daysBetween(days[index], parseDate(date))).sort((a, b) => a - b);
+  const middle = gaps.length >> 1;
+  const usual = cycle > 0 ? cycle : gaps.length % 2 ? gaps[middle] : (gaps[middle - 1] + gaps[middle]) / 2;
+  const last = days.at(-1);
+  const idle = daysBetween(last, parseDate(today));
+  return idle > usual * customerRevisitFactor ? { idle, last, usual:Math.round(usual), manual:cycle > 0 } : null;
+}
 function renderCustomers() {
   const el = document.getElementById('customerList');
   if (!el) return;
@@ -25184,7 +25294,8 @@ function renderCustomers() {
     ...levelGroups,
     // 和列表里那一格同一个判断：待收 > 0 就是待收款（含报价单的待收）；有成交、没有待收才算已收齐。
     { id:'paid', name:'已收齐客户', test: c => c.total > 0 && !(c.due > 0) },
-    { id:'unpaid', name:'待收款客户', test: c => c.due > 0 }
+    { id:'unpaid', name:'待收款客户', test: c => c.due > 0 },
+    { id:'revisit', name:'该回访了', test: c => Boolean(customerRevisit(c)) }
   ];
   if (!groupDefs.some(g => g.id === customerGroupFilter)) customerGroupFilter = 'all';
   const groupEl = document.getElementById('customerGroups');
@@ -25214,8 +25325,9 @@ function renderCustomers() {
     return parseDate(b.updated) - parseDate(a.updated) || a.client.localeCompare(b.client);
   });
   renderCustomerWorkspaceSummary(customers);
+  const revisiting = activeGroup.id === 'revisit';
   el.innerHTML = `
-    <div class="customer-row head"><div>客户与联系</div><div>地区与地址</div><div>客户属性</div><div>订单动态</div><div>成交额与收款</div><div>复购 / 更新</div></div>
+    <div class="customer-row head"><div>客户与联系</div><div>地区与地址</div><div>客户属性</div><div>${revisiting ? '多久没下单' : '订单动态'}</div><div>成交额与收款</div><div>${revisiting ? '上次下单' : '复购 / 更新'}</div></div>
     ${customers.map(c => {
       const contact = cleanContactValue(c.contact || '', c.address || '');
       const otherTags = c.tags.filter(tag => tag !== c.level);
@@ -25229,6 +25341,7 @@ function renderCustomers() {
       const attrs = [c.productType || '', c.primaryContactMethod ? `首选 ${c.primaryContactMethod}` : c.paymentMethod || ''].filter(Boolean).join(' · ');
       const line = (text, title = '') => text ? `<span class="muted customer-cell-ellipsis"${title ? ` title="${escapeAttr(title)}"` : ''}>${escapeAttr(text)}</span>` : '';
       const country = orderListCountryShort(c.country);
+      const revisit = revisiting && customerRevisit(c);
       return `
       <div class="customer-row" data-view-customer="${escapeAttr(c.client)}" tabindex="0" role="button" aria-label="查看客户 ${escapeAttr(clientDisplayName(c.client))}">
         <div class="customer-cell-main">
@@ -25240,15 +25353,16 @@ function renderCustomers() {
         </div>
         <div class="customer-cell-stack">${country ? `<strong class="customer-cell-ellipsis" title="${escapeAttr(c.country || '')}">${escapeAttr(country)}</strong>` : ''}${line(c.address || '', c.address || '')}</div>
         <div class="customer-cell-stack"><div class="customer-tag-stack"${otherTags.length ? ` title="${escapeAttr([c.level, ...otherTags].filter(Boolean).join(' · '))}"` : ''}><span class="customer-level-pill" title="${escapeAttr(c.level)}">${escapeAttr(String(c.level || '').slice(0, 2))}</span>${visibleTags.map(tag => `<span class="level-tag">${escapeAttr(tag)}</span>`).join('')}${hiddenTagCount ? `<span class="level-tag">+${hiddenTagCount}</span>` : ''}</div>${line(attrs, attrs)}</div>
-        <div class="customer-cell-stack"><strong class="customer-cell-ellipsis">${c.orderCount} 单${c.latestOrder ? ` · ${escapeAttr(c.latestOrder.num || '')}` : ''}</strong>${c.latestOrder ? line(`${stageDef(c.latestOrder.stage).name} · ${c.latestOrderDate}`) : ''}</div>
+        <div class="customer-cell-stack">${revisit ? `<strong class="customer-cell-ellipsis customer-idle-days">${revisit.idle} 天没下单</strong>${line(revisit.manual ? `复购周期 ${revisit.usual} 天` : `平时约 ${revisit.usual} 天一单`)}` : `<strong class="customer-cell-ellipsis">${c.orderCount} 单${c.latestOrder ? ` · ${escapeAttr(c.latestOrder.num || '')}` : ''}</strong>${c.latestOrder ? line(`${stageDef(c.latestOrder.stage).name} · ${c.latestOrderDate}`) : ''}`}</div>
         <div class="customer-cell-stack customer-cell-money"><strong>${money(c.total, 'USD', 2)}</strong><span class="${c.due > 0 ? 'customer-due-amount' : (c.total > 0 ? 'paid-amount' : 'muted')}">${c.due > 0 ? `待收 ${money(c.due, 'USD', 2)}` : (c.total > 0 ? '已收齐' : '暂无成交')}</span></div>
-        <div class="customer-cell-stack">${c.repurchaseCycle
+        <div class="customer-cell-stack">${revisit ? `<span class="muted" title="${escapeAttr(revisit.last)}">上次 ${escapeAttr(customerUpdatedShort(revisit.last))}</span>` : c.repurchaseCycle
           ? `<strong>${escapeAttr(c.repurchaseDate || '发货后计算')}</strong>${line(`每 ${c.repurchaseCycle} 天复购`)}`
           : c.updated ? `<span class="muted customer-updated" title="${escapeAttr(`更新 ${c.updated}`)}">更新 ${escapeAttr(customerUpdatedShort(c.updated))}</span>` : ''}</div>
       </div>
     `;
     }).join('') || (baseCustomers.length
-      ? emptyStateHtml({ icon:'search', title:'没有符合条件的客户', text:'换个关键词，或者换一个等级、分组再看。' })
+      ? revisiting && !query ? emptyStateHtml({ icon:'check', title:'现在没有该回访的客户', text:'下过两次单以上的客户，隔得比平时久了会列在这里。' })
+        : emptyStateHtml({ icon:'search', title:'没有符合条件的客户', text:'换个关键词，或者换一个等级、分组再看。' })
       : emptyStateHtml({ icon:'users', title:'还没有客户', text:'新建客户，或者保存第一张订单时自动建档。',
         action:`<button class="btn btn-small btn-primary" type="button" data-new-customer>${uiIcon('plus')}新建客户</button>` }))}
   `;
@@ -26517,14 +26631,14 @@ function syncPaymentHints(form) {
   const paidTyped = type === '定金订单' || f.fullPaymentStatus?.value === '部分';
   const paid = Number(f.paidAmount.value || 0);
   setPaymentFieldHint(f.paidAmount, paidTyped && amount > 0 && paid > amount
-    ? `已收超过订单金额 ${money(amount, currency)}` : '', true);
+    ? `已收超过订单金额 ${plainMoney(amount, currency)}` : '', true);
   if (f.depositAmount) {
     const deposit = Number(f.depositAmount.value || 0);
     let depositText = '';
     let depositWarn = false;
     if (type === '定金订单' && amount > 0 && deposit > 0) {
       depositWarn = deposit > amount;
-      depositText = depositWarn ? `定金超过订单金额 ${money(amount, currency)}` : `占订单金额 ${depositPercent(amount, deposit)}%`;
+      depositText = depositWarn ? `定金超过订单金额 ${plainMoney(amount, currency)}` : `占订单金额 ${depositPercent(amount, deposit)}%`;
     }
     setPaymentFieldHint(f.depositAmount, depositText, depositWarn);
   }
@@ -26654,7 +26768,7 @@ function updateOrderModalSummary() {
   const level = known ? customerLevelForName(known) : '';
   const country = String(fields.country.value || '').trim();
   const c = currencyDef(fields.currency.value || 'USD');
-  const fmt = n => `${c.symbol}${formatNumber(roundMoneyValue(n), 2, 2)}${c.unknown ? ` ${c.code}` : ''}`;
+  const fmt = n => amountsHidden ? amountMask : `${c.symbol}${formatNumber(roundMoneyValue(n), 2, 2)}${c.unknown ? ` ${c.code}` : ''}`;
   const amount = Math.max(0, Number(fields.amount.value || 0));
   const orderType = fields.orderType.value || '定金订单';
   // 和保存时同一个口径：已收按填的记，在哪个阶段都一样。
@@ -27083,7 +27197,7 @@ function openOrder(id) {
   document.getElementById('historyList').innerHTML = (order.logs || []).map((item, i) => {
     const log = normalizeLog(item, order.updated || nowText());
     return `
-    <div class="log"><div class="log-dot" style="${i ? 'background:var(--gray-300)' : ''}"></div><div><div>${escapeAttr(log.text)}</div><div class="muted">${escapeAttr(log.time || order.updated || nowText())}</div></div></div>
+    <div class="log"><div class="log-dot" style="${i ? 'background:var(--gray-300)' : ''}"></div><div><div>${escapeAttr(maskAmounts(log.text))}</div><div class="muted">${escapeAttr(log.time || order.updated || nowText())}</div></div></div>
   `; 
   }).join('') || '<div class="muted">保存后会生成操作记录。</div>';
   const modal = document.getElementById('orderModal');
@@ -27524,7 +27638,7 @@ async function confirmOrderPaymentOverflow(data = {}) {
   const result = await appConfirm({
     title:`${over.map(item => item.label).join('和')}超过订单金额`,
     sub:'保存订单',
-    message:`订单金额是 ${money(amount, currency)}，${over.map(item => `${item.label}填的是 ${money(item.value, currency)}`).join('，')}。继续保存会按订单金额记为 ${money(amount, currency)}。`,
+    message:`订单金额是 ${plainMoney(amount, currency)}，${over.map(item => `${item.label}填的是 ${plainMoney(item.value, currency)}`).join('，')}。继续保存会按订单金额记为 ${plainMoney(amount, currency)}。`,
     confirmText:'按订单金额保存',
     cancelText:'回去修改'
   });
@@ -27828,7 +27942,7 @@ function undoOrderChange(id, { before, after, version, logText, doneText }) {
   const paidRestored = order.paidAmount !== paidBefore;
   bumpOrderUndoVersion(id);
   order.updated = nowText();
-  order.logs = [{ time:nowText(), text:`${logText(order)}${paidRestored ? `，已收恢复为 ${money(order.paidAmount, order.currency || 'USD')}` : ''}` }, ...(order.logs || [])];
+  order.logs = [{ time:nowText(), text:`${logText(order)}${paidRestored ? `，已收恢复为 ${plainMoney(order.paidAmount, order.currency || 'USD')}` : ''}` }, ...(order.logs || [])];
   render();
   refreshOpenOrderDetail(id);
   toast(doneText(order, label), { group:orderToastGroup(id) });
@@ -28005,12 +28119,12 @@ function adjustPaymentForManualMove(order, fromStage, toStage) {
     order.paidBeforeDeposit = Math.max(0, Number(order.paidAmount || 0));
     order.paidAmount = Math.min(amount, Number(order.depositAmount));
     order.depositAutoPaid = order.paidAmount;
-    text = `，定金按预付 ${money(order.paidAmount, order.currency || 'USD')} 记为已收`;
+    text = `，定金按预付 ${plainMoney(order.paidAmount, order.currency || 'USD')} 记为已收`;
   } else if (from === 'quote' && ['production', 'balance'].includes(to) && order.orderType === '全款订单' && Number(order.paidAmount || 0) <= 0 && amount > 0) {
     order.paidBeforeDeposit = Math.max(0, Number(order.paidAmount || 0));
     order.paidAmount = amount;
     order.depositAutoPaid = amount;
-    text = `，全款 ${money(amount, order.currency || 'USD')} 记为已收`;
+    text = `，全款 ${plainMoney(amount, order.currency || 'USD')} 记为已收`;
   }
   return text + restoreAutoPaymentsOnStageExit(order, from, to);
 }
@@ -28032,7 +28146,7 @@ function restoreAutoPaymentsOnStageExit(order, fromStage, toStage, { keepPaid = 
     const auto = finiteMoneyOrNull(order.depositAutoPaid);
     if (!keepPaid && auto !== null && roundMoneyValue(order.paidAmount) === roundMoneyValue(auto)) {
       order.paidAmount = roundMoneyValue(Math.max(0, finiteMoneyOrNull(order.paidBeforeDeposit) || 0));
-      text += `，自动记的${order.orderType === '全款订单' ? '全款' : '定金'} ${money(auto, currency)} 恢复为未收`;
+      text += `，自动记的${order.orderType === '全款订单' ? '全款' : '定金'} ${plainMoney(auto, currency)} 恢复为未收`;
     }
     delete order.paidBeforeDeposit;
     delete order.depositAutoPaid;
@@ -29697,8 +29811,8 @@ function subscriptionSummary(items, today, rate, windowDays = 30) {
     summary.active += 1;
     summary.monthlyCny += schedule.monthlyCny;
     if (schedule.daysLeft <= subscriptionRemindWindow(item)) summary.dueSoon += 1;
-    subscriptionCharges(item, schedule.nextCharge, windowEnd, rate, { today, unpaid:true }).forEach(({ date, cny }) => {
-      summary.upcoming.push({ item, date, cny });
+    subscriptionCharges(item, schedule.nextCharge, windowEnd, rate, { today, unpaid:true }).forEach(({ date, cny, amount, currency }) => {
+      summary.upcoming.push({ item, date, cny, amount, currency });
       summary.upcomingCny += cny;
     });
   });
@@ -29748,11 +29862,12 @@ function subscriptionListGroups(rows, by = 'time') {
   });
 }
 function subscriptionNumber(value) {
+  if (amountsHidden) return amountMask;
   // 先收到 6 位小数：同一组数换个顺序加，尾巴差一点点，正好卡在半分上时两页会差一分钱。
   return formatNumber(Number(Number(value || 0).toFixed(6)), 2, 2);
 }
 function subscriptionMoney(value, currency = 'CNY') {
-  return `${subscriptionSymbol(currency)}${subscriptionNumber(value)}`;
+  return amountsHidden ? amountMask : `${subscriptionSymbol(currency)}${subscriptionNumber(value)}`;
 }
 function subscriptionCycleEvery(item) {
   const { unit, count } = subscriptionCycle(item);
@@ -30215,6 +30330,7 @@ function applySubscriptionData(data) {
   setSubscriptionReadError('');
   if (Array.isArray(data.defaultPaymentMethods)) subscriptionState.defaultPaymentMethods = data.defaultPaymentMethods;
   refreshSubscriptionTryRate();
+  renderDashPayouts();
 }
 // 里拉汇率：有里拉的项（或正在填一项里拉的）才去取，一天取一次（服务端也只一天问一次银行）；没取到半小时后再试。
 // 取到的数变了就重画续费页、详情和编辑预览。
@@ -30268,6 +30384,7 @@ async function refreshSubscriptionReminders() {
       if (typeof uiNotifLogEvent === 'function') {
         uiNotifLogEvent({ id:`subs-load-${subscriptionLocalDate()}`, kind:'error', title:'续费提醒没读出来', sub:`${error.message || '读取续费数据失败'}，稍后会自动重试；打开续费页也会重试`, pill:'续费' });
       }
+      renderDashPayouts();
       return;
     }
   }
@@ -30532,6 +30649,7 @@ function renderSubscriptionList(rows, entering) {
 }
 // 金额的小数缩小写：¥1,834.13 → ¥1,834<small>.13</small>（大字金额用；照 Calends 的写法）。
 function subscriptionMoneyHtml(value, currency = 'CNY') {
+  if (amountsHidden) return amountMask;
   const [whole, cents] = subscriptionNumber(value).split('.');
   return `<span class="subs-cur">${subscriptionSymbol(currency)}</span>${whole}<small>.${cents}</small>`;
 }
@@ -30798,9 +30916,9 @@ function subscriptionMonthCardHtml(charges, summary, rate, runs = new Map(), tod
   };
   const methodHtml = methods.length ? `<div class="subs-methods">${methods.map(methodRow).join('')}</div>` : '';
   return `<section class="subs-month">
-    <div class="subs-month-h"><div><span class="subs-month-lb">${Number(monthKey.slice(5))}月</span><span class="subs-month-big">¥<b class="subs-wheel" id="subsMonthTotal" role="img"></b></span></div><small>${charges.length} 笔</small></div>
+    <div class="subs-month-h"><div><span class="subs-month-lb">${Number(monthKey.slice(5))}月</span><span class="subs-month-big">${amountsHidden ? '' : '¥'}<b class="subs-wheel" id="subsMonthTotal" role="img"></b></span></div><small>${charges.length} 笔</small></div>
     ${split}${methodHtml}
-    <span class="subs-month-f" id="subsHeroYear">${summary.active} 项续费中${summary.cancelled ? ` · ${summary.cancelled} 项不再续费` : ''} · 每月约 ${subscriptionMoney(summary.monthlyCny)} · 一年约 ¥${formatNumber(Math.round(summary.yearlyCny))} · 美元按 ${rateHtml} 折算${subscriptionTryRateNote()}</span>
+    <span class="subs-month-f" id="subsHeroYear">${summary.active} 项续费中${summary.cancelled ? ` · ${summary.cancelled} 项不再续费` : ''} · 每月约 ${subscriptionMoney(summary.monthlyCny)} · 一年约 ${subscriptionWhole(summary.yearlyCny)} · 美元按 ${rateHtml} 折算${subscriptionTryRateNote()}</span>
   </section>`;
 }
 function renderSubscriptionHero(summary, rate, roll) {
@@ -30904,6 +31022,7 @@ function renderSubscriptionArea({ entering = false } = {}) {
   else if (page === 'subs-calendar') renderSubscriptionCalendarPage({ entering });
   else if (page === 'subs-history') renderSubscriptionHistoryPage({ entering });
   else renderSubscriptionsPage({ entering });
+  renderDashPayouts();
   if (typeof uiRenderNotifs === 'function') uiRenderNotifs();
 }
 function subscriptionCharges(item, from, to, rate, { today = subscriptionLocalDate(), unpaid = false } = {}) {
@@ -30942,7 +31061,7 @@ function subscriptionMonthLabel(monthKey, withYear = false) {
   return withYear ? `${year}年${month}月` : `${month}月`;
 }
 function subscriptionWhole(value) {
-  return `¥${formatNumber(Math.round(value))}`;
+  return amountsHidden ? amountMask : `¥${formatNumber(Math.round(value))}`;
 }
 function subscriptionAnalysis(items, today, rate) {
   const thisMonth = today.slice(0, 7);
@@ -31648,7 +31767,7 @@ function subscriptionCalMonthHtml(items, monthKey, today, rate) {
     const cls = ['subs-cal-cell', date.startsWith(monthKey) ? '' : 'out', date === today ? 'today' : '', date === pick ? 'sel' : '', date < today ? 'gone' : ''].filter(Boolean).join(' ');
     const label = `${subscriptionShortDate(date)} ${subscriptionWeekday(date)}${list.length ? `，${list.length} 笔 ${subscriptionMoney(sum)}` : ''}`;
     return `<button class="${cls}" type="button" data-subs-cal-day="${date}" aria-pressed="${date === pick}" aria-label="${escapeAttr(label)}"${list.length ? ` title="${escapeAttr(list.map(charge => `${charge.item.name}  ${subscriptionCalChargeAmount(charge)}`).join('\n'))}"` : ''}>
-      <span class="subs-cal-d"><b>${Number(date.slice(8))}</b>${list.length ? `<small>¥${formatNumber(Math.round(sum))}</small>` : ''}</span>
+      <span class="subs-cal-d"><b>${Number(date.slice(8))}</b>${list.length ? `<small>${subscriptionWhole(sum)}</small>` : ''}</span>
       <span class="subs-cal-ics">${shown.map((charge, index) => `<span style="--i:${index}"${subscriptionCalChargeDone(charge, today) ? ' class="done"' : ''}>${subscriptionIconHtml(charge.item)}${subscriptionCalChargeDone(charge, today) ? `<span class="subs-cal-ok" title="已扣">${subscriptionIcon('check')}</span>` : ''}</span>`).join('')}${list.length > shown.length ? `<span class="subs-cal-more">+${list.length - shown.length}</span>` : ''}</span>
     </button>`;
   }).join('');
@@ -33928,6 +34047,7 @@ function costEndAfter(startsOn, months) {
   return datePickerIso(date.getFullYear(), date.getMonth(), date.getDate());
 }
 function costMoney(cents, { short = false } = {}) {
+  if (amountsHidden) return amountMask;
   const yuan = Math.round(Number(cents) || 0) / 100;
   if (short && yuan >= 10000) return `¥${(yuan / 10000).toFixed(yuan >= 100000 ? 0 : 1)}万`;
   return `¥${formatNumber(Math.round(yuan))}`;
@@ -34008,6 +34128,7 @@ async function readCosts(book) {
   // 读的这会儿可能换到了另一本账的页面：画正在看的那一页。
   const open = costBookIds.find(id => document.getElementById(`page-${id}`).classList.contains('active')) || book;
   if (open) renderCostPage(open);
+  renderDashPayouts();
 }
 // 从搜索打开一笔：去它那一页，翻到算得到它的那一年（今年算得到就是今年）。
 function openCostYear(id) {
@@ -34124,6 +34245,7 @@ function costClickCents(item) {
 }
 // ¥10 以下留一位小数（¥5.3），以上取整（¥20）。
 function costClickText(cents) {
+  if (amountsHidden) return amountMask;
   const yuan = Math.round(cents) / 100;
   return yuan < 9.95 ? `¥${yuan.toFixed(1)}` : `¥${formatNumber(Math.round(yuan))}`;
 }
@@ -34529,7 +34651,7 @@ function renderCostPreview(values, mode) {
   const span = `<b>${costMonthText(keys[0])} – ${costMonthText(keys[keys.length - 1])}</b>，共 <b>${keys.length} 个月</b>`;
   const text = mode.per === 'month' ? `${span}：每月 <b>${costMoney(first)}</b>，合计 ${costMoney(first * keys.length)}`
     : `按月平分到 ${span}：${keys.length > 1 && Math.round(last / 100) !== Math.round(first / 100) ? `每月 <b>${costMoney(first)}</b>，最后一个月 ${costMoney(last)}` : `每月 <b>${costMoney(first)}</b>`}`;
-  const strip = keys.length <= 24 ? `<div class="cost-strip cost-k-${costDraft.kind}">${keys.map(key => `<div><i></i>${Number(key.slice(5))}月<br>${(spread[key] / 100000).toFixed(1)}k</div>`).join('')}</div>` : '';
+  const strip = keys.length <= 24 ? `<div class="cost-strip cost-k-${costDraft.kind}">${keys.map(key => `<div><i></i>${Number(key.slice(5))}月<br>${amountsHidden ? amountMask : `${(spread[key] / 100000).toFixed(1)}k`}</div>`).join('')}</div>` : '';
   el.innerHTML = `<p>${text}</p>${strip}`;
 }
 // 粘贴表格。Excel 复制出来是制表符分隔，格子里有换行的用双引号包起来（"2023/03/01 00:00:\n00"），引号里的两个引号是一个。
@@ -34989,6 +35111,88 @@ document.addEventListener('keydown', event => {
     event.preventDefault();
     closeCostEditorGuarded();
   }
+});
+// #endregion
+// #region Dashboard payouts: what has to be paid in the next 30 days
+// 工作台的「要付的钱」：续费和费用两边的数放在一起看，只读 subscriptionState 和 costState，不进 state，也不进铃铛。
+// 续费和续费页「未来 30 天」同一个算法（手动续费过期没续的也在内），今天点过「已扣费 / 已续费」的那一笔不再列；
+// 费用只有到期日的算一笔（年费、预付），每月固定的没有具体哪天付，合成「这个月」一行。
+const dashPayoutDays = 30;
+const dashPayoutLimit = 6;
+let dashPayoutOpen = false;
+function dashPayoutRows(today = subscriptionLocalDate()) {
+  const rows = [];
+  const byItem = new Map();
+  subscriptionSummary(subscriptionState.items, today, subscriptionRates(), dashPayoutDays).upcoming.forEach(charge => {
+    if (charge.date === today && subscriptionConfirmedToday(charge.item, today)) return;
+    byItem.set(charge.item, [...(byItem.get(charge.item) || []), charge]);
+  });
+  byItem.forEach((charges, item) => {
+    // 每天都扣的合成一行，不然一项就占满整块。
+    const groups = subscriptionSkipsConfirm(item) ? [charges] : charges.map(charge => [charge]);
+    groups.forEach(group => {
+      const { date } = group[0];
+      const days = subscriptionDayNumber(date) - subscriptionDayNumber(today);
+      const when = group.length > 1 ? `${date.slice(5)} 起 ${group.length} 次`
+        : `${date.slice(5)} ${subscriptionWeekday(date)} · ${days < 0 ? `已过期 ${-days} 天` : subscriptionDaysWord(days)}`;
+      const { currency } = group[0];
+      const foreign = currency === 'CNY' ? '' : ` · ${subscriptionMoney(group.reduce((sum, charge) => sum + charge.amount, 0), currency).replace(/\.00$/, '')}`;
+      rows.push({ date, sub:item.id, name:item.name, cny:Math.round(group.reduce((sum, charge) => sum + charge.cny, 0)), desc:`续费 · ${when}${foreign}` });
+    });
+  });
+  costState.items.filter(item => item.per === 'total').forEach(item => {
+    const days = costDueDays(item, today);
+    if (days < 0 || days >= dashPayoutDays) return;
+    const kind = costKindLabel(item.book, item.kind);
+    rows.push({ date:item.endsOn, cost:item.id, name:item.name === kind ? kind : `${kind} · ${item.name}`, cny:Math.round(item.amount), desc:`${costBooks[item.book].title} · ${item.endsOn.slice(5)} 到期，要续的话` });
+  });
+  const month = today.slice(0, 7);
+  const fixed = costState.items.filter(item => item.per === 'month' && costSpread(item, month)[month]);
+  if (fixed.length) {
+    const kinds = [...new Set(fixed.map(item => costKindLabel(item.book, item.kind)))];
+    rows.push({ date:`${month}-31`, page:fixed[0].book, name:'每月固定开支', cny:Math.round(fixed.reduce((sum, item) => sum + item.amount, 0)), desc:`${costBooks[fixed[0].book].title} · 这个月 · ${kinds.join('、')}` });
+  }
+  return rows.sort((a, b) => a.date.localeCompare(b.date) || b.cny - a.cny);
+}
+function renderDashPayouts({ entering = false } = {}) {
+  if (!document.getElementById('page-dashboard').classList.contains('active')) return;
+  if (entering) dashPayoutOpen = false;
+  // 续费启动时铃铛已经在读；费用原来打开它那一页才读，工作台自己先读一次，读回来会再画。没读出来的，下次进工作台再试。
+  if (isMacAppMode() && macStateReady && !loginPending()) {
+    if (!subscriptionState.loaded && entering && subscriptionReminderRetry.tries) refreshSubscriptionReminders();
+    if (!costState.loaded && !costState.loading && (entering || !costState.error)) loadCosts();
+  }
+  const meta = document.getElementById('dashPayoutMeta');
+  const list = document.getElementById('dashPayoutList');
+  const missing = [!subscriptionState.loaded && (subscriptionState.error || subscriptionReminderRetry.tries) && '续费', !costState.loaded && costState.error && '费用'].filter(Boolean);
+  if (!missing.length && !(subscriptionState.loaded && costState.loaded)) {
+    meta.textContent = `接下来 ${dashPayoutDays} 天`;
+    list.innerHTML = isMacAppMode() ? '' : '<div class="empty">续费和费用只在 Mac App 里记录。</div>';
+    return;
+  }
+  const rows = dashPayoutRows();
+  // 只读到一边时不写合计：那不是全部要付的。
+  meta.textContent = [`接下来 ${dashPayoutDays} 天`, rows.length && `${rows.length} 笔`, missing.length ? `${missing.join('和')}没读出来` : rows.length && subscriptionWhole(rows.reduce((sum, row) => sum + row.cny, 0))].filter(Boolean).join(' · ');
+  const shown = dashPayoutOpen ? rows : rows.slice(0, dashPayoutLimit);
+  list.innerHTML = shown.map((row, index) => `<button class="feed-item" type="button" data-payout-${row.sub ? 'sub' : row.cost ? 'cost' : 'page'}="${escapeAttr(row.sub || row.cost || row.page)}" title="${escapeAttr(`${row.name}\n${row.desc}`)}" style="--i:${index}">
+      <b>${escapeAttr(row.name)}</b>
+      <span class="feed-when is-amount">${escapeAttr(subscriptionWhole(row.cny))}</span>
+      <span class="feed-desc">${escapeAttr(row.desc)}</span>
+    </button>`).join('')
+    + (rows.length > dashPayoutLimit ? `<button class="task-more" type="button" data-payout-more>${dashPayoutOpen ? '收起' : `还有 ${rows.length - dashPayoutLimit} 笔`}</button>` : '')
+    || `<div class="empty">${missing.length ? '没读出来，切到别的页再回来会重试。' : `接下来 ${dashPayoutDays} 天没有要付的钱。`}</div>`;
+}
+document.getElementById('dashPayoutList').addEventListener('click', event => {
+  if (event.target.closest('[data-payout-more]')) {
+    dashPayoutOpen = !dashPayoutOpen;
+    renderDashPayouts();
+    document.querySelector('#dashPayoutList [data-payout-more]').focus({ preventScroll:true });
+    return;
+  }
+  const row = event.target.closest('.feed-item')?.dataset;
+  if (row?.payoutSub) openSubscriptionDetail(row.payoutSub);
+  else if (row?.payoutCost) openCostYear(row.payoutCost);
+  else if (row?.payoutPage) setPage(row.payoutPage);
 });
 // #endregion
 // #region My tasks: the owner's own list, quick add, drawer
@@ -36874,19 +37078,20 @@ function startMyTask() {
 })();
 // #endregion
 // #region Dashboard layout: the 12-column grid, the saved layout and the edit mode
-// 工作台的五个模块（指标卡、订单进度、待办、任务、最近订单）排在 12 格网格里，宽、高、先后和收起由用户点「布局」调整。
+// 工作台的六个模块（指标卡、订单进度、待办、任务、最近订单、要付的钱）排在 12 格网格里，宽、高、先后和收起由用户点「布局」调整。
 // 布局是界面偏好：本机存储加本机服务的 ui-prefs.json（键 ots-dashboard-layout-v1，见 serverPrefKeys），不进 state，
 // 不走 /api/save，也不算未保存的表单。读进来先过 normalizeDashboardLayout；调整时改的是一份草稿，点「完成」才存。
 const dashLayoutKey = 'ots-dashboard-layout-v1';
 // 每个模块：默认宽、最小宽（12 格里占几格）；高 null = 不能改，'fill' = 看板撑满第一屏，'auto' = 跟内容走，数字 = 像素。
-// 看板的高指列高（.board-column），待办、任务和最近订单的高是面板外高。
+// 看板的高指列高（.board-column），待办、任务、最近订单和要付的钱的高是面板外高。
 function dashboardModuleSpecs() {
   return [
     { id:'kpi', name:'指标卡', span:12, minSpan:6, h:null },
     { id:'board', name:'订单进度', span:12, minSpan:6, h:'fill', minH:320, maxH:1400 },
     { id:'tasks', name:'待办', span:7, minSpan:4, h:'auto', minH:240, maxH:1400 },
     { id:'mytasks', name:'任务', span:5, minSpan:3, h:'auto', minH:200, maxH:1400 },
-    { id:'recent', name:'最近订单', span:12, minSpan:3, h:'auto', minH:200, maxH:1400 }
+    { id:'recent', name:'最近订单', span:7, minSpan:3, h:'auto', minH:200, maxH:1400 },
+    { id:'payouts', name:'要付的钱', span:5, minSpan:3, h:'auto', minH:200, maxH:1400 }
   ];
 }
 // 存着的布局（JSON 字符串或对象）→ 一定合法的布局：不认识的 id 丢掉，缺的按默认补在最后，宽夹到 [最小宽, 12]，
@@ -36922,8 +37127,26 @@ function normalizeDashboardLayout(raw) {
     items.splice(at + 1, 0, fit(byId.get('mytasks'), row ? { span:recent.span } : {}));
     if (row) recent.span = 12;
   }
-  specs.forEach(spec => { if (!items.some(item => item.id === spec.id)) items.push(fit(spec, {})); });
+  specs.forEach(spec => { if (spec.id !== 'payouts' && !items.some(item => item.id === spec.id)) items.push(fit(spec, {})); });
+  if (!items.some(item => item.id === 'payouts')) placeDashboardPayouts(items, hidden, fit(byId.get('payouts'), {}));
   return { v:1, items, hidden };
+}
+// V3.244 和更早存下的布局没有「要付的钱」：哪一行右边空着（至少 3 格，先看最近订单那一行）就放进去补满；没有空的，
+// 最近订单自己占着一整行就让出 5 格；都不是就在最后自己占一行。看板和指标卡那几行不塞，高矮差太多。
+function placeDashboardPayouts(items, hidden, item) {
+  const rows = [];
+  items.filter(entry => !hidden.includes(entry.id)).forEach(entry => {
+    const row = rows.at(-1);
+    if (row && row.used + entry.span <= 12) { row.used += entry.span; row.list.push(entry); }
+    else rows.push({ used:entry.span, list:[entry] });
+  });
+  const has = (row, id) => row.list.some(entry => entry.id === id);
+  const gap = rows.filter(row => 12 - row.used >= 3 && !has(row, 'kpi') && !has(row, 'board')).sort((a, b) => has(b, 'recent') - has(a, 'recent'))[0];
+  const alone = rows.find(row => row.list.length === 1 && row.list[0].id === 'recent' && row.used === 12);
+  if (gap) item.span = 12 - gap.used;
+  else if (alone) alone.list[0].span = 12 - item.span;
+  else item.span = 12;
+  items.splice(items.indexOf((gap || alone || rows.at(-1)).list.at(-1)) + 1, 0, item);
 }
 let dashLayout = normalizeDashboardLayout(safeStorage.getItem(dashLayoutKey));
 // 调整状态下的草稿；不在调整状态时是 null。
@@ -37361,6 +37584,7 @@ function setPage(page) {
 }
 
 initTheme();
+applyAmountsHidden();
 const debouncedRender = debounce(render);
 const debouncedPriceHistory = debounce(renderPriceHistory);
 // 搜索框共用：输入法组字期间（拼音 z → zh → zhang）不重算，组字结束（上屏）后算一次。
@@ -38010,6 +38234,7 @@ document.getElementById('chartRange').addEventListener('change', render);
   render();
 }));
 document.getElementById('themeBtn').addEventListener('click', toggleTheme);
+document.getElementById('amountsBtn').addEventListener('click', toggleAmountsHidden);
 document.getElementById('newOrderBtn').addEventListener('click', () => openOrder());
 document.getElementById('closeModalBtn').addEventListener('click', () => uiCloseOrderGuarded());
 // 点订单弹窗外面的背景关闭，和客户弹窗、详情抽屉、设计规范一致（以前点了没反应，像卡住了）。有改动先问；
@@ -39220,7 +39445,7 @@ document.getElementById('pipeline').addEventListener('dragstart', e => {
   // 订单 id 用自己的类型传；text/plain 放给人看的内容：拖到备忘录、聊天里是「K3002 客户名 $500 USD」，不是一串内部 id。
   e.dataTransfer.setData(boardDragType, boardDragId);
   const order = boardDragOrder();
-  e.dataTransfer.setData('text/plain', order ? `${order.num} ${clientDisplayName(order.client)} ${money(order.amount, order.currency)}` : '');
+  e.dataTransfer.setData('text/plain', order ? `${order.num} ${clientDisplayName(order.client)} ${plainMoney(order.amount, order.currency)}` : '');
 });
 document.getElementById('pipeline').addEventListener('dragend', e => {
   boardDragId = '';
@@ -40523,7 +40748,7 @@ function uiNotifItems() {
     // 同一张单同一时间已经有事件卡（物流变化、UPS / 签收自动完成）：一件事只出一张卡。
     if ((eventAt.get(o.id) || []).some(at => Math.abs(at - updatedAt) <= 120000)) return;
     // 第一行写客户，第二行写「订单号 · 日志原文」（日志常常长过一行，放在可以折成两行的那层）。
-    items.push({ id:`log-${o.id}-${o.updated}`, kind:'info', label:'订单', quiet:true, title:clientDisplayName(o.client), sub:`${o.num} · ${uiNotifLogText(log) || '订单已更新'}`, orderId:o.id, time:o.updated });
+    items.push({ id:`log-${o.id}-${o.updated}`, kind:'info', label:'订单', quiet:true, title:clientDisplayName(o.client), sub:`${o.num} · ${maskAmounts(uiNotifLogText(log)) || '订单已更新'}`, orderId:o.id, time:o.updated });
   });
   items.push(...taskReminderNotifs());
   const stamp = item => parseDate(item.time).getTime() || 0;
@@ -41360,7 +41585,7 @@ function quickMarkPaidFull(id) {
   const moved = stage === 'quote';
   if (moved) order.stage = 'production';
   order.updated = nowText();
-  order.logs = [{ time:nowText(), text:`${what}：已收 ${money(previousPaid, order.currency || 'USD')} → ${money(amount, order.currency || 'USD')}${moved ? `，阶段从 ${stageDef(stage).name} 进入生产中` : ''}` }, ...(order.logs || [])];
+  order.logs = [{ time:nowText(), text:`${what}：已收 ${plainMoney(previousPaid, order.currency || 'USD')} → ${plainMoney(amount, order.currency || 'USD')}${moved ? `，阶段从 ${stageDef(stage).name} 进入生产中` : ''}` }, ...(order.logs || [])];
   const version = bumpOrderUndoVersion(id);
   const after = paidFullSnapshot(order);
   render();

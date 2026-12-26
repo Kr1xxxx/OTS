@@ -88,7 +88,7 @@ const groups = page => page.evaluate(() => [...document.querySelectorAll('#custo
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.getElementById('customerModal').classList.contains('open'));
     let list = await groups(page);
-    assert.deepEqual(list.map(g => g.id), ['all', 'level-a', 'level-b', 'level-c', 'level-d', 'level-e', 'level-f', `level:${CUSTOM}`, 'paid', 'unpaid']);
+    assert.deepEqual(list.map(g => g.id), ['all', 'level-a', 'level-b', 'level-c', 'level-d', 'level-e', 'level-f', `level:${CUSTOM}`, 'paid', 'unpaid', 'revisit']);
     const byId = id => list.find(g => g.id === id);
     assert.equal(byId('all').count, '4');
     assert.equal(byId('level-a').count, '2');

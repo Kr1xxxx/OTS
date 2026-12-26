@@ -50,6 +50,25 @@ async function main() {
     press('key code 36');
   };
   const windows = () => Number(inApp('count windows'));
+  const ofMenu = 'menu 1 of menu bar item 1 of menu bar 2';
+  // A real click, not the accessibility "press": that one waits until the menu it opened is closed again.
+  const click = (x, y) => execFileSync('/usr/bin/osascript', ['-l', 'JavaScript', '-e', `
+    ObjC.import('CoreGraphics');
+    for (const type of [$.kCGEventMouseMoved, $.kCGEventLeftMouseDown, $.kCGEventLeftMouseUp]) {
+      $.CGEventPost($.kCGHIDEventTap, $.CGEventCreateMouseEvent($(), type, $.CGPointMake(${x}, ${y}), $.kCGMouseButtonLeft));
+      delay(0.15);
+    }`], { timeout:30000 });
+  const place = what => inApp(`get {position, size} of ${what}`).split(',').map(Number);
+  const openMenu = async () => {
+    const [x, y, width, height] = place('menu bar item 1 of menu bar 2');
+    click(x + width / 2, y + height / 2);
+    await sleep(1200);
+  };
+  const choose = async title => {
+    await openMenu();
+    const [x, y, width, height] = place(`menu item "${title}" of ${ofMenu}`);
+    click(x + width / 2, y + height / 2);
+  };
   try {
     assert.ok(await waitFor(() => fs.existsSync(run.ok) || !running(run.child), 90000) && fs.existsSync(run.ok), `the app did not start\n${describe(run)}`);
     await sleep(2500);
@@ -67,18 +86,44 @@ async function main() {
     assert.equal(front(), before, 'the app in front stays in front');
     await sleep(1500);
 
-    // The menu lists it; the circle ticks it off.
-    script('ignoring application responses', `tell application "System Events" to tell (first process whose unix id is ${run.child.pid}) to click menu bar item 1 of menu bar 2`, 'end ignoring');
-    await sleep(1500);
+    // The menu lists it under the heading; the circle at the left ticks it off while the menu stays open.
+    await openMenu();
     shot('3-menu');
-    console.log('menu contents:', inApp('get entire contents of menu 1 of menu bar item 1 of menu bar 2'));
+    const [left, top, , height] = place(`menu item 2 of ${ofMenu}`);
+    click(left + 23, top + height / 2);
+    assert.ok(await waitFor(() => tasks()[0].status === 'done', 8000), `the circle in the menu did not tick the task off: ${JSON.stringify(tasks())}`);
+    await sleep(300);
+    shot('4-ticked');
+    press('key code 53');
+    await sleep(500);
+
+    // The close button only puts the window away: the app runs on, and the hot key still records.
+    assert.equal(windows(), 1);
+    inApp('click (first button of window 1 whose subrole is "AXCloseButton")');
+    assert.ok(await waitFor(() => windows() === 0, 5000), 'the close button closes the window');
+    await sleep(5000);
+    assert.ok(running(run.child), `closing the window quit the app\n${describe(run)}`);
+    await quickTask('Pack samples', '5-window-closed');
+    assert.ok(await waitFor(() => tasks().some(task => task.title === 'Pack samples'), 8000), `no quick task with the window closed: ${JSON.stringify(tasks())}`);
+    await sleep(1500);
+
+    await choose('打开 OTS');
+    assert.ok(await waitFor(() => windows() === 1, 5000), '「打开 OTS」 brings the window back');
+    await sleep(800);
+    shot('6-window-back');
+    assert.notEqual(front(), before, 'and in front');
+
+    await choose('退出 OTS');
+    assert.ok(await waitFor(() => !running(run.child), 20000), '「退出 OTS」 quits');
+    assert.equal(run.child.exitCode, 0, `a clean exit\n${describe(run)}`);
+  } catch (error) {
+    shot('9-failed');
+    throw error;
   } finally {
-    shot('9-end');
     await stop(run);
     fs.rmSync(root, { recursive:true, force:true });
   }
-  void windows;
-  console.log('Menu bar check passed.');
+  console.log('Menu bar check passed: the hot key records a task, the menu ticks it off, a closed window leaves the app running, 「打开」 and 「退出」 work.');
 }
 
 main().catch(error => {

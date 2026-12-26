@@ -21698,7 +21698,7 @@ function renderSettings() {
 // 传不传、传到哪了都在软件后台（mac-app/laicai-sync.js），这里只显示和按按钮；不进 state，也不存任何东西。
 const laicaiFieldNames = {
   num:'订单号', createdAt:'创建日期', orderMonth:'归属月份', amount:'订单金额', paidAmount:'已收', currency:'币种', stage:'阶段', orderType:'订单类型', paymentMethod:'收款方式',
-  productType:'产品类型', trackingNumber:'运单号', carrier:'承运商', note:'订单备注', owner:'负责人', balanceOwed:'待收'
+  productType:'产品类型', trackingNumber:'运单号', carrier:'承运商', etd:'发货日期', note:'订单备注', owner:'负责人', balanceOwed:'待收'
 };
 const laicaiValueNames = { stage:{ paid:'生产中', shipment:'已发货', done:'已完成' }, orderType:{ full:'全款订单', deposit:'定金订单' }, balanceOwed:{ true:'还有', false:'没有' } };
 let laicaiPollTimer = 0;

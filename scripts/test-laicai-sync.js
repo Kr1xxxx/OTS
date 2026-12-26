@@ -340,12 +340,13 @@ async function setup(run, { on = true, start = [] } = {}) {
     w.sync.answer({ id:'c1', choice:'ots' });
     await w.settled();
     assert.deepEqual(w.laicai.sent().at(-1).use_ots, ['amount', 'note']);
+    assert.deepEqual(w.laicai.sent().at(-1).lai_seen, { amount:120, note:'x' }, '来财后来又改了，那边才知道要再问');
     w.sync.answer({ id:'c2', choice:'laicai' });
     await w.settled();
     assert.deepEqual(w.laicai.sent().at(-1).keep_lai, ['amount', 'note']);
     w.save(b => { b.orders.find(o => o.id === 'c1').amount = 130; });
     await w.settled();
-    assert.equal(w.laicai.sent().at(-1).use_ots, undefined, '回答只用一次');
+    assert.deepEqual([w.laicai.sent().at(-1).use_ots, w.laicai.sent().at(-1).lai_seen], [undefined, undefined], '回答只用一次');
     assert.equal(w.state('c1').ask, 'conflict');
     conflicts[0].locked = true;
     w.save(b => b.orders.push(order('c3')));

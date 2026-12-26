@@ -251,7 +251,7 @@ function createLaicaiSync({ currentDatabase, send, imagePath, now = Date.now, de
     s = store();
     if (!response || !s) return false;
     const results = new Map((Array.isArray(response.data?.results) ? response.data.results : []).map(item => [item?.id, item]));
-    batch.forEach(({ pick:_, create_anyway:_1, use_ots:_2, keep_lai:_3, ...payload }) => settle(s, payload.id, payload, response.status === 200
+    batch.forEach(({ pick:_, create_anyway:_1, use_ots:_2, keep_lai:_3, lai_seen:_4, ...payload }) => settle(s, payload.id, payload, response.status === 200
       ? results.get(payload.id) || { status:'retry' }
       : { status:'refused', message:text(response.data?.message) || '来财没有收下这张单' }));
     return true;
@@ -401,6 +401,7 @@ function createLaicaiSync({ currentDatabase, send, imagePath, now = Date.now, de
 
   // choice：customer（选了哪位客户）、create（是另一张单）、same（就是同一张，不传）、ots / laicai（两边不一样，用哪边的）。
   // 带 locked 的几项（例如来财自己记过收款的金额）来财不让改：选了用 OTS 的，这几项也以来财为准。
+  // lai_seen：人看到的来财的值；来财后来又改了的话，那边会再问一次。
   function answer({ id, choice, customerId } = {}) {
     const s = needStore();
     const row = s.row(id);
@@ -411,7 +412,7 @@ function createLaicaiSync({ currentDatabase, send, imagePath, now = Date.now, de
     const locked = conflicts.filter(item => item.locked);
     const given = asked === 'customer_choice' && choice === 'customer' && (row.result.candidates || []).some(item => item.id === customerId && item.where === 'live') ? { pick:{ customer_id:customerId } }
       : asked === 'possible_duplicate' && choice === 'create' ? { create_anyway:true }
-        : asked === 'conflict' && choice === 'ots' && open.length ? { use_ots:fields(open), ...(locked.length ? { keep_lai:fields(locked) } : {}) }
+        : asked === 'conflict' && choice === 'ots' && open.length ? { use_ots:fields(open), lai_seen:Object.fromEntries(open.map(item => [item.field, item.lai])), ...(locked.length ? { keep_lai:fields(locked) } : {}) }
           : asked === 'conflict' && choice === 'laicai' ? { keep_lai:fields(conflicts) } : null;
     if (choice === 'same' && (asked === 'possible_duplicate' || (row && sameNumber(row)))) s.put({ ...row, state:'old', result:{ status:'same_order' }, answer:{}, updated_at:now() });
     else if (given) s.put({ ...row, state:'pending', answer:{ ...row.answer, ...given }, tries:0, next_try:0, updated_at:now() });

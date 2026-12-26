@@ -3,36 +3,41 @@ const vm = require('node:vm');
 const { launchBrowser, openBoard, base } = require('./helpers/board-page');
 const { extractFunction } = require('./helpers/page-source');
 
-// 工作台布局（点看板右上角「布局」）：五个模块在 12 格网格里改宽、改高、换位置、收起，存成界面偏好 ots-dashboard-layout-v1。
+// 工作台布局（点看板右上角「布局」）：六个模块在 12 格网格里改宽、改高、换位置、收起，存成界面偏好 ots-dashboard-layout-v1。
 // 全部用真鼠标拖把手和标签（pointer 事件），Chromium 和 WebKit 都跑。
 
 // 1. normalizer：坏 JSON、多余 / 缺的 id、超出范围的宽和高、看板被收起，结果都是合法布局。
 {
   const context = {};
-  vm.runInNewContext(`${extractFunction('dashboardModuleSpecs')}\n${extractFunction('normalizeDashboardLayout')}\nthis.normalize = normalizeDashboardLayout;`, context);
+  vm.runInNewContext(`${extractFunction('dashboardModuleSpecs')}\n${extractFunction('placeDashboardPayouts')}\n${extractFunction('normalizeDashboardLayout')}\nthis.normalize = normalizeDashboardLayout;`, context);
   const normalize = value => JSON.parse(JSON.stringify(context.normalize(value)));
-  const defaults = { v:1, items:[{ id:'kpi', span:12 }, { id:'board', span:12, h:'fill' }, { id:'tasks', span:7, h:'auto' }, { id:'mytasks', span:5, h:'auto' }, { id:'recent', span:12, h:'auto' }], hidden:[] };
+  const defaults = { v:1, items:[{ id:'kpi', span:12 }, { id:'board', span:12, h:'fill' }, { id:'tasks', span:7, h:'auto' }, { id:'mytasks', span:5, h:'auto' }, { id:'recent', span:7, h:'auto' }, { id:'payouts', span:5, h:'auto' }], hidden:[] };
   assert.deepEqual(normalize(null), defaults);
   assert.deepEqual(normalize('{oops'), defaults);
   assert.deepEqual(normalize('[1,2]'), defaults);
   const odd = normalize(JSON.stringify({ items:[{ id:'recent', span:0, h:-5 }, { id:'nope', span:6 }, { id:'board', span:99, h:13 }, { id:'recent', span:9 }, { id:'tasks', span:'7', h:'fill' }], hidden:['board', 'tasks', 'tasks', 'ghost'] }));
-  assert.deepEqual(odd, { v:1, items:[{ id:'recent', span:3, h:200 }, { id:'board', span:12, h:320 }, { id:'tasks', span:7, h:'auto' }, { id:'mytasks', span:5, h:'auto' }, { id:'kpi', span:12 }], hidden:['tasks'] });
+  assert.deepEqual(odd, { v:1, items:[{ id:'recent', span:3, h:200 }, { id:'payouts', span:9, h:'auto' }, { id:'board', span:12, h:320 }, { id:'tasks', span:7, h:'auto' }, { id:'mytasks', span:5, h:'auto' }, { id:'kpi', span:12 }], hidden:['tasks'] });
   assert.deepEqual(normalize({ items:[{ id:'tasks', span:4.4, h:5000 }] }).items[0], { id:'tasks', span:4, h:1400 });
   // V3.239 和更早存下的布局没有「任务」：待办和最近订单占满一行的，任务用最近订单的宽、最近订单自己占一行；别的排法只插在待办后面。
   const old = (items, hidden = []) => normalize({ items:items.map(([id, span, h]) => ({ id, span, ...(h ? { h } : {}) })), hidden }).items.map(item => [item.id, item.span]);
-  assert.deepEqual(old([['kpi', 12], ['board', 12], ['tasks', 8], ['recent', 4]]), [['kpi', 12], ['board', 12], ['tasks', 8], ['mytasks', 4], ['recent', 12]]);
-  assert.deepEqual(old([['kpi', 12], ['recent', 5], ['tasks', 7], ['board', 12]]), [['kpi', 12], ['recent', 12], ['tasks', 7], ['mytasks', 5], ['board', 12]]);
-  assert.deepEqual(old([['kpi', 12], ['board', 8], ['tasks', 4], ['recent', 5]]), [['kpi', 12], ['board', 8], ['tasks', 4], ['mytasks', 5], ['recent', 5]]);
-  assert.deepEqual(old([['kpi', 12], ['board', 12], ['tasks', 7], ['recent', 5]], ['recent']), [['kpi', 12], ['board', 12], ['tasks', 7], ['mytasks', 5], ['recent', 5]]);
-  // 已经有「任务」的（存过一次新布局）原样不动。
-  assert.deepEqual(old([['mytasks', 5], ['tasks', 7], ['recent', 5], ['kpi', 12], ['board', 12]]), [['mytasks', 5], ['tasks', 7], ['recent', 5], ['kpi', 12], ['board', 12]]);
+  assert.deepEqual(old([['kpi', 12], ['board', 12], ['tasks', 8], ['recent', 4]]), [['kpi', 12], ['board', 12], ['tasks', 8], ['mytasks', 4], ['recent', 7], ['payouts', 5]]);
+  assert.deepEqual(old([['kpi', 12], ['recent', 5], ['tasks', 7], ['board', 12]]), [['kpi', 12], ['recent', 7], ['payouts', 5], ['tasks', 7], ['mytasks', 5], ['board', 12]]);
+  assert.deepEqual(old([['kpi', 12], ['board', 8], ['tasks', 4], ['recent', 5]]), [['kpi', 12], ['board', 8], ['tasks', 4], ['mytasks', 5], ['recent', 5], ['payouts', 12]]);
+  assert.deepEqual(old([['kpi', 12], ['board', 12], ['tasks', 7], ['recent', 5]], ['recent']), [['kpi', 12], ['board', 12], ['tasks', 7], ['mytasks', 5], ['payouts', 12], ['recent', 5]]);
+  // V3.244 和更早存下的没有「要付的钱」：哪一行有 3 格以上空着就补进去（先看最近订单那行），别的模块不动；
+  // 没有空的、最近订单自己占一整行时分它 5 格；都不是就自己占一行。
+  assert.deepEqual(old([['mytasks', 5], ['tasks', 7], ['recent', 5], ['kpi', 12], ['board', 12]]), [['mytasks', 5], ['tasks', 7], ['recent', 5], ['payouts', 7], ['kpi', 12], ['board', 12]]);
+  assert.deepEqual(old([['kpi', 12], ['board', 12], ['tasks', 7], ['mytasks', 5], ['recent', 12]]), [['kpi', 12], ['board', 12], ['tasks', 7], ['mytasks', 5], ['recent', 7], ['payouts', 5]]);
+  assert.deepEqual(old([['kpi', 12], ['board', 12], ['tasks', 7], ['mytasks', 5], ['recent', 12]], ['mytasks']), [['kpi', 12], ['board', 12], ['tasks', 7], ['payouts', 5], ['mytasks', 5], ['recent', 12]]);
+  // 已经有的（存过一次新布局）原样不动。
+  assert.deepEqual(old([['payouts', 4], ['mytasks', 5], ['tasks', 7], ['recent', 5], ['kpi', 12], ['board', 12]]), [['payouts', 4], ['mytasks', 5], ['tasks', 7], ['recent', 5], ['kpi', 12], ['board', 12]]);
 }
 
 const daysAgo = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
 // 生产中、很久没动的订单会进待办（跟进），待办里就有按钮可点。
 const orders = Array.from({ length:6 }, (_, i) => ({ ...base, id:`o${i}`, num:`L${i}`, client:`Layout Buyer ${i}`, amount:200 + i, paidAmount:200 + i, orderType:'全款订单', stage:i < 4 ? 'production' : 'quote', createdAt:daysAgo(40 + i), orderMonth:daysAgo(40 + i).slice(0, 7), updated:`${daysAgo(40 + i)} 09:00` }));
 
-const rects = page => page.evaluate(() => Object.fromEntries(['kpi', 'board', 'tasks', 'mytasks', 'recent'].map(id => {
+const rects = page => page.evaluate(() => Object.fromEntries(['kpi', 'board', 'tasks', 'mytasks', 'recent', 'payouts'].map(id => {
   const el = document.querySelector(`[data-dash-module="${id}"]`);
   const r = el.getBoundingClientRect();
   return [id, { left:r.left, top:r.top, right:r.right, bottom:r.bottom, width:r.width, height:r.height, hidden:el.hidden, order:Number(getComputedStyle(el).order) }];
@@ -75,18 +80,20 @@ const enter = async page => {
     const { page, context, errors, dialogs } = await openBoard(browser, { orders }, { width:1694, height:1082 });
     await page.evaluate(() => window.scrollTo(0, 0));
 
-    // 2. 默认：看板撑满第一屏（列高 754），待办 7 格、任务 5 格在同一行，最近订单在下面占一整行。
+    // 2. 默认：看板撑满第一屏（列高 754），待办 7 格、任务 5 格在同一行，最近订单 7 格、要付的钱 5 格在下面一行。
     let r = await rects(page);
     near(await boardColumnHeight(page), 754, 2, '默认看板列高');
     near(r.tasks.top, r.mytasks.top, 0.5, '待办和任务同一行');
     near(r.tasks.width, 818, 2, '待办 7 格宽');
     near(r.mytasks.width, 580, 2, '任务 5 格宽');
-    near(r.recent.width, r.kpi.width, 0.5, '最近订单一整行');
+    near(r.recent.width, 818, 2, '最近订单 7 格宽');
+    near(r.payouts.width, 580, 2, '要付的钱 5 格宽');
+    near(r.recent.top, r.payouts.top, 0.5, '最近订单和要付的钱同一行');
     assert(r.recent.top > r.tasks.bottom, '最近订单在待办和任务下面');
     assert(r.tasks.top > r.board.bottom, '待办在看板下面');
     assert.equal(await stored(page), null, '没调整过就不存');
 
-    // 3. 进入调整：提示条、五个标签、把手；看板没有眼睛；指标卡没有下把手；模块里的东西点不到。
+    // 3. 进入调整：提示条、六个标签、把手；看板没有眼睛；指标卡没有下把手；模块里的东西点不到。
     await enter(page);
     const chrome = await page.evaluate(() => ({
       chips:[...document.querySelectorAll('#page-dashboard .dash-chip')].map(el => el.closest('[data-dash-module]').dataset.dashModule),
@@ -96,10 +103,10 @@ const enter = async page => {
       inert:['#pipeline', '#taskList', '#dashMyTaskAdd', '#recentOrderList', '#activeOrdersStat'].map(sel => Boolean(document.querySelector(sel).closest('[inert]'))),
       layoutBtnShown:document.getElementById('dashLayoutBtn').getClientRects().length > 0
     }));
-    assert.deepEqual(chrome.chips.sort(), ['board', 'kpi', 'mytasks', 'recent', 'tasks']);
-    assert.deepEqual(chrome.eyes.sort(), ['kpi', 'mytasks', 'recent', 'tasks'], '看板不能收起');
-    assert.equal(chrome.hx, 5);
-    assert.deepEqual(chrome.hy.sort(), ['board', 'mytasks', 'recent', 'tasks'], '指标卡没有下边的把手');
+    assert.deepEqual(chrome.chips.sort(), ['board', 'kpi', 'mytasks', 'payouts', 'recent', 'tasks']);
+    assert.deepEqual(chrome.eyes.sort(), ['kpi', 'mytasks', 'payouts', 'recent', 'tasks'], '看板不能收起');
+    assert.equal(chrome.hx, 6);
+    assert.deepEqual(chrome.hy.sort(), ['board', 'mytasks', 'payouts', 'recent', 'tasks'], '指标卡没有下边的把手');
     assert.deepEqual(chrome.inert, [true, true, true, true, true], '模块里的内容在调整时点不到');
     assert.equal(chrome.layoutBtnShown, false, '调整时「布局」按钮收起来，用提示条上的「完成」');
     const card = page.locator('#pipeline .board-card').first();
@@ -178,7 +185,7 @@ const enter = async page => {
     // 9. 完成：存进本机，退出调整，刷新后布局还在。
     await page.click('[data-dash-action="done"]');
     const saved = JSON.parse(await stored(page));
-    assert.deepEqual(saved.items.map(item => [item.id, item.span]), [['kpi', 12], ['board', 8], ['tasks', 4], ['mytasks', 5], ['recent', 12]]);
+    assert.deepEqual(saved.items.map(item => [item.id, item.span]), [['kpi', 12], ['board', 8], ['tasks', 4], ['mytasks', 5], ['payouts', 5], ['recent', 7]]);
     assert.equal(saved.items.find(item => item.id === 'tasks').h, Math.round(r.board.bottom - r.tasks.top), '吸附后的高原样存下');
     assert.equal(await page.evaluate(() => Boolean(document.querySelector('#page-dashboard.dash-editing, #dashLayoutBar, .dash-edit, [data-dash-inert]'))), false, '退出后外框都拿掉');
     assert.equal(await page.evaluate(() => document.querySelector('#pipeline').closest('[inert]')), null, '退出后看板又能点');
@@ -235,7 +242,7 @@ const enter = async page => {
     await page.setViewportSize({ width:1694, height:1082 });
     await page.waitForFunction(() => window.innerHeight === 1082);
 
-    // 13. 窄窗口（1000）：不用网格，五个模块各占一行，没有「布局」按钮；拉回来排法还在。
+    // 13. 窄窗口（1000）：不用网格，每个模块各占一行，没有「布局」按钮；拉回来排法还在。
     await page.evaluate(() => window.scrollTo(0, 0));
     const wide = await rects(page);
     await page.setViewportSize({ width:1000, height:900 });

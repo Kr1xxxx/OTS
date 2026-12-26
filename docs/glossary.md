@@ -71,6 +71,9 @@
 | 该回访了 | `customerRevisit()` | 客户页的分组：离上一次下单超过这位客户平时间隔的 1.2 倍、手上又没有没完成的单 | — |
 | 平时约 N 天一单 | `customerRevisit().usual` | 这位客户相邻两次下单相隔天数的中位数；档案里填了「复购周期」就用填的，写「复购周期 N 天」 | — |
 | 换算 | `parseCurrencyAmount()`、`globalSearchCalcResults()` | 在顶栏搜索里打「1280 usd」「¥9000」，按这个月的汇率折成人民币或美元，回车复制 | — |
+| 菜单栏图标 | `macBarContent()`；偏好 `ots-mac-bar-v1`；`MenuBarItem.swift` | 屏幕右上角的小图标，旁边是今天和逾期的任务数；点开列今天的任务（能勾掉）、要收的钱、在路上的货 | 状态栏图标、托盘 |
+| 快捷键记任务 | `otsSaveQuickTask`；`QuickTaskPanel.swift`、`GlobalHotKey.swift` | 在任何软件里按 ⌥⌘K（设置里能换），出一个小框，打一句话回车就记成任务 | 全局热键 |
+| 留在菜单栏 | 偏好里的 `stay` | 点红色关闭按钮只收起窗口，软件还开着；关掉这一项就是关窗口等于退出 | 后台运行、最小化到托盘 |
 | 藏起金额 / 显示金额 | `amountsHidden`；偏好 `ots-hide-amounts-v1` | 顶栏的小眼睛：屏幕上的金额都写成「••••」，数据、导出和飞书不变 | 隐私模式 |
 
 ## 日期写法（现状）

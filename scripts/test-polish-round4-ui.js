@@ -115,21 +115,20 @@ const events = (page, root) => page.locator(`${root} .roadmap-event`).evaluateAl
       document.getElementById('calendarNextBtn').click();
       const grid = document.getElementById('calendarGrid');
       const targets = document.getAnimations().filter(a => a.playState === 'running').map(a => a.effect?.target).filter(el => el && document.getElementById('page-calendar').contains(el));
-      return { inside:targets.filter(el => grid.contains(el) && el !== grid).length, around:targets.filter(el => el.contains(grid)).map(el => el.id || el.className) };
-    });
-    assert.ok(moving.inside > 0, '翻月时格子里的内容有动作');
-    assert.deepEqual(moving.around, [], '格子外面的卡片不动');
-    // 上月底、下月初的格子是半透明的：动到最后就是这个样子，不先变实再跳回去。
-    const muted = await page.evaluate(() => {
-      const cell = document.querySelector('#calendarGrid .calendar-day.muted .calendar-events');
+      // 上月底、下月初的格子是半透明的：动到最后就是这个样子，不先变实再跳回去。
+      // 动作只有 0.3 秒，和翻月放在同一次里量，机器慢的时候才不会量之前就动完了。
+      const cell = grid.querySelector('.calendar-day.muted .calendar-events');
       const [turn] = cell.getAnimations();
       turn.pause();
       turn.currentTime = 299.9;
       const end = Number(getComputedStyle(cell).opacity);
       turn.finish();
-      return Math.abs(end - Number(getComputedStyle(cell).opacity));
+      const muted = Math.abs(end - Number(getComputedStyle(cell).opacity));
+      return { muted, inside:targets.filter(el => grid.contains(el) && el !== grid).length, around:targets.filter(el => el.contains(grid)).map(el => el.id || el.className) };
     });
-    assert.ok(muted < .02, `翻月动完不跳：差 ${muted}`);
+    assert.ok(moving.inside > 0, '翻月时格子里的内容有动作');
+    assert.deepEqual(moving.around, [], '格子外面的卡片不动');
+    assert.ok(moving.muted < .02, `翻月动完不跳：差 ${moving.muted}`);
 
     // ---- 2 ----
     await h.clearToasts(page);

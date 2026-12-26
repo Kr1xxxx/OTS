@@ -31,7 +31,8 @@ final class TaskNotifications: NSObject, UNUserNotificationCenterDelegate, @unch
         center.getNotificationSettings { [self] settings in
             switch settings.authorizationStatus {
             case .notDetermined:
-                // The system asks only once there is something to announce, never at a plain start.
+                // The system asks only once there is something to announce. The brief is on by default, so on a new
+                // Mac that is the first start; with the brief off it is the first timed task.
                 guard current().values.contains(where: { !$0.isEmpty }) else { return }
                 center.requestAuthorization(options: [.alert, .sound]) { [self] granted, _ in
                     if granted { schedule(in: center) }

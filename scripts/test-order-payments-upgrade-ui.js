@@ -183,7 +183,9 @@ const recorded = [{ id:'p1', amount:300, date:'2020-03-05', channel:'PayPal', no
     await B.waitForFunction(() => state.orders.find(o => o.id === 'a1').paidAmount === 520.5);
     await B.locator('#detailPayAmount').fill('30');
     await h.click(B, '#orderDetailBody [data-pay-add]', '记下');
-    await h.waitToast(B, '另一个窗口刚改过这张单的收款');
+    await B.locator('.detail-pay-foot [role="status"]', { hasText:'另一个窗口刚改过这张单的收款' }).waitFor();
+    assert.equal(await B.locator('#toast .toast-item:not(.leaving)').count(), 0, '提示不盖住「记下」');
+    if (process.env.SHOT) await B.screenshot({ path:process.env.SHOT });
     assert.deepEqual([await B.locator('.detail-pay-row').count(), await B.locator('#detailPayAmount').inputValue(), (await dbOrder('a1')).paidAmount], [3, '30', 520.5], '清单是最新的，打的金额还在，还没存');
     await h.click(B, '#orderDetailBody [data-pay-add]', '记下');
     await h.waitToast(B, '已记下');

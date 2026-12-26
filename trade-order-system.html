@@ -4798,6 +4798,7 @@ html[data-theme] .order-detail-body .detail-pay-new { margin-bottom:18px; paddin
 html[data-theme] .detail-pay-new .detail-edit-grid { grid-template-columns:1.1fr 1fr 1fr; }
 html[data-theme] .detail-pay-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; }
 html[data-theme] .detail-pay-foot .muted { font-size:12px; }
+html[data-theme] .detail-pay-foot .muted.is-warn { color:var(--s-amber); }
 @media (max-width: 820px) { html[data-theme] .detail-pay-new .detail-edit-grid { grid-template-columns:minmax(0,1fr); } }
 html[data-theme] .order-detail-due-chip { font-weight:600; }
 html[data-theme] .order-detail-due-chip.is-due { color:var(--s-amber); }
@@ -42438,7 +42439,17 @@ function uiDetailRefreshPayments() {
   openOrderDetail(order.id);
   return true;
 }
+// 正在记一笔时写在「记下」旁边：提示条会盖住这个按钮，人没法马上再点。
 function uiDetailAskPaymentAgain() {
+  const note = uiDetailTypedPayment() && document.querySelector('#orderDetailBody .detail-pay-foot .muted');
+  if (note) {
+    note.textContent = '还没存：另一个窗口刚改过这张单的收款，已换成最新的，核对后再点一次';
+    note.setAttribute('role', 'status');
+    note.classList.add('is-warn');
+    // 清单多了一行，这句和按钮可能被挤到看不见的地方。
+    note.scrollIntoView({ block:'center' });
+    return;
+  }
   toast('另一个窗口刚改过这张单的收款，已换成最新的', { tone:'warn', desc:'这次还没有存，请核对后再点一次' });
 }
 function uiDetailPaymentDayOk(date) {

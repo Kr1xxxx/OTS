@@ -33,6 +33,10 @@
 | 成交额 | `customerWorkspaceRecord().total`（`customerDealOrders()`） | 一位客户生产中起的订单金额合计，不含草稿和报价；客户等级也按它算 | 成交金额、累计下单 |
 | 订单备注 | `order.note` | 只属于这张单的备注 | 备注（订单表单上）、本单备注 ✗ |
 | 客户备注 / 客户永久备注 | 客户的 `note` / `permanentNote` | 属于这位客户；永久备注每张单都会显示 | — |
+| 来源 / 客户来源 | 客户的 `source`；设置里的 `state.customerSources` | 这位客户第一次是从哪里找到我们的（阿里国际站、独立站、Instagram…）；选项在设置 › 客户设置里增减，删掉一个不改已经这样填的客户 | 渠道、客户渠道 |
+| 补来源 | `openCustomerSourceModal()`、`guessCustomerSource()` | 客户页的按钮：列出还没填来源的客户，看得出是阿里来的先选好，看一眼一起保存 | — |
+| 客户从哪来 | `customerSourceYear()`、`renderAnalysisSources()` | 经营分析的一块：选中月份那一年，每个来源几位客户、几单、成交多少（口径同「成交额」） | — |
+| 每花 1 元带来 | `renderAnalysisSourceReturn()` | 来源是阿里的客户这一年的成交额（按下单那个月的汇率折成人民币）÷ 平台费用；今年只算到本月 | 投产比、ROI |
 | 垃圾箱 | `state.trashOrders` | 刚删的订单先放这里，能恢复 | 回收站 ✗ |
 | 已删除订单 | `state.deletedOrders` | 旧版本删掉的订单，单独一页 | — |
 | 永久删除 | `data-purge-order` | 从垃圾箱里删掉，不能恢复（按住 2.5 秒） | 彻底删除 ✗ |

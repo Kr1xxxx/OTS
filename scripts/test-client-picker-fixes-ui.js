@@ -214,8 +214,8 @@ function contrast(fg, bg) {
         const blend = (top, bottom) => [0, 1, 2].map(i => top[i] * top[3] + bottom[i] * (1 - top[3]));
         const menuBg = parse(getComputedStyle(document.querySelector('#orderForm .client-menu')).backgroundColor);
         return [...document.querySelectorAll('#orderForm .client-menu .client-option')].flatMap(option => {
-          const pill = option.querySelector('.client-level[class*="client-level-"]');
-          const name = option.querySelector('strong[class*="client-name-level-"]');
+          const pill = option.querySelector('.customer-level-pill');
+          const name = option.querySelector('.client-option-main strong');
           const out = [];
           if (pill) {
             const bg = blend(parse(getComputedStyle(pill).backgroundColor), menuBg);

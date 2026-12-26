@@ -13,7 +13,7 @@ const now = new Date();
 const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 const month = today.slice(0, 7);
 // 一张今天该催款的单：工作台待办里有一条「收款」。
-const orders = [{ id:'s1', num:'S-1', client:'Client Skin', amount:1000, paidAmount:300, orderType:'定金订单', depositAmount:300, stage:'balance', currency:'USD', logisticsStatus:'未发货', createdAt:`${month}-01`, orderMonth:month, updated:`${today} 09:00`, logs:[], productType:'假发', paymentChannel:'Paypal', owner:'未分配', country:'🇺🇸 美国 United States', shipments:[], attachments:[], paymentDueDate:today }];
+const orders = [{ id:'s1', num:'S-1', client:'Client Skin', amount:1000, paidAmount:300, orderType:'定金订单', depositAmount:300, stage:'balance', currency:'USD', logisticsStatus:'未发货', createdAt:`${month}-01`, orderMonth:month, updated:`${today} 09:00`, logs:[], productType:'假发', paymentChannel:'PayPal', owner:'未分配', country:'🇺🇸 美国 United States', shipments:[], attachments:[], paymentDueDate:today }];
 
 const look = page => page.evaluate(() => {
   const first = document.querySelector('#dashboard > .stat:first-child');

@@ -16,7 +16,7 @@ const { launchBrowser } = require('./helpers/board-page');
 const { html } = require('./helpers/page-source');
 
 const at = text => new Date(`${text}+08:00`);
-const base = { currency:'USD', logisticsStatus:'未发货', logs:[], productType:'假发', paymentChannel:'Paypal', owner:'未分配', country:'🇺🇸 美国 United States', shipments:[], attachments:[], orderType:'定金订单', depositAmount:300 };
+const base = { currency:'USD', logisticsStatus:'未发货', logs:[], productType:'假发', paymentChannel:'PayPal', owner:'未分配', country:'🇺🇸 美国 United States', shipments:[], attachments:[], orderType:'定金订单', depositAmount:300 };
 let seq = 0;
 const order = extra => { seq += 1; return { ...base, id:`o${seq}`, num:`T-26110${seq}`, client:`Sample Buyer ${seq}`, paidAmount:0, amount:1000, stage:'production', createdAt:'2026-11-03', orderMonth:'2026-11', updated:'2026-11-06 09:00', ...extra }; };
 const issueBatch = { id:'a', trackingNumber:'4444444444', carrier:'DHL', status:'异常', rawStatus:'Shipment on hold', updated:'2026-11-16 08:00', trackOkAt:'2026-11-16 08:00', shippedAt:'2026-11-10' };

@@ -23,7 +23,7 @@ const token = 'audit27-token';
 const pad = n => String(n).padStart(2, '0');
 const now = new Date();
 const month = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
-const base = { currency:'USD', logisticsStatus:'未发货', createdAt:`${month}-01`, orderMonth:month, logs:[], productType:'假发', paymentChannel:'Paypal', owner:'未分配', country:'🇺🇸 美国 United States', shipments:[], attachments:[], orderType:'全款订单', stage:'quote', amount:100, paidAmount:0 };
+const base = { currency:'USD', logisticsStatus:'未发货', createdAt:`${month}-01`, orderMonth:month, logs:[], productType:'假发', paymentChannel:'PayPal', owner:'未分配', country:'🇺🇸 美国 United States', shipments:[], attachments:[], orderType:'全款订单', stage:'quote', amount:100, paidAmount:0 };
 const seedOrders = [1, 2, 3, 4].map(n => ({ ...base, id:`o${n}`, num:`K${n}`, client:`Buyer ${n}`, note:`原备注 o${n}` }));
 const seedCustomers = Object.fromEntries([1, 2, 3, 4].map(n => [`Buyer ${n}`, { client:`Buyer ${n}`, note:'' }]));
 

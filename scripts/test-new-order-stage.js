@@ -9,7 +9,7 @@ const context = vm.createContext({
   roundMoneyValue(value) { return Math.round((Number(value) || 0) * 100) / 100; },
   state:{ orderSettings:{}, orders:[] },
   existingCustomerKey() { return ''; },
-  defaultOrderSettings:{ defaultPaymentChannel:'Paypal', defaultOwner:'Kris' },
+  defaultOrderSettings:{ defaultPaymentChannel:'PayPal', defaultOwner:'Kris' },
   cleanTracking(value) { return String(value || '').replace(/[^A-Z0-9]/gi, '').toUpperCase(); },
   carrierHintFromTrackingText() { return ''; },
   detectCarrier(value) { return value ? 'UPS' : 'auto'; },
@@ -23,7 +23,7 @@ const context = vm.createContext({
     };
   },
   autoCapitalizeCustomerName(value) { return String(value || '').trim(); },
-  preferredOrderPaymentChannel(_client, value) { return value || 'Paypal'; },
+  preferredOrderPaymentChannel(_client, value) { return value || 'PayPal'; },
   normalizePaymentChannelValue(value) { return String(value || '').trim(); },
   nextOrderNum() { return 'SO26082799'; },
   normalizeDate() { return '2026-08-27'; },
@@ -57,7 +57,7 @@ function build(data, existing = null, stageTouched = null) {
 }
 
 const base = {
-  client:'Stage Test', amount:1000, currency:'USD', paymentChannel:'Paypal', productType:'假发',
+  client:'Stage Test', amount:1000, currency:'USD', paymentChannel:'PayPal', productType:'假发',
   stage:'quote', trackingNumber:'', carrier:'auto', paidAmount:'', depositAmount:'', depositPercent:''
 };
 

@@ -22,7 +22,7 @@ async function launch() {
     const html = fs.readFileSync(path.join(__dirname, '..', 'trade-order-system.html'), 'utf8');
     const now = new Date();
     const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    const base = { currency:'USD', logisticsStatus:'未发货', createdAt:`${month}-01`, orderMonth:month, updated:`${month}-01 09:00`, logs:[], productType:'假发', paymentChannel:'Paypal', country:'🇺🇸 美国 United States' };
+    const base = { currency:'USD', logisticsStatus:'未发货', createdAt:`${month}-01`, orderMonth:month, updated:`${month}-01 09:00`, logs:[], productType:'假发', paymentChannel:'PayPal', country:'🇺🇸 美国 United States' };
     const orders = [
       { ...base, id:'dr', num:'K5001', client:'Draft Co', amount:0, paidAmount:0, orderType:'定金订单', stage:'quote', isDraft:true },
       { ...base, id:'q1', num:'K5002', client:'Alice', amount:1000, paidAmount:0, depositAmount:300, depositPercent:30, orderType:'定金订单', stage:'quote' },

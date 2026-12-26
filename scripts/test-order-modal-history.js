@@ -44,7 +44,7 @@ const context = vm.createContext({
   document:{ getElementById:fakeElement },
   state:{ orders:[], orderSettings:{} },
   defaultOrderSettings:{
-    defaultCountry:'', defaultCurrency:'USD', defaultProductType:'假发', defaultPaymentChannel:'Paypal',
+    defaultCountry:'', defaultCurrency:'USD', defaultProductType:'假发', defaultPaymentChannel:'PayPal',
     defaultOrderType:'定金订单', defaultDepositPercent:30, defaultStage:'quote', defaultOwner:'Kris',
     defaultUrgentOrder:'否'
   },
@@ -86,7 +86,7 @@ assert.equal(elements.orderHistorySection?.style.display, 'none', '新建订单�
 
 context.state.orders = [{
   id:'o-existing', num:'SO99082601', client:'Taylor Morgan', country:'United States', createdAt:'2026-08-26',
-  amount:1000, paidAmount:300, currency:'USD', productType:'假发', paymentChannel:'Paypal',
+  amount:1000, paidAmount:300, currency:'USD', productType:'假发', paymentChannel:'PayPal',
   orderType:'定金订单', depositAmount:300, depositPercent:30, stage:'deposit', owner:'Kris',
   urgentOrder:false, logs:[{ time:'2026-08-26 11:00', text:'新建订单' }]
 }];

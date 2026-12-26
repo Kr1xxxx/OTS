@@ -32,7 +32,7 @@ const orders = [
   }
 ];
 const customers = {
-  'Mila Lash Studio': { client:'Mila Lash Studio', country:base.country, currency:'USD', paymentMethod:'Paypal', level:'D级黄金客户', address:'1 Sample Road, Springfield' }
+  'Mila Lash Studio': { client:'Mila Lash Studio', country:base.country, currency:'USD', paymentMethod:'PayPal', level:'D级黄金客户', address:'1 Sample Road, Springfield' }
 };
 
 const openEdit = async (page, id) => {

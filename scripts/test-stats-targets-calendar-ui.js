@@ -19,7 +19,7 @@ const { launchBrowser, h } = require('./helpers/board-page');
 const root = path.resolve(__dirname, '..');
 const TZ = 'Asia/Shanghai';
 const at = (date, time = '10:00') => new Date(`${date}T${time}:00+08:00`).getTime();
-const base = { currency:'USD', logisticsStatus:'未发货', orderMonth:'2026-11', logs:[], productType:'假发', paymentChannel:'Paypal', owner:'未分配', country:'🇺🇸 美国 United States', shipments:[], attachments:[], orderType:'定金订单', depositAmount:300 };
+const base = { currency:'USD', logisticsStatus:'未发货', orderMonth:'2026-11', logs:[], productType:'假发', paymentChannel:'PayPal', owner:'未分配', country:'🇺🇸 美国 United States', shipments:[], attachments:[], orderType:'定金订单', depositAmount:300 };
 const fixture = {
   orders:[
     { ...base, id:'a1', num:'K7001', client:'Alpha Hair', amount:1000, paidAmount:300, stage:'balance', createdAt:'2026-11-02', updated:'2026-11-06 09:00', customerRequiredDate:'2026-11-12' },

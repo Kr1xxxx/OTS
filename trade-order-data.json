@@ -31,7 +31,7 @@
       {
         "id": "demo-o2",
         "productType": "睫毛",
-        "paymentChannel": "Paypal",
+        "paymentChannel": "PayPal",
         "orderType": "全款订单",
         "depositAmount": 4200,
         "depositPercent": 100,
@@ -97,7 +97,7 @@
         "country": "🇬🇧 英国 United Kingdom",
         "contact": "Lily Demo",
         "email": "lily.demo@example.com",
-        "paymentMethod": "Paypal",
+        "paymentMethod": "PayPal",
         "level": "B级翡翠客户",
         "tags": [
           "复购客户"

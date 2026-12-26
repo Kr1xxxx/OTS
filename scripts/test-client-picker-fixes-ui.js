@@ -13,18 +13,18 @@ const US = '🇺🇸 美国 United States', UK = '🇬🇧 英国 United Kingdom
 const longName = 'Bella Hair Studio Professional Extensions and Lashes International Trading Company Limited';
 const customers = {
   'Alice Baker':{ country:US, currency:'USD', paymentMethod:'Zelle', level:'A级钻石客户' },
-  'Bob Taylor':{ country:UK, currency:'GBP', paymentMethod:'Paypal' },
-  'Carol Smith':{ country:UK, currency:'GBP', paymentMethod:'Paypal', level:'C级白金客户', address:'1 High Street, London', permanentNote:'永远用 DHL，发货前先发视频' },
+  'Bob Taylor':{ country:UK, currency:'GBP', paymentMethod:'PayPal' },
+  'Carol Smith':{ country:UK, currency:'GBP', paymentMethod:'PayPal', level:'C级白金客户', address:'1 High Street, London', permanentNote:'永远用 DHL，发货前先发视频' },
   'Lisa Holland':{ country:US, currency:'USD', paymentMethod:'Zelle' },
   'Nora Jansen':{ country:NL, currency:'EUR', paymentMethod:'TT' },
-  'Hannah Moore':{ country:CA, currency:'CAD', paymentMethod:'Paypal' },
+  'Hannah Moore':{ country:CA, currency:'CAD', paymentMethod:'PayPal' },
   'Acme Beauty LLC':{ country:US, currency:'USD', paymentMethod:'TT', contact:'John Doe', email:'john@acme.example', phone:'+1 415 555 0101' },
-  'Mia Chen':{ country:CA, currency:'CAD', paymentMethod:'Paypal', contact:'Chen Mei' },
-  'Émilie Durand':{ country:FR, currency:'EUR', paymentMethod:'Paypal' },
+  'Mia Chen':{ country:CA, currency:'CAD', paymentMethod:'PayPal', contact:'Chen Mei' },
+  'Émilie Durand':{ country:FR, currency:'EUR', paymentMethod:'PayPal' },
   [longName]:{ country:US, currency:'USD', paymentMethod:'TT' }
 };
 const month = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
-const order = (id, client, extra = {}) => ({ id, num:`K${id}`, client, country:US, currency:'USD', amount:100, paidAmount:0, orderType:'定金订单', stage:'quote', productType:'睫毛', paymentChannel:'Paypal', createdAt:`${month}-01`, orderMonth:month, updated:`${month}-01 09:00`, logs:[], logisticsStatus:'未发货', ...extra });
+const order = (id, client, extra = {}) => ({ id, num:`K${id}`, client, country:US, currency:'USD', amount:100, paidAmount:0, orderType:'定金订单', stage:'quote', productType:'睫毛', paymentChannel:'PayPal', createdAt:`${month}-01`, orderMonth:month, updated:`${month}-01 09:00`, logs:[], logisticsStatus:'未发货', ...extra });
 const orders = [
   order('1', 'Alice Baker', { paymentChannel:'Zelle' }),
   order('2', 'Carol Smith', { country:UK, currency:'GBP' }),
@@ -132,7 +132,7 @@ function contrast(fg, bg) {
     assert.equal(await summary.isVisible(), true, 'customer summary must show after picking a customer');
     assert.match(await summary.innerText(), /永远用 DHL，发货前先发视频/);
     assert.match(await summary.innerText(), /1 High Street, London/);
-    assert.deepEqual([await field('country'), await field('currency'), await field('paymentChannel')], [UK, 'GBP', 'Paypal']);
+    assert.deepEqual([await field('country'), await field('currency'), await field('paymentChannel')], [UK, 'GBP', 'PayPal']);
 
     // 换客户：上一个客户带入的国家 / 币种 / 收款方式跟着换，定金币种标签和头部标签同步。
     await page.evaluate(() => { window.__calls.select = 0; window.__calls.fill = 0; });
@@ -140,9 +140,9 @@ function contrast(fg, bg) {
     assert.deepEqual(await page.evaluate(() => [window.__calls.select, window.__calls.fill]), [1, 1], 'one click selects once and fills once');
     assert.deepEqual([await field('country'), await field('currency'), await field('paymentChannel')], [US, 'USD', 'Zelle']);
     await pick('Bob', 'Bob Taylor');
-    assert.deepEqual([await field('country'), await field('currency'), await field('paymentChannel')], [UK, 'GBP', 'Paypal'], 'Zelle from Alice must not stick');
+    assert.deepEqual([await field('country'), await field('currency'), await field('paymentChannel')], [UK, 'GBP', 'PayPal'], 'Zelle from Alice must not stick');
     assert.equal(await page.locator('#orderForm [data-deposit-currency]').innerText(), 'GBP');
-    assert.equal(await page.locator('#orderForm [name="paymentChannel"] + .binary-segment .binary-option.active').innerText(), 'Paypal', 'the chip that looks selected is the one that was filled in');
+    assert.equal(await page.locator('#orderForm [name="paymentChannel"] + .binary-segment .binary-option.active').innerText(), 'PayPal', 'the chip that looks selected is the one that was filled in');
     assert.match(await page.locator('#modalSummary').innerText(), /Bob Taylor/, 'the preview rail follows the picked customer');
     // 用户自己改过的值不动。
     await page.locator('#orderForm [name="country"]').fill(FR);

@@ -111,7 +111,7 @@ function diffSettings(before, after) {
       renewal('price onward', { priceChanges:[{ from:'2026-10-08', amount:99 }] }),
       renewal('price once', { priceChanges:[{ from:'2026-09-08', amount:9, once:true }] }),
       renewal('price both', { priceChanges:[{ from:'2026-09-08', amount:9, once:true }, { from:'2026-10-08', amount:99 }, { from:'2027-02-08', amount:120 }] }),
-      renewal('terms', { startDate:'2026-10-07', terms:[{ startDate:'2025-10-12', until:'2026-10-07', amount:50, currency:'USD', cycleUnit:'month', cycleCount:12, priceChanges:[], paymentMethod:'Paypal', category:'域名' }] }),
+      renewal('terms', { startDate:'2026-10-07', terms:[{ startDate:'2025-10-12', until:'2026-10-07', amount:50, currency:'USD', cycleUnit:'month', cycleCount:12, priceChanges:[], paymentMethod:'PayPal', category:'域名' }] }),
       renewal('daily 30', { cycleUnit:'day', cycleCount:30, startDate:'2026-08-13' }),
       renewal('future start', { startDate:'2026-12-06' }),
       renewal('3 months end of month', { cycleCount:3, startDate:'2026-08-31' }),
@@ -135,7 +135,7 @@ function diffSettings(before, after) {
     };
 
     // ---- 种数据：经页面存进数据库，重新加载（档案的固定编号顺带补上） ----
-    const order = (id, extra = {}) => ({ id, num:`K${id}`, client:'Acme Hair', amount:650, paidAmount:0, orderType:'定金订单', depositAmount:195, depositPercent:30, stage:'quote', currency:'USD', logisticsStatus:'未发货', createdAt:'2026-03-10', orderMonth:'2026-03', updated:'2026-03-10 10:00', logs:[], productType:'假发', paymentChannel:'Paypal', owner:'Kris', country:'🇩🇪 德国 Germany', shipments:[], attachments:[], ...extra });
+    const order = (id, extra = {}) => ({ id, num:`K${id}`, client:'Acme Hair', amount:650, paidAmount:0, orderType:'定金订单', depositAmount:195, depositPercent:30, stage:'quote', currency:'USD', logisticsStatus:'未发货', createdAt:'2026-03-10', orderMonth:'2026-03', updated:'2026-03-10 10:00', logs:[], productType:'假发', paymentChannel:'PayPal', owner:'Kris', country:'🇩🇪 德国 Germany', shipments:[], attachments:[], ...extra });
     const history = Array.from({ length:30 }, (_, i) => ({ time:`2026-0${1 + (i % 9)}-1${i % 10} 10:00`, text:`made-up change ${i}` }));
     await page.evaluate(({ orders, history }) => {
       state.orders = orders;
@@ -179,7 +179,7 @@ function diffSettings(before, after) {
     // ---- 订单弹窗：表单读出来再建回去 ----
     const orderDiffs = await page.evaluate(() => {
       const d4 = '2026-11-12';
-      const base = { num:'K1', client:'Acme Hair', amount:650, currency:'USD', productType:'假发', paymentChannel:'Paypal', owner:'Aimee', country:'🇺🇸 美国 United States', createdAt:'2026-11-07', orderMonth:'2026-11', updated:'2026-11-07 10:00', logs:[], attachments:[] };
+      const base = { num:'K1', client:'Acme Hair', amount:650, currency:'USD', productType:'假发', paymentChannel:'PayPal', owner:'Aimee', country:'🇺🇸 美国 United States', createdAt:'2026-11-07', orderMonth:'2026-11', updated:'2026-11-07 10:00', logs:[], attachments:[] };
       const ship = (n, c, s, extra = {}) => ({ id:`s-${n}`, trackingNumber:n, carrier:c, status:s, updated:s === '已发货' || s === '未发货' ? '' : `${d4} 09:00`, shippedAt:s === '未发货' ? '' : d4, ...extra });
       const pays = [
         { orderType:'定金订单', depositAmount:195, depositPercent:30, paidAmount:0 },

@@ -41,7 +41,7 @@ const customers = {
         currencyNative:panel.querySelector('[data-dedit="currency"]').classList.contains('binary-native') };
     });
     assert.equal(pay.meta, false, 'the 已收 N% · 收款方式 · 订单类型 line is gone');
-    assert.ok(!/收款方式 Paypal · 定金订单/.test(pay.text), pay.text);
+    assert.ok(!/收款方式 PayPal · 定金订单/.test(pay.text), pay.text);
     assert.deepEqual([pay.amount, pay.paid], ['订单金额', '已收'], 'the input is called 已收 like the big number above it');
     assert.equal(pay.hint, '收到钱就把「已收」改成累计收到的总数，付款截图在「附件」页加。');
     assert.ok(/定金：\$930 USD（30%） · 已收/.test(pay.text), `the deposit line stays: ${pay.text}`);

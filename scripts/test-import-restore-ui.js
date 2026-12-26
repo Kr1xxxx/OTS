@@ -19,7 +19,7 @@ const { readXlsx } = require('./helpers/read-xlsx');
 
 const root = path.resolve(__dirname, '..');
 const token = 'import-restore-ui-test-token';
-const base = { currency:'USD', country:'🇺🇸 美国 United States', stage:'production', orderType:'定金订单', amount:1000, paidAmount:300, depositAmount:300, depositPercent:30, logs:[], attachments:[], shipments:[], productType:'假发', paymentChannel:'Paypal', owner:'未分配', logisticsStatus:'未发货', updated:'2026-11-01 09:00' };
+const base = { currency:'USD', country:'🇺🇸 美国 United States', stage:'production', orderType:'定金订单', amount:1000, paidAmount:300, depositAmount:300, depositPercent:30, logs:[], attachments:[], shipments:[], productType:'假发', paymentChannel:'PayPal', owner:'未分配', logisticsStatus:'未发货', updated:'2026-11-01 09:00' };
 const order = (id, num, client, month) => ({ ...base, id, num, client, orderMonth:month, createdAt:`${month}-05` });
 const fixture = {
   orders:[
@@ -36,7 +36,7 @@ const fixture = {
     'Zero Lead':{ client:'Zero Lead', note:'还没下单的潜在客户' }
   },
   performanceTargets:{ '2026-11':20000 },
-  paymentMethods:['Paypal', 'TT', '自定义收款A'],
+  paymentMethods:['PayPal', 'TT', '自定义收款A'],
   customerTags:['老客户自定义标签'],
   doneTasks:{}, demoCleared:true, demoCustomersCleared:true
 };

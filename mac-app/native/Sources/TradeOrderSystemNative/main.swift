@@ -1253,7 +1253,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     @MainActor
     private func presentDialog(_ request: AppDialog) async -> Bool {
         if appHasLoaded, let webView {
-            window?.makeKeyAndOrderFront(nil)
+            // 「退出 OTS」 in the menu bar comes while another app is in front, with the window closed or minimized: only an
+            // active app gets its window over that one, and the question would wait behind it.
+            showMainWindow()
             do {
                 let value = try await webView.callAsyncJavaScript(
                     "if (typeof window.nativeDialog !== 'function') throw new Error('no dialog'); return await window.nativeDialog(options);",

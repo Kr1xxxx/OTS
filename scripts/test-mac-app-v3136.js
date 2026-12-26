@@ -177,6 +177,7 @@ function checkNativeSources() {
   }
   assert.match(main, /if macBar\.keepRunning, pageBooted \{ hideMainWindow\(\) \} else \{ beginTermination\(replyToApplication: false\) \}/, 'main.swift: a closed window stays only with a working page and when the page asked for it');
   assert.match(main, /func hideMainWindow\(\)[\s\S]{0,300}flushPendingSave/, 'main.swift: closing the window sends what is not saved yet');
+  assert.match(main, /func presentDialog\([\s\S]{0,400}showMainWindow\(\)/, 'main.swift: a question about quitting comes to the front, also when the menu bar asked for it');
   assert.match(main, /applicationShouldHandleReopen[\s\S]{0,200}showMainWindow\(\)/, 'main.swift: the Dock icon brings the window back');
   const quickPanel = read('mac-app/native/Sources/TradeOrderSystemNative/QuickTaskPanel.swift');
   assert.match(quickPanel, /\.nonactivatingPanel/, 'QuickTaskPanel.swift: the app in front stays in front');

@@ -11625,7 +11625,8 @@ let appFirstLoadDrawn = false;
 let appBootReportMode = '';
 function reportAppBooted() {
   if (!appScriptCompleted) return;
-  syncMacBar();
+  // 单独排一下：菜单栏的内容万一算出错，也不能挡住下面这句「跑起来了」，不然更新会退回旧版本。
+  setTimeout(syncMacBar, 0);
   // 要登录、还停在登录页（数据要登录后才读）：按服务端体检说数据库能不能读来报，见 loginGateHealth。
   if (loginGateHealth !== null && !appBootReportMode && !appFirstLoadDrawn) {
     appBootReportMode = loginGateHealth ? 'login' : 'login-failed';

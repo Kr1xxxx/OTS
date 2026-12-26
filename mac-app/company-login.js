@@ -234,7 +234,17 @@ function createCompanyLogin({
     return { ok: true, loggedIn: false };
   }
 
-  return { isOpen, status, requestCode, verify, logout };
+  // A request to 来财 in this Mac's name (the order sync, laicai-sync.js). The token is added here and never leaves
+  // this module; without a login the answer is the one 来财 would give.
+  async function authorized(name, options = {}) {
+    const record = current();
+    if (!record) return { status: 401, data: { error: 'login_required' } };
+    return request(`${base}${name}`, {
+      ...options, headers: { ...options.headers, Authorization: `Bearer ${record.token}`, 'x-ots-version': String(appVersion || '') }
+    });
+  }
+
+  return { isOpen, status, requestCode, verify, logout, authorized };
 }
 
 module.exports = { createCompanyLogin, emailProblem, emailHash, readAppVersion, allowedEmailHashes };

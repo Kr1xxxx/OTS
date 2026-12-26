@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 到点提醒交给 macOS 的那一半（壳用假的 taskReminders 接住）和铃铛里那一条：
-// - 交过去的是没做完、有日期有时间、还没过点的，按时间排，最多 60 条；改了就再交，没变不重复交；
+// - 交过去的是没做完、有日期有时间、还没过点的，按时间排，最多 57 条；改了就再交，没变不重复交；
 // - 正好这一分钟到点的还在名单里，下一分钟才拿掉（系统慢半拍也弹得出来）；到点时说一声，好让 Dock 图标跳；
 // - 铃铛：昨天和今天到过点、没做完的都在，软件关着时到点的也在；点开就是那一条；做完、删掉就没有了，读过的不再算未读；
 // - 点系统通知：打开那一条；任务还没读出来就等读出来。
@@ -89,14 +89,14 @@ const at = text => new Date(`${text}:00+08:00`).getTime();
     await h.endsOn(cards, ['到时间了：打电话', '到时间了：早上的']);
     assert.equal(await badge(), 0);
 
-    // 6. 改时间、做完、删掉都跟着交；多了只交最近的 60 条，按时间排。
+    // 6. 改时间、做完、删掉都跟着交；多了只交最近的 57 条，按时间排。
     await page.evaluate(task => writeMyTasks('save', { task:{ ...task, dueTime:'07:00' }, baseUpdatedAt:task.updatedAt }), stored('明早的'));
     assert.deepEqual((await lists()).at(-1).map(item => item.at), ['2026-12-24 07:00']);
     for (let i = 69; i >= 0; i -= 1) save({ title:`第 ${i} 条`, dueOn:'2026-12-25', dueTime:`${String(10 + Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}` });
     await page.evaluate(() => loadMyTasks());
     const many = (await lists()).at(-1);
-    assert.equal(many.length, 60);
-    assert.deepEqual([many[0].title, many[1].title, many[59].title], ['到时间了：明早的', '到时间了：第 0 条', '到时间了：第 58 条']);
+    assert.equal(many.length, 57);
+    assert.deepEqual([many[0].title, many[1].title, many[56].title], ['到时间了：明早的', '到时间了：第 0 条', '到时间了：第 55 条']);
 
     // 7. 点系统通知时软件开着：直接打开那一条。
     await page.evaluate(() => { closeMyTask(); setPage('order-list'); });

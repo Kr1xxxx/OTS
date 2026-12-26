@@ -64,9 +64,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     /// The web content process crashed and the page was reloaded; say so once it is back.
     private var reloadedAfterCrash = false
     private var taskNotifications: TaskNotifications?
-    /// The page has reported in (appBooted) and can open a task; a reminder clicked before that waits here.
+    /// The page has reported in (appBooted) and can open a task; a notification clicked before that waits here.
     private var pageBooted = false
-    private var reminderToOpen: String?
+    private var notificationToOpen: (kind: TaskReminder.Kind, id: String)?
     /// Exit code of server.js when another running copy holds the same data folder.
     nonisolated private static let serverLockedExitCode: Int32 = 75
     /// Automatic update checks tick this often; AppUpdater itself skips a tick within 6 hours of a good check.
@@ -148,7 +148,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
                 return
             }
         }
-        taskNotifications = TaskNotifications { [weak self] taskID in self?.openTaskReminder(taskID) }
+        taskNotifications = TaskNotifications { [weak self] kind, id in self?.openNotification(kind, id) }
         createMainMenu()
         createWindow()
         updater.cleanupInterruptedDownload()
@@ -237,6 +237,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         config.userContentController.add(self, name: "uiZoom")
         config.userContentController.add(self, name: "appTheme")
         config.userContentController.add(self, name: "taskReminders")
+        config.userContentController.add(self, name: "dailyBriefs")
         installUserScripts(config.userContentController)
 
         let webView = WKWebView(frame: .zero, configuration: config)
@@ -392,14 +393,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             if body["due"] as? Bool == true {
                 taskNotifications?.dueWithoutPermission()
             } else {
-                taskNotifications?.update(TaskReminder.list(from: body["reminders"]))
+                taskNotifications?.update(.task, TaskReminder.list(from: body["reminders"]))
             }
+            return
+        }
+        if message.name == "dailyBriefs" {
+            guard let body = message.body as? [String: Any] else { return }
+            taskNotifications?.update(.brief, TaskReminder.list(from: body["briefs"], kind: .brief))
             return
         }
         if message.name == "appBooted" {
             guard let body = message.body as? [String: Any], body["booted"] as? Bool == true else { return }
             pageBooted = true
-            if let taskID = reminderToOpen { openTaskReminder(taskID) }
+            if let target = notificationToOpen { openNotification(target.kind, target.id) }
             guard body["databaseReady"] as? Bool == true else {
                 FileHandle.standardError.write(Data("OTS: read-only recovery page is ready\n".utf8))
                 return
@@ -419,22 +425,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         dragRegionView.update(dragRects: dragRects, exclusionRects: exclusions)
     }
 
-    /// A task's notification was clicked: bring the window to the front and open that task. The click may have started
-    /// the app, or the page may be reloading; then it waits until the page reports in.
-    private func openTaskReminder(_ taskID: String) {
+    /// A notification was clicked: bring the window to the front and open that task, or the dashboard for the brief. The
+    /// click may have started the app, or the page may be reloading; then it waits until the page reports in.
+    private func openNotification(_ kind: TaskReminder.Kind, _ id: String) {
         NSApp.activate(ignoringOtherApps: true)
         if let window {
             if window.isMiniaturized { window.deminiaturize(nil) }
             window.makeKeyAndOrderFront(nil)
         }
         guard pageBooted, let webView,
-              let data = try? JSONSerialization.data(withJSONObject: [taskID]),
+              let data = try? JSONSerialization.data(withJSONObject: [id]),
               let json = String(data: data, encoding: .utf8) else {
-            reminderToOpen = taskID
+            notificationToOpen = (kind, id)
             return
         }
-        reminderToOpen = nil
-        webView.evaluateJavaScript("window.otsOpenTaskReminder && window.otsOpenTaskReminder(\(json)[0])", completionHandler: nil)
+        notificationToOpen = nil
+        let function = kind == .task ? "otsOpenTaskReminder" : "otsOpenDailyBrief"
+        webView.evaluateJavaScript("window.\(function) && window.\(function)(\(json)[0])", completionHandler: nil)
     }
 
     private func nativeRects(from values: [[String: Any]], in view: NSView) -> [NSRect] {

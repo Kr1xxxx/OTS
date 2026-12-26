@@ -5296,6 +5296,17 @@ html[data-theme] .exchange-future-row input { width:100%; min-width:0; height:36
 html[data-theme] .exchange-add { width:200px; max-width:100%; }
 html[data-theme] .exchange-add[hidden] { display:none; }
 html[data-theme] .exchange-rules { color:var(--gray-500); font-size:12px; line-height:1.5; }
+/* 设置 › 每日简报：开关下面是今天这条的样子，和发到飞书的卡片一样分段。 */
+html[data-theme] #dailyBriefForm { row-gap:16px; }
+html[data-theme] #dailyBriefForm .field { max-width:180px; }
+html[data-theme] #dailyBriefForm .link-btn { display:inline; margin:0; padding:0; color:var(--accent-ink); font-size:inherit; }
+html[data-theme] .daily-brief-card { max-width:560px; padding:4px 16px; border:1px solid var(--hairline); border-radius:16px; background:var(--surface-soft); }
+html[data-theme] .daily-brief-title { display:block; padding:10px 0; color:var(--gray-900); font-size:13.5px; font-weight:600; }
+html[data-theme] .daily-brief-row { display:grid; grid-template-columns:22px minmax(0, 1fr) auto; gap:8px; padding:10px 0; border-top:1px solid var(--hairline); font-size:13px; line-height:1.5; }
+html[data-theme] .daily-brief-row i { font-style:normal; }
+html[data-theme] .daily-brief-row b { color:var(--gray-900); font-weight:500; }
+html[data-theme] .daily-brief-row small { display:block; color:var(--gray-600); font-size:12px; overflow-wrap:anywhere; }
+html[data-theme] .daily-brief-row em { color:var(--gray-900); font-style:normal; font-weight:500; font-variant-numeric:tabular-nums; white-space:nowrap; }
 @media (max-width: 820px) {
   html[data-theme] .settings-shell { grid-template-columns:1fr; }
   html[data-theme] .settings-menu { position:static; min-height:0; display:flex; overflow-x:auto; gap:4px; }
@@ -7707,6 +7718,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           <button class="settings-menu-item" type="button" data-settings-tab="tracking-api">物流追踪</button>
           <button class="settings-menu-item" type="button" data-settings-tab="ai">AI 识别</button>
           <button class="settings-menu-item" type="button" data-settings-tab="feishu">飞书通知</button>
+          <button class="settings-menu-item" type="button" data-settings-tab="daily-brief">每日简报</button>
           <button class="settings-menu-item" type="button" data-settings-tab="api">接口状态<i class="menu-alert" id="settingsApiAlert" hidden></i></button>
           <button class="settings-menu-item" type="button" data-settings-tab="appearance">外观</button>
         </aside>
@@ -7966,6 +7978,21 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
                   </div>
                 </div>
               </form>
+            </div>
+          </div>
+          <div class="settings-panel" data-settings-panel="daily-brief">
+            <div class="section-head"><div><div class="section-title">每日简报</div><div class="section-meta">每天早上一条：要收的钱、该跟进的、任务、在路上的货、要付的钱</div></div></div>
+            <div class="settings-card">
+              <form class="settings-form" id="dailyBriefForm" autocomplete="off" novalidate>
+                <label class="pick-switch settings-switch"><input type="checkbox" role="switch" name="on"><span><b>每天发一条简报</b><small id="dailyBriefNext"></small></span></label>
+                <div class="field"><label for="dailyBriefTime">几点发</label><input id="dailyBriefTime" name="time" maxlength="12" placeholder="09:00" spellcheck="false" aria-describedby="dailyBriefNext"></div>
+                <label class="pick-switch settings-switch span-2"><input type="checkbox" role="switch" name="system"><span><b>Mac 系统通知</b><small>软件关着也会弹，点一下打开工作台。软件连着 7 天没打开过就先停，打开以后接着发</small></span></label>
+                <label class="pick-switch settings-switch span-2"><input type="checkbox" role="switch" name="feishu"><span><b>也发到飞书群</b><small id="dailyBriefFeishu"></small></span></label>
+              </form>
+            </div>
+            <div class="settings-card">
+              <div><strong>今天这条</strong><div class="muted">照现在的单子和任务写的，到点前改了会跟着变</div></div>
+              <div class="daily-brief-card" id="dailyBriefPreview"></div>
             </div>
           </div>
           <div class="settings-panel" data-settings-panel="appearance">
@@ -9064,12 +9091,12 @@ const safeStorage = {
     queueServerPref(key, null);
   }
 };
-// 主题、强调色、「发送到飞书群」的选择、每日问候、通知列表和已读、工作台布局、订单列表行距、续费列表分组、任务页看清单还是看板、业绩目标是不是沿用来的、金额是不是藏起来。
+// 主题、强调色、「发送到飞书群」的选择、每日问候、通知列表和已读、工作台布局、订单列表行距、续费列表分组、任务页看清单还是看板、业绩目标是不是沿用来的、金额是不是藏起来、每日简报几点发到哪。
 // localStorage 跟着页面地址走，地址里有端口：上次的端口被占、Mac App 换了端口启动，这些就全没了
 // （主题回到默认，几百条通知全部变回未读）。所以本机服务在数据目录里也存一份，并写进它发出的页面
 // （ots-prefs 这个 meta）：页面一开始就用它盖住 localStorage，之后每次改动两边都写。
 // 服务那边的 null 表示「特意清掉了」（比如主题改回跟随系统），页面这边还留着旧值的话也清掉。
-const serverPrefKeys = new Set(['trade-order-system-theme', 'ots-accent-v1', 'ots-skin-v1', 'ots-feishu-send-v1', 'ots-greet-v1', 'ots-notif-read-v1', 'ots-notif-events-v1', 'ots-dashboard-layout-v1', 'ots-order-list-density-v1', 'ots-renewal-group-v1', 'ots-my-tasks-view-v1', 'ots-my-tasks-group-v1', 'ots-target-carried-v1', 'ots-hide-amounts-v1']);
+const serverPrefKeys = new Set(['trade-order-system-theme', 'ots-accent-v1', 'ots-skin-v1', 'ots-feishu-send-v1', 'ots-greet-v1', 'ots-notif-read-v1', 'ots-notif-events-v1', 'ots-dashboard-layout-v1', 'ots-order-list-density-v1', 'ots-renewal-group-v1', 'ots-my-tasks-view-v1', 'ots-my-tasks-group-v1', 'ots-target-carried-v1', 'ots-hide-amounts-v1', 'ots-daily-brief-v1']);
 const pendingServerPrefs = new Map();
 let serverPrefsAdopted = false;
 let serverPrefTimer = 0;
@@ -11385,6 +11412,8 @@ window.otsFlushBeforeQuit = async () => {
   if (isMacAppMode() && !macHasReadDatabase()) return true;
   const saved = await flushPendingSave();
   await flushServerPrefs();
+  // 关着的这几天弹的是退出时的样子。
+  syncDailyBriefs();
   const unsaved = otsUnsavedForms();
   // 没存进去的原因也记下：冲突（等也没用，先导出）、服务没响应、正在自动重试。退出 / 更新的提示据此说清楚，
   // 不再一律叫人「确认已保存后再退出」「稍后再试」。
@@ -12662,7 +12691,7 @@ function nextRepurchaseDate(name = '') {
 const requiredDateLeadDays = 7;
 // 待办的全量（日历、找提醒、「已处理」页签用）；perOrder = true 时每张单只留最要紧的一条（工作台待办、计数、今日待办、问候用）。
 function buildTaskItems({ includeDone = false, includeSnoozed = false, perOrder = false } = {}) {
-  const today = normalizeDate(new Date().toISOString());
+  const today = normalizeDate(ruleNow().toISOString());
   const orderTasks = state.orders.flatMap(o => {
     const reminders = [];
     if (o.isDraft) return reminders;
@@ -12876,7 +12905,7 @@ function clearResolvedLogisticsIssues(before, after) {
     .reduce((removed, shipment) => Object.assign(removed, clearLogisticsIssueDone(before.id, shipment.trackingNumber)), {});
 }
 function taskDueToday(item) {
-  const today = normalizeDate(new Date().toISOString());
+  const today = normalizeDate(ruleNow().toISOString());
   return parseDate(normalizeDate(item.date || today)) <= parseDate(today);
 }
 // #endregion
@@ -13759,7 +13788,16 @@ function parseDate(value) {
   const d = new Date(text.replace(' ', 'T'));
   return Number.isNaN(d.getTime()) ? new Date(0) : d;
 }
-function daysBetween(from, to = new Date()) {
+// 待办算的是哪一天的：平时就是现在。每日简报要提前把后面几天的写好，用 onDay(日期, 算什么) 让待办的规则按那一天算。
+let ruleDay = null;
+function ruleNow() { return ruleDay || new Date(); }
+// 只能包同步的代码。
+function onDay(date, run) {
+  const before = ruleDay;
+  ruleDay = parseDate(date);
+  try { return run(); } finally { ruleDay = before; }
+}
+function daysBetween(from, to = ruleNow()) {
   const start = parseDate(from);
   if (start.getFullYear() <= 1970) return 0;
   const a = new Date(start.getFullYear(), start.getMonth(), start.getDate());
@@ -13771,7 +13809,7 @@ function isDueDate(value) {
   if (!value) return false;
   const d = parseDate(value);
   if (d.getFullYear() <= 1970) return false;
-  const today = new Date();
+  const today = ruleNow();
   const end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()) <= end;
 }
@@ -13785,7 +13823,7 @@ function daysUntil(value) {
   if (!value) return 9999;
   const d = parseDate(value);
   if (d.getFullYear() <= 1970) return 9999;
-  const today = new Date();
+  const today = ruleNow();
   const a = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const b = new Date(d.getFullYear(), d.getMonth(), d.getDate());
   return Math.round((b - a) / 86400000);
@@ -19658,6 +19696,7 @@ function render() {
   uiRenderNotifs();
   uiTickChanged(numbersBefore);
   saveState();
+  queueDailyBriefs();
 }
 function resetScrollNode(el, behavior = 'auto') {
   if (!el) return;
@@ -30299,6 +30338,7 @@ function applySubscriptionData(data) {
   if (Array.isArray(data.defaultPaymentMethods)) subscriptionState.defaultPaymentMethods = data.defaultPaymentMethods;
   refreshSubscriptionTryRate();
   renderDashPayouts();
+  queueDailyBriefs();
 }
 // 里拉汇率：有里拉的项（或正在填一项里拉的）才去取，一天取一次（服务端也只一天问一次银行）；没取到半小时后再试。
 // 取到的数变了就重画续费页、详情和编辑预览。
@@ -34076,6 +34116,7 @@ function applyCostData(data) {
   applyCostMonths(data?.months);
   costState.loaded = true;
   costState.error = '';
+  queueDailyBriefs();
 }
 // book 是正在看的那一页；从搜索里读的时候不给。正在读的时候再要，等的是同一次。
 let costReading = null;
@@ -35431,6 +35472,7 @@ function applyMyTasks({ tasks, columns, task }) {
   renderMyTasks();
   uiNavCounts();
   syncTaskReminders();
+  queueDailyBriefs();
   uiRenderNotifs();
   const later = myTaskOpenLater;
   myTaskOpenLater = '';
@@ -36979,7 +37021,7 @@ function remindMyTasks() {
 function postTaskReminders(message) {
   try { window.webkit?.messageHandlers?.taskReminders?.postMessage(message); } catch (_) { /* 不在 App 里 */ }
 }
-// 把还没到点的（最近 60 条，macOS 一个软件最多排 64 条）交给壳，由系统到点弹。和上次交的一样就不再交。
+// 把还没到点的（最近 57 条，macOS 一个软件最多排 64 条，留 7 条给每日简报）交给壳，由系统到点弹。和上次交的一样就不再交。
 // 正好这一分钟到点的还留在名单里：系统可能慢半拍，这时候撤掉它就弹不出来了。
 let myTaskRemindersSent = '';
 function syncTaskReminders() {
@@ -36989,7 +37031,7 @@ function syncTaskReminders() {
     .filter(task => task.status !== 'done' && task.dueOn && task.dueTime && `${task.dueOn} ${task.dueTime}` >= now)
     .map(task => ({ id:task.id, at:`${task.dueOn} ${task.dueTime}`, title:`到时间了：${task.title}`, sub:[`今天 ${task.dueTime}`, task.category].filter(Boolean).join(' · ') }))
     .sort((a, b) => a.at.localeCompare(b.at))
-    .slice(0, 60);
+    .slice(0, 57);
   const text = JSON.stringify(reminders);
   if (text === myTaskRemindersSent) return;
   myTaskRemindersSent = text;
@@ -37048,6 +37090,187 @@ function startMyTask() {
     event.preventDefault();
     openMyTaskMenu(el);
   });
+})();
+// #endregion
+// #region Daily brief: one line each morning, by macOS and to the Feishu group
+// 每日简报：早上一条，写今天要收的钱、该跟进的、任务、在路上的货、要付的钱。内容都在页面里算，规则和工作台上的一样：
+// - 系统通知由 macOS 到点弹（软件关着也弹），所以每次有变动就把接下来 7 天每天的那一条算好交给壳（dailyBriefs）；
+// - 飞书由本机服务到点发（mac-app/daily-brief.js），一天只发一次；软件没开就等当天第一次打开。
+// 几点发、发到哪是界面偏好（ots-daily-brief-v1，见 serverPrefKeys），不进 state。
+const dailyBriefKey = 'ots-daily-brief-v1';
+const dailyBriefDays = 7;
+const dailyBriefLines = 3;
+function dailyBriefPrefs() {
+  let saved = {};
+  try { saved = JSON.parse(safeStorage.getItem(dailyBriefKey)) || {}; } catch (_) { /* 当作没存过 */ }
+  return { on:saved.on !== false, time:/^([01]\d|2[0-3]):[0-5]\d$/.test(saved.time) ? saved.time : '09:00', system:saved.system !== false, feishu:saved.feishu === true };
+}
+// 前几条写名字，后面的合成「还有 N 笔」。
+function dailyBriefTop(items, unit, line) {
+  const rest = items.length - dailyBriefLines;
+  return [...items.slice(0, dailyBriefLines).map(line), rest > 0 && `还有 ${rest} ${unit}`].filter(Boolean);
+}
+// 一天的简报。date 可以是以后的日子：按「到那天还是现在这样」算。金额照实写，藏起金额时也一样。
+function dailyBrief(date) {
+  return withRealAmounts(() => onDay(date, () => {
+    const today = date === datePickerToday();
+    const rows = [];
+    // 「稍后」只到今天为止，明天起照常提醒。
+    const reminders = perOrder => todayTaskItems(buildTaskItems({ perOrder, includeSnoozed:!today }));
+    const dueOrders = reminders(false).filter(item => item.type === 'payment').map(item => state.orders.find(order => order.id === item.orderId));
+    const usd = summaryMoney(usdDueTotal(dueOrders), 'USD');
+    // 有的单还没取到汇率：合计里没有它，写「起」。
+    const dueTotal = dueOrders.length ? `${usd}${dueOrders.some(order => !ecbUsdRateForOrder(order)) ? ' 起' : ''}` : '';
+    if (dueOrders.length) rows.push({ icon:'💵', title:`要收的钱 ${dueOrders.length} 笔`, amount:dueTotal, lines:dailyBriefTop(dueOrders, '笔', order => `${clientDisplayName(order.client)} ${plainMoney(orderDueValue(order), order.currency)} · 下单 ${orderAgeDays(order)} 天`) });
+    // 一张单只写最要紧的一条，和工作台的待办一样；催款的上面已经有了。
+    const follow = reminders(true).filter(item => item.type !== 'payment');
+    if (follow.length) rows.push({ icon:'💬', title:`该跟进 ${follow.length} 件`, amount:'', lines:dailyBriefTop(follow, '件', item => `${item.title} · ${item.reason.replace(/，该跟进了$/, '')}`) });
+    const due = myTasksDueToday(myTaskState.tasks, date);
+    const now = due.filter(task => task.dueOn === date).sort(myTaskDayOrder);
+    const late = due.length - now.length;
+    const lateText = late ? `${now.length ? '另有 ' : '任务 '}${late} 条已过期` : '';
+    if (due.length) rows.push({ icon:'✅', title:now.length ? `任务 ${now.length} 条` : lateText, amount:'', lines:now.length ? [...dailyBriefTop(now, '条', task => [task.dueTime, task.title].filter(Boolean).join(' ')), lateText].filter(Boolean) : dailyBriefTop(due.sort((a, b) => a.dueOn.localeCompare(b.dueOn)), '条', task => `${task.dueOn.slice(5)} ${task.title}`) });
+    const moving = logisticsRows().filter(row => row.shipment && logisticsInTransit.includes(row.status));
+    const parcels = logisticsParcelKeys(moving).size;
+    // 「派送中」说的是今天，明天的那条就不知道了。
+    const out = today ? moving.filter(row => row.status === '派送中') : [];
+    if (parcels) rows.push({ icon:'🚚', title:`在路上 ${parcels} 票`, amount:'', lines:dailyBriefTop(out, '票', row => `${clientDisplayName(row.order.client)} 的 ${carrierName(row.carrier)} 派送中`) });
+    const pay = subscriptionState.loaded || costState.loaded ? dashPayoutRows(date) : [];
+    const cnyTotal = list => subscriptionWhole(list.reduce((sum, row) => sum + row.cny, 0));
+    const payToday = pay.filter(row => row.date === date && row.sub);
+    if (pay.length) rows.push({ icon:'🔁', title:`要付的钱 ${pay.length} 笔`, amount:`${dashPayoutDays} 天内 ${cnyTotal(pay)}`, lines:dailyBriefTop(pay, '笔', row => `${row.page ? '这个月' : costDaysBetween(date, row.date) < 0 ? '已过期' : `${row.date === date ? '今天' : row.date.slice(5)}${row.cost ? '到期' : ''}`} ${row.name} ${subscriptionWhole(row.cny)}`) });
+    const missing = [!myTaskState.loaded && '任务', !subscriptionState.loaded && '续费', !costState.loaded && '费用'].filter(Boolean);
+    if (missing.length) rows.push({ icon:'⚠️', title:`${missing.join('、')}没读出来，这条里没有`, amount:'', lines:[] });
+    else if (!rows.length) rows.push({ icon:'☀️', title:'今天没有要收、要跟、要付的', amount:'', lines:[] });
+    const head = [dueOrders.length && `要收 ${dueOrders.length} 笔 ${dueTotal}`, follow.length && `该跟进 ${follow.length} 件`].filter(Boolean).join('，');
+    const rest = [
+      now.length ? `任务 ${now.length} 条${late ? `，${lateText}` : ''}` : lateText,
+      payToday.length && `今天扣费 ${payToday.length} 笔 ${cnyTotal(payToday)}`,
+      parcels && `在路上 ${parcels} 票${out.length ? `，${logisticsParcelKeys(out).size} 票派送中` : ''}`,
+      missing.length && `${missing.join('、')}没读出来`
+    ].filter(Boolean);
+    const [, month, day] = date.split('-').map(Number);
+    return { date, title:`今天要做的 · ${month}月${day}日 ${subscriptionWeekday(date)}`, rows, head:`今天：${head || rest.shift() || '没有要收、要跟、要付的'}`, sub:rest.join(' · ') };
+  }));
+}
+// 三样都读过一次（读出来或者没读成）才算，不然刚打开时会把「没有任务」当真发出去。费用要自己先读。
+function dailyBriefReady() {
+  if (!isMacAppMode() || !macStateReady || loginPending()) return false;
+  if (!costState.loaded && !costState.loading && !costState.error) loadCosts();
+  return Boolean((myTaskState.loaded || myTaskState.error) && (subscriptionState.loaded || subscriptionState.error || subscriptionReminderRetry.tries) && (costState.loaded || costState.error));
+}
+// 有变动就重算，和上次交的一样就不再交；没有变动时每分钟也看一次（过了点、过了午夜）。
+let dailyBriefTimer = 0;
+function queueDailyBriefs() {
+  clearTimeout(dailyBriefTimer);
+  dailyBriefTimer = setTimeout(() => syncDailyBriefs(), 1500);
+}
+let dailyBriefSent = '';
+let dailyBriefPlanned = '';
+let dailyBriefPlannedAt = 0;
+function syncDailyBriefs({ changed = false } = {}) {
+  if (!dailyBriefReady()) return;
+  const prefs = dailyBriefPrefs();
+  const today = datePickerToday();
+  const days = prefs.on && (prefs.system || prefs.feishu) ? Array.from({ length:dailyBriefDays + 1 }, (_, index) => dailyBrief(datePickerToday(new Date(`${addDays(today, index)}T12:00:00`)))) : [];
+  // 正好这一分钟的还留着：系统可能慢半拍，这时候撤掉它就弹不出来了（和到点提醒一样）。
+  const briefs = (prefs.system ? days : []).map(brief => ({ id:brief.date, at:`${brief.date} ${prefs.time}`, title:brief.head, sub:brief.sub })).filter(brief => brief.at >= `${today} ${myTaskNowTime()}`).slice(0, dailyBriefDays);
+  const text = JSON.stringify(briefs);
+  if (text !== dailyBriefSent) {
+    dailyBriefSent = text;
+    try { window.webkit?.messageHandlers?.dailyBriefs?.postMessage({ briefs }); } catch (_) { /* 不在 App 里 */ }
+  }
+  planDailyBriefs(prefs, days, changed);
+  if (document.querySelector('[data-settings-panel="daily-brief"]').classList.contains('active') && document.getElementById('page-settings').classList.contains('active')) renderDailyBriefSettings();
+}
+// 飞书那份交给本机服务。它只记在内存里，所以隔半小时再交一次，中间重启过也接得上；没开过飞书就什么都不交。
+let dailyBriefFeishu = null;
+let dailyBriefChanged = false;
+async function planDailyBriefs(prefs, days, changed) {
+  dailyBriefChanged ||= changed;
+  const on = prefs.on && prefs.feishu;
+  const plan = on ? { on, time:prefs.time, briefs:days.map(({ date, title, rows }) => ({ date, title, rows })) } : { on };
+  const text = JSON.stringify(plan);
+  if (on ? text === dailyBriefPlanned && !dailyBriefChanged && Date.now() - dailyBriefPlannedAt < 30 * 60000 : !dailyBriefPlanned || text === dailyBriefPlanned) return;
+  dailyBriefPlanned = text;
+  dailyBriefPlannedAt = Date.now();
+  try {
+    const res = await apiFetch('/api/daily-brief', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ ...plan, changed:dailyBriefChanged }) });
+    if (!res.ok) throw new Error();
+    dailyBriefChanged = false;
+    dailyBriefFeishu = await res.json();
+    renderDailyBriefSettings();
+  } catch (_) {
+    // 没送到：下一分钟再送。
+    dailyBriefPlanned = '没送到';
+  }
+}
+setInterval(() => syncDailyBriefs(), 60 * 1000);
+// 点了系统通知，壳调这里：回到工作台。正开着的窗口不盖住，改了一半的任务先问。
+window.otsOpenDailyBrief = async () => {
+  if (myTaskDrawerOpen()) await closeMyTaskGuarded();
+  if (document.querySelector('.modal-backdrop.open')) return toast('先关掉开着的窗口，再看工作台', { tone:'info', ms:20000, action:window.otsOpenDailyBrief, actionText:'打开' });
+  setPage('dashboard');
+};
+// ----- 设置 › 每日简报 -----
+async function openDailyBriefSettings() {
+  renderDailyBriefSettings();
+  await refreshFeishuStatus();
+  if (isMacAppMode()) {
+    try {
+      const res = await apiFetch('/api/daily-brief', { cache:'no-store' });
+      if (res.ok) dailyBriefFeishu = await res.json();
+    } catch (_) { /* 不写今天发没发 */ }
+  }
+  renderDailyBriefSettings();
+}
+function renderDailyBriefSettings() {
+  const prefs = dailyBriefPrefs();
+  const form = document.getElementById('dailyBriefForm');
+  ['on', 'system', 'feishu'].forEach(name => { form.elements[name].checked = prefs[name]; });
+  ['system', 'feishu', 'time'].forEach(name => { form.elements[name].disabled = !prefs.on; });
+  if (document.activeElement !== form.elements.time) form.elements.time.value = prefs.time;
+  const next = document.getElementById('dailyBriefNext');
+  const nowhere = prefs.on && !prefs.system && !prefs.feishu;
+  next.textContent = !isMacAppMode() ? '只在 Mac App 里发' : !prefs.on ? '已关闭' : nowhere ? '下面两个都没勾，不会发' : `下一条：${myTaskNowTime() < prefs.time ? '今天' : '明天'} ${prefs.time}`;
+  next.classList.toggle('is-warning', nowhere);
+  const { status = '', at = '', error = '' } = dailyBriefFeishu || {};
+  const today = !prefs.on || !prefs.feishu ? '' : { sent:`今天 ${formatClock(at)} 已发`, sending:'正在发', failed:`今天没发出去：${error}`, skipped:'从明天开始发' }[status] || '';
+  const unconfigured = feishuKnownUnconfigured();
+  const small = document.getElementById('dailyBriefFeishu');
+  small.innerHTML = unconfigured
+    ? `还没配置飞书，发不出去。<button class="link-btn" type="button" data-open-feishu-settings>去设置飞书</button>`
+    : `${today ? `<b>${escapeAttr(today)}</b> · ` : ''}发到${feishuStatus?.chatName ? `「${escapeAttr(feishuStatus.chatName)}」` : '订单通知的那个群'}，<strong>群里的人都看得到</strong>：客户的名字和欠款、你的任务、续费和工资这些开支。软件开着才发得出，到点时没开就当天打开后补发`;
+  small.classList.toggle('is-warning', unconfigured ? prefs.feishu : status === 'failed' && Boolean(today));
+  const box = document.getElementById('dailyBriefPreview');
+  const ready = dailyBriefReady();
+  const brief = ready && dailyBrief(datePickerToday());
+  box.innerHTML = ready ? `<b class="daily-brief-title">${escapeAttr(brief.title)}</b>${brief.rows.map(row => `<div class="daily-brief-row"><i aria-hidden="true">${row.icon}</i><div><b>${escapeAttr(row.title)}</b>${row.lines.map(line => `<small>${escapeAttr(maskAmounts(line))}</small>`).join('')}</div><em>${escapeAttr(maskAmounts(row.amount))}</em></div>`).join('')}`
+    : `<div class="empty">${isMacAppMode() ? '正在读今天的单子和任务…' : '只在 Mac App 里有。'}</div>`;
+}
+function formatClock(iso) {
+  const at = new Date(iso);
+  return Number.isNaN(at.getTime()) ? '' : [at.getHours(), at.getMinutes()].map(part => String(part).padStart(2, '0')).join(':');
+}
+(function bindDailyBriefSettings() {
+  const form = document.getElementById('dailyBriefForm');
+  // 改了马上算数，没有「保存」。
+  form.addEventListener('change', () => {
+    const before = dailyBriefPrefs();
+    const time = parseMyTaskTime(form.elements.time.value);
+    if (!time) {
+      form.elements.time.value = before.time;
+      toast('时间没认出来，写成 9:00 这样', { tone:'error' });
+      return;
+    }
+    form.elements.time.value = time;
+    const prefs = { on:form.elements.on.checked, time, system:form.elements.system.checked, feishu:form.elements.feishu.checked };
+    safeStorage.setItem(dailyBriefKey, JSON.stringify(prefs));
+    renderDailyBriefSettings();
+    // 刚打开飞书、刚把时间改到已经过了的点：从明天起发，不在勾上的这一下就发到群里。
+    syncDailyBriefs({ changed:['on', 'time', 'feishu'].some(name => prefs[name] !== before[name]) });
+  });
+  form.addEventListener('submit', event => { event.preventDefault(); form.elements.time.blur(); });
 })();
 // #endregion
 // #region Dashboard layout: the 12-column grid, the saved layout and the edit mode
@@ -38825,6 +39048,7 @@ document.querySelector('.settings-menu').addEventListener('click', e => {
   document.querySelectorAll('[data-settings-panel]').forEach(panel => panel.classList.toggle('active', panel.dataset.settingsPanel === tab));
   if (tab === 'ai') refreshAiUsage();
   if (tab === 'feishu') refreshFeishuStatus();
+  if (tab === 'daily-brief') openDailyBriefSettings();
 });
 document.getElementById('refreshAiUsageBtn').addEventListener('click', () => refreshAiUsage());
 // ===== 设置 → 飞书通知 =====

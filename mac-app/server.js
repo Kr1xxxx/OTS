@@ -29,6 +29,7 @@ const { orderBuckets, payloadCounts, diffStateData } = require('./state-diff');
 const { createTinify } = require('./tinify');
 const { createInstanceLock } = require('./instance-lock');
 const { createUiPrefs, pageWithPrefs } = require('./ui-prefs');
+const { createDailyBrief } = require('./daily-brief');
 const { validCustomerId, fillCustomerIds, addCustomerIdsOnce, customerRenamesById } = require('./customer-ids');
 const { createCompanyLogin, readAppVersion } = require('./company-login');
 
@@ -89,8 +90,13 @@ let storageError = '';
 let storageRevision = 0;
 let integrityCache = null;
 const integrityCacheMs = 5 * 60 * 1000;
-const { sendOrderNotification, orderNotificationStatus, publicFeishuStatus, sendFeishuTestMessage } = createFeishuNotifier({
+const { sendOrderNotification, orderNotificationStatus, publicFeishuStatus, sendFeishuTestMessage, sendDailyBrief } = createFeishuNotifier({
   currentDatabase:() => database, feishuConfig, attachmentTargetFromUrl, resourcesDir
+});
+const dailyBrief = createDailyBrief({
+  file:path.join(supportDir, 'daily-brief.json'),
+  canSend:() => companyLogin.isOpen() && feishuConfig().configured,
+  send:sendDailyBrief
 });
 const {
   readAiApiKey, migrateLegacyAiApiKey, publicAiSettings, readAiSettings, writeAiSettings,
@@ -1915,6 +1921,12 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && url.pathname === '/api/order-notification') {
       return send(res, 200, JSON.stringify(orderNotificationStatus(url.searchParams.get('orderId'))));
+    }
+    if (req.method === 'GET' && url.pathname === '/api/daily-brief') {
+      return send(res, 200, JSON.stringify(dailyBrief.status()));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/daily-brief') {
+      return send(res, 200, JSON.stringify(dailyBrief.plan(await readJsonBody(req))));
     }
     if (req.method === 'GET' && url.pathname === '/api/feishu-settings') {
       return send(res, 200, JSON.stringify(publicFeishuStatus()));

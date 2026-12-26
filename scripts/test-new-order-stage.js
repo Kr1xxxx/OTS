@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 
-const { extractFunction, paymentFunctions } = require('./helpers/page-source');
+const { extractFunction, paymentFunctions, itemFunctions } = require('./helpers/page-source');
 
 const context = vm.createContext({
   Date,
@@ -41,6 +41,7 @@ const context = vm.createContext({
   stageDef(key) { return { name:key }; }
 });
 vm.runInContext(paymentFunctions, context);
+vm.runInContext(itemFunctions, context);
 vm.runInContext(extractFunction('finiteMoneyOrNull'), context);
 vm.runInContext(extractFunction('restoreAutoPaymentsOnStageExit'), context);
 vm.runInContext(extractFunction('normalizeOrderNum'), context);

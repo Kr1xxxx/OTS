@@ -16,7 +16,7 @@ const elements = {};
 const formFields = [
   'id', 'num', 'client', 'country', 'createdAt', 'amount', 'paidAmount', 'currency', 'orderMonth',
   'productType', 'paymentChannel', 'orderType', 'depositAmount', 'depositPercent', 'stage',
-  'owner', 'trackingNumber', 'carrier', 'urgentOrder', 'customerRequiredDate', 'latestShipDate', 'note',
+  'owner', 'trackingNumber', 'carrier', 'urgentOrder', 'customerRequiredDate', 'latestShipDate', 'note', 'itemsJson',
   'sendFeishuNotification'
 ].reduce((fields, name) => ({ ...fields, [name]:{ value:'', checked:false } }), {});
 const form = { elements:formFields, dataset:{} };
@@ -68,6 +68,8 @@ const context = vm.createContext({
   fullPaymentStatusFor() { return '未付'; },
   renderOrderClientAutofillSummary() {},
   setOrderShipmentFields() {},
+  orderItemsJson() { return ''; },
+  renderOrderItems() {},
   syncCarrierFromTracking() {},
   stageDef() { return { name:'报价', tag:'tag-blue' }; },
   money(amount, currency) { return `${currency || 'USD'} ${amount || 0}`; },

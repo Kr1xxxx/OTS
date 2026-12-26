@@ -65,6 +65,13 @@ vm.runInContext(html.match(/^const customerPasteFieldOrder = .*;$/m)[0].replace(
   'aiMoneyNumber',
   'pasteTotalLabelPattern',
   'findAmountInText',
+  'findOrderItemsInText',
+  'orderItemNumber',
+  'normalizeOrderItems',
+  'orderItemsJson',
+  'orderItemsFromJson',
+  'orderItemAmount',
+  'orderItemsTotal',
   'datePickerIso',
   'datePickerToday',
   'datePickerParts',
@@ -872,6 +879,28 @@ for (const address of ['27 Sample Crescent Floor 2', 'Sample Rd.', 'Unit 1208', 
   assert.equal(context.pasteOrderFieldText('fullPaymentStatus', '已付'), '已收齐');
   assert.equal(context.pasteOrderFieldText('fullPaymentStatus', '未付'), '未收');
   context.stageDef = realStageDef;
+}
+
+// 订单明细：一行里明写了品名、数量、单价才认，认不准的一律不认（留在订单详情里，由人看）。
+{
+  const items = text => JSON.parse(JSON.stringify(context.findOrderItemsInText(text))).map(item => [item.name, item.qty, item.unit, item.unitPrice]);
+  const known = [
+    ['13x4 lace frontal wig 22 inch 180% × 5 @ $120', ['13x4 lace frontal wig 22 inch 180%', 5, '', 120]],
+    ['13x4 lace wig 22inch 5 pcs x $120 = $600', ['13x4 lace wig 22inch', 5, 'pcs', 120]],
+    ['5 pcs lash tray 0.07 C × $3.2 each', ['lash tray 0.07 C', 5, 'pcs', 3.2]],
+    ['- 3 x HD closure wig 20" - $150 = $450', ['HD closure wig 20"', 3, '', 150]],
+    ['睫毛托盘 0.07 C卷 120盒 单价 3.5美元', ['睫毛托盘 0.07 C卷', 120, '盒', 3.5]],
+    ['4x4 closure 10 pcs, $25/pc', ['4x4 closure', 10, 'pcs', 25]],
+    ['curly wig (3 pcs) $1,090.50 each', ['curly wig', 3, 'pcs', 1090.5]],
+    ['body wave\t3\t$110\t$330', ['body wave', 3, '', 110]]
+  ];
+  known.forEach(([text, item]) => assert.deepEqual(items(text), [item], text));
+  for (const text of ['wig 22 @ $120', '613 blonde wig @ $120', '13x4 lace frontal @ $50', '22 inch wig @ $120', 'Order 3 wigs $540', '5 wigs total $540', '30 pcs lash × $5 total $160',
+    '20 pcs × 120', 'Total: $1,280.00', 'Deposit 30% $160', '5 pcs @ $20, 3 pcs @ $30', 'ship to 5 Main St $20', '12800元', 'wig\t5\t2\t11']) {
+    assert.deepEqual(items(text), [], `Not an item: ${text}`);
+  }
+  assert.deepEqual(items('Shipping: $45'), [], 'shipping alone is not an item list');
+  assert.deepEqual(items('wig A × 2 @ $10\nShipping: $45\nTotal $65'), [['wig A', 2, '', 10], ['Shipping', 1, '', 45]]);
 }
 
 console.log('Order recognition tests passed.');

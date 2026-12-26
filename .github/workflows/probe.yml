@@ -1,0 +1,20 @@
+name: Probe hidden window
+on:
+  push:
+    branches: [claude/project-thread-dembi4]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo hello > /tmp/probe.txt
+          swiftc -swift-version 5 probe/probe.swift -o /tmp/probe
+          for mode in sheet-hidden sheet-left-on front front-activate; do /tmp/probe $mode || echo "exit $?"; done

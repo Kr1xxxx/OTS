@@ -8,7 +8,7 @@ const pad = n => String(n).padStart(2, '0');
 const today = new Date();
 const month = `${today.getFullYear()}-${pad(today.getMonth() + 1)}`;
 const day = n => `${month}-${pad(n)}`;
-const base = { currency:'USD', logisticsStatus:'未发货', createdAt:day(1), orderMonth:month, logs:[], productType:'假发', paymentChannel:'Paypal', owner:'未分配', country:'🇺🇸 美国 United States', shipments:[], attachments:[] };
+const base = { currency:'USD', logisticsStatus:'未发货', createdAt:day(1), orderMonth:month, logs:[], productType:'假发', paymentChannel:'PayPal', owner:'未分配', country:'🇺🇸 美国 United States', shipments:[], attachments:[] };
 
 async function launchBrowser() {
   try { return await chromium.launch({ headless:true }); }

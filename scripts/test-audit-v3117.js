@@ -73,7 +73,7 @@ async function pageTests() {
     const page = await browser.newPage({ viewport:{ width:1440, height:920 } });
     const now = new Date();
     const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    const base = { currency:'USD', logisticsStatus:'未发货', createdAt:`${month}-01`, orderMonth:month, updated:`${month}-01 09:00`, logs:[], productType:'假发', paymentChannel:'Paypal' };
+    const base = { currency:'USD', logisticsStatus:'未发货', createdAt:`${month}-01`, orderMonth:month, updated:`${month}-01 09:00`, logs:[], productType:'假发', paymentChannel:'PayPal' };
     const orders = [
       { ...base, id:'o-full', num:'K1', client:'Acme Ltd', amount:1000, paidAmount:1000, orderType:'全款订单', stage:'production' },
       { ...base, id:'o-dep', num:'K2', client:'Acme Ltd', amount:1000, paidAmount:300, depositAmount:300, depositPercent:30, orderType:'定金订单', stage:'balance' },

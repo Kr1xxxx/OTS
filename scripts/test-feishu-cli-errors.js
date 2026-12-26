@@ -242,7 +242,7 @@ async function main() {
 }
 
 function order(id, num, extra = {}) {
-  return { id, num, client:'Emma Test', country:'United Kingdom', createdAt:'2026-11-09', orderMonth:'2026-11', amount:1000, currency:'USD', paymentChannel:'Paypal', productType:'假发', orderType:'定金订单', stage:'quote', note:'', updated:'2026-11-09 10:00', attachments:[], logs:[], ...extra };
+  return { id, num, client:'Emma Test', country:'United Kingdom', createdAt:'2026-11-09', orderMonth:'2026-11', amount:1000, currency:'USD', paymentChannel:'PayPal', productType:'假发', orderType:'定金订单', stage:'quote', note:'', updated:'2026-11-09 10:00', attachments:[], logs:[], ...extra };
 }
 
 async function addOrders(list) {

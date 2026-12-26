@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
 const { confirmText, pickConfirmChoice } = require('./helpers/confirm-dialog');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'trade-order-system.html'), 'utf8');
-const base = { amount:800, paidAmount:240, depositAmount:240, depositPercent:30, orderType:'定金订单', stage:'balance', productType:'假发', paymentChannel:'Paypal', createdAt:'2025-10-15', orderMonth:'2025-10', updated:'2025-10-15 09:00', logs:[], logisticsStatus:'未发货', shipments:[], attachments:[], note:'' };
+const base = { amount:800, paidAmount:240, depositAmount:240, depositPercent:30, orderType:'定金订单', stage:'balance', productType:'假发', paymentChannel:'PayPal', createdAt:'2025-10-15', orderMonth:'2025-10', updated:'2025-10-15 09:00', logs:[], logisticsStatus:'未发货', shipments:[], attachments:[], note:'' };
 const spain = '🇪🇸 西班牙 Spain';
 const france = '🇫🇷 法国 France';
 
@@ -37,7 +37,7 @@ async function launch() {
         { ...base, id:'o-ship', num:'K-SHIP', client:'Euro Ship Buyer', country:spain, currency:'EUR' }
       ],
       customers:{
-        'Maria Lopez':{ country:spain, currency:'EUR', phone:'+34 612 345 678', productType:'假发', paymentMethod:'Paypal' },
+        'Maria Lopez':{ country:spain, currency:'EUR', phone:'+34 612 345 678', productType:'假发', paymentMethod:'PayPal' },
         'Sophie Martin':{ country:france, currency:'EUR', paymentMethod:'TT', productType:'假发' }
       },
       demoCleared:true, demoCustomersCleared:true
@@ -220,7 +220,7 @@ async function launch() {
     let step = await clickFill('[data-paste-fill-extracted]', 'blank');
     assert.equal(step.filled, true);
     assert.match(step.message, /订单类型：定金订单 → 全款订单/);
-    assert.match(step.message, /收款方式：Paypal → Zelle/);
+    assert.match(step.message, /收款方式：PayPal → Zelle/);
     assert.match(step.message, /收款状态：部分收到 → 已收齐/);
     assert.match(step.message, /这张单已收 \S*240/);
     assert.match(step.message, /改成全款订单、收款状态「已收齐」后，保存时已收按订单金额记成 \S*800/);
@@ -229,7 +229,7 @@ async function launch() {
     // 字段对照（确认框里正文下面那一块）只列有冲突的字段，用中文名。
     assert.doesNotMatch(step.message.split('\n\n')[1], /创建日期|币种|阶段|stage|orderType|paymentChannel/);
     assert.equal(await value('orderType'), '定金订单');
-    assert.equal(await value('paymentChannel'), 'Paypal');
+    assert.equal(await value('paymentChannel'), 'PayPal');
     assert.equal(await value('paidAmount'), '240');
     assert.equal(await value('createdAt'), '2025-10-15');
     assert.equal(await value('stage'), 'balance');
@@ -308,7 +308,7 @@ async function launch() {
 
     // 5. AI 识别新客户：卡片和「确认客户和订单」用 AI 的定金比例和已付，阶段按收款是「生产中」（收到定金），不用 AI 给的「已发货」。
     const newCustomerText = "Hi I'm Ana Torres from Mexico, 2 wigs total 680 usd, I paid 30% deposit 204 by paypal";
-    const aiNew = { client:'Ana Torres', country:'Mexico', amount:680, currency:'USD', orderType:'定金订单', paidAmount:204, depositAmount:204, depositPercent:30, paymentChannel:'Paypal', productType:'假发', stage:'shipment' };
+    const aiNew = { client:'Ana Torres', country:'Mexico', amount:680, currency:'USD', orderType:'定金订单', paidAmount:204, depositAmount:204, depositPercent:30, paymentChannel:'PayPal', productType:'假发', stage:'shipment' };
     await openNew();
     await runAi(newCustomerText, aiNew);
     const newCard = await resultsText();
@@ -345,7 +345,7 @@ async function launch() {
     // 新客户走「确认客户和订单」：AI 识别的订单详情填进弹窗、能改，改过的值被保存（以前这一栏没有，存成空的）。
     const detailText = 'Hi dear, I want 3 pcs 13x4 body wave 22inch 180% density, total $540, I will pay 30% deposit by PayPal today\nName: Lena Hart\nEmail: lena.hart@example.test';
     await openNew();
-    await runAi(detailText, { client:'Lena Hart', country:'United States', amount:540, currency:'USD', orderType:'定金订单', depositPercent:30, paymentChannel:'Paypal', productType:'假发', orderDetail:['13x4 body wave 22inch 180% density × 3', 'closure 4x4 × 1'] });
+    await runAi(detailText, { client:'Lena Hart', country:'United States', amount:540, currency:'USD', orderType:'定金订单', depositPercent:30, paymentChannel:'PayPal', productType:'假发', orderDetail:['13x4 body wave 22inch 180% density × 3', 'closure 4x4 × 1'] });
     assert.match(await resultsText(), /Lena Hart\s*新客户/);
     await results.locator('[data-paste-create-customer-order]').click();
     await page.waitForFunction(() => document.getElementById('combinedCustomerOrderModal').classList.contains('open'));

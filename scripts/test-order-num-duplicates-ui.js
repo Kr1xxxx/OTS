@@ -12,7 +12,7 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'trade-order-system.html
 const d = new Date();
 const day = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
 const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-const base = { country:'🇺🇸 美国 United States', currency:'USD', amount:1000, paidAmount:0, orderType:'定金订单', stage:'quote', productType:'睫毛', paymentChannel:'Paypal', createdAt:`${month}-01`, orderMonth:month, updated:`${month}-01 09:00`, logs:[], logisticsStatus:'未发货', shipments:[], attachments:[] };
+const base = { country:'🇺🇸 美国 United States', currency:'USD', amount:1000, paidAmount:0, orderType:'定金订单', stage:'quote', productType:'睫毛', paymentChannel:'PayPal', createdAt:`${month}-01`, orderMonth:month, updated:`${month}-01 09:00`, logs:[], logisticsStatus:'未发货', shipments:[], attachments:[] };
 
 (async () => {
   const browser = await chromium.launch({ headless:true });

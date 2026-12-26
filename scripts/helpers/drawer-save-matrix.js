@@ -21,14 +21,14 @@ const path = require('node:path');
 // ---- made-up data ----
 const day = d => `2025-03-${String(d).padStart(2, '0')}`;
 const base = {
-  currency:'USD', productType:'假发', paymentChannel:'Paypal', owner:'未分配', country:'🇺🇸 美国 United States',
+  currency:'USD', productType:'假发', paymentChannel:'PayPal', owner:'未分配', country:'🇺🇸 美国 United States',
   createdAt:day(1), orderMonth:'2025-03', updated:`${day(1)} 09:00`, logs:[{ time:`${day(1)} 09:00`, text:'新建订单' }],
   shipments:[], attachments:[], trackingNumber:'', carrier:'auto', logisticsStatus:'未发货', logisticsUpdated:'', shippedAt:'',
   urgentOrder:false, customerRequiredDate:'', latestShipDate:'', note:'', orderDetail:'', isDraft:false,
   feishuNotification:{ requested:false, status:'skipped' }
 };
 const customers = {
-  'Alice Wigs':{ id:'cust-alice-01', client:'Alice Wigs', country:'🇺🇸 美国 United States', currency:'USD', paymentMethod:'Paypal', productType:'假发', owner:'Amy' },
+  'Alice Wigs':{ id:'cust-alice-01', client:'Alice Wigs', country:'🇺🇸 美国 United States', currency:'USD', paymentMethod:'PayPal', productType:'假发', owner:'Amy' },
   'Bob Hair':{ id:'cust-bob-0002', client:'Bob Hair', country:'🇩🇪 德国 Germany', currency:'EUR', paymentMethod:'阿里巴巴', productType:'睫毛', owner:'Ben' },
   'Zoe Lashes':{ id:'cust-zoe-0003', client:'Zoe Lashes', country:'🇬🇧 英国 United Kingdom', currency:'GBP', paymentMethod:'西联', productType:'睫毛', owner:'Zed' }
 };

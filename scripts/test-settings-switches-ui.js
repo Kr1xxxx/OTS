@@ -197,7 +197,7 @@ const root = path.resolve(__dirname, '..');
     ]);
     assert.equal(await page.locator('#trackingApiLastChecked, #trackingApiAutoTimes, #trackingApiSettingsForm .rate-status-grid').count(), 0, '和上面重复的两格去掉了');
     assert.match(await page.locator('#trackingApiNextAuto').innerText(), /^下一次时段：已关闭$/, 'auto update was saved off above');
-    assert.match(await page.locator('#trackingApiSettingsForm .tracking-group-line').innerText(), /^尚未自动更新 · 成功 \d+ \/ 失败 \d+$/);
+    assert.match(await page.locator('#trackingApiSettingsForm .tracking-group-line').innerText(), /^每天最多 2 次，只查没签收的 DHL、FedEx 单 · 尚未自动更新 · 成功 \d+ \/ 失败 \d+$/);
 
     // ---- 8. 订单设置：「新订单默认加急」是开关，存的还是「是」/「否」；默认订单类型只是一行说明 ----
     const O = '#orderSettingsForm';

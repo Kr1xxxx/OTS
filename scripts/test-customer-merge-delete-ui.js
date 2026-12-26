@@ -14,7 +14,7 @@ const { launchBrowser, h } = require('./helpers/board-page');
 
 const root = path.resolve(__dirname, '..');
 const lagos = 'C/O Lagos Freight Hub, 12 Airport Road, Ikeja, Lagos';
-const base = { currency:'USD', logisticsStatus:'未发货', createdAt:'2026-10-20', orderMonth:'2026-10', logs:[], productType:'假发', paymentChannel:'Paypal', owner:'未分配', country:'🇺🇸 美国 United States', updated:'2026-11-01 09:00', amount:1000, paidAmount:300, depositAmount:300, depositPercent:30, orderType:'定金订单', stage:'production', shipments:[], attachments:[] };
+const base = { currency:'USD', logisticsStatus:'未发货', createdAt:'2026-10-20', orderMonth:'2026-10', logs:[], productType:'假发', paymentChannel:'PayPal', owner:'未分配', country:'🇺🇸 美国 United States', updated:'2026-11-01 09:00', amount:1000, paidAmount:300, depositAmount:300, depositPercent:30, orderType:'定金订单', stage:'production', shipments:[], attachments:[] };
 let seq = 0;
 const order = (id, extra) => ({ ...base, id, num:`K9${String(++seq).padStart(3, '0')}`, ...extra });
 const fixture = {
@@ -29,8 +29,8 @@ const fixture = {
   trashOrders:[], deletedOrders:[],
   customers:{
     'Maria Lopez':{ client:'Maria Lopez', country:'🇪🇸 西班牙 Spain', currency:'EUR', phones:['+34 612 345 678'], phone:'+34 612 345 678', emails:['maria@lopezhair.es'], email:'maria@lopezhair.es', level:'B级翡翠客户', paymentMethod:'TT', repurchaseCycle:'30' },
-    'Lopez Hair Studio':{ client:'Lopez Hair Studio', country:'🇺🇸 美国 United States', currency:'USD', phones:['+1 305 555 0199'], phone:'+1 305 555 0199', emails:['maria@lopezhair.es'], email:'maria@lopezhair.es', level:'A级钻石客户', paymentMethod:'Paypal', paymentEmail:'pay@lopezhair.es', repurchaseCycle:'60', note:'Miami 分店' },
-    'Alice Baker':{ client:'Alice Baker', contacts:['Alice'], contact:'Alice', phones:['+1 702 555 0100'], phone:'+1 702 555 0100', emails:['alice@example.com'], email:'alice@example.com', addresses:['500 Fremont St, Las Vegas, NV 89101'], address:'500 Fremont St, Las Vegas, NV 89101', tags:['VIP'], note:'原档案', permanentNote:'永远用 DHL', paymentMethod:'Paypal', paymentEmail:'alice.pay@example.com' },
+    'Lopez Hair Studio':{ client:'Lopez Hair Studio', country:'🇺🇸 美国 United States', currency:'USD', phones:['+1 305 555 0199'], phone:'+1 305 555 0199', emails:['maria@lopezhair.es'], email:'maria@lopezhair.es', level:'A级钻石客户', paymentMethod:'PayPal', paymentEmail:'pay@lopezhair.es', repurchaseCycle:'60', note:'Miami 分店' },
+    'Alice Baker':{ client:'Alice Baker', contacts:['Alice'], contact:'Alice', phones:['+1 702 555 0100'], phone:'+1 702 555 0100', emails:['alice@example.com'], email:'alice@example.com', addresses:['500 Fremont St, Las Vegas, NV 89101'], address:'500 Fremont St, Las Vegas, NV 89101', tags:['VIP'], note:'原档案', permanentNote:'永远用 DHL', paymentMethod:'PayPal', paymentEmail:'alice.pay@example.com' },
     'alice baker':{ client:'alice baker', note:'小写那一行编辑出来的档案', emails:['alice.b@work.com'], email:'alice.b@work.com' },
     'Alice B. Hair':{ client:'Alice B. Hair', emails:['alice.b@work.com'], email:'alice.b@work.com', note:'店铺账号' },
     'Ada Okafor':{ client:'Ada Okafor', country:'🇳🇬 Nigeria', phones:['+234 803 555 0101'], phone:'+234 803 555 0101', addresses:[lagos], address:lagos },

@@ -21,7 +21,7 @@ const month = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
 const ids = { acme:'cacme000000000000001', beta:'cbeta000000000000002' };
 const order = (id, client, extra = {}) => ({
   id, num:`K${id}`, client, customerId:client === 'Acme Hair' ? ids.acme : ids.beta, amount:650, paidAmount:0, orderType:'全款订单', stage:'quote',
-  currency:'USD', logisticsStatus:'未发货', createdAt:`${month}-01`, orderMonth:month, logs:[], productType:'假发', paymentChannel:'Paypal',
+  currency:'USD', logisticsStatus:'未发货', createdAt:`${month}-01`, orderMonth:month, logs:[], productType:'假发', paymentChannel:'PayPal',
   owner:'未分配', country:'🇺🇸 美国 United States', shipments:[], attachments:[], ...extra
 });
 const profile = (client, id) => ({ client, id, country:'🇺🇸 美国 United States', phones:[], emails:[], addresses:[], contacts:[], tags:[], note:'', permanentNote:'', history:[] });

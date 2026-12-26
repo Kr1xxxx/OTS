@@ -55,7 +55,7 @@ function fakeCarrierServer() {
   });
 }
 
-const base = { currency:'USD', logisticsStatus:'未发货', logs:[], productType:'假发', paymentChannel:'Paypal', owner:'未分配', country:'🇺🇸 美国 United States', orderType:'全款订单', amount:1000, paidAmount:1000 };
+const base = { currency:'USD', logisticsStatus:'未发货', logs:[], productType:'假发', paymentChannel:'PayPal', owner:'未分配', country:'🇺🇸 美国 United States', orderType:'全款订单', amount:1000, paidAmount:1000 };
 let seq = 0;
 const mk = (id, extra = {}) => {
   seq += 1;

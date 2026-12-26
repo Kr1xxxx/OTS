@@ -60,7 +60,7 @@ vm.runInContext(extractConst('stageDefs'), context);
 const orders = [
   {
     id:'o1', num:'SO26080101', client:'Alpha Salon', country:'🇺🇸 美国 United States', amount:100, paidAmount:100,
-    productType:'假发', paymentChannel:'Paypal', stage:'done', createdAt:'2026-08-01', orderMonth:'2026-08', updated:'2026-08-03 09:00'
+    productType:'假发', paymentChannel:'PayPal', stage:'done', createdAt:'2026-08-01', orderMonth:'2026-08', updated:'2026-08-03 09:00'
   },
   {
     id:'o2', num:'SO26080201', client:'London Beauty', country:'🇬🇧 英国 United Kingdom', amount:200, paidAmount:50,
@@ -167,9 +167,9 @@ assert.match(html, /function renderOrderListPage\(/);
 vm.runInContext(extractFunction('orderListActiveFilters'), context);
 assert.deepEqual(JSON.parse(JSON.stringify(context.orderListActiveFilters([
   {id:'country', value:'all', label:'全部国家'},
-  {id:'payment', value:'Paypal', label:'Paypal'},
+  {id:'payment', value:'PayPal', label:'PayPal'},
   {id:'month', value:'2026-08', label:'2026年8月'}
-]))), [{id:'payment',label:'Paypal'}, {id:'month',label:'2026年8月'}]);
+]))), [{id:'payment',label:'PayPal'}, {id:'month',label:'2026年8月'}]);
 assert.deepEqual(JSON.parse(JSON.stringify(context.orderListActiveFilters([]))), []);
 
 // 搜索 1000 单的耗时：别名表和每段文本的分词有缓存，逐字输入时不再整体重算。

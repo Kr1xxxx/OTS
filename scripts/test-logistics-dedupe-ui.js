@@ -13,7 +13,7 @@ const { freePortSync } = require('./helpers/free-port');
 const pad = n => String(n).padStart(2, '0');
 const NOW = new Date(2030, 2, 12, 12, 0);
 const dayText = offset => { const d = new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate() + offset); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-const base = { currency:'USD', logs:[], productType:'假发', paymentChannel:'Paypal', owner:'未分配', country:'🇺🇸 美国 United States', orderType:'全款订单', amount:800, paidAmount:800, attachments:[] };
+const base = { currency:'USD', logs:[], productType:'假发', paymentChannel:'PayPal', owner:'未分配', country:'🇺🇸 美国 United States', orderType:'全款订单', amount:800, paidAmount:800, attachments:[] };
 let seq = 0;
 const mk = (id, client, shipments) => {
   seq += 1;

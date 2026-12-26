@@ -8,7 +8,7 @@
 const assert = require('node:assert/strict');
 const { launchBrowser, h, html } = require('./helpers/board-page');
 
-const base = { currency:'USD', logisticsStatus:'未发货', createdAt:'2026-10-20', orderMonth:'2026-10', logs:[], productType:'假发', paymentChannel:'Paypal', owner:'未分配', country:'🇺🇸 美国 United States', updated:'2026-11-01 09:00', amount:1000, paidAmount:0, orderType:'全款订单', stage:'production', shipments:[], attachments:[] };
+const base = { currency:'USD', logisticsStatus:'未发货', createdAt:'2026-10-20', orderMonth:'2026-10', logs:[], productType:'假发', paymentChannel:'PayPal', owner:'未分配', country:'🇺🇸 美国 United States', updated:'2026-11-01 09:00', amount:1000, paidAmount:0, orderType:'全款订单', stage:'production', shipments:[], attachments:[] };
 const data = {
   demoCleared:true,
   demoCustomersCleared:false,
@@ -24,7 +24,7 @@ const data = {
     'Lopez Hair Studio':{ client:'Lopez Hair Studio', emails:['maria@lopezhair.es'], email:'maria@lopezhair.es' },
     'Alice Baker':{ client:'Alice Baker', emails:['alice@example.com'], email:'alice@example.com', paymentEmail:'alice.pay@example.com' },
     'Alice Twin':{ client:'Alice Twin', emails:['alice.pay@example.com'], email:'alice.pay@example.com' },
-    'Pay Only Buyer':{ client:'Pay Only Buyer', paymentEmail:'payonly@example.com', paymentMethod:'Paypal' },
+    'Pay Only Buyer':{ client:'Pay Only Buyer', paymentEmail:'payonly@example.com', paymentMethod:'PayPal' },
     // 和示例同名、但用户改成了自己的客户（加了电话和备注）。
     'Pacific North LLC':{ level:'C级白金客户', tags:['稳定客户'], paymentMethod:'T/T 银行转账', repurchaseCycle:60, note:'真实客户，西雅图仓', phones:['+1 206 555 0123'], phone:'+1 206 555 0123' }
   }

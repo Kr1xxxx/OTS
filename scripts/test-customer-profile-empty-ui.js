@@ -15,7 +15,7 @@ const data = {
     'Full Profile Co':{
       client:'Full Profile Co', country:'🇺🇸 美国 United States', contacts:['Sam'], contact:'Sam', phones:['+1 555 0101'], phone:'+1 555 0101',
       emails:['sam@example.com'], email:'sam@example.com', primaryContactMethod:'WhatsApp', alibabaId:'sam-example',
-      addresses:['1 Example Street, Springfield'], address:'1 Example Street, Springfield', currency:'USD', paymentMethod:'Paypal', productType:'假发',
+      addresses:['1 Example Street, Springfield'], address:'1 Example Street, Springfield', currency:'USD', paymentMethod:'PayPal', productType:'假发',
       paymentEmail:'pay@example.com', level:'C级白金客户', owner:'Kris', repurchaseCycle:60, note:'普通备注', permanentNote:'只用无品牌包装'
     }
   }

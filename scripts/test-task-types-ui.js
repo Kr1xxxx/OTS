@@ -12,7 +12,7 @@ const { launchBrowser, h, html } = require('./helpers/board-page');
 
 const TZ = 'Asia/Shanghai';
 const at = (date, time = '10:00') => new Date(`${date}T${time}:00+08:00`).getTime();
-const base = { currency:'USD', logisticsStatus:'未发货', orderMonth:'2026-11', logs:[], productType:'假发', paymentChannel:'Paypal', owner:'未分配', country:'🇺🇸 美国 United States', shipments:[], attachments:[], orderType:'定金订单', depositAmount:300, amount:1000 };
+const base = { currency:'USD', logisticsStatus:'未发货', orderMonth:'2026-11', logs:[], productType:'假发', paymentChannel:'PayPal', owner:'未分配', country:'🇺🇸 美国 United States', shipments:[], attachments:[], orderType:'定金订单', depositAmount:300, amount:1000 };
 const order = (id, extra) => ({ ...base, id, num:`T-${id}`, client:`Client ${id}`, paidAmount:0, stage:'quote', createdAt:'2026-10-18', updated:'2026-11-06 09:00', ...extra });
 const issueBatch = { id:'a', trackingNumber:'4444444444', carrier:'DHL', status:'异常', rawStatus:'Shipment on hold', updated:'2026-11-06 08:00', trackOkAt:'2026-11-06 08:00', shippedAt:'2026-11-01' };
 const staleBatch = { id:'b', trackingNumber:'5555555555', carrier:'DHL', status:'运输中', updated:'2026-11-01 08:00', trackOkAt:'2026-11-06 08:00', shippedAt:'2026-11-01' };

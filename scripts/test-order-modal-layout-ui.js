@@ -12,7 +12,7 @@ const orders = [
   { ...base, id:'d1', num:'K701', client:'Mila Lash Studio', productType:'睫毛', orderType:'定金订单', amount:1000, depositAmount:300, depositPercent:30, paidAmount:300, stage:'production', orderDetail:'C 卷 0.07 × 100 盒\nD 卷 0.05 × 60 盒', updated:`${day(4)} 09:01` }
 ];
 const customers = {
-  'Mila Lash Studio': { client:'Mila Lash Studio', country:base.country, currency:'USD', paymentMethod:'Paypal', level:'D级黄金客户', address:'1 Sample Road, Springfield' }
+  'Mila Lash Studio': { client:'Mila Lash Studio', country:base.country, currency:'USD', paymentMethod:'PayPal', level:'D级黄金客户', address:'1 Sample Road, Springfield' }
 };
 
 const field = (page, name) => page.locator(`#orderForm [name="${name}"]`);

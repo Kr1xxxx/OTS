@@ -18,7 +18,7 @@ const { confirmText } = require('./helpers/confirm-dialog');
 const { validCustomerId } = require('../mac-app/customer-ids');
 
 const root = path.resolve(__dirname, '..');
-const base = { currency:'USD', logisticsStatus:'未发货', createdAt:'2020-03-02', orderMonth:'2020-03', logs:[], productType:'假发', paymentChannel:'Paypal', owner:'未分配', country:'🇺🇸 美国 United States', updated:'2020-03-02 09:00', amount:1000, paidAmount:300, depositAmount:300, depositPercent:30, orderType:'定金订单', stage:'production', shipments:[], attachments:[] };
+const base = { currency:'USD', logisticsStatus:'未发货', createdAt:'2020-03-02', orderMonth:'2020-03', logs:[], productType:'假发', paymentChannel:'PayPal', owner:'未分配', country:'🇺🇸 美国 United States', updated:'2020-03-02 09:00', amount:1000, paidAmount:300, depositAmount:300, depositPercent:30, orderType:'定金订单', stage:'production', shipments:[], attachments:[] };
 const order = (id, client, extra = {}) => ({ ...base, id, num:`K7${id.toUpperCase()}`, client, ...extra });
 const fixture = {
   orders:[order('a1', 'Aster Lash Studio'), order('a2', 'Aster Lash Studio'), order('b1', 'Birch Beauty'), order('w1', 'Passing Buyer')],

@@ -171,7 +171,21 @@ const orders = [
     await page.evaluate(() => window.otsOpenDailyBrief('2026-12-23'));
     assert.equal(await page.evaluate(() => document.getElementById('page-order-list').classList.contains('active')), true);
 
-    // 10. 什么都没有的一天。
+    // 10. 每天都扣的那项：「今天扣费」只算今天这一次，三十天的合计写明是几次。
+    subs.save({ name:'广告', amount:100, currency:'CNY', cycleUnit:'day', cycleCount:1, category:'软件', provider:'', color:'#2f6fde', startDate:'2026-01-23' });
+    await page.evaluate(data => applySubscriptionData(data), { ...subs.list(), usdCnyRate:7 });
+    const withDaily = await page.evaluate(() => dailyBrief('2026-12-23'));
+    assert.match(withDaily.sub, /今天扣费 2 笔 ¥130 ·/);
+    assert.ok(withDaily.rows.at(-1).lines.includes('今天起 30 次 广告 ¥3,000'), withDaily.rows.at(-1).lines.join(' / '));
+
+    // 11. 数据还没读完就勾了飞书：读完交的时候还带着「刚改的」，不当场发。
+    await page.evaluate(() => { safeStorage.setItem(dailyBriefKey, JSON.stringify({ feishu:true })); costState.loaded = false; costState.loading = true; syncDailyBriefs({ changed:true }); });
+    const before = posts.length;
+    await page.evaluate(() => { costState.loaded = true; costState.loading = false; syncDailyBriefs(); });
+    await h.endsOn(() => posts.length, before + 1);
+    assert.deepEqual([posts.at(-1).on, posts.at(-1).changed], [true, true]);
+
+    // 12. 什么都没有的一天。
     assert.deepEqual(await page.evaluate(() => {
       state.orders = [];
       myTaskState.tasks = [];

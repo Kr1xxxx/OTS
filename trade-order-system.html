@@ -35140,7 +35140,7 @@ function dashPayoutRows(today = subscriptionLocalDate()) {
     byItem.set(charge.item, [...(byItem.get(charge.item) || []), charge]);
   });
   byItem.forEach((charges, item) => {
-    // 每天都扣的合成一行，不然一项就占满整块。
+    // 每天都扣的合成一行，不然一项就占满整块；times 是合了几次，dayCny 只算第一天的。
     const groups = subscriptionSkipsConfirm(item) ? [charges] : charges.map(charge => [charge]);
     groups.forEach(group => {
       const { date } = group[0];
@@ -35149,7 +35149,7 @@ function dashPayoutRows(today = subscriptionLocalDate()) {
         : `${date.slice(5)} ${subscriptionWeekday(date)} · ${days < 0 ? `已过期 ${-days} 天` : subscriptionDaysWord(days)}`;
       const { currency } = group[0];
       const foreign = currency === 'CNY' ? '' : ` · ${subscriptionMoney(group.reduce((sum, charge) => sum + charge.amount, 0), currency).replace(/\.00$/, '')}`;
-      rows.push({ date, sub:item.id, name:item.name, cny:Math.round(group.reduce((sum, charge) => sum + charge.cny, 0)), desc:`续费 · ${when}${foreign}` });
+      rows.push({ date, sub:item.id, name:item.name, times:group.length, dayCny:group.filter(charge => charge.date === date).reduce((sum, charge) => sum + charge.cny, 0), cny:Math.round(group.reduce((sum, charge) => sum + charge.cny, 0)), desc:`续费 · ${when}${foreign}` });
     });
   });
   costState.items.filter(item => item.per === 'total').forEach(item => {
@@ -37136,16 +37136,16 @@ function dailyBrief(date) {
     const out = today ? moving.filter(row => row.status === '派送中') : [];
     if (parcels) rows.push({ icon:'🚚', title:`在路上 ${parcels} 票`, amount:'', lines:dailyBriefTop(out, '票', row => `${clientDisplayName(row.order.client)} 的 ${carrierName(row.carrier)} 派送中`) });
     const pay = subscriptionState.loaded || costState.loaded ? dashPayoutRows(date) : [];
-    const cnyTotal = list => subscriptionWhole(list.reduce((sum, row) => sum + row.cny, 0));
+    const cnyTotal = (list, key = 'cny') => subscriptionWhole(list.reduce((sum, row) => sum + row[key], 0));
     const payToday = pay.filter(row => row.date === date && row.sub);
-    if (pay.length) rows.push({ icon:'🔁', title:`要付的钱 ${pay.length} 笔`, amount:`${dashPayoutDays} 天内 ${cnyTotal(pay)}`, lines:dailyBriefTop(pay, '笔', row => `${row.page ? '这个月' : costDaysBetween(date, row.date) < 0 ? '已过期' : `${row.date === date ? '今天' : row.date.slice(5)}${row.cost ? '到期' : ''}`} ${row.name} ${subscriptionWhole(row.cny)}`) });
+    if (pay.length) rows.push({ icon:'🔁', title:`要付的钱 ${pay.length} 笔`, amount:`${dashPayoutDays} 天内 ${cnyTotal(pay)}`, lines:dailyBriefTop(pay, '笔', row => `${row.page ? '这个月' : costDaysBetween(date, row.date) < 0 ? '已过期' : `${row.date === date ? '今天' : row.date.slice(5)}${row.cost ? '到期' : row.times > 1 ? `起 ${row.times} 次` : ''}`} ${row.name} ${subscriptionWhole(row.cny)}`) });
     const missing = [!myTaskState.loaded && '任务', !subscriptionState.loaded && '续费', !costState.loaded && '费用'].filter(Boolean);
     if (missing.length) rows.push({ icon:'⚠️', title:`${missing.join('、')}没读出来，这条里没有`, amount:'', lines:[] });
     else if (!rows.length) rows.push({ icon:'☀️', title:'今天没有要收、要跟、要付的', amount:'', lines:[] });
     const head = [dueOrders.length && `要收 ${dueOrders.length} 笔 ${dueTotal}`, follow.length && `该跟进 ${follow.length} 件`].filter(Boolean).join('，');
     const rest = [
       now.length ? `任务 ${now.length} 条${late ? `，${lateText}` : ''}` : lateText,
-      payToday.length && `今天扣费 ${payToday.length} 笔 ${cnyTotal(payToday)}`,
+      payToday.length && `今天扣费 ${payToday.length} 笔 ${cnyTotal(payToday, 'dayCny')}`,
       parcels && `在路上 ${parcels} 票${out.length ? `，${logisticsParcelKeys(out).size} 票派送中` : ''}`,
       missing.length && `${missing.join('、')}没读出来`
     ].filter(Boolean);
@@ -37166,9 +37166,12 @@ function queueDailyBriefs() {
   dailyBriefTimer = setTimeout(() => syncDailyBriefs(), 1500);
 }
 let dailyBriefSent = '';
+let dailyBriefChanged = false;
 let dailyBriefPlanned = '';
 let dailyBriefPlannedAt = 0;
 function syncDailyBriefs({ changed = false } = {}) {
+  // 数据还没读完就勾了飞书：先记着「刚改的」，读完交的时候带上，不然会当场发到群里。
+  dailyBriefChanged ||= changed;
   if (!dailyBriefReady()) return;
   const prefs = dailyBriefPrefs();
   const today = datePickerToday();
@@ -37180,14 +37183,12 @@ function syncDailyBriefs({ changed = false } = {}) {
     dailyBriefSent = text;
     try { window.webkit?.messageHandlers?.dailyBriefs?.postMessage({ briefs }); } catch (_) { /* 不在 App 里 */ }
   }
-  planDailyBriefs(prefs, days, changed);
+  planDailyBriefs(prefs, days);
   if (document.querySelector('[data-settings-panel="daily-brief"]').classList.contains('active') && document.getElementById('page-settings').classList.contains('active')) renderDailyBriefSettings();
 }
 // 飞书那份交给本机服务。它只记在内存里，所以隔半小时再交一次，中间重启过也接得上；没开过飞书就什么都不交。
 let dailyBriefFeishu = null;
-let dailyBriefChanged = false;
-async function planDailyBriefs(prefs, days, changed) {
-  dailyBriefChanged ||= changed;
+async function planDailyBriefs(prefs, days) {
   const on = prefs.on && prefs.feishu;
   const plan = on ? { on, time:prefs.time, briefs:days.map(({ date, title, rows }) => ({ date, title, rows })) } : { on };
   const text = JSON.stringify(plan);

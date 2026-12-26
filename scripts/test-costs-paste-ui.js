@@ -97,7 +97,7 @@ const squash = text => text.replace(/\s+/g, ' ').trim();
     assert.equal(await line('lash extensions wholesale'), '每次点击 ¥9.8 · 月均 47 次 · 总额 ¥5,530');
     assert.equal(await root.locator('tr', { hasText:'lash extensions wholesale' }).locator('.cost-due').count(), 0);
     assert.equal(await line('volume lash trays'), '每次点击 ¥60 · 月均 6 次 · 总额 ¥4,350');
-    assert.equal(await root.locator('tr', { hasText:'volume lash trays' }).locator('.cost-due').count(), 1);
+    assert.equal(await root.locator('tr', { hasText:'volume lash trays' }).locator('.meta-bit > .cost-due').count(), 3, 'every item of the line');
     assert.match(await root.locator('[data-cost-edit]', { hasText:'cashmere lash extensions' }).getAttribute('title'), /\n竞拍日 2026-10-08\n每次点击 ¥5\.3 · 月均 129 次$/);
     await root.locator('[data-cost-year="-1"]').click();
     assert.equal(await line('old keyword'), '2025-01-01 至 2025-12-31 · 总额 ¥3,000', 'an auction long gone is not shown');

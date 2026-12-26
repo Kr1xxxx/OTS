@@ -208,7 +208,7 @@ const risks = page => page.evaluate(() => buildTaskItems().filter(task => String
     assert.doesNotMatch(firstRow, /DHL · |异常 · 已/, '承运商和「异常」各只写一次（PR-B）');
     assert.equal(await page.locator(`${shipRow('2222222222')} .delivery-timing`).getAttribute('class'), 'delivery-timing bad');
     // P2-8：颜色和文字同一个天数（3 天 → 橙色）。
-    assert.match(await text(page, `${shipRow('1234567890')} .delivery-timing`), /^在途 3天10小时$/);
+    assert.match(await text(page, `${shipRow('1234567890')} .delivery-timing`), /^在途 3 天 10 小时$/);
     assert.equal(await page.locator(`${shipRow('1234567890')} .delivery-timing`).getAttribute('class'), 'delivery-timing warn');
     // P2-7：✅ / ❌ 不在状态胶囊里；没单号的行不写 DHL、有「补运单号」；UPS 行没有「更新」。
     assert.equal(await text(page, `${shipRow('1234567890')} .ship-pill`), '运输中', '右上角只写状态，承运商在单号前面');

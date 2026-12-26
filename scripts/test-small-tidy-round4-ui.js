@@ -61,8 +61,18 @@ async function open(browser, { width = 1294, height = 847, now = '2026-11-17T11:
 }
 
 // Items of a card caption: text, how many line boxes each takes, and whether any item ends in a dot.
-const captionParts = (page, id) => page.evaluate(id => [...document.getElementById(id).querySelectorAll('.stat-sub-part')]
-  .map(part => ({ text:part.textContent, lines:new Set([...part.getClientRects()].map(rect => Math.round(rect.top))).size })), id);
+const captionParts = (page, id) => page.evaluate(id => {
+  const bits = [...document.getElementById(id).querySelectorAll('.meta-bit')];
+  // The separators of items that open a line lie left of the caption, where .meta-bits is clipped (1em).
+  const clipLeft = document.getElementById(id).getBoundingClientRect().left;
+  return bits.map((bit, index) => {
+    const range = document.createRange(); range.selectNodeContents(bit);
+    const dot = bit.querySelector(':scope > i')?.getBoundingClientRect() || null;
+    const top = el => Math.round(el.getBoundingClientRect().top);
+    return { text:bit.textContent, lines:new Set([...range.getClientRects()].map(rect => Math.round(rect.top / 6))).size,
+      first:!index || top(bit) > top(bits[index - 1]), dot:dot && { right:dot.right }, clipLeft };
+  });
+}, id);
 
 // Geometry of the compact order-list money cells: where the amount text, the visible part of the bar and 待收 sit,
 // against the end of the stage cell's flags and the start of the logistics cell's content.
@@ -114,9 +124,9 @@ function assertMoneyCells(cells, label) {
       assert(parts.length >= 2, `${id} is split into items: ${JSON.stringify(parts)}`);
       parts.forEach((part, index) => {
         assert.equal(part.lines, 1, `${id}: 「${part.text}」 stays on one line`);
-        assert.doesNotMatch(part.text, /^\s*·/, `${id}: no item starts with a dot, so a wrapped line never does`);
-        if (index < parts.length - 1) assert.match(part.text, / ·$/, `${id}: the dot travels with the item before it`);
-        else assert.doesNotMatch(part.text, /·\s*$/, `${id}: the last item has no dot`);
+        // 点画在每段左边让出来的位置里：在行首的那段，点落在小字左边界以外，被裁掉；其余的看得见。
+        assert.equal(part.dot !== null, index > 0, `${id}: every item but the first brings its dot`);
+        if (part.dot) assert.equal(part.dot.right <= part.clipLeft + 0.5, part.first, `${id}: the dot of 「${part.text}」 shows only when something stands before it on the line`);
       });
       const { title, text } = await page.evaluate(id => { const el = document.getElementById(id); return { title:el.title, text:el.textContent.replace(/\s+/g, ' ').trim() }; }, id);
       // 订单额的「草稿和报价不计」只在悬停提示里，小字一行放得下。

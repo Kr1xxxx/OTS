@@ -63,6 +63,19 @@ const events = (page, root) => page.locator(`${root} .roadmap-event`).evaluateAl
     await page.waitForFunction(() => [...document.querySelectorAll('#customerModal .roadmap-event')].length === 1);
     assert.deepEqual(await events(page, '#customerModal'), ['已收 $0 → $200']);
     assert.equal(await paidDot(page, '#customerModal'), paidColor, '同一条收款记录，两处的圆点一个颜色');
+    // 一条记录同时写着阶段和收款也算收款；只改收款方式的不算收过钱，「付款记录」照样写已收多少。
+    const paidTypes = await page.evaluate(() => ['收齐全款：已收 $0 → $615，阶段从 报价 进入生产中', '保存订单更新：阶段：报价 → 生产中；已收：- → 200', '订单阶段从 报价 调整为 生产中，定金按预付 $200 记为已收', '订单阶段从 报价 调整为 生产中', '待办已处理：收款（已催款）· 待收款 $415'].map(orderLogType));
+    assert.deepEqual(paidTypes, ['payment', 'payment', 'payment', 'order', 'follow']);
+    assert.deepEqual(await page.evaluate(() => orderRoadmapEvents({ ...state.orders.find(order => order.id === 'a1'), logs:[{ time:'2026-01-02 10:00', text:'保存订单更新：收款方式：PayPal → Stripe' }] }).filter(event => event.title === '付款记录').map(event => event.meta)), ['已收 $200 USD']);
+    // 拖着选字松手不打开订单。
+    const words = await page.locator('#customerModal .roadmap-event .roadmap-title').boundingBox();
+    await page.mouse.move(words.x + 2, words.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(words.x + 70, words.y + 10, { steps:6 });
+    await page.mouse.up();
+    assert.ok(await page.evaluate(() => String(getSelection())), '选得中字');
+    assert.equal(await page.locator('#orderDetailDrawer.open').count(), 0);
+    await page.evaluate(() => getSelection().removeAllRanges());
     // 点文字（不是右边的小按钮）也打开订单。
     await page.locator('#customerModal .roadmap-event .roadmap-title').click();
     await page.waitForSelector('#orderDetailDrawer.open');
@@ -106,6 +119,17 @@ const events = (page, root) => page.locator(`${root} .roadmap-event`).evaluateAl
     });
     assert.ok(moving.inside > 0, '翻月时格子里的内容有动作');
     assert.deepEqual(moving.around, [], '格子外面的卡片不动');
+    // 上月底、下月初的格子是半透明的：动到最后就是这个样子，不先变实再跳回去。
+    const muted = await page.evaluate(() => {
+      const cell = document.querySelector('#calendarGrid .calendar-day.muted .calendar-events');
+      const [turn] = cell.getAnimations();
+      turn.pause();
+      turn.currentTime = 299.9;
+      const end = Number(getComputedStyle(cell).opacity);
+      turn.finish();
+      return Math.abs(end - Number(getComputedStyle(cell).opacity));
+    });
+    assert.ok(muted < .02, `翻月动完不跳：差 ${muted}`);
 
     // ---- 2 ----
     await h.clearToasts(page);

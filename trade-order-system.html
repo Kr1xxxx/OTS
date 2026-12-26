@@ -20161,7 +20161,11 @@ function renderCustomerRoadmapFilters() {
   `;
 }
 // 一条操作记录归哪一类（圆点颜色、「订单 / 收款 / 物流 / 跟进」筛选）。以前全算「跟进」，点「收款」看不到「已收 $200」。
+// 真的动了已收金额的先认：一条记录常常同时写着阶段（「收齐全款：已收 … → …，阶段从 报价 进入生产中」），不能因此算成订单。
+const orderLogMovesPaid = text => /(?:^|[：；，\s])已收(?:：|\s|恢复为)|记为已收|恢复为未收/.test(text);
 function orderLogType(text = '') {
+  if (/^待办/.test(text)) return 'follow';
+  if (orderLogMovesPaid(text)) return 'payment';
   if (/待办|跟进|复购|催款/.test(text)) return 'follow';
   if (/阶段/.test(text)) return 'order';
   if (/已收|收款|定金|尾款|付款|付清/.test(text)) return 'payment';
@@ -20192,7 +20196,7 @@ function orderRoadmapEvents(order = {}) {
       meta: key === currentStage ? ['当前阶段', order.note].filter(Boolean).join(' · ') : '已过这一步'
     });
   });
-  if (orderPaidValue(order) > 0 && !logs.some(log => orderLogType(log.text) === 'payment')) {
+  if (orderPaidValue(order) > 0 && !logs.some(log => orderLogMovesPaid(log.text))) {
     events.push({ type:'payment', time: order.updated || created, title:'付款记录', meta:`已收 ${money(orderPaidValue(order), order.currency || 'USD')}` });
   }
   if (order.shippedAt || cleanNumber || currentStage === 'shipment') {
@@ -39113,7 +39117,8 @@ document.addEventListener('pointerdown', e => {
 }, true);
 document.addEventListener('click', e => {
   const roadmapOrderBtn = e.target.closest('[data-roadmap-order-id]');
-  if (roadmapOrderBtn) {
+  // 在一行里拖着选字（要复制单号、备注）松手也算一次点击：选着字就不打开订单。
+  if (roadmapOrderBtn && (e.target.closest('button') || getSelection().isCollapsed)) {
     e.preventDefault();
     e.stopPropagation();
     (async () => {
@@ -42282,8 +42287,8 @@ const uiTurns = [
   ['#calendarNextBtn', '#calendarGrid .calendar-day > *', 1],
   ['[data-my-task-month="-1"]', '#myTaskMonthGrid .my-task-day > *', -1],
   ['[data-my-task-month="1"]', '#myTaskMonthGrid .my-task-day > *', 1],
-  ['[data-subs-cal-shift="-1"]', '#subsCalendar .subs-cal-cell', -1],
-  ['[data-subs-cal-shift="1"]', '#subsCalendar .subs-cal-cell', 1],
+  ['[data-subs-cal-shift="-1"]', '#subsCalendar :is(.subs-cal-cell, .subs-cal-ym > *)', -1],
+  ['[data-subs-cal-shift="1"]', '#subsCalendar :is(.subs-cal-cell, .subs-cal-ym > *)', 1],
   ['[data-cost-year="-1"]', '.page.active .cost-table', -1],
   ['[data-cost-year="1"]', '.page.active .cost-table', 1],
   ['[data-my-task-view]', '#page-my-tasks [data-my-task-pane]:not([hidden])', 0],
@@ -42292,7 +42297,8 @@ const uiTurns = [
 document.addEventListener('click', event => {
   const turn = uiTurns.find(([button]) => event.target.closest?.(button));
   if (!turn || uiTurns.same) return;
-  document.querySelectorAll(turn[1]).forEach(el => el.animate([{ opacity:.35, transform:turn[2] ? `translateX(${turn[2] * 16}px)` : 'translateY(7px)' }, { opacity:1, transform:'none' }], { duration:300, easing:'cubic-bezier(.16,1,.3,1)' }));
+  // 只写起点，终点是它自己的样子：上月底、下月初的格子本来就是半透明的，写死动到 1 会先变实再跳回去。
+  document.querySelectorAll(turn[1]).forEach(el => el.animate([{ offset:0, opacity:.35, transform:turn[2] ? `translateX(${turn[2] * 16}px)` : 'translateY(7px)' }], { duration:300, easing:'cubic-bezier(.16,1,.3,1)' }));
 });
 // 页签的白色滑块从上一个选项滑过来。按下前记住它在哪，点按钮的处理函数换好 .active 以后再从那里开始。
 document.addEventListener('click', event => {

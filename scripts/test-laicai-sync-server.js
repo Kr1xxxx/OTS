@@ -23,10 +23,13 @@ const order = (id, more = {}) => ({ id, num:`K-${id}`, client:'Test Buyer', amou
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ots-laicai-server-'));
   const port = freePortSync();
   const token = `laicai-sync-${process.pid}`;
-  const child = spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], {
+  const start = () => spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], {
     env:{ ...process.env, TRADE_APP_PORT:String(port), TRADE_APP_DATA_DIR:dataDir, TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1', TRADE_LOGIN_REQUIRED:'1', TRADE_LAICAI_URL:laicai.url, TRADE_LOGIN_ALLOWED_EMAILS:email, TRADE_LAICAI_SYNC_DELAY_MS:'20' },
     stdio:'ignore'
   });
+  let child = start();
+  const stop = async () => { child.kill('SIGTERM'); await new Promise(resolve => child.once('exit', resolve)); };
+  const up = () => waitFor(() => fetch(`http://127.0.0.1:${port}/api/health`).then(res => res.ok, () => false), 'server starts');
   const request = async (route, body) => {
     const res = await fetch(`http://127.0.0.1:${port}${route}`, { method:body ? 'POST' : 'GET', headers:{ Authorization:`Bearer ${token}`, 'Content-Type':'application/json' }, ...(body ? { body:JSON.stringify(body) } : {}) });
     const text = await res.text();
@@ -40,7 +43,7 @@ const order = (id, more = {}) => ({ id, num:`K-${id}`, client:'Test Buyer', amou
   };
   const status = async () => (await request('/api/laicai-sync')).data;
   try {
-    await waitFor(() => fetch(`http://127.0.0.1:${port}/api/health`).then(res => res.ok, () => false), 'server starts');
+    await up();
     for (const [route, body] of [['/api/laicai-sync'], ['/api/laicai-sync/switch', { on:true }], ['/api/laicai-sync/trial', {}], ['/api/laicai-sync/answer', {}], ['/api/laicai-sync/retry', {}]]) {
       const res = await request(route, body);
       assert.deepEqual([res.status, res.data.code], [401, 'login_required'], route);
@@ -99,6 +102,22 @@ const order = (id, more = {}) => ({ id, num:`K-${id}`, client:'Test Buyer', amou
     await waitFor(async () => (await status()).sent === 3, 'b2 arrives');
     assert.deepEqual(laicai.sent().slice(calls).map(item => item.id), ['b2']);
 
+    // 没传完就关了 OTS：再打开自己接着传。登录失效：停下，重新登录就接着传。
+    const kept = [order('a1'), order('a2', { note:'改了' }), order('a3'), order('b1'), order('b2')];
+    laicai.reply = () => ({ status:503 });
+    await save([...kept, order('d1')]);
+    await waitFor(async () => (await status()).problem === 'offline', 'offline');
+    await stop();
+    laicai.reply = () => null;
+    child = start();
+    await up();
+    await waitFor(() => laicai.orders.has('d1'), 'd1 arrives after the restart');
+    laicai.token = 'M'.repeat(43);
+    await save([...kept, order('d1'), order('d2')]);
+    await waitFor(async () => (await status()).problem === 'login', 'asks for a login');
+    assert.equal((await request('/api/login/verify', { email, code:'135790' })).status, 200);
+    await waitFor(() => laicai.orders.has('d2'), 'd2 arrives after the login');
+
     // 同步的表读不了：保存照样成功。
     const db = new DatabaseSync(path.join(dataDir, 'trade-order-system.sqlite'));
     db.exec('DROP TABLE laicai_sync_orders; DROP TABLE laicai_sync_meta;');
@@ -107,8 +126,7 @@ const order = (id, more = {}) => ({ id, num:`K-${id}`, client:'Test Buyer', amou
     assert.equal((await request('/api/health')).data.ok, true);
     console.log('Laicai sync server passed: closed before login, saves never wait, nothing leaks into the data, import and restore pause it.');
   } finally {
-    child.kill('SIGTERM');
-    await new Promise(resolve => child.once('exit', resolve));
+    await stop();
     laicai.close();
     fs.rmSync(dataDir, { recursive:true, force:true });
   }

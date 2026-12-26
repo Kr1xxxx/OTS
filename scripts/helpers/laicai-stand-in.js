@@ -35,7 +35,8 @@ async function startLaicai({ token = 'L'.repeat(43) } = {}) {
       const url = new URL(req.url, 'http://127.0.0.1');
       const body = Buffer.concat(chunks);
       const kind = url.pathname.endsWith('/ots/orders') ? 'orders' : url.pathname.endsWith('/ots/files') ? 'files' : 'other';
-      if (kind === 'other') { res.writeHead(200, { 'Content-Type':'application/json' }); return res.end('{"ok":true}'); }
+      // 登录（login）给出现在的令牌，别的都说好。
+      if (kind === 'other') { res.writeHead(200, { 'Content-Type':'application/json' }); return res.end(JSON.stringify({ ok:true, token:laicai.token, device_id:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', user:{ name:'Kris' } })); }
       const call = { kind, body:kind === 'orders' ? JSON.parse(body) : null, headers:req.headers };
       laicai.calls.push(call);
       const told = laicai.reply(call);

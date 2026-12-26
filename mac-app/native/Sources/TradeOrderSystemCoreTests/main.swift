@@ -139,15 +139,25 @@ do {
         ["id": "", "at": "2026-12-25 15:00", "title": "no id"],
         ["id": "d4", "at": "2027-01-01 00:05", "title": "no category"]
     ] as [[String: Any]])
-    try verify(reminders.map(\.taskID) == ["a1", "d4"], "invalid or repeated reminders were kept")
+    try verify(reminders.map(\.id) == ["a1", "d4"], "invalid or repeated reminders were kept")
     try verify(reminders[0].identifier == "my-task-a1" && reminders[0].body == "今天 15:00 · 工作", "reminder text or identifier is wrong")
     try verify(reminders[0].dateComponents == DateComponents(year: 2026, month: 12, day: 25, hour: 15, minute: 0), "reminder time is wrong")
     try verify(reminders[1].body.isEmpty && reminders[1].minute == 5, "a reminder without a second line was read wrong")
-    try verify(TaskReminder.taskID(fromIdentifier: "my-task-a1") == "a1", "task id was not read back")
-    try verify(TaskReminder.taskID(fromIdentifier: "other-a1") == nil, "a notification of something else was taken for a task")
+    let taskTarget = TaskReminder.target(fromIdentifier: "my-task-a1")
+    try verify(taskTarget?.kind == .task && taskTarget?.id == "a1", "task id was not read back")
+    try verify(TaskReminder.target(fromIdentifier: "other-a1") == nil, "a notification of something else was taken for a task")
     let many = (0..<80).map { ["id": "t\($0)", "at": "2026-12-25 15:00", "title": "t"] as [String: Any] }
-    try verify(TaskReminder.list(from: many).count == TaskReminder.limit, "more reminders than macOS keeps")
+    try verify(TaskReminder.list(from: many).count == TaskReminder.Kind.task.limit, "more reminders than macOS keeps")
     try verify(TaskReminder.list(from: nil).isEmpty, "a missing list must clear the schedule")
+
+    // The brief of each morning: its own identifiers and its own places in the system's 64.
+    let briefs = TaskReminder.list(from: (1...9).map {
+        ["id": "2026-12-0\($0)", "at": "2026-12-0\($0) 09:00", "title": "今天：要收 1 笔 $200", "sub": "任务 2 条"] as [String: Any]
+    }, kind: .brief)
+    try verify(briefs.count == 7 && briefs[0].identifier == "daily-brief-2026-12-01" && briefs[0].hour == 9, "the briefs of the week were read wrong")
+    let briefTarget = TaskReminder.target(fromIdentifier: briefs[0].identifier)
+    try verify(briefTarget?.kind == .brief && briefTarget?.id == "2026-12-01", "a brief was not told from a task")
+    try verify(TaskReminder.Kind.allCases.map(\.limit).reduce(0, +) <= 64, "tasks and briefs together are more than macOS keeps")
 
     print("Native runtime policy tests passed.")
 } catch {

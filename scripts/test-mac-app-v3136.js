@@ -162,12 +162,14 @@ function checkNativeSources() {
   assert.match(bootBody, /update-pending-\\\(current\)[\s\S]*update-ok-\\\(current\)/, 'AppUpdater.swift: the boot report writes update-ok');
   assert.ok(loadBody.length > 200 && !/update-ok|update-pending/.test(loadBody), 'AppUpdater.swift: a finished page load alone confirms nothing');
   assert.doesNotMatch(main.slice(main.indexOf('didFinish navigation')), /pageDidBoot/, 'main.swift: didFinish does not confirm the update');
-  // Task reminders: never asked for at a plain start, never touched outside an .app bundle, only from the app's own page.
+  // Task reminders and the daily brief: permission is asked for only with something to announce, never touched outside
+  // an .app bundle, only from the app's own page.
   const notifications = read('mac-app/native/Sources/TradeOrderSystemNative/TaskNotifications.swift');
   assert.match(main, /message\.name == "taskReminders"/, 'main.swift: the page hands its timed tasks over');
-  assert.match(main, /window\.otsOpenTaskReminder/, 'main.swift: a clicked reminder opens its task');
+  assert.match(main, /message\.name == "dailyBriefs"/, 'main.swift: the page hands its daily briefs over');
+  assert.match(main, /kind == \.task \? "otsOpenTaskReminder" : "otsOpenDailyBrief"[\s\S]{0,80}evaluateJavaScript\("window\.\\\(function\) && window\.\\\(function\)\(/, 'main.swift: a clicked reminder opens its task, a clicked brief the dashboard');
   assert.match(notifications, /pathExtension == "app"[\s\S]{0,120}UNUserNotificationCenter\.current\(\) : nil/, 'TaskNotifications.swift: no notification centre outside an app bundle');
-  assert.match(notifications, /case \.notDetermined:[\s\S]{0,200}guard !current\(\)\.isEmpty else \{ return \}[\s\S]{0,80}requestAuthorization/, 'TaskNotifications.swift: permission is asked for only with something to announce');
+  assert.match(notifications, /case \.notDetermined:[\s\S]{0,300}guard current\(\)\.values\.contains\(where: \{ !\$0\.isEmpty \}\) else \{ return \}[\s\S]{0,80}requestAuthorization/, 'TaskNotifications.swift: permission is asked for only with something to announce');
   // The Swift files must stay balanced (no Swift compiler here): brackets in code only, skipping
   // comments and string literals but counting the code inside string interpolations \( … ).
   for (const [name, text] of [['main.swift', main], ['AppUpdater.swift', updater], ['TaskNotifications.swift', notifications]]) {

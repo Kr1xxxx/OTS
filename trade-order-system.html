@@ -3333,7 +3333,7 @@ html[data-theme] .btn-danger:hover { background:color-mix(in oklab, var(--s-red)
 html[data-theme] .btn-ghost { background:transparent; border-color:transparent; }
 html[data-hide-amounts] #amountsBtn { background:var(--accent-tint); color:var(--accent); }
 /* 藏起金额时，抽屉里能直接改的金额和业绩目标的框也显示成圆点，点进去填的时候照常显示。 */
-html[data-hide-amounts] :is([data-dedit="amount"], [data-dedit="paidAmount"], #targetAmountInput):not(:focus) { -webkit-text-security:disc; }
+html[data-hide-amounts] :is([data-dedit="amount"], #detailPayAmount, #targetAmountInput):not(:focus) { -webkit-text-security:disc; }
 html[data-theme] .btn-ghost:hover { background:var(--gray-100); box-shadow:none; }
 html[data-theme] .btn-icon { width:36px; padding:0; }
 html[data-theme] .btn[hidden] { display:none; }

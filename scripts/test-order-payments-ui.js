@@ -182,16 +182,17 @@ const ecbRates = [{ date:'2020-03-01', rates:{ USD:1.1 } }, { date:'2020-05-01',
     await page.evaluate(() => closeOrderDetail());
 
     // 藏起金额时：提示里盖住，存进记录里的是真实的数。
-    await page.evaluate(() => { amountsHidden = true; openOrderDetail('ship', { tab:'payment' }); });
+    await page.evaluate(() => { amountsHidden = true; document.documentElement.toggleAttribute('data-hide-amounts', true); openOrderDetail('ship', { tab:'payment' }); });
     await h.clearToasts(page);
     await h.click(page, page.locator('#orderDetailBody [data-pay-remove]').last(), '删掉最后一笔');
     await saved();
     assert.match((await h.toasts(page)).join(), /收的 •••• USD/);
     assert.doesNotMatch(await page.locator('#orderDetailBody [data-pay-list]').innerText(), /\$/);
+    assert.equal(await amount.evaluate(el => getComputedStyle(el).webkitTextSecurity), 'disc', '先填好的金额也盖住，点进去改时才露出来');
     await h.clickUndo(page, '已删除');
     await page.waitForFunction(() => state.orders.find(o => o.id === 'ship').paidAmount === 1000);
     assert.match((await get('ship')).logs[0].text, /撤销：已删除 .* 收的 \$50 USD/);
-    await page.evaluate(() => { amountsHidden = false; closeOrderDetail(); });
+    await page.evaluate(() => { amountsHidden = false; document.documentElement.toggleAttribute('data-hide-amounts', false); closeOrderDetail(); });
 
     // ---- 6. 报价 → 生产中自动记定金 / 全款；退回报价恢复 ----
     for (const [id, paid] of [['quote', 300], ['full', 1000]]) {

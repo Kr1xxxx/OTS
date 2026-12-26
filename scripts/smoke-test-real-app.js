@@ -133,7 +133,7 @@ async function main() {
   console.log(`Real app boot check passed: V${version} in its own window (WKWebView) confirmed a working page; a copy whose script throws on start did not.`);
 }
 
-module.exports = { running };
+module.exports = { running, argument, waitFor, launch, stop, describe };
 if (require.main === module) {
   main().catch(error => {
     console.error(error);

@@ -31,6 +31,7 @@ const { createInstanceLock } = require('./instance-lock');
 const { createUiPrefs, pageWithPrefs } = require('./ui-prefs');
 const { validCustomerId, fillCustomerIds, addCustomerIdsOnce, customerRenamesById } = require('./customer-ids');
 const { createCompanyLogin, readAppVersion } = require('./company-login');
+const { createLaicaiSync } = require('./laicai-sync');
 
 const appName = 'TradeOrderSystem';
 const port = Number(process.env.TRADE_APP_PORT || 47828);
@@ -97,6 +98,11 @@ const {
   migrateLegacyTrackingSecrets, readTrackingSettings, writeTrackingSettings
 } = createAppSettings({ supportDir, secretsDir, ensureStorage });
 const { queryAiChat, checkAiApiStatus } = createAiChat({ readAiSettings, readAiApiKey:() => process.env.AI_API_KEY || readAiApiKey(), aiUsageStore });
+// 订单和图片同步到来财（默认关着，见 laicai-sync.js）。环境变量只给测试用：保存后隔多久开始传、没网时隔多久再试。
+const laicaiSync = createLaicaiSync({
+  currentDatabase:() => storageMode === 'sqlite' ? database : null, send:companyLogin.authorized, imagePath:attachmentTargetFromUrl,
+  ...(process.env.TRADE_LAICAI_SYNC_DELAY_MS ? { delayMs:Number(process.env.TRADE_LAICAI_SYNC_DELAY_MS), retryMs:[Number(process.env.TRADE_LAICAI_SYNC_DELAY_MS)] } : {})
+});
 const { checkDhlApiStatus, checkFedExApiStatus, queryDhlTracking, queryFedExTracking } = createCarrierTracking({ readTrackingSettings, writeTrackingSettings });
 
 function loadBackupSettings() {
@@ -1612,6 +1618,7 @@ function restoreFromBackup(name) {
       safety = { ok:true, name:rawName, file:path.join(backupDir, rawName) };
     }
     // 2. 关库、原子替换。原来的文件先挪开，新库打不开就放回去。
+    const syncBefore = laicaiSync.beforeRestore();
     const previousRevision = database ? Math.max(storageRevision, Number(metadataValue('revision', '0'))) : storageRevision;
     if (database) {
       database.close();
@@ -1667,6 +1674,7 @@ function restoreFromBackup(name) {
       }
       throw httpError(500, `恢复没有完成，数据保持原样：${error.message || error}`);
     }
+    laicaiSync.afterRestore(syncBefore);
     try { finishRestoreJournal(committedRestoreFile, true); }
     catch (error) { console.warn(`Restore cleanup will be retried: ${error.message}`); }
     return { ok:true, databaseRestored:true, restored:name, revision, safetyBackup:safety?.name || '', ...attachments, counts:databaseCounts(), backups:backupSummary() };
@@ -1798,7 +1806,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && url.pathname === '/api/login/verify') {
       const body = await readJsonBody(req);
-      return send(res, 200, JSON.stringify(await companyLogin.verify(body?.email, body?.code)));
+      const verified = await companyLogin.verify(body?.email, body?.code);
+      laicaiSync.resume();
+      return send(res, 200, JSON.stringify(verified));
     }
     if (req.method === 'POST' && url.pathname === '/api/login/logout') {
       return send(res, 200, JSON.stringify(await companyLogin.logout()));
@@ -1848,7 +1858,27 @@ const server = http.createServer(async (req, res) => {
         backup = { ok: false, message: error.message || 'automatic backup failed' };
       }
       scheduleOrphanAttachmentCleanup();
+      // 页面整份换掉数据（导入、恢复示例、撤销它们）时带 customerInference:false。
+      laicaiSync.afterSave({ replaced:requestPayload?.customerInference === false });
       return send(res, 200, JSON.stringify({ ok: true, storageMode, ...result, backup }));
+    }
+    if (req.method === 'GET' && url.pathname === '/api/laicai-sync') {
+      return send(res, 200, JSON.stringify(laicaiSync.status(url.searchParams.get('order') || '')));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/laicai-sync/switch') {
+      const body = await readJsonBody(req);
+      if (typeof body.on !== 'boolean') throw httpError(400, '开关只能是开或关');
+      return send(res, 200, JSON.stringify(laicaiSync.setOn(body.on)));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/laicai-sync/trial') {
+      await readJsonBody(req, {});
+      return send(res, 200, JSON.stringify(await laicaiSync.trial()));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/laicai-sync/answer') {
+      return send(res, 200, JSON.stringify(laicaiSync.answer(await readJsonBody(req))));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/laicai-sync/retry') {
+      return send(res, 200, JSON.stringify(laicaiSync.retry(await readJsonBody(req, {}))));
     }
     if (req.method === 'GET' && url.pathname === '/api/subscriptions') {
       return send(res, 200, JSON.stringify(subscriptionStore().list()));
@@ -2147,6 +2177,7 @@ server.on('error', error => {
   if (!server.listening) process.exit(error.code === 'EADDRINUSE' ? 98 : 1);
 });
 server.listen(port, '127.0.0.1', () => {
+  laicaiSync.resume();
   const target = `http://127.0.0.1:${port}/trade-order-system.html?token=${encodeURIComponent(apiToken)}#dashboard`;
   if (process.env.TRADE_APP_NO_OPEN !== '1') {
     openDetached([target]);

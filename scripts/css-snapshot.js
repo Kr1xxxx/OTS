@@ -158,7 +158,7 @@ function configurations(quick) {
   return list;
 }
 
-const settingsTabs = ['data', 'order', 'customer', 'exchange', 'tracking-api', 'ai', 'feishu', 'api', 'appearance'];
+const settingsTabs = ['data', 'order', 'customer', 'exchange', 'tracking-api', 'ai', 'feishu', 'laicai', 'api', 'appearance'];
 const PAGES = [
   ['dashboard', p => p.evaluate(() => setPage('dashboard'))],
   ['order-list', p => p.evaluate(() => setPage('order-list'))],

@@ -81,8 +81,11 @@ const recorded = [{ id:'p1', amount:300, date:'2020-03-05', channel:'PayPal', no
     await context.addInitScript(() => { try { localStorage.setItem('ots-greet-v1', new Date().toISOString().slice(0, 10)); } catch (_) {} });
     const errors = [];
     const dialogs = [];
+    // 后台换成最新数据（回到窗口、每 45 秒）和自动取汇率（取到会自己存一次，也会引出一次合并）先关掉：什么时候换进来由下面的步骤自己定。
     const openPage = async () => {
       const page = await context.newPage();
+      await page.route('**/api/revision', route => route.abort());
+      await page.route('**/api/usd-cny-rate', route => route.abort());
       page.on('pageerror', error => errors.push(error.message));
       page.on('dialog', dialog => { dialogs.push(dialog.message()); dialog.dismiss().catch(() => {}); });
       await page.goto(`${url}/trade-order-system.html?token=${token}`);
@@ -166,6 +169,67 @@ const recorded = [{ id:'p1', amount:300, date:'2020-03-05', channel:'PayPal', no
     await record(B, 'b2', 500, '2020-04-02');
     assert.match(await confirmText(B), /订单 KB2 · 收款记录：那边「04-01 500」\/ 你的「04-02 500」/);
     assert.equal((await dbOrder('b2')).paidAmount, 500, '没有记成 1000');
+    await A.close(); await B.close();
+    // B 的抽屉开着，后台换进了 A 刚记的一笔：B 再记，不能照旧清单存、把 A 的那笔盖掉；先换成最新的，再点一次才存。
+    await setOrder('a1', { payments:recorded, paidAmount:500.5 });
+    A = await openPage(); B = await openPage();
+    await B.evaluate(() => openOrderDetail('a1', { tab:'payment' }));
+    await record(A, 'a1', 20, '2020-04-06');
+    await h.waitToast(A, '已记下');
+    await flush(A);
+    await B.unroute('**/api/revision');
+    // 窗口拿到焦点时可能已经自己换过一次。
+    await B.evaluate(() => macCheckRemoteRevision({ force:true }));
+    await B.waitForFunction(() => state.orders.find(o => o.id === 'a1').paidAmount === 520.5);
+    await B.locator('#detailPayAmount').fill('30');
+    await h.click(B, '#orderDetailBody [data-pay-add]', '记下');
+    await h.waitToast(B, '另一个窗口刚改过这张单的收款');
+    assert.deepEqual([await B.locator('.detail-pay-row').count(), await B.locator('#detailPayAmount').inputValue(), (await dbOrder('a1')).paidAmount], [3, '30', 520.5], '清单是最新的，打的金额还在，还没存');
+    await h.click(B, '#orderDetailBody [data-pay-add]', '记下');
+    await h.waitToast(B, '已记下');
+    await flush(B);
+    saved = await dbOrder('a1');
+    assert.deepEqual([saved.paidAmount, saved.payments.map(p => p.amount).sort((a, b) => a - b)], [550.5, [20, 30, 200.5, 300]]);
+    // 只改备注：不用再点一次，也不把收款改回去。
+    await A.reload(); await A.waitForFunction(() => window.pendingSaveStatus?.().loaded);
+    await record(A, 'a1', 40, '2020-04-07');
+    await h.waitToast(A, '已记下');
+    await flush(A);
+    await B.evaluate(() => macCheckRemoteRevision({ force:true }));
+    await B.waitForFunction(() => state.orders.find(o => o.id === 'a1').paidAmount === 590.5);
+    await B.evaluate(() => { const note = document.querySelector('#orderDetailBody [data-dedit="note"]'); note.value = '只改备注'; note.dispatchEvent(new Event('input', { bubbles:true })); return uiDetailSave().then(() => {}); });
+    await flush(B);
+    saved = await dbOrder('a1');
+    assert.deepEqual([saved.note, saved.paidAmount, saved.payments.length], ['只改备注', 590.5, 5]);
+    // 说不准是不是同一笔钱的不自己相加：来问，选哪边已收和各笔就都是哪边的。
+    const asked = await B.evaluate(() => {
+      const source = JSON.parse(JSON.stringify(state));
+      const make = (id, values) => Object.assign(source.orders.find(o => o.id === id), values);
+      make('b2', { stage:'quote', paidAmount:0, amount:1000, depositAmount:300, depositPercent:30 }); delete source.orders.find(o => o.id === 'b2').payments;
+      make('a1', { paidAmount:300, payments:[{ id:'p1', amount:300, date:'2020-03-05', channel:'PayPal', note:'' }] });
+      const side = (id, change) => { const copy = JSON.parse(JSON.stringify(source)); change(copy.orders.find(o => o.id === id)); return copy; };
+      const total = value => order => setOrderPaid(order, value);
+      const add = amount => order => setOrderPaid(order, 300 + amount, { payments:[...order.payments, { id:newPaymentId(), amount, date:'2020-04-01', channel:'TT', note:'' }] });
+      const produce = order => { order.stage = 'production'; adjustPaymentForManualMove(order, 'quote', 'production'); };
+      return Object.fromEntries(Object.entries({
+        '两边都拖进生产中，各自动记了定金':['b2', produce, produce], '两边各记了一样的金额':['a1', add(200), add(200)],
+        '两边都改了已收总数':['a1', total(500), total(700)], '同一笔两边改成不一样的数':['a1', total(200), total(100)],
+        '一边清零、一边改总数':['a1', total(0), total(500)], '各记一笔不一样的':['a1', add(200), add(100)]
+      }).map(([name, [id, mine, theirs]]) => {
+        const [m, t] = [side(id, mine), side(id, theirs)];
+        return [name, ['mine', 'theirs'].map(prefer => {
+          const copy = value => JSON.parse(JSON.stringify(value));
+          const { state:merged, conflicts } = mergeMacStates(copy(source), copy(m), copy(t), prefer);
+          const order = merged.orders.find(o => o.id === id);
+          return [conflicts.length > 0, order.paidAmount, orderPaymentsTotal(order.payments)];
+        })];
+      }));
+    });
+    assert.deepEqual(asked, {
+      '两边都拖进生产中，各自动记了定金':[[true, 300, 300], [true, 300, 300]], '两边各记了一样的金额':[[true, 500, 500], [true, 500, 500]],
+      '两边都改了已收总数':[[true, 500, 500], [true, 700, 700]], '同一笔两边改成不一样的数':[[true, 200, 200], [true, 100, 100]],
+      '一边清零、一边改总数':[[true, 0, 0], [true, 500, 500]], '各记一笔不一样的':[[false, 600, 600], [false, 600, 600]]
+    });
     await A.close(); await B.close();
 
     // ---- 3. 旧版本改过已收：旧版本不认收款记录，原样带着 ----

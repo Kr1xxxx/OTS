@@ -11010,22 +11010,33 @@ function macMergeIdList(base, mine, theirs, path, ctx) {
 const macOrderBuckets = ['orders', 'trashOrders', 'deletedOrders'];
 // 两个窗口给同一张单各记了收款：按收款编号合在一起，一笔都不丢，已收按合起来的重算；这时两边都会动的
 // 更新时间、操作记录、按已收推出来的定金跟着合，不为它们来问。
-// 合起来超过订单金额（两边多半记的是同一笔钱）就不合，照同一处改得不一样来问选哪边。
+// 说不准的不合，照同一处改得不一样来问选哪边：同一笔两边改得不一样；合起来超过订单金额；
+// 两边新记了金额一样的一笔（可能是同一笔钱）；两边都动了已收、有一边改的是总数（见 newPaymentId）。
 // 返回换好的 [我的, 那边的]；只有一边动过收款时原样返回。
 function macMergeOrderPayments(base, mine, theirs, prefer) {
   const same = (a, b) => macStableJson(a) === macStableJson(b);
   const lists = [base, mine, theirs].map(order => order?.payments || []);
   if (!base || !mine || !theirs || same(lists[0], lists[1]) || same(lists[0], lists[2]) || same(lists[1], lists[2])) return [mine, theirs];
   const [B, M, T] = lists.map(list => new Map(list.map(item => [item.id, item])));
-  const payments = [...new Set([...T.keys(), ...M.keys()])].map(id => {
+  // 来问的时候已收跟着收款记录走：选了哪边，两样都用那边的。
+  const ask = () => {
+    const { paidAmount, depositAmount, depositPercent } = prefer === 'mine' ? mine : theirs;
+    const deposit = mine.depositFromPaid && theirs.depositFromPaid ? { depositAmount, depositPercent } : {};
+    return [mine, theirs].map(order => ({ ...order, ...deposit, paidAmount }));
+  };
+  const payments = [];
+  for (const id of new Set([...B.keys(), ...T.keys(), ...M.keys()])) {
     const [b, m, t] = [B.get(id), M.get(id), T.get(id)];
-    if (m && t) return same(m, b) ? t : same(t, b) ? m : prefer === 'mine' ? m : t;
-    // 只剩一边有：是新记的，或者另一边删了但这边又改过，留着；这边没动过、另一边删了，就是删了。
-    const only = m || t;
-    return b && same(only, b) ? null : only;
-  }).filter(Boolean);
+    if (!same(m, b) && !same(t, b) && !same(m, t)) return ask();
+    const kept = same(m, b) ? t : m;
+    if (kept) payments.push(kept);
+  }
+  const [newMine, newTheirs] = [M, T].map(map => [...map.values()].filter(item => !B.has(item.id)));
+  if (newMine.some(a => newTheirs.some(b => a.amount === b.amount && !same(a, b)))) return ask();
+  const totalMoved = [lists[1], lists[2]].every(list => orderPaymentsTotal(list) !== orderPaymentsTotal(lists[0]));
+  if (totalMoved && [...newMine, ...newTheirs].some(item => item.id.startsWith('total-'))) return ask();
   const total = orderPaymentsTotal(payments);
-  if (total < 0 || total > orderAmountValue(same(mine.amount, base.amount) ? theirs : mine)) return [mine, theirs];
+  if (total < 0 || total > orderAmountValue(same(mine.amount, base.amount) ? theirs : mine)) return ask();
   const logs = macMergeEntries(mine.logs || [], theirs.logs || []);
   const updated = String(mine.updated || '') > String(theirs.updated || '') ? mine.updated : theirs.updated;
   const deposit = mine.depositFromPaid && theirs.depositFromPaid ? { depositAmount:total, depositPercent:depositPercent(theirs.amount, total) } : {};
@@ -11936,11 +11947,12 @@ function orderPaymentsFor(raw, total, fill = {}) {
   if (extra < 0) list.push(build({ ...fill, amount:-extra }));
   return list.sort(byDate);
 }
-function newPaymentId() { return `pay-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`; }
+// kind：pay 是抽屉里一笔一笔记的；total 是改了已收总数、按差额补的，两个窗口合并时据此知道两边的不能直接相加。
+function newPaymentId(kind = 'pay') { return `${kind}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`; }
 // 改已收的唯一入口。total：累计已收；多出来的记成一笔（date 默认今天，channel 默认这张单的收款方式），少了从最近一笔往回减。
 // payments：抽屉里一笔一笔改过的记录，不传就用订单现在的。
 function setOrderPaid(order, total, { date, channel, payments = order.payments } = {}) {
-  const list = orderPaymentsFor(payments, total, { id:newPaymentId(), date:date || datePickerToday(), channel:channel || order.paymentChannel });
+  const list = orderPaymentsFor(payments, total, { id:newPaymentId('total'), date:date || datePickerToday(), channel:channel || order.paymentChannel });
   order.paidAmount = total;
   if (list.length) order.payments = list;
   else delete order.payments;
@@ -42415,6 +42427,20 @@ function uiDetailTakeTypedPayment(body) {
   uiDetailSetPayments(body, orderPaymentsFor([...before, { ...typed, id:newPaymentId(), amount }], orderPaymentsTotal(before) + amount));
   return () => { uiDetailSetPayments(body, before); uiDetailRestoreTypedPayment(typed); };
 }
+// 抽屉开着时，后台换进了另一个窗口改过的收款：抽屉里的清单还是旧的，照它存会把那边记的一笔盖掉。
+// 先换成最新的（没保存的输入留着），返回 true。没存成、留在内存里等重试的不算。
+function uiDetailRefreshPayments() {
+  const body = document.getElementById('orderDetailBody');
+  const order = state.orders.find(o => o.id === detailOrderId);
+  if (!order || !body?._cleanFingerprint || body._failedSave || body.dataset.saving) return false;
+  const shown = JSON.parse(JSON.parse(body._cleanFingerprint).payments || '[]');
+  if (macStableJson(shown) === macStableJson(order.payments || [])) return false;
+  openOrderDetail(order.id);
+  return true;
+}
+function uiDetailAskPaymentAgain() {
+  toast('另一个窗口刚改过这张单的收款，已换成最新的', { tone:'warn', desc:'这次还没有存，请核对后再点一次' });
+}
 function uiDetailPaymentDayOk(date) {
   if (date && date <= datePickerToday()) return true;
   toast(date ? '到账日不能是以后的日子' : '请填哪天到的', { tone:'error' });
@@ -42427,6 +42453,7 @@ async function uiDetailSavePayments(text, change) {
   const body = document.getElementById('orderDetailBody');
   const id = detailOrderId;
   if (!body || body.dataset.saving || !canSubmitStoredData()) return;
+  if (uiDetailRefreshPayments()) { uiDetailAskPaymentAgain(); return; }
   const revert = change(body);
   if (!revert) return;
   const only = Object.keys(uiDetailChangedValues()).every(key => ['paidAmount', 'payments'].includes(key));
@@ -42489,6 +42516,8 @@ document.getElementById('orderDetailBody')?.addEventListener('input', e => {
 async function uiDetailSave({ promote = false, said = null } = {}) {
   const body = document.getElementById('orderDetailBody');
   const busy = body?.dataset.saving || ['detailSaveBtn', 'detailPromoteBtn'].some(btnId => document.getElementById(btnId)?.dataset.morph === 'busy');
+  // 只改了备注这些：换成最新的收款接着存；打了一笔还没记的，先让人看一眼。
+  if (body && !busy && !said && uiDetailRefreshPayments() && uiDetailTypedPayment()) { uiDetailAskPaymentAgain(); return; }
   // 金额打在「收到一笔」里、直接点了保存：先记上这一笔。
   const revert = body && !busy ? uiDetailTakeTypedPayment(body) : null;
   if (revert === false) return;

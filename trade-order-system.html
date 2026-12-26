@@ -42860,9 +42860,9 @@ function piData(order, profile = {}, company = {}, today = datePickerToday()) {
   const total = roundMoneyValue(orderAmountValue(order));
   const all = normalizeOrderItems(order.items);
   const { total:itemsTotal, missing } = orderItemsTotal(all);
-  // 运费单独写在合计那一栏（只有运费一行时照样当明细写）。
+  // 运费单独写在合计那一栏（只有运费一行时照样当明细写）。有一项没填数量或单价时不写合计，运费也留在明细里，不然纸上就没有它了。
   const isShipping = item => /^(?:shipping|freight|shipping (?:fee|cost)|运费|快递费)$/i.test(item.name || '') && orderItemAmount(item) !== null;
-  const goods = all.some(item => !isShipping(item)) ? all.filter(item => !isShipping(item)) : all;
+  const goods = !missing && all.some(item => !isShipping(item)) ? all.filter(item => !isShipping(item)) : all;
   const shipping = all.filter(item => !goods.includes(item)).map(orderItemAmount);
   const gap = roundMoneyValue(total - itemsTotal);
   const sum = [];
@@ -43006,6 +43006,8 @@ async function exportPi(id) {
   try {
     // 抽屉里改了还没保存的先存上，纸上和订单里是同一份。没存成就停在这里，保存那边已经说了原因。
     if (detailOrderId === id && uiDetailUnsaved() && !await uiDetailSave()) return;
+    // 金额还没填（多半是草稿）：不能出一张总数写着 0 的给客户。
+    if (!(orderAmountValue(state.orders.find(item => item.id === id)) > 0)) return toast('订单金额还没填，填好再出 PI', { tone:'error' });
     const company = await piSettingsRequest();
     if (!company.companyName) { await askPiSettings(id); return; }
     const order = state.orders.find(item => item.id === id);

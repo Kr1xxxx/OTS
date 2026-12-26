@@ -73,6 +73,10 @@ async function main() {
     const partial = await paper({ items:[order.items[0], { name:'Free samples', qty:1, unit:'盒' }] });
     assert.deepEqual(partial.sum[0], ['Total', '$1,290.00 USD']);
     assert.deepEqual(partial.rows[1], ['Free samples', '1 box', '', '']);
+    // 这时运费留在明细里，不能从纸上消失。
+    const partialShipping = await paper({ items:[order.items[0], { name:'Free samples', qty:1, unit:'盒' }, order.items[2]] });
+    assert.deepEqual(partialShipping.rows.at(-1), ['Shipping', '1', '$110.00', '$110.00']);
+    assert.deepEqual(partialShipping.sum[0], ['Total', '$1,290.00 USD']);
     // 补成的「以前的已收」日期是猜的，不写给客户。
     assert.deepEqual((await paper({ payments:[{ id:'legacy', legacy:true, amount:200, date:'2026-11-20' }] })).sum[3], ['Deposit received', '−$200.00']);
     // 付清了：没有欠款，也不再写有效期。
@@ -178,6 +182,13 @@ async function main() {
     await page.waitForFunction(() => window.papers.length === 3);
     await page.evaluate(() => window.otsPdfDone({ error:'磁盘满了' }));
     await page.waitForFunction(() => [...document.querySelectorAll('.toast')].some(el => el.textContent.includes('PI 没有出成：磁盘满了')));
+
+    // 金额还没填的单（草稿）：不出总数是 0 的 PI。
+    await page.evaluate(() => { closeOrderDetail(); state.orders.push({ ...state.orders[0], id:'pi0', num:'K10107', isDraft:true, amount:0, paidAmount:0, payments:[] }); openOrderDetail('pi0'); });
+    await page.click('#detailPiBtn');
+    await page.waitForFunction(() => [...document.querySelectorAll('.toast')].some(el => el.textContent.includes('订单金额还没填，填好再出 PI')));
+    assert.equal(await page.evaluate(() => window.papers.length), 3);
+    assert.equal(await page.locator('#detailPiBtn').isDisabled(), false);
 
     // 标签多的单：上面一排按钮不压在标签上。
     await page.evaluate(() => { closeOrderDetail(); Object.assign(state.orders[0], { stage:'shipment', urgentOrder:true, partialShipment:true }); openOrderDetail('pi1'); });

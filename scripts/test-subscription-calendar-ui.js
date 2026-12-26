@@ -98,7 +98,7 @@ const now = new Date('2026-03-18T10:00:00+08:00');
     const report = box.locator('.subs-cal-rep');
     assert.equal(await report.locator('.subs-cal-lb').innerText(), '本月续费支出');
     assert.equal(await report.locator('.subs-cal-tot').innerText(), '¥262.00');
-    assert.match(await report.locator('.subs-cal-sub').innerText(), /^待扣 ¥90\.00 · 4 笔\s+\+36% 较上月$/);
+    assert.match(await report.locator('.subs-cal-sub').innerText(), /^4 笔 · 待扣 ¥90\.00\s+\+36% 较上月$/);
     assert.equal(await report.locator('.subs-cal-pn').innerText(), '2月\n¥193.00\n4月\n¥193.00\n预计');
     const bars = report.locator('.subs-cal-bar');
     assert.deepEqual(await bars.locator('em').allInnerTexts(), ['10月', '11月', '12月', '1月', '2月', '3月']);

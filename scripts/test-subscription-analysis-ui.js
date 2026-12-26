@@ -102,7 +102,7 @@ function seededStore() {
     // Arc donut: hovering a legend row reads it in the centre, pressing it hides the segment and the rest redistribute.
     const category = page.locator('#subsArcCategory');
     const centre = () => category.locator('.arc-center').innerText();
-    await endsOn(centre, /每月合计\s*¥168\.98\s*3 项/);
+    await endsOn(centre, /每月合计\s*¥168\.98\s*3 类/);
     await endsOn(() => category.locator('.arc-legend').innerText(), /软件\s*1 项\s*¥21\.23\s*13%\s*AI\s*1 项\s*¥142\.00\s*84%\s*其他\s*1 项\s*¥5\.75\s*3%/);
     await category.locator('.arc-row[data-key="AI"]').hover();
     await endsOn(centre, /AI\s*¥142\.00\s*占 84%/);
@@ -110,7 +110,7 @@ function seededStore() {
     await category.locator('.arc-row[data-key="其他"]').click();
     await page.mouse.move(5, 5);
     assert.equal(await category.locator('.arc-row[data-key="其他"]').getAttribute('aria-pressed'), 'false');
-    await endsOn(centre, /每月合计\s*¥163\.23\s*2 项/);
+    await endsOn(centre, /每月合计\s*¥163\.23\s*2 类/);
     await category.locator('.arc-row[data-key="其他"]').click();
     await page.mouse.move(5, 5);
     assert.match(await page.locator('#subsArcMethod .arc-legend').innerText(), /信用卡[\s\S]*未填写[\s\S]*支付宝/);

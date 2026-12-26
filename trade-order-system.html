@@ -3575,6 +3575,10 @@ html[data-theme] .analysis-trend-row > span:nth-last-child(-n+2), html[data-them
 html[data-theme] .analysis-trend-row > span:first-child { white-space:nowrap; }
 html[data-theme] button.analysis-trend-row.is-current { background:color-mix(in srgb, var(--accent) 6%, transparent); }
 html[data-theme] button.business-product-row { padding:6px 0; }
+/* 客户从哪来：还没填来源的那一行用灰条，名字后面跟「去补」。 */
+html[data-theme] .business-product-row.is-missing .business-product-fill { background:var(--gray-400); }
+html[data-theme] .business-product-row.is-missing .business-product-name span { margin-left:8px; color:var(--accent-ink); }
+html[data-theme] #analysisSourceReturn:empty { display:none; }
 html[data-theme] .analysis-action-row > span:nth-child(2) { display:flex; flex-direction:column; align-items:flex-end; gap:1px; }
 html[data-theme] .analysis-action-row > span:nth-child(2) small { color:var(--gray-500); }
 html[data-theme] .analysis-attention-more { margin:10px 0 0; padding:0; font-size:13px; }
@@ -5575,7 +5579,6 @@ html[data-theme] #combinedOrderForm .order-head-fields { margin-top:0; gap:10px;
 html[data-theme] #combinedOrderForm .order-head-field { position:relative; }
 html[data-theme] #combinedOrderForm .order-head-field .customer-field-hint { position:absolute; top:calc(100% + 4px); right:0; margin:0; white-space:nowrap; }
 html[data-theme] .combined-customer-more[hidden] { display:none; }
-html[data-theme] #combinedCustomerForm [data-customer-multi-kind="emails"] { grid-column:1 / -1; }
 html[data-theme] .combined-more-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 10px 8px 12px; border:1px dashed var(--surface-border-strong, var(--surface-border)); border-radius:12px; color:var(--gray-600); font-size:12px; line-height:18px; }
 html[data-theme] .combined-more-row > span { min-width:0; }
 html[data-theme] .combined-more-row .btn { flex:none; }
@@ -5915,6 +5918,15 @@ html[data-theme] .customer-merge-swap { display:grid; place-items:center; width:
 html[data-theme] .customer-merge-swap:hover { background:var(--surface-soft); }
 html[data-theme] .customer-merge-swap:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 html[data-theme] .customer-merge-modal .pick-field > .field { margin:0; }
+/* 补来源：一位客户一行，左边名字和看出来的依据，右边下拉。 */
+html[data-theme] .source-rows { border:1px solid var(--surface-border); border-radius:14px; }
+html[data-theme] .source-row { display:grid; grid-template-columns:minmax(0, 1fr) 148px; gap:12px; align-items:center; padding:7px 8px 7px 14px; }
+html[data-theme] .source-row + .source-row { border-top:1px solid var(--surface-border); }
+html[data-theme] .source-row b { display:block; font-size:14px; font-weight:500; color:var(--gray-900); overflow-wrap:anywhere; }
+html[data-theme] .source-row small { display:block; font-size:12px; line-height:1.5; color:var(--gray-600); overflow-wrap:anywhere; }
+html[data-theme] .source-row .app-select { height:36px; min-height:36px; font-size:13px; }
+html[data-theme] .source-modal .pick-label { align-items:center; }
+html[data-theme] .source-modal .pick-label .app-select { width:148px; height:32px; min-height:32px; margin-right:9px; font-size:13px; font-weight:400; }
 @media (max-width: 560px) {
   html[data-theme] .confirm-rows > div { grid-template-columns:64px minmax(0, 1fr); }
   html[data-theme] .confirm-rows > div > :is(.to, .aside) { grid-column:2; }
@@ -7594,13 +7606,18 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
               <div class="business-product-contribution" id="businessProductContribution"></div>
               <div class="analysis-mix" id="analysisCustomerMix"></div>
             </section>
+            <section class="panel">
+              <div class="section-head"><div class="analysis-head"><div class="section-title">客户从哪来</div><div class="section-meta" id="analysisSourcesMeta"></div></div></div>
+              <div class="business-product-contribution" id="analysisSources"></div>
+              <div class="analysis-mix" id="analysisSourceReturn" style="--mix-cols:2"></div>
+            </section>
             <section class="panel analysis-attention">
               <div class="section-head"><div class="analysis-head"><div class="section-title">现在需要关注</div><div class="section-meta">截至今天 · 所有月份</div></div><button class="link-btn" type="button" data-analysis-list="outstanding">查看全部待收订单 <span>→</span></button></div>
               <div id="analysisAttention"></div>
             </section>
           </div>
         </div>
-        <p class="analysis-footnote"><span id="businessRateStatus"></span>。草稿和报价阶段的订单不计。已收为这些订单截至目前的累计收款，不是当月现金到账。这里只看收入，扣掉成本以后剩多少在「利润」页。</p>
+        <p class="analysis-footnote"><span id="businessRateStatus"></span>。草稿和报价阶段的订单不计。已收为这些订单截至目前的累计收款，不是当月现金到账。这里除了「客户从哪来」里的阿里，只看收入，扣掉成本以后剩多少在「利润」页。</p>
       </section>
     </section>
 
@@ -7721,6 +7738,8 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
               <option value="orders">订单数量</option>
               <option value="name">客户名称</option>
             </select>
+            <select class="inline-select" id="customerSourceFilter" aria-label="按来源筛选客户"><option value="">全部来源</option></select>
+            <button class="btn" type="button" id="customerSourceFillBtn" data-fill-sources hidden></button>
           </div>
           <div class="customer-table">
             <div class="customer-list" id="customerList"></div>
@@ -7897,7 +7916,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
             </div>
           </div>
           <div class="settings-panel" data-settings-panel="customer">
-            <div class="section-head"><div><div class="section-title">客户设置</div><div class="section-meta">维护客户标签、客户等级和常用收款方式</div></div></div>
+            <div class="section-head"><div><div class="section-title">客户设置</div><div class="section-meta">维护客户标签、客户等级、常用收款方式和客户来源</div></div></div>
             <div class="settings-card">
               <div><strong>客户标签</strong><div class="muted">新增后可在客户档案中直接套用。</div></div>
               <div class="tag-manager-add"><input id="settingsTagInput" placeholder="例如 月结"><button class="btn" id="settingsAddTagBtn" type="button">添加标签</button></div>
@@ -7924,6 +7943,11 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
               <div><strong>常用收款方式</strong><div class="muted">用于客户档案里「常用收款方式」的下拉选项。</div></div>
               <div class="tag-manager-add"><input id="settingsPaymentInput" placeholder="例如 信用证 L/C"><button class="btn" id="settingsAddPaymentBtn" type="button">添加收款方式</button></div>
               <div class="settings-list" id="settingsPaymentList"></div>
+            </div>
+            <div class="settings-card">
+              <div><strong>客户来源</strong><div class="muted">用于客户档案里「来源」的下拉选项，经营分析按它看客户从哪来。删掉一个，已经这样填的客户不变。</div></div>
+              <div class="tag-manager-add"><input id="settingsSourceInput" placeholder="例如 TikTok"><button class="btn" id="settingsAddSourceBtn" type="button">添加来源</button></div>
+              <div class="settings-list" id="settingsSourceList"></div>
             </div>
           </div>
           <div class="settings-panel" data-settings-panel="order">
@@ -8650,6 +8674,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
         <div class="field customer-multi-field" data-customer-multi-kind="contacts"><div class="customer-multi-field-head"><label>联系人</label><button class="customer-multi-add" type="button" data-add-customer-value="contacts">＋联系人</button></div><div class="customer-multi-list"><div class="customer-multi-row" data-customer-primary-row><input name="contact" data-customer-multi-input maxlength="120" placeholder="联系人姓名"></div></div></div>
         <div class="field customer-multi-field" data-customer-multi-kind="phones"><div class="customer-multi-field-head"><label>联系电话</label><button class="customer-multi-add" type="button" data-add-customer-value="phones">＋电话</button></div><div class="customer-multi-list"><div class="customer-multi-row" data-customer-primary-row><input name="phone" data-customer-multi-input type="tel" placeholder="例如 +44 7700 900127"></div></div></div>
         <div class="field customer-multi-field" data-customer-multi-kind="emails"><div class="customer-multi-field-head"><label>邮箱</label><button class="customer-multi-add" type="button" data-add-customer-value="emails">＋邮箱</button></div><div class="customer-multi-list"><div class="customer-multi-row" data-customer-primary-row><input name="email" data-customer-multi-input type="email" placeholder="name@example.com"></div></div></div>
+        <div class="field"><label>来源</label><select name="source"></select></div>
         <div class="field span-2 customer-multi-field" data-customer-multi-kind="addresses"><div class="customer-multi-field-head"><label>客户地址</label><button class="customer-multi-add" type="button" data-add-customer-value="addresses">＋地址</button></div><div class="customer-multi-list"><div class="customer-multi-row" data-customer-primary-row><textarea name="address" data-customer-multi-input rows="3" maxlength="1000" placeholder="客户收货地址 / 公司地址"></textarea></div></div></div>
         <div class="customer-preference-block">
           <div class="customer-trade-preference-grid">
@@ -8703,13 +8728,14 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
         </div>
         <form class="combined-form" id="combinedCustomerForm" novalidate>
           <input type="hidden" name="originalName">
-          <!-- 和「新建客户」第一组「基本资料」同样 6 格；其余收进「更多资料」，识别到其中某项时自动展开。收起的格子照样会存。 -->
+          <!-- 和「新建客户」第一组「基本资料」同样 7 格；其余收进「更多资料」，识别到其中某项时自动展开。收起的格子照样会存。 -->
           <div class="form-grid">
             <div class="field"><label>客户名称<em class="subs-req">*</em></label><input name="name" required></div>
             <div class="field"><label>国家 / 地区</label><input name="country" data-country-input autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" placeholder="输入国家 / 地区筛选"></div>
             <div class="field customer-multi-field" data-customer-multi-kind="contacts"><div class="customer-multi-field-head"><label>联系人</label><button class="customer-multi-add" type="button" data-add-customer-value="contacts">＋联系人</button></div><div class="customer-multi-list"><div class="customer-multi-row" data-customer-primary-row><input name="contact" data-customer-multi-input maxlength="120" placeholder="联系人姓名"></div></div></div>
             <div class="field customer-multi-field" data-customer-multi-kind="phones"><div class="customer-multi-field-head"><label>联系电话</label><button class="customer-multi-add" type="button" data-add-customer-value="phones">＋电话</button></div><div class="customer-multi-list"><div class="customer-multi-row" data-customer-primary-row><input name="phone" data-customer-multi-input type="tel" placeholder="例如 +44 7700 900127"></div></div></div>
             <div class="field customer-multi-field" data-customer-multi-kind="emails"><div class="customer-multi-field-head"><label>邮箱</label><button class="customer-multi-add" type="button" data-add-customer-value="emails">＋邮箱</button></div><div class="customer-multi-list"><div class="customer-multi-row" data-customer-primary-row><input name="email" data-customer-multi-input type="email" placeholder="name@example.com"></div></div></div>
+            <div class="field"><label>来源</label><select name="source"></select></div>
             <div class="field span-2 customer-multi-field" data-customer-multi-kind="addresses"><div class="customer-multi-field-head"><label>客户地址</label><button class="customer-multi-add" type="button" data-add-customer-value="addresses">＋地址</button></div><div class="customer-multi-list"><div class="customer-multi-row" data-customer-primary-row><textarea name="address" data-customer-multi-input rows="3" maxlength="1000" placeholder="客户收货地址 / 公司地址"></textarea></div></div></div>
           </div>
           <div class="combined-more-row">
@@ -8864,6 +8890,26 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
       <div class="order-action-group">
         <button class="btn" type="button" id="customerMergeCancelBtn">取消</button>
         <button class="btn btn-danger" type="button" id="customerMergeGoBtn" disabled>合并</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="customerSourceModal" aria-hidden="true">
+  <div class="modal confirm-modal pick-modal source-modal" role="dialog" aria-modal="true" aria-labelledby="customerSourceTitle" aria-describedby="customerSourceSub">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="customerSourceTitle">补来源</div>
+        <div class="pick-sub" id="customerSourceSub"></div>
+      </div>
+      <button class="btn btn-small" id="customerSourceCloseBtn" type="button">关闭</button>
+    </div>
+    <form class="modal-body" id="customerSourceForm"></form>
+    <div class="modal-foot">
+      <div class="pick-foot-info" id="customerSourceFootInfo" aria-live="polite"></div>
+      <div class="order-action-group">
+        <button class="btn" type="button" id="customerSourceCancelBtn">取消</button>
+        <button class="btn btn-primary" type="submit" form="customerSourceForm" id="customerSourceSaveBtn">保存</button>
       </div>
     </div>
   </div>
@@ -9599,6 +9645,7 @@ const carrierDefs = [
 ];
 
 const defaultPaymentMethods = ['T/T 银行转账', 'PayPal', 'Stripe', '西联 Western Union', '现金 Cash', '其他 Other'];
+const defaultCustomerSources = ['阿里国际站', '独立站', 'Instagram', 'WhatsApp', '老客户介绍', '展会', '其他'];
 const defaultCustomerTags = ['老客户', '月结', '高复购', '样品客户', '复购客户'];
 const defaultCustomerLevels = ['A级钻石客户', 'B级翡翠客户', 'C级白金客户', 'D级黄金客户', 'E级白银客户', 'F级青铜客户'];
 const legacyCustomerLevels = ['重点客户', '活跃客户', '普通客户', '观察客户', '未成交客户'];
@@ -10464,6 +10511,8 @@ function macEnterConflict() {
 // #region The state object, list filters, snoozed tasks
 let state = loadState();
 let customerGroupFilter = 'all';
+// 客户页按来源筛选：'' 全部，'missing' 还没填来源，'source:<来源>' 某一个来源。
+let customerSourceFilter = '';
 let logisticsCarrierFilter = 'all';
 let boardProductFilter = 'all';
 let taskInboxFilter = 'all';
@@ -11251,7 +11300,7 @@ function macMergeHasDuplicateNums(data) {
 }
 const macMergeSettingLabels = {
   orderSettings:'订单设置', boardCardSettings:'卡片设置', exchangeSettings:'汇率设置', profitSettings:'利润算法', paymentMethods:'客户常用收款方式', customerTags:'客户标签',
-  customerLevels:'客户等级', customerLevelRules:'等级规则', owners:'负责人', performanceTargets:'业绩目标', doneTasks:'待办处理记录',
+  customerSources:'客户来源', customerLevels:'客户等级', customerLevelRules:'等级规则', owners:'负责人', performanceTargets:'业绩目标', doneTasks:'待办处理记录',
   snoozedTasks:'稍后处理的待办', customerDuplicateIgnores:'客户去重设置', trackingLookups:'物流查询记录'
 };
 function macConflictValueText(value) {
@@ -12303,6 +12352,8 @@ function normalizeState(raw) {
     performanceTargets: raw.performanceTargets || {},
     customers: normalizeCustomerProfiles({ ...baseCustomerProfiles, ...(raw.customers || {}) }),
     paymentMethods: Array.from(new Set((raw.paymentMethods ? raw.paymentMethods : defaultPaymentMethods).map(renamedPaymentChannel))),
+    // 客户来源的选项，设置里增减；空了才用默认。
+    customerSources: (sources => sources.length ? sources : [...defaultCustomerSources])(uniqueList(raw.customerSources)),
     // 和付款方式一样：存下的有就用存下的（删掉的内置标签不再补回来），空了才用默认。
     customerTags: (tags => tags.length ? tags : uniqueList(defaultCustomerTags))(uniqueList((raw.customerTags || []).filter(tag => !legacyCustomerLevels.includes(tag)))),
     customerLevels: normalizeCustomerLevels(raw.customerLevels || defaultCustomerLevels),
@@ -13689,7 +13740,7 @@ function renderAnalysisCompare(cur, prev, month, currentMonth) {
 // 「现在需要关注」两组的开合：记在这里，重画时不再全部展开。
 const analysisAttentionOpen = { receivables:true, overdue:true };
 const analysisAttentionLimit = 8;
-function renderAnalysisPage() {
+function renderAnalysisPage({ entering = false } = {}) {
   if (!document.getElementById('analysisProduct')) return;
   analysisMonthFallback();
   const product = document.getElementById('analysisProduct').value;
@@ -13714,6 +13765,7 @@ function renderAnalysisPage() {
   const mixEl = document.getElementById('analysisCustomerMix');
   mixEl.style.setProperty('--mix-cols', String(mixCells.length));
   mixEl.innerHTML = mixCells.map(([label,count]) => '<div class="analysis-rank"><span></span><span>' + label + '</span><strong>' + count + ' 单</strong><span>' + (total ? Math.round(count/total*100) : 0) + '%</span></div>').join('') + '<p class="section-meta">按现有订单历史判断，不等于新建客户档案数。</p>';
+  renderAnalysisSources({ entering });
   // 未收清按待收 USD 从大到小，只列前 8 条（以前全部列出，47 单时 4000 多像素长）；summary 写合计；行里主金额用 USD、原币种放小字。
   const dueUsd = o => Math.max(0, orderAmountUsd(o) - orderPaidUsd(o));
   const groups = [
@@ -13753,9 +13805,9 @@ function orderReceipts(orders) {
 function usdDueTotal(orders) {
   return orders.reduce((sum, order) => sum + orderDueUsd(order), 0);
 }
-function rmbMoney(value) {
+function rmbMoney(value, digits = 0) {
   if (amountsHidden) return amountMask;
-  return `¥${formatNumber(Math.round(Number(value || 0)))}`;
+  return `¥${formatNumber(Math.round(Number(value || 0) * 10 ** digits) / 10 ** digits, digits, digits)}`;
 }
 function getExchangeSettings() {
   state.exchangeSettings = normalizeExchangeSettings(state.exchangeSettings);
@@ -19917,7 +19969,7 @@ function renderPageContent(page, { entering = false } = {}) {
     'search-results': renderFullSearchResults,
     logistics: () => { renderLogistics(); renderPriceHistory(); },
     amount: () => { renderMonthSelects(); renderAmountReport(); },
-    analysis: renderAnalysisPage,
+    analysis: () => renderAnalysisPage({ entering }),
     targets: renderPerformanceTargets,
     profit: () => renderProfitPage({ entering }),
     platform: () => renderCostPage('platform', { entering }),
@@ -22022,9 +22074,11 @@ function renderSettings() {
   if (!state.customerLevels.length) state.customerLevels = [...defaultCustomerLevels];
   if (!state.paymentMethods.length) state.paymentMethods = [...defaultPaymentMethods];
   if (!state.customerTags.length) state.customerTags = [...defaultCustomerTags];
+  state.customerSources = customerSourceList();
   renderSettingsList('settingsTagList', state.customerTags, 'customerTags');
   renderSettingsList('settingsLevelList', state.customerLevels, 'customerLevels');
   renderSettingsList('settingsPaymentList', state.paymentMethods, 'paymentMethods');
+  renderSettingsList('settingsSourceList', state.customerSources, 'customerSources');
   state.customerLevelRules = normalizeCustomerLevelRules(state.customerLevelRules);
   const levelForm = document.getElementById('levelRuleForm');
   if (levelForm) settingsFormFill(levelForm, renderLevelRuleTable);
@@ -22441,6 +22495,7 @@ function jumpToCustomerProfile(name) {
   const search = document.getElementById('customerSearch');
   if (search) search.value = name;
   customerGroupFilter = 'all';
+  customerSourceFilter = '';
   renderCustomers();
   requestAnimationFrame(() => openCustomerModal(name, { viewOnly:true }));
 }
@@ -25173,7 +25228,7 @@ function focusCustomerDuplicateNext() {
   const target = document.querySelector('#customerDuplicateAlerts [data-duplicate-view]') || document.getElementById('customerSearch');
   if (target && target.getClientRects().length && !document.querySelector('.modal-backdrop.open')) target.focus({ preventScroll:true });
 }
-const customerMergeFieldLabels = { country:'国家', currency:'币种', level:'等级', paymentMethod:'收款方式', paymentEmail:'付款邮箱', productType:'产品', owner:'负责人', alibabaId:'阿里 ID', repurchaseCycle:'复购周期（天）', nextFollow:'下次跟进', primaryContactMethod:'首选联系方式' };
+const customerMergeFieldLabels = { country:'国家', currency:'币种', level:'等级', paymentMethod:'收款方式', paymentEmail:'付款邮箱', productType:'产品', owner:'负责人', source:'来源', alibabaId:'阿里 ID', repurchaseCycle:'复购周期（天）', nextFollow:'下次跟进', primaryContactMethod:'首选联系方式' };
 // 两边都有、但不一样的单值字段：合并后以保留的这份为准，另一份的值写进备注，不静默丢掉。
 function customerMergeConflicts(primary = {}, secondary = {}) {
   return Object.keys(customerMergeFieldLabels).map(key => {
@@ -25407,7 +25462,7 @@ async function runCustomerMerge(primaryName, secondaryName) {
     secondary:Object.hasOwn(state.customers, secondaryName) ? JSON.parse(JSON.stringify(state.customers[secondaryName])) : undefined
   };
   const before = customerChangeSnapshot();
-  const scalarFields = ['country','contact','email','address','currency','productType','owner','level','paymentMethod','paymentEmail','alibabaId','repurchaseCycle','nextFollow','primaryContactMethod'];
+  const scalarFields = ['country','contact','email','address','currency','productType','owner','level','paymentMethod','paymentEmail','source','alibabaId','repurchaseCycle','nextFollow','primaryContactMethod'];
   const merged = { ...secondary, ...primary, client:targetName };
   scalarFields.forEach(key => { merged[key] = primary[key] || secondary[key] || ''; });
   const mergedContacts = normalizeCustomerContactFields({
@@ -25643,12 +25698,14 @@ function renderCustomers() {
     }).join('');
   }
   const activeGroup = groupDefs.find(g => g.id === customerGroupFilter) || groupDefs[0];
+  renderCustomerSourceTools(baseCustomers);
   const sort = document.getElementById('customerSort')?.value || 'recent';
   const customers = baseCustomers.filter(c => {
     const orderText = c.orders.map(o => `${o.num || ''} ${o.trackingNumber || ''} ${o.note || ''}`).join(' ');
     const text = `${globalSearchText(c)} ${c.client} ${c.country || ''} ${c.productType || ''} ${c.paymentMethod || ''} ${c.paymentEmail || ''} ${c.tags.join(' ')} ${orderText}`;
     const queryOk = !query || searchTextMatches(text, query);
-    return queryOk && activeGroup.test(c);
+    const sourceOk = !customerSourceFilter || (customerSourceFilter === 'missing' ? !c.source : `source:${c.source}` === customerSourceFilter);
+    return queryOk && sourceOk && activeGroup.test(c);
   }).sort((a, b) => {
     if (sort === 'sales') return b.total - a.total || a.client.localeCompare(b.client);
     if (sort === 'due') return b.due - a.due || b.total - a.total;
@@ -25693,8 +25750,8 @@ function renderCustomers() {
       </div>
     `;
     }).join('') || (baseCustomers.length
-      ? revisiting && !query ? emptyStateHtml({ icon:'check', title:'现在没有该回访的客户', text:'下过两次单以上的客户，隔得比平时久了会列在这里。' })
-        : emptyStateHtml({ icon:'search', title:'没有符合条件的客户', text:'换个关键词，或者换一个等级、分组再看。' })
+      ? revisiting && !query && !customerSourceFilter ? emptyStateHtml({ icon:'check', title:'现在没有该回访的客户', text:'下过两次单以上的客户，隔得比平时久了会列在这里。' })
+        : emptyStateHtml({ icon:'search', title:'没有符合条件的客户', text:'换个关键词，或者换一个分组、来源再看。' })
       : emptyStateHtml({ icon:'users', title:'还没有客户', text:'新建客户，或者保存第一张订单时自动建档。',
         action:`<button class="btn btn-small btn-primary" type="button" data-new-customer>${uiIcon('plus')}新建客户</button>` }))}
   `;
@@ -25800,7 +25857,7 @@ function renderCustomerDetailView(name = '', data = {}) {
     [contacts.length, '联系人'], [record.phones?.length, '电话'], [record.emails?.length, '邮箱'],
     [contactMethods !== '未设置', '主要联系方式'], [record.alibabaId, '阿里 ID'],
     [record.country, '国家'], [record.addresses?.length, '详细地址'],
-    [record.paymentMethod, '常用收款方式'], [record.productType, '产品类型'], [record.paymentEmail, '付款邮箱'],
+    [record.paymentMethod, '常用收款方式'], [record.productType, '产品类型'], [record.paymentEmail, '付款邮箱'], [record.source, '来源'],
     [record.repurchaseCycle, '复购周期'], [record.permanentNote, '永久备注'], [record.note, '客户备注']
   ].filter(([filled]) => !filled).map(([, label]) => label);
   const kv = (label, value, state = '') => value || state ? `<div class="customer-rail-kv"><span>${label}</span><strong class="${value ? '' : 'is-empty'}">${escapeAttr(value || state)}</strong></div>` : '';
@@ -25825,6 +25882,7 @@ function renderCustomerDetailView(name = '', data = {}) {
       <div class="customer-info-title">客户管理</div>
       ${kv('客户等级', record.level, '自动判断')}
       ${kv('负责人', record.owner, '未分配')}
+      ${kv('来源', record.source)}
       ${kv('复购周期', record.repurchaseCycle ? `${record.repurchaseCycle} 天` : '')}
       ${kv('下次跟进', record.repurchaseDate)}`),
     missing.length ? `<section class="customer-rail-section customer-rail-missing">还没填：${missing.join('、')}<button class="link-btn" type="button" data-customer-fill-missing>去填写 <span>→</span></button></section>` : ''
@@ -25946,6 +26004,7 @@ function openCustomerModal(name = '', { viewOnly = true } = {}) {
   ].filter(([, defaulted]) => defaulted).map(([key]) => [key, String(form.elements[key]?.value ?? '')]));
   form.elements.paymentEmail.value = data.paymentEmail || '';
   form.elements.alibabaId.value = data.alibabaId || '';
+  setCustomerSourceSelect(form.elements.source, data.source || '');
   syncCustomerContactPreferenceFields(form, data, { isNew });
   form.elements.tags.value = normalizeTags(data.tags || data.tag || data.level || '').join(', ');
   syncCustomerTags(form.elements.tags.value);
@@ -26024,6 +26083,7 @@ function customerChangeSummary(before, after) {
     ['paymentMethod', '常用收款方式'],
     ['paymentEmail', '付款邮箱'],
     ['alibabaId', '阿里 ID'],
+    ['source', '来源'],
     ['primaryContactMethod', '主要联系方式'],
     ['alternativeContactMethods', '可选联系方式'],
     ['repurchaseCycle', '复购周期'],
@@ -26182,6 +26242,7 @@ function buildCustomerSavePayload(data = {}, previousProfile = {}, oldName = '',
     paymentMethod,
     paymentEmail: normalizeCustomerEmail(data.paymentEmail),
     alibabaId: String(data.alibabaId ?? previousProfile.alibabaId ?? '').trim(),
+    source: String(data.source ?? previousProfile.source ?? '').trim(),
     ...contactPreferences,
     repurchaseCycle: data.repurchaseCycle || '',
     tags,
@@ -26386,6 +26447,182 @@ async function leaveOrderUnderCustomerModal(sub) {
   return !orderModal.classList.contains('open');
 }
 // #endregion
+// #region Customer sources: where a customer came from, filling in the missing ones
+// 来源（customer.source）：这位客户从哪来的，选项在 state.customerSources（设置 › 客户设置）里增减。没填是空的，不算成「其他」。
+function customerSourceList() {
+  const list = uniqueList(state.customerSources);
+  return list.length ? list : [...defaultCustomerSources];
+}
+// 设置里可以改名，所以名字里带「阿里」或 Alibaba 的都算阿里：猜来源、和平台费用放在一起算都用它。
+function isAlibabaSource(source = '') { return /阿里|alibaba/i.test(source); }
+// 选项里已经删掉、但这位客户还是这样填的，临时补一项，不然一保存就被清空。
+function setCustomerSourceSelect(select, value = select.value, blank = '未设置') {
+  setSelectOptions(select, [{ value:'', label:blank }, ...uniqueList([...customerSourceList(), value]).map(source => ({ value:source, label:source }))]);
+  select.value = value;
+}
+function customersMissingSource() { return clientHistory().filter(client => !client.source); }
+// 客户页工具条：来源筛选（设置里的，加上已经删掉但还有客户在用的）和「补来源」按钮。都填好了按钮就不出现。
+function renderCustomerSourceTools(customers) {
+  const missing = customers.filter(client => !client.source).length;
+  const options = [
+    ...uniqueList([...customerSourceList(), ...customers.map(client => client.source)]).map(source => ({ value:`source:${source}`, label:source })),
+    ...(missing ? [{ value:'missing', label:'还没填来源' }] : [])
+  ];
+  if (!options.some(option => option.value === customerSourceFilter)) customerSourceFilter = '';
+  const select = document.getElementById('customerSourceFilter');
+  setSelectOptions(select, [{ value:'', label:'全部来源' }, ...options]);
+  select.value = customerSourceFilter;
+  const button = document.getElementById('customerSourceFillBtn');
+  button.hidden = !missing;
+  button.textContent = `补来源 · ${missing} 位`;
+}
+// 先猜一个，只认看得出是阿里的三种：填了阿里 ID、主要在阿里巴巴上联系、每一单都是阿里巴巴收款。别的看不出来，留给他选。
+// 常用收款方式不算：没填的档案一律默认成阿里巴巴。
+function guessCustomerSource(client, orders) {
+  const source = customerSourceList().find(isAlibabaSource);
+  if (!source) return null;
+  if (String(client.alibabaId || '').trim()) return { source, why:'档案里有阿里 ID' };
+  if (client.primaryContactMethod === '阿里巴巴') return { source, why:'主要在阿里巴巴上联系' };
+  if (orders.length && orders.every(order => order.paymentChannel === '阿里巴巴')) return { source, why:orders.length > 1 ? `${orders.length} 单都是阿里巴巴收款` : '1 单，阿里巴巴收款' };
+  return null;
+}
+function openCustomerSourceModal() {
+  if (!canSubmitStoredData()) return;
+  const rows = customersMissingSource().map(client => {
+    const orders = state.orders.filter(order => order.client === client.client && !order.isDraft);
+    const guess = guessCustomerSource(client, orders);
+    const known = [orders.length ? `${orders.length} 单` : '还没有订单', uniqueList(orders.map(order => order.paymentChannel)).join('、'), orderListCountryShort(client.country)];
+    return { name:client.client, count:orders.length, source:guess?.source || '', why:guess?.why || known.filter(Boolean).join(' · ') };
+  }).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  if (!rows.length) return;
+  const guessed = rows.filter(row => row.source);
+  const unknown = rows.filter(row => !row.source);
+  const group = (id, label, list, tool = '') => list.length ? `<div class="pick-field" id="${id}">
+      <div class="pick-label"><span>${label}<span class="pick-count">${list.length} 位</span></span>${tool}</div>
+      <div class="source-rows">${list.map(row => `<div class="source-row"><div><b>${escapeAttr(autoCapitalizeCustomerName(row.name))}</b><small>${escapeAttr(row.why)}</small></div>
+        <select class="inline-select" name="picked" data-source-client="${escapeAttr(row.name)}" data-source-guess="${escapeAttr(row.source)}" aria-label="${escapeAttr(row.name)} 的来源"></select></div>`).join('')}</div>
+    </div>` : '';
+  const form = document.getElementById('customerSourceForm');
+  form.innerHTML = group('customerSourceGuessed', '看得出来的，已经选好', guessed)
+    + group('customerSourceUnknown', '看不出来的', unknown, unknown.length > 1 ? '<select class="inline-select" data-source-rest aria-label="没选的都选成同一个来源"></select>' : '');
+  form.querySelectorAll('[data-source-client]').forEach(select => setCustomerSourceSelect(select, select.dataset.sourceGuess, '先空着'));
+  form.querySelectorAll('[data-source-rest]').forEach(select => setCustomerSourceSelect(select, '', '空着的都选…'));
+  enhanceBinarySelects(form);
+  document.getElementById('customerSourceSub').textContent = guessed.length ? '先按收款方式和阿里 ID 选好了一部分，看一眼，不对的改掉' : `${rows.length} 位客户还没填来源`;
+  syncCustomerSourceFoot();
+  const modal = document.getElementById('customerSourceModal');
+  modal.__initialFocus = guessed.length ? document.getElementById('customerSourceSaveBtn') : form.querySelector('.app-select-button');
+  setModalOpenState(modal, true);
+  resetModalScroll(modal);
+  uiFormMarkClean(form);
+}
+function syncCustomerSourceFoot() {
+  const selects = [...document.querySelectorAll('#customerSourceForm [data-source-client]')];
+  const picked = selects.filter(select => select.value).length;
+  const save = document.getElementById('customerSourceSaveBtn');
+  save.disabled = !picked;
+  save.textContent = picked ? `保存 ${picked} 位` : '保存';
+  document.getElementById('customerSourceFootInfo').textContent = picked < selects.length ? `${selects.length - picked} 位先空着，以后还能补` : '';
+}
+function closeCustomerSourceModal() {
+  const modal = document.getElementById('customerSourceModal');
+  setModalOpenState(modal, false);
+  resetModalScroll(modal);
+}
+async function closeCustomerSourceGuarded() {
+  const form = document.getElementById('customerSourceForm');
+  if (uiFormDirty(form) && !await uiConfirmDiscard(form, '补来源')) return;
+  closeCustomerSourceModal();
+}
+function saveCustomerSources() {
+  if (!canSubmitStoredData()) return;
+  const picked = new Map([...document.querySelectorAll('#customerSourceForm [data-source-client]')].filter(select => select.value).map(select => [select.dataset.sourceClient, select.value]));
+  // 弹窗开着时别的窗口已经填过、改名或删掉的不动。
+  const targets = customersMissingSource().filter(client => picked.has(client.client));
+  closeCustomerSourceModal();
+  if (!targets.length) return;
+  state.customers = state.customers || {};
+  const time = nowText();
+  const changes = targets.map(client => {
+    const name = client.client;
+    const before = state.customers[name];
+    const source = picked.get(name);
+    // 只有订单、还没建档的客户：和第一次保存档案一样，国家、币种、收款方式、产品按订单里的写进去。只写来源的话，收款方式会被当成默认的阿里巴巴。
+    const profile = before || { client:name, country:client.country || '', currency:client.currency || 'USD', productType:client.productType || '', paymentMethod:normalizePaymentChannelValue(client.paymentChannel || '') };
+    // 更新时间不动：一次补几十位，客户页「最近更新」的顺序不该跟着全乱。
+    state.customers[name] = { ...profile, source, history:[{ time, text:`更新：来源：空 → ${source}` }, ...(profile.history || [])].slice(0, customerHistoryLimit) };
+    return { name, before };
+  });
+  // 先补编号，撤销时拿来比的才是存下去的样子（和合并客户一样）。
+  ensureCustomerIds();
+  const saved = new Map(changes.map(({ name }) => [name, JSON.stringify(state.customers[name])]));
+  render();
+  toast(`已填好 ${changes.length} 位客户的来源`, { group:'customer-change', undo:() => {
+    if (!canSubmitStoredData()) return;
+    const back = changes.filter(({ name }) => JSON.stringify(state.customers[name]) === saved.get(name));
+    back.forEach(({ name, before }) => { if (before) state.customers[name] = before; else delete state.customers[name]; });
+    render();
+    toast(back.length === changes.length ? `已撤销：${back.length} 位客户的来源清空了` : `撤销了 ${back.length} 位，另外 ${changes.length - back.length} 位之后又改过，没有动`, { group:'customer-change' });
+  } });
+}
+// 一年里每个来源几位客户、几单、成交多少：成交和客户页一个口径（customerDealOrders，草稿和报价不算），按订单归属月份算进哪一年。
+// 金额从大到小，还没填来源的放最后。rmb 按下单那个月的汇率折，拿来和平台费用比。
+function customerSourceYear(year, orders = state.orders) {
+  const groups = new Map();
+  const deals = customerDealOrders(orders).filter(order => orderAmountValue(order) > 0 && String(order.orderMonth || order.createdAt || order.updated || '').startsWith(`${year}-`));
+  const named = deals.filter(order => String(order.client || '').trim());
+  named.forEach(order => {
+    const source = state.customers?.[order.client]?.source || '';
+    const row = groups.get(source) || { source, clients:new Set(), orders:0, usd:0, rmb:0 };
+    const usd = orderAmountUsd(order);
+    row.clients.add(order.client);
+    row.orders += 1;
+    row.usd += usd;
+    row.rmb += usd * exchangeRateForMonth(order.orderMonth || normalizeMonth(order.createdAt));
+    groups.set(source, row);
+  });
+  return {
+    rows:[...groups.values()].map(row => ({ ...row, clients:row.clients.size })).sort((a, b) => !a.source - !b.source || b.usd - a.usd),
+    unnamed:deals.length - named.length,
+    missingRate:named.filter(order => !ecbUsdRateForOrder(order)).length
+  };
+}
+// 经营分析的「客户从哪来」：看的是选中那个月所在的整年、全部产品（一个月只有几单，看不出哪条路好；平台费用也不分产品）。
+function renderAnalysisSources({ entering = false } = {}) {
+  if (!document.getElementById('page-analysis').classList.contains('active')) return;
+  // 费用原来打开它那一页才读，这里自己先读一次，读回来会再画。没读出来的，下次进这一页再试。
+  if (isMacAppMode() && macStateReady && !loginPending() && !costState.loaded && !costState.loading && (entering || !costState.error)) loadCosts();
+  const year = activeBusinessMonth.slice(0, 4);
+  const { rows, unnamed, missingRate } = customerSourceYear(year);
+  document.getElementById('analysisSourcesMeta').textContent = `${year}年 · 全部产品 · 按成交额`;
+  const max = Math.max(1, ...rows.map(row => row.usd));
+  const notes = [unnamed && `另有 ${unnamed} 单没填客户，没算进来`, missingRate && `有 ${missingRate} 单缺少汇率，金额未计入`].filter(Boolean);
+  document.getElementById('analysisSources').innerHTML = (rows.map(row => {
+    const name = row.source ? escapeAttr(row.source) : '还没填来源<span>去补 →</span>';
+    const target = row.source ? `data-analysis-source="${escapeAttr(row.source)}" title="在客户页看来源是${escapeAttr(row.source)}的客户"` : 'data-fill-sources';
+    return `<button type="button" class="business-product-row${row.source ? '' : ' is-missing'}" ${target}><span class="business-product-name">${name}</span><div class="business-product-track"><div class="business-product-fill" style="width:${Math.max(row.usd ? 4 : 0, Math.round(row.usd / max * 100))}%"></div></div><span class="business-product-value">${row.clients} 位 · ${row.orders} 单 · ${summaryMoney(row.usd, 'USD')}</span></button>`;
+  }).join('') || `<div class="empty">${year}年还没有成交的订单。</div>`)
+    + (notes.length ? `<p class="section-meta">${notes.join('；')}</p>` : '');
+  renderAnalysisSourceReturn(year, rows);
+}
+// 阿里花了多少、带来多少：平台费用整本都是阿里国际站的。今年只算到这个月：年费已经平分到以后的月份，一起算进来年初会显得亏很多。
+function renderAnalysisSourceReturn(year, rows) {
+  const today = datePickerToday();
+  const months = year === today.slice(0, 4) ? Number(today.slice(5, 7)) : 12;
+  const box = document.getElementById('analysisSourceReturn');
+  const spent = costState.loaded && year <= today.slice(0, 4) ? costYearData('platform', Number(year)).total.slice(0, months).reduce((sum, cents) => sum + cents, 0) : 0;
+  if (!spent) {
+    box.innerHTML = costState.error ? `<p class="section-meta">${escapeAttr(costState.error)}</p>` : '';
+    return;
+  }
+  const earned = rows.filter(row => isAlibabaSource(row.source)).reduce((sum, row) => sum + row.rmb, 0);
+  const missing = rows.some(row => !row.source);
+  const cell = (label, value, sub) => `<div class="analysis-rank"><span></span><span>${label}</span><strong>${value}</strong><span>${sub}</span></div>`;
+  box.innerHTML = cell(`阿里${year === today.slice(0, 4) ? '今年' : `${year}年`}花了`, costMoney(spent), `平台费用 1${months > 1 ? `–${months}` : ''} 月`)
+    + cell('每花 1 元带来', earned ? rmbMoney(earned * 100 / spent, 1) : '—', earned ? `成交 ${rmbMoney(earned)}` : '还没有来源是阿里的成交')
+    + `<p class="section-meta">来源是阿里的客户这一年的成交额，按下单那个月的汇率折成人民币，除以平台费用。${missing ? '还没填来源的客户没算进去。' : ''}</p>`;
+}
+// #endregion
 // #region New customer and order in one step
 function existingCustomerKey(name = '') {
   const clean = String(name || '').trim().toLowerCase();
@@ -26456,6 +26693,7 @@ function fillCombinedCustomerForm(fields = {}, existingKey = '') {
   form.elements.originalName.value = existingKey || '';
   renderPaymentMethodSelect(fields.paymentMethod || '', form);
   Object.entries(fields).forEach(([key, value]) => setCombinedField(form, key, value));
+  setCustomerSourceSelect(form.elements.source, fields.source || '');
   setCustomerMultiFieldValues(form, fields);
   syncCustomerContactPreferenceFields(form, fields, { isNew:!existingKey });
   setCombinedField(form, 'currency', fields.currency || 'USD', { overwrite: false });
@@ -26683,6 +26921,7 @@ function fillStageSelects() {
     setSelectOptions(sel, ['自动判断', ...levels].map(level => ({ value:level, label:level })));
     sel.value = current === '自动判断' || levels.includes(current) ? current : '自动判断';
   });
+  document.querySelectorAll('select[name="source"]').forEach(sel => setCustomerSourceSelect(sel));
   document.querySelectorAll('select[name="productType"], select[name="defaultProductType"]').forEach(sel => {
     const current = sel.value;
     setSelectOptions(sel, productTypeDefs.map(item => ({ value:item.value, label:item.value })));
@@ -28576,7 +28815,7 @@ function demoCustomerProfileEdited(name = '') {
     return JSON.stringify({
       contacts:fields.contacts, phones:fields.phones, emails:fields.emails, addresses:fields.addresses,
       note:String(record.note || '').trim(), permanentNote:String(record.permanentNote || '').trim(),
-      level:String(record.level || ''), paymentEmail:String(record.paymentEmail || '').trim(), alibabaId:String(record.alibabaId || '').trim(),
+      level:String(record.level || ''), paymentEmail:String(record.paymentEmail || '').trim(), alibabaId:String(record.alibabaId || '').trim(), source:String(record.source || ''),
       tags:normalizeTags(record.tags), paymentMethod:String(record.paymentMethod || ''), repurchaseCycle:String(record.repurchaseCycle || ''),
       history:(record.history || []).length
     });
@@ -28654,6 +28893,7 @@ const exportSheets = {
       { key:'addresses', label:'客户地址', value:c => c.addresses.join('\n') },
       { key:'level', label:'客户等级', value:c => c.level },
       { key:'tags', label:'客户标签', value:c => c.ownTags.join('、') },
+      { key:'source', label:'来源', added:true, value:c => c.source },
       { key:'productType', label:'产品类型', value:c => c.productType },
       { key:'currency', label:'默认币种', value:c => c.currency },
       { key:'paymentMethod', label:'常用收款方式', value:c => c.paymentMethod },
@@ -28840,11 +29080,14 @@ let exportModalRun = 0;
 // 正展开「挑列」的那张表。
 let exportOpenColumns = '';
 // 上次选的列；读不到、值不认识或一列都没有时回到全选。
+// 后来才加的列（added）：以前的记录里没有它，那时是全选的就跟着选上，不然新的一列不声不响就漏了；他自己不勾的记成「-列名」。
 function exportStoredColumns(id) {
-  const keys = exportSheets[id].columns.map(column => column.key);
+  const { columns } = exportSheets[id];
+  const keys = columns.map(column => column.key);
   try {
     const raw = JSON.parse(safeStorage.getItem(exportSheets[id].columnsKey) || 'null');
-    const known = Array.isArray(raw) ? keys.filter(key => raw.includes(key)) : [];
+    const all = Array.isArray(raw) && columns.every(column => column.added || raw.includes(column.key));
+    const known = Array.isArray(raw) ? keys.filter(key => raw.includes(key) || (all && !raw.includes(`-${key}`))) : [];
     if (known.length) return known;
   } catch (_) { /* 坏值当没有 */ }
   return keys;
@@ -28951,7 +29194,9 @@ function closeExportModal() {
   resetModalScroll(modal);
 }
 function exportSaveColumns(id) {
-  try { safeStorage.setItem(exportSheets[id].columnsKey, JSON.stringify(exportPickedColumns(id))); } catch (_) { /* 记不住只是下次回到全选 */ }
+  const picked = exportPickedColumns(id);
+  const skipped = exportSheets[id].columns.filter(column => column.added && !picked.includes(column.key)).map(column => `-${column.key}`);
+  try { safeStorage.setItem(exportSheets[id].columnsKey, JSON.stringify([...picked, ...skipped])); } catch (_) { /* 记不住只是下次回到全选 */ }
 }
 function exportSetColumns(id, keys) {
   exportSheetBox(id).querySelectorAll('[data-export-column]').forEach(input => { input.checked = keys.includes(input.value); });
@@ -34526,6 +34771,7 @@ async function readCosts(book) {
   if (open) renderCostPage(open);
   renderDashPayouts();
   renderProfitViews();
+  renderAnalysisSources();
 }
 // 从搜索打开一笔：去它那一页，翻到算得到它的那一年（今年算得到就是今年）。
 function openCostYear(id) {
@@ -39968,6 +40214,23 @@ document.getElementById('customerSearch').addEventListener('keydown', e => {
   }
 });
 document.getElementById('customerSort').addEventListener('change', renderCustomers);
+document.getElementById('customerSourceFilter').addEventListener('change', e => {
+  customerSourceFilter = e.currentTarget.value;
+  renderCustomers();
+});
+document.getElementById('customerSourceFillBtn').addEventListener('click', openCustomerSourceModal);
+document.getElementById('customerSourceForm').addEventListener('change', e => {
+  // 「没选的都选」：看不出来的里面还空着的一起填上，自己又回到没选的样子。
+  if (e.target.matches('[data-source-rest]')) {
+    if (!e.target.value) return;
+    e.currentTarget.querySelectorAll('#customerSourceUnknown [data-source-client]').forEach(select => { if (!select.value) select.value = e.target.value; });
+    e.target.value = '';
+  }
+  syncCustomerSourceFoot();
+});
+document.getElementById('customerSourceForm').addEventListener('submit', e => { e.preventDefault(); saveCustomerSources(); });
+['customerSourceCloseBtn', 'customerSourceCancelBtn'].forEach(id => document.getElementById(id).addEventListener('click', closeCustomerSourceGuarded));
+document.getElementById('customerSourceModal').addEventListener('click', e => { if (e.target.id === 'customerSourceModal') closeCustomerSourceGuarded(); });
 document.querySelector('.settings-menu').addEventListener('click', e => {
   const btn = e.target.closest('[data-settings-tab]');
   if (!btn) return;
@@ -40088,7 +40351,8 @@ function addSettingItem(inputId, key, fallback, message) {
 document.getElementById('settingsAddTagBtn').addEventListener('click', () => addSettingItem('settingsTagInput', 'customerTags', defaultCustomerTags, '客户标签已添加'));
 document.getElementById('settingsAddLevelBtn').addEventListener('click', () => addSettingItem('settingsLevelInput', 'customerLevels', defaultCustomerLevels, '客户等级已添加'));
 document.getElementById('settingsAddPaymentBtn').addEventListener('click', () => addSettingItem('settingsPaymentInput', 'paymentMethods', defaultPaymentMethods, '收款方式已添加'));
-document.querySelectorAll('#settingsTagInput,#settingsLevelInput,#settingsPaymentInput').forEach(input => {
+document.getElementById('settingsAddSourceBtn').addEventListener('click', () => addSettingItem('settingsSourceInput', 'customerSources', defaultCustomerSources, '客户来源已添加'));
+document.querySelectorAll('#settingsTagInput,#settingsLevelInput,#settingsPaymentInput,#settingsSourceInput').forEach(input => {
   input.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || isImeKeyEvent(e)) return;
     e.preventDefault();
@@ -40806,6 +41070,16 @@ document.getElementById('page-analysis')?.addEventListener('click', e => {
     renderAnalysisPage();
     return;
   }
+  // 客户从哪来：跳客户页，只看这个来源的客户；还没填的打开「补来源」。
+  const sourceRow = e.target.closest('[data-analysis-source]');
+  if (sourceRow) {
+    document.getElementById('customerSearch').value = '';
+    customerGroupFilter = 'all';
+    customerSourceFilter = `source:${sourceRow.dataset.analysisSource}`;
+    setPage('customers');
+    return;
+  }
+  if (e.target.closest('[data-fill-sources]')) { openCustomerSourceModal(); return; }
   // 客户贡献、产品贡献的行：跳订单列表，按这个客户 / 产品 + 这个月筛选（草稿不算）。
   const clientRow = e.target.closest('[data-analysis-client]');
   const productRow = e.target.closest('[data-analysis-product]');
@@ -42304,7 +42578,7 @@ function uiCustomerSections() {
   const multi = kind => grid.querySelector(`.customer-multi-field[data-customer-multi-kind="${kind}"]`);
   const secs = [
     section('粘贴客户信息识别', '客户名、国家、电话、联系人、邮箱、地址、常用收款方式、标签可以整段粘贴', [paste], 'order-paste-section'),
-    section('基本资料', '联系人、电话、邮箱、地址都可以加多条', [field('name'), field('country'), multi('contacts'), multi('phones'), multi('emails'), multi('addresses')]),
+    section('基本资料', '联系人、电话、邮箱、地址都可以加多条', [field('name'), field('country'), multi('contacts'), multi('phones'), multi('emails'), field('source'), multi('addresses')]),
     section('收款与等级', '默认币种、常用收款方式、付款账号和客户等级', [tradeGrid], 'customer-pay-section'),
     section('联系方式', '主要联系方式显示在客户列表和订单详情，可选方式用来提醒你还能从哪里找到客户', [contactPanel], 'customer-reach-section'),
     section('跟进', '复购提醒和客户标签', [field('repurchaseCycle'), field('tags')]),
@@ -42881,6 +43155,7 @@ document.addEventListener('keydown', e => {
     exportModal:() => closeExportModal(),
     importPreviewModal:() => document.getElementById('importPreviewCancelBtn')?.click(),
     customerMergeModal:() => document.getElementById('customerMergeCancelBtn')?.click(),
+    customerSourceModal:() => closeCustomerSourceGuarded(),
     trackingDetailDrawer:() => closeTrackingDetail(),
     calendarTaskDrawer:() => closeCalendarTaskDrawer(),
     orderDetailDrawer:() => uiCloseDetailGuarded(),

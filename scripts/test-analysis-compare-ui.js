@@ -97,7 +97,7 @@ async function cards(page, ym) {
     const foot = await page.evaluate(() => { const el = document.querySelector('#analysisSection .analysis-footnote'); return { last:el === el.parentElement.lastElementChild, text:el.textContent }; });
     assert.equal(foot.last, true);
     assert.match(foot.text, /草稿和报价阶段的订单不计/);
-    assert.match(foot.text, /这里只看收入，扣掉成本以后剩多少在「利润」页/);
+    assert.match(foot.text, /这里除了「客户从哪来」里的阿里，只看收入，扣掉成本以后剩多少在「利润」页/);
 
     // 窄窗口：三张卡不出框。
     for (const width of [1100, 390]) {

@@ -34,14 +34,17 @@ async function work(page, store) {
   await page.evaluate(() => moveOrderToStage('o6', 'quote'));
   await page.evaluate(() => quickMarkPaidFull('o2'));
   await h.clickUndo(page, 'HA2');
-  // 在抽屉里改已收再存。
+  // 在抽屉里删掉一笔收款、再记一笔。
   await page.evaluate(() => openOrderDetail('o4', { tab:'payment' }));
-  const paid = page.locator('#orderDetailBody [data-dedit="paidAmount"]');
-  await paid.fill('7000');
-  await page.locator('#detailSaveBtn').click();
+  await h.click(page, '#orderDetailBody [data-pay-remove]', '删掉这笔收款');
+  await page.waitForFunction(() => state.orders.find(item => item.id === 'o4').paidAmount === 0 && !document.getElementById('orderDetailBody').dataset.saving);
+  await page.locator('#detailPayAmount').fill('7000');
+  await page.locator('#detailPayAmount').press('Tab');
+  await h.clearToasts(page);
+  await h.click(page, '#orderDetailBody [data-pay-add]', '记下');
   await page.waitForFunction(() => state.orders.find(item => item.id === 'o4').paidAmount === 7000);
   await page.evaluate(() => window.flushPendingSave());
-  return store.current.data.orders.map(({ updated, createdAt, shippedAt, logisticsUpdated, logs, ...rest }) => ({ ...rest, logs:logs.map(log => log.text) }));
+  return store.current.data.orders.map(({ updated, createdAt, shippedAt, logisticsUpdated, logs, payments = [], ...rest }) => ({ ...rest, payments:payments.map(({ id, ...payment }) => payment), logs:logs.map(log => log.text) }));
 }
 
 (async () => {

@@ -20487,7 +20487,7 @@ function orderChangeSummary(before, after) {
     ['currency', '币种'],
     ['paidAmount', '已收'],
     // 已收没变、只改了某一笔的到账日：也留痕。
-    ['payments', '收款记录', v => (v || []).map(item => `${item.date} ${item.channel} ${item.amount}`).join('、')],
+    ['payments', '收款记录', v => (v || []).map(item => `${item.date} ${item.channel} ${item.amount} ${after.currency || 'USD'}`).join('、')],
     ['depositAmount', '定金'],
     ['productType', '产品类型'],
     ['paymentChannel', '收款方式'],
@@ -42422,6 +42422,7 @@ function uiDetailPaymentDayOk(date) {
 }
 // 记下、删除一笔、改到账日：改完马上存。抽屉里只改了收款时，提示写清是哪一笔，能撤销。
 // 没存成（被拦下、选了回去修改）就撤回；没写进数据库的留着，和别的改动一样等重试。
+// text：拿到写金额的函数，返回这句话。提示里的金额可能藏着，订单记录里存真实的数。
 async function uiDetailSavePayments(text, change) {
   const body = document.getElementById('orderDetailBody');
   const id = detailOrderId;
@@ -42431,9 +42432,9 @@ async function uiDetailSavePayments(text, change) {
   const only = Object.keys(uiDetailChangedValues()).every(key => ['paidAmount', 'payments'].includes(key));
   const order = state.orders.find(o => o.id === id);
   const before = only && order ? paymentUndoSnapshot(order) : null;
-  const said = { text, undo:before && (() => undoOrderChange(id, {
+  const said = { text:text(money), undo:before && (() => undoOrderChange(id, {
     before, after:said.after, version:said.version,
-    logText:() => `撤销：${text}`,
+    logText:() => `撤销：${text(plainMoney)}`,
     doneText:(current, name) => `已撤销：${name} 已收 ${money(orderPaidValue(current), current.currency || 'USD')}`
   })) };
   const saved = await uiDetailSave({ said });
@@ -42450,14 +42451,16 @@ document.getElementById('orderDetailBody')?.addEventListener('click', e => {
     if (!amount.value.trim()) { uiDetailFieldError('paidAmount', '请填收到的金额'); return; }
     amount.dataset.typed = 'true';
     const currency = body.querySelector('[data-dedit="currency"]').value;
-    uiDetailSavePayments(`已记下 ${money(roundMoneyValue(amount.value), currency)}`, uiDetailTakeTypedPayment);
+    const value = roundMoneyValue(amount.value);
+    uiDetailSavePayments(format => `已记下 ${format(value, currency)}`, uiDetailTakeTypedPayment);
     return;
   }
   const remove = e.target.closest('[data-pay-remove]');
   if (!remove) return;
   const before = uiDetailPayments(body);
   const gone = before.find(item => item.id === remove.dataset.payRemove);
-  uiDetailSavePayments(`已删除 ${gone.date.slice(5)} 收的 ${money(gone.amount, body.querySelector('[data-dedit="currency"]').value)}`, () => {
+  const currency = body.querySelector('[data-dedit="currency"]').value;
+  uiDetailSavePayments(format => `已删除 ${gone.date.slice(5)} 收的 ${format(gone.amount, currency)}`, () => {
     uiDetailSetPayments(body, before.filter(item => item !== gone));
     return () => uiDetailSetPayments(body, before);
   });
@@ -42472,7 +42475,8 @@ document.getElementById('orderDetailBody')?.addEventListener('change', e => {
   if (!uiDetailPaymentDayOk(input.value)) { input.value = old.date; return; }
   // 自己填过到账日，就不再是估的。
   const { legacy, ...rest } = old;
-  uiDetailSavePayments(`到账日改成 ${input.value.slice(5)}`, () => {
+  const day = input.value;
+  uiDetailSavePayments(() => `到账日改成 ${day.slice(5)}`, () => {
     uiDetailSetPayments(body, orderPaymentsFor(before.map(item => item === old ? { ...rest, date:input.value } : item), orderPaymentsTotal(before)));
     return () => uiDetailSetPayments(body, before);
   });

@@ -28,7 +28,7 @@ function startLaicai() {
     req.on('end', () => {
       const name = req.url.replace(/^\/api\/device\//, '');
       const body = raw ? JSON.parse(raw) : {};
-      calls.push({ method:req.method, name, body, auth:req.headers.authorization || '' });
+      calls.push({ method:req.method, name, body, auth:req.headers.authorization || '', version:req.headers['x-ots-version'] });
       const reply = (status, data) => { res.writeHead(status, { 'Content-Type':'application/json' }); res.end(req.method === 'HEAD' ? undefined : JSON.stringify(data)); };
       if (name === 'code') return reply(200, { ok:true, resend_after_s:60 });
       if (name === 'login') {
@@ -86,6 +86,14 @@ async function moduleChecks(laicai) {
     // The same Mac logs in again under its device id.
     await login.verify(allowed, goodCode);
     assert.equal(laicai.calls.at(-1).body.device_id, deviceId);
+
+    // The order sync asks through here: the token and the version go along; without a login nothing is sent.
+    await login.authorized('ots/orders', { method:'POST' });
+    assert.deepEqual([laicai.calls.at(-1).name, laicai.calls.at(-1).auth, laicai.calls.at(-1).version], ['ots/orders', `Bearer ${token}`, '3.0']);
+    const sofar = laicai.calls.length;
+    const nobody = createCompanyLogin({ allowedEmails, file:path.join(dir, 'nobody.json'), required:true, baseUrl:laicai.url });
+    assert.equal((await nobody.authorized('ots/orders', { method:'POST' })).status, 401);
+    assert.equal(laicai.calls.length, sofar);
 
     // No network: stays logged in.
     const offline = createCompanyLogin({ allowedEmails, file, required:true, baseUrl:'http://127.0.0.1:9/api/device/' });

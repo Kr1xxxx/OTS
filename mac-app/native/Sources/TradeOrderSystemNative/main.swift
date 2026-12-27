@@ -296,6 +296,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         config.userContentController.add(self, name: "appTheme")
         config.userContentController.add(self, name: "taskReminders")
         config.userContentController.add(self, name: "dailyBriefs")
+        config.userContentController.add(self, name: "savePdf")
         config.userContentController.add(self, name: "macBar")
         installUserScripts(config.userContentController)
 
@@ -461,6 +462,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             taskNotifications?.update(.brief, TaskReminder.list(from: body["briefs"], kind: .brief))
             return
         }
+        if message.name == "savePdf" {
+            savePdf(message.body as? [String: Any] ?? [:])
+            return
+        }
         if message.name == "macBar" {
             updateMacBar(MenuBarContent(message: message.body))
             return
@@ -486,6 +491,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         let dragRects = nativeRects(from: regions, in: dragRegionView)
         let exclusions = nativeRects(from: body["exclusions"] as? [[String: Any]] ?? [], in: dragRegionView)
         dragRegionView.update(dragRects: dragRects, exclusionRects: exclusions)
+    }
+
+    /// The page hands over a finished document (「出 PI」) and hears back once it is saved, cancelled or failed.
+    private func savePdf(_ body: [String: Any]) {
+        guard let window else { return }
+        let html = body["html"] as? String ?? ""
+        let pages = (body["pages"] as? NSNumber)?.intValue ?? 0
+        let name = body["name"] as? String ?? "PI.pdf"
+        Task { @MainActor [weak self] in
+            var result: [String: Any] = [:]
+            do {
+                if let saved = try await PdfExport.save(html: html, pages: pages, name: name, over: window) {
+                    result = ["saved": true, "name": saved]
+                }
+            } catch {
+                result = ["error": error.localizedDescription]
+            }
+            guard let data = try? JSONSerialization.data(withJSONObject: result),
+                  let json = String(data: data, encoding: .utf8) else { return }
+            self?.webView?.evaluateJavaScript("window.otsPdfDone && window.otsPdfDone(\(json))", completionHandler: nil)
+        }
     }
 
     /// A notification was clicked: bring the window to the front and open that task, or the dashboard for the brief. The

@@ -1,4 +1,4 @@
-// The AI and carrier settings of the local server: two plain JSON files in the data folder, with the
+// The AI, carrier and PI settings of the local server: plain JSON files in the data folder, with the
 // keys kept apart in secrets/ (files readable by the user only). Values are checked when they arrive
 // from the page and again when a file is read, so a hand-edited or old file cannot put anything else in.
 const fs = require('fs');
@@ -125,6 +125,20 @@ function normalizeTrackingSettings(raw = {}) {
   };
 }
 
+// 设置 › PI 抬头：公司抬头、收款信息、条款，印在给客户的 PROFORMA INVOICE 上。validDays 空着就不写有效期。
+const piSettingLimits = { companyName: 200, address: 500, phone: 100, email: 200, validDays: 3, paymentInfo: 1200, terms: 1200, logo: 600000 };
+const piLogoPattern = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/;
+function normalizePiSettings(raw = {}) {
+  const text = key => settingText(raw[key], piSettingLimits[key]);
+  const days = raw.validDays === undefined ? 15 : Math.floor(Number(raw.validDays));
+  return {
+    companyName: text('companyName'), address: text('address'), phone: text('phone'), email: text('email'),
+    validDays: days > 0 && days < 1000 ? String(days) : '',
+    paymentInfo: text('paymentInfo'), terms: text('terms'),
+    logo: typeof raw.logo === 'string' && raw.logo.length <= piSettingLimits.logo && piLogoPattern.test(raw.logo) ? raw.logo : ''
+  };
+}
+
 function maskSecret(value = '') {
   const text = String(value || '').trim();
   if (!text) return '';
@@ -142,6 +156,7 @@ function withoutTrackingSecrets(settings) {
 function createAppSettings({ supportDir, secretsDir, ensureStorage }) {
   const trackingSettingsFile = path.join(supportDir, 'tracking-settings.json');
   const aiSettingsFile = path.join(supportDir, 'ai-settings.json');
+  const piSettingsFile = path.join(supportDir, 'pi-settings.json');
   const aiApiKeyFile = path.join(secretsDir, 'ai-api-key');
   const trackingSecretsFile = path.join(secretsDir, 'tracking-credentials.json');
 
@@ -268,10 +283,28 @@ function createAppSettings({ supportDir, secretsDir, ensureStorage }) {
     };
   }
 
+  // 文件坏了要报错，不能当成没填过：不然一存就把原来的抬头盖掉。
+  function readPiSettings() {
+    ensureStorage();
+    if (!fs.existsSync(piSettingsFile)) return normalizePiSettings();
+    let raw;
+    try { raw = readJson(piSettingsFile); } catch (_) { raw = null; }
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('PI 抬头的设置文件（pi-settings.json）读不出来');
+    return normalizePiSettings(raw);
+  }
+
+  function writePiSettings(settings) {
+    if (settings.logo && !piLogoPattern.test(settings.logo)) throw httpError(400, 'logo 要用 PNG、JPG 或 WebP 图片');
+    const next = normalizePiSettings({ ...readPiSettings(), ...settings });
+    atomicWrite(piSettingsFile, JSON.stringify(next, null, 2));
+    return next;
+  }
+
   return {
+    readPiSettings, writePiSettings,
     readAiApiKey, migrateLegacyAiApiKey, publicAiSettings, readAiSettings, writeAiSettings,
     migrateLegacyTrackingSecrets, readTrackingSettings, writeTrackingSettings
   };
 }
 
-module.exports = { createAppSettings, aiSettingLimits, trackingSettingLimits, assertSettingFields, assertAutoRunTimes, maskSecret };
+module.exports = { createAppSettings, aiSettingLimits, trackingSettingLimits, piSettingLimits, assertSettingFields, assertAutoRunTimes, maskSecret };

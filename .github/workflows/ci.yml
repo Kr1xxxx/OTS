@@ -95,6 +95,16 @@ jobs:
       - name: Built app starts and its page reports in (real WKWebView)
         if: matrix.shard == 1
         run: node scripts/smoke-test-real-app.js --app mac-app/TradeOrderSystem.app
+      # The proforma invoice (「出 PI」) through the app's own PDF code; the file is kept so that a person can look at it.
+      - name: Proforma invoice comes out as an A4 PDF
+        if: matrix.shard == 1
+        run: node scripts/smoke-test-pi-pdf.js "$RUNNER_TEMP/pi"
+      - uses: actions/upload-artifact@v4
+        if: matrix.shard == 1
+        with:
+          name: pi-pdf
+          path: ${{ runner.temp }}/pi/pi.pdf
+          retention-days: 7
       - name: Menu bar icon and global hot key work in the built app
         if: matrix.shard == 1
         run: node scripts/smoke-test-mac-bar.js --app mac-app/TradeOrderSystem.app --shots "$RUNNER_TEMP/mac-bar"

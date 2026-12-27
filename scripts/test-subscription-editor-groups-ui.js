@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 续费编辑器分四组：费用、时间、续费和提醒、归类。每组一个小标题，14 个字段一个不少；
+// 续费编辑器分四组：费用、时间、续费和提醒、归类。每组一个小标题，15 个字段一个不少；
 // 每一行两栏都填满（没有空着的半行）；同一行顶端对齐，提示多一行时旁边的输入框不跟着下移；
 // Tab 顺序就是看到的顺序；打开时焦点在「名称」。
 // 编辑已有项时「下次扣费日」真的藏住（以前 .subs-field 的 display:flex 盖掉了 hidden，填了日期会改掉开始日期），
@@ -18,7 +18,7 @@ const { freePortSync } = require('./helpers/free-port');
 const root = path.resolve(__dirname, '..');
 
 const GROUPS = [
-  { title:'费用', fields:['名称', '金额', '扣费周期'] },
+  { title:'费用', fields:['名称', '金额', '扣费周期', '不算进利润'] },
   { title:'时间', fields:['开始日期', '下次扣费日', '预计停止'] },
   { title:'续费和提醒', fields:['续费方式', '提前提醒', '付款方式'] },
   { title:'归类', fields:['类型', '服务商', '备注', '样式', '图标'] }
@@ -34,7 +34,7 @@ const readLayout = page => page.evaluate(() => {
     box:box(group),
     fields:[...group.querySelectorAll(':scope > .subs-field')].filter(field => field.getClientRects().length).map(field => ({
       id:field.id,
-      label:field.querySelector(':scope > label, :scope > .subs-label')?.firstChild?.textContent.trim() || '',
+      label:field.querySelector(':scope > label, :scope > .subs-label')?.firstChild?.textContent.trim() || field.querySelector(':scope > .subs-renew span')?.firstChild.textContent.trim() || '',
       box:box(field)
     }))
   }));
@@ -110,7 +110,7 @@ const inputTop = (page, id) => page.locator(`#${id}`).evaluate(el => {
     await h.settle(page, '#subscriptionEditModal .subs-modal');
     await page.waitForFunction(() => document.activeElement?.id === 'subscriptionName');
     let layout = await readLayout(page);
-    assert.equal(layout.fieldCount, 14, 'all 14 fields are still there');
+    assert.equal(layout.fieldCount, 15, 'all 15 fields are still there');
     assert.deepEqual(layout.groups.map(group => ({ title:group.title, fields:group.fields.map(field => field.label) })), GROUPS);
     assert.ok(layout.groups.every(group => group.labelled), 'each group is named by its own heading');
     assert.equal(await page.locator('#subscriptionGroupSort small').innerText(), '不影响金额');
@@ -118,7 +118,7 @@ const inputTop = (page, id) => page.locator(`#${id}`).evaluate(el => {
     assert.equal(await page.locator('#subscriptionNextField').isVisible(), true, 'a new record offers 下次扣费日');
     // 下次扣费日 has a two-line hint and 开始日期 none: the two inputs still start on the same line.
     assert.ok(Math.abs(await inputTop(page, 'subscriptionStart') - await inputTop(page, 'subscriptionNext')) < 1, '开始日期 and 下次扣费日 are top-aligned');
-    assert.ok(Math.abs(await inputTop(page, 'subscriptionRemind') - await page.locator('#subscriptionEditForm .subs-renew').evaluate(el => el.getBoundingClientRect().top)) < 1, 'the 续费方式 switch row and 提前提醒 start on the same line');
+    assert.ok(Math.abs(await inputTop(page, 'subscriptionRemind') - await page.locator('#subscriptionEditForm .subs-renew:not(.subs-skip)').evaluate(el => el.getBoundingClientRect().top)) < 1, 'the 续费方式 switch row and 提前提醒 start on the same line');
     // Two columns side by side: preview, 费用 and 时间 on the left, 续费和提醒 and 归类 on the right; the whole form fits without scrolling.
     assert.deepEqual(layout.columns, [['费用', '时间'], ['续费和提醒', '归类']]);
     assert.equal(layout.previewInLeft, true, 'the preview heads the left column');
@@ -201,7 +201,7 @@ const inputTop = (page, id) => page.locator(`#${id}`).evaluate(el => {
     assert.deepEqual(dialogs, [], 'no native alert / confirm / prompt');
     assert.deepEqual(errors, []);
     await context.close();
-    console.log('Subscription editor groups UI test passed: four titled groups with all 14 fields, no half-empty rows, top-aligned rows, visual = Tab order, 下次扣费日 hidden when editing with 开始日期 on the whole row, two columns side by side without scrolling, one column under 1000 wide, single column when narrow, real server.');
+    console.log('Subscription editor groups UI test passed: four titled groups with all 15 fields, no half-empty rows, top-aligned rows, visual = Tab order, 下次扣费日 hidden when editing with 开始日期 on the whole row, two columns side by side without scrolling, one column under 1000 wide, single column when narrow, real server.');
   } finally {
     await browser?.close();
     server.kill('SIGTERM');

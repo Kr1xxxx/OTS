@@ -158,7 +158,7 @@ function configurations(quick) {
   return list;
 }
 
-const settingsTabs = ['data', 'order', 'customer', 'exchange', 'tracking-api', 'ai', 'feishu', 'api', 'appearance'];
+const settingsTabs = ['data', 'order', 'customer', 'exchange', 'profit', 'tracking-api', 'ai', 'feishu', 'api', 'appearance'];
 const PAGES = [
   ['dashboard', p => p.evaluate(() => setPage('dashboard'))],
   ['order-list', p => p.evaluate(() => setPage('order-list'))],
@@ -167,6 +167,7 @@ const PAGES = [
   ['amount', p => p.evaluate(() => setPage('amount'))],
   ['analysis', p => p.evaluate(() => setPage('analysis'))],
   ['targets', p => p.evaluate(() => setPage('targets'))],
+  ['profit', p => p.evaluate(() => setPage('profit'))],
   ['calendar', p => p.evaluate(() => setPage('calendar'))],
   ['customers', p => p.evaluate(() => setPage('customers'))],
   ['deleted', p => p.evaluate(() => setPage('deleted'))],

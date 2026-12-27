@@ -390,11 +390,11 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     assert.deepEqual(store.list().customCategories, ['邮箱']);
     await typeOpts.locator('[data-opt-value="AI"]').click();
     await modal.locator('#subscriptionProvider').fill('Anthropic');
-    await modal.locator('.subs-renew').click();
+    await modal.locator('.subs-renew:not(.subs-skip)').click();
     // A manual renewal recorded today counts today's period as renewed: it falls due again a year later.
     assert.match(await page.locator('#subscriptionPreviewWhen').innerText(), /^2027-03-18\s+365 天后到期$/);
     assert.match(await page.locator('#subscriptionAutoRenewText').innerText(), /手动续费/);
-    await modal.locator('.subs-renew').click();
+    await modal.locator('.subs-renew:not(.subs-skip)').click();
     await modal.locator('[data-sub-color="#e0336f"]').click();
     assert.equal(await page.locator('#subscriptionCurrencySymbol').innerText(), '$');
     // 图标: 自动 knows Claude from the name; 首字 shows the initial; back to 自动 saves nothing extra.

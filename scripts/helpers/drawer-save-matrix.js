@@ -429,6 +429,11 @@ async function runMatrix({ part, launchBrowser, openBoard, port }) {
       if (step?.paidAmount !== undefined) failures[key] = withoutPayments(step, key);
       if (step?.order) step.order = withoutPayments(step.order, key);
       if (step?.drawerValues) delete step.drawerValues.payments;
+      // 货款 and 运费 came later than the baseline: none of these orders has them, so the drawer reads them as empty.
+      if (step?.drawerValues) ['costGoods', 'costFreight'].forEach(name => {
+        assert.equal(step.drawerValues[name], '', `${key}: ${name} is empty`);
+        delete step.drawerValues[name];
+      });
     });
     const ms = Date.now() - started;
     assert.equal(errors.length, 0, errors.join('\n'));

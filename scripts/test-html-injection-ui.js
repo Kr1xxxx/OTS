@@ -55,6 +55,7 @@ const data = {
       ['logistics', () => setPage('logistics')],
       ['amount', () => setPage('amount')],
       ['targets', () => setPage('targets')],
+      ['profit', () => { setPage('profit'); document.querySelector('[data-profit-missing]')?.click(); }],
       ['calendar', () => setPage('calendar')],
       ['analysis', () => setPage('analysis')],
       ['customers', () => setPage('customers')],

@@ -26,7 +26,7 @@ const leaks = page => page.evaluate(() => {
   }
   return found;
 });
-const pages = ['dashboard', 'order-list', 'customers', 'calendar', 'amount', 'analysis', 'targets'];
+const pages = ['dashboard', 'order-list', 'customers', 'calendar', 'amount', 'analysis', 'profit', 'targets'];
 
 // 干一遍活：收齐、进下一阶段、退回报价、撤销。返回存下来的订单，记录的时间去掉。
 async function work(page, store) {

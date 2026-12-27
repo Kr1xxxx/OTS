@@ -111,6 +111,10 @@ const events = (page, root) => page.locator(`${root} .roadmap-event`).evaluateAl
     await page.evaluate(() => setPage('calendar'));
     await page.waitForSelector('#calendarGrid .calendar-day');
     await h.settle(page, '#page-calendar');
+    // From January to February 2026: that grid has days of the months around it. One that starts on a Monday and ends on a
+    // Sunday, such as February 2027, has none.
+    await page.evaluate(() => { activeCalendarMonth = '2026-01'; renderCalendarPage(); });
+    await h.settle(page, '#page-calendar');
     const moving = await page.evaluate(() => {
       document.getElementById('calendarNextBtn').click();
       const grid = document.getElementById('calendarGrid');

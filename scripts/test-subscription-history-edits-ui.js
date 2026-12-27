@@ -113,7 +113,7 @@ const addMonths = (text, months) => {
     await click('#subscriptionDrawer [data-sub-action="renewed"]');
     await holdToast('example.net 已续费');
     assert.equal((await record('example.net')).renewedThrough, due, 'the overdue renewal is recorded');
-    assert.match(await domainPill.innerText(), new RegExp(`${addMonths(due, 12).slice(due.slice(0, 4) === addMonths(due, 12).slice(0, 4) ? 5 : 0)}`));
+    assert.match(await domainPill.innerText(), new RegExp(addMonths(due, 12).slice(today.slice(0, 4) === addMonths(due, 12).slice(0, 4) ? 5 : 0)));
     assert.doesNotMatch(await domainPill.innerText(), /已过期/);
     await undoToast('example.net 已续费');
     await h.waitToast(page, '已撤销');

@@ -20,7 +20,7 @@ const { createFeishuNotifier, deliveryPublicFields, larkFailureText } = require(
 const { createAiChat } = require('./ai-chat');
 const { atomicWrite, readJson, verifyStorageMarker } = require('./file-store');
 const { createRequestGuard, send, readJsonBody, validateFetchSite, requireJsonContentType } = require('./request-guard');
-const { createAppSettings, aiSettingLimits, trackingSettingLimits, assertSettingFields, assertAutoRunTimes, maskSecret } = require('./app-settings');
+const { createAppSettings, aiSettingLimits, trackingSettingLimits, piSettingLimits, assertSettingFields, assertAutoRunTimes, maskSecret } = require('./app-settings');
 const { createEcbRates } = require('./ecb-rates');
 const { createUsdCnyRate } = require('./usd-cny-rate');
 const { createTryCnyRate } = require('./try-cny-rate');
@@ -100,6 +100,7 @@ const dailyBrief = createDailyBrief({
   send:sendDailyBrief
 });
 const {
+  readPiSettings, writePiSettings,
   readAiApiKey, migrateLegacyAiApiKey, publicAiSettings, readAiSettings, writeAiSettings,
   migrateLegacyTrackingSecrets, readTrackingSettings, writeTrackingSettings
 } = createAppSettings({ supportDir, secretsDir, ensureStorage });
@@ -2123,6 +2124,14 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && url.pathname === '/api/ai-settings') {
       return send(res, 200, JSON.stringify(publicAiSettings()));
+    }
+    if (req.method === 'GET' && url.pathname === '/api/pi-settings') {
+      return send(res, 200, JSON.stringify({ ok:true, settings:readPiSettings() }));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/pi-settings') {
+      const body = await readJsonBody(req);
+      assertSettingFields(body, piSettingLimits);
+      return send(res, 200, JSON.stringify({ ok:true, settings:writePiSettings(body) }));
     }
     if (req.method === 'GET' && url.pathname === '/api/ai-usage') {
       try {

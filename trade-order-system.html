@@ -4835,9 +4835,11 @@ html[data-theme] .detail-foot[hidden], html[data-theme] .detail-switch[hidden] {
 #orderDetailDrawer .btn[hidden] { display:none; }
 html[data-theme] .detail-foot #detailDeleteBtn { gap:6px; }
 html[data-theme] .detail-foot #detailDeleteBtn .ui-icon { width:14px; height:14px; }
-html[data-theme] .order-detail-head #detailDuplicateBtn { border:0; background:transparent; color:var(--gray-900); box-shadow:none; gap:6px; }
-html[data-theme] .order-detail-head #detailDuplicateBtn:hover { background:var(--surface-soft); }
-html[data-theme] .order-detail-head #detailDuplicateBtn .ui-icon { width:16px; height:16px; }
+html[data-theme] .order-detail-head :is(#detailDuplicateBtn, #detailPiBtn) { border:0; background:transparent; color:var(--gray-900); box-shadow:none; gap:6px; }
+html[data-theme] .order-detail-head :is(#detailDuplicateBtn, #detailPiBtn):hover { background:var(--surface-soft); }
+html[data-theme] .order-detail-head :is(#detailDuplicateBtn, #detailPiBtn) .ui-icon { width:16px; height:16px; }
+/* 阶段后面还有「加急」「部分发货」这些标签时，两个按钮只留图标，给标签让位（以前叠在一起）。 */
+html[data-theme] .order-detail-head:has(#detailPills .tag:nth-child(2)) :is(#detailCustomerBtn, #detailDuplicateBtn) { font-size:0; gap:0; padding:0 8px; }
 @media (max-width: 820px) { html[data-theme] .detail-edit-grid { grid-template-columns:minmax(0,1fr); } }
 /* 退出提醒等原生弹窗借用的确认框：多行说明 */
 html[data-theme] #confirmModal [hidden] { display:none !important; }
@@ -5342,6 +5344,9 @@ html[data-theme] .exchange-rules { color:var(--gray-500); font-size:12px; line-h
 html[data-theme] #dailyBriefForm { row-gap:16px; }
 html[data-theme] #dailyBriefForm .field { max-width:180px; }
 html[data-theme] #dailyBriefForm .link-btn { display:inline; margin:0; padding:0; color:var(--accent-ink); font-size:inherit; }
+html[data-theme] .pi-logo-row { display:flex; align-items:center; gap:8px; }
+html[data-theme] .pi-logo-row img { height:40px; max-width:170px; padding:4px; object-fit:contain; border-radius:8px; background:#fff; }
+html[data-theme] .pi-settings-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
 html[data-theme] .settings-note { min-width:0; margin-top:-6px; color:var(--gray-600); font-size:12px; line-height:1.5; }
 html[data-theme] .settings-note.is-warning { color:var(--orange-700, var(--orange-600)); }
 html[data-theme] .daily-brief-card { max-width:560px; padding:4px 16px; border:1px solid var(--hairline); border-radius:16px; background:var(--surface-soft); }
@@ -7791,6 +7796,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           <button class="settings-menu-item active" type="button" data-settings-tab="data">数据管理</button>
           <button class="settings-menu-item" type="button" data-settings-tab="customer">客户设置</button>
           <button class="settings-menu-item" type="button" data-settings-tab="order">订单设置</button>
+          <button class="settings-menu-item" type="button" data-settings-tab="pi">PI 抬头</button>
           <button class="settings-menu-item" type="button" data-settings-tab="exchange">汇率设置</button>
           <button class="settings-menu-item" type="button" data-settings-tab="tracking-api">物流追踪</button>
           <button class="settings-menu-item" type="button" data-settings-tab="ai">AI 识别</button>
@@ -8077,6 +8083,28 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
                 <button class="btn" type="button" id="laicaiTrialBtn">试跑比对</button>
               </div>
               <div id="laicaiTrial" aria-live="polite"></div>
+            </div>
+          </div>
+          <div class="settings-panel" data-settings-panel="pi">
+            <div class="section-head"><div><div class="section-title">PI 抬头</div><div class="section-meta">在订单里点「出 PI」时印在纸上的公司信息，客户看得到，请用英文填</div></div></div>
+            <div class="settings-card">
+              <form class="settings-form" id="piSettingsForm" autocomplete="off" novalidate>
+                <div class="field"><label for="piCompanyName">公司名</label><input id="piCompanyName" name="companyName" maxlength="200" placeholder="例如 Example Beauty Co., Ltd." spellcheck="false"></div>
+                <div class="field"><label for="piValidDays">报价有效几天</label><input id="piValidDays" name="validDays" maxlength="3" inputmode="numeric" placeholder="空着就不写有效期"></div>
+                <div class="field span-2"><label for="piAddress">地址</label><textarea id="piAddress" name="address" maxlength="500" rows="2" placeholder="例如 No. 1 Example Road, Qingdao, China" spellcheck="false"></textarea></div>
+                <div class="field"><label for="piEmail">邮箱</label><input id="piEmail" name="email" maxlength="200" placeholder="例如 sales@example.com" spellcheck="false" autocapitalize="off"></div>
+                <div class="field"><label for="piPhone">电话</label><input id="piPhone" name="phone" maxlength="100" placeholder="例如 +86 000 0000 0000"></div>
+                <div class="field"><label for="piPaymentInfo">收款信息</label><textarea id="piPaymentInfo" name="paymentInfo" maxlength="1200" rows="6" placeholder="收款人、银行、账号、SWIFT，或 PayPal 邮箱，一行写一样" spellcheck="false"></textarea></div>
+                <div class="field"><label for="piTerms">条款</label><textarea id="piTerms" name="terms" maxlength="1200" rows="6" placeholder="例如 30% deposit to start production, balance before shipment." spellcheck="false"></textarea></div>
+                <div class="field span-2">
+                  <label for="piLogoPick">Logo（可以不放）</label>
+                  <input type="hidden" name="logo">
+                  <input type="file" id="piLogoFile" accept="image/png,image/jpeg,image/webp" hidden>
+                  <div class="pi-logo-row"><img id="piLogoPreview" alt="现在的 logo" hidden><button class="btn btn-small" id="piLogoPick" type="button">选图片</button><button class="btn btn-small" id="piLogoClear" type="button" hidden>去掉</button></div>
+                </div>
+                <div class="exchange-note span-2">这些设置只存在这台 Mac 上，不进备份和导出文件</div>
+                <div class="span-2 pi-settings-actions"><div class="ai-status-line" id="piSettingsStatus" role="status" aria-live="polite"></div><button class="btn btn-primary" type="submit">保存 PI 抬头</button></div>
+              </form>
             </div>
           </div>
           <div class="settings-panel" data-settings-panel="daily-brief">
@@ -8400,8 +8428,9 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           <span class="order-detail-pills" id="detailPills"></span>
         </div>
         <div class="order-action-group">
-          <button class="btn btn-client btn-small" id="detailCustomerBtn" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#i-users"/></svg>客户档案</button>
-          <button class="btn btn-client btn-small" id="detailDuplicateBtn" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#i-copy"/></svg>复制订单</button>
+          <button class="btn btn-client btn-small" id="detailCustomerBtn" type="button" title="客户档案"><svg class="ui-icon" aria-hidden="true"><use href="#i-users"/></svg>客户档案</button>
+          <button class="btn btn-client btn-small" id="detailDuplicateBtn" type="button" title="复制订单"><svg class="ui-icon" aria-hidden="true"><use href="#i-copy"/></svg>复制订单</button>
+          <button class="btn btn-client btn-small" id="detailPiBtn" type="button" title="把这张订单排成英文的 PROFORMA INVOICE，存成 PDF"><svg class="ui-icon" aria-hidden="true"><use href="#i-list"/></svg>出 PI</button>
           <button class="btn btn-client btn-small" id="detailRestoreBtn" type="button" hidden>恢复订单</button>
           <button class="btn btn-client btn-small" id="detailEditBtn" type="button" title="在订单弹窗里编辑全部字段（物流批次、定金、附件等）">完整编辑…</button>
           <button class="order-detail-close" id="detailCloseBtn" type="button" title="关闭" aria-label="关闭"><svg class="ui-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
@@ -22040,6 +22069,7 @@ function openOrderDetail(id, { tab = '' } = {}) {
   document.getElementById('detailEditBtn').style.display = source === 'active' ? '' : 'none';
   const duplicateBtn = document.getElementById('detailDuplicateBtn');
   if (duplicateBtn) duplicateBtn.style.display = source === 'active' ? '' : 'none';
+  document.getElementById('detailPiBtn').style.display = source === 'active' ? '' : 'none';
   const foot = document.getElementById('detailFoot');
   if (foot) foot.hidden = source !== 'active';
   // 草稿：「保存」仍存成草稿，转正要点「转为正式订单」；飞书开关只跟着转正，初值沿用用户上次的选择。
@@ -40170,6 +40200,7 @@ document.querySelector('.settings-menu').addEventListener('click', e => {
   if (tab === 'ai') refreshAiUsage();
   if (tab === 'feishu') refreshFeishuStatus();
   if (tab === 'daily-brief') openDailyBriefSettings();
+  if (tab === 'pi') openPiSettings();
   if (tab === 'mac-bar') renderMacBarSettings();
   refreshLaicaiSync();
 });
@@ -42987,6 +43018,332 @@ function renderOrderItemsTable(raw, currency) {
         <div class="detail-item-row is-total"><span>明细合计${missing ? `（${missing} 项没填全）` : ''}</span><span></span><strong>${escapeAttr(orderItemMoney(total, currency))}</strong></div>
       </section>`;
 }
+// #endregion
+// #region Proforma invoice (PI): company settings, the paper, saving it as a PDF
+// 「出 PI」：把一张已保存的订单排成英文的 PROFORMA INVOICE，交给 Mac 壳存成 PDF（mac-app/native 的 PdfExport.swift）。
+// 公司抬头、收款信息、条款在设置 › PI 抬头，存在本机服务的 pi-settings.json（mac-app/app-settings.js），不进 state。
+// 纸上只写给客户看的：备注、内部日志、成本这些不能出现在这里。金额按真数写，藏金额只管屏幕。
+const piSettingFields = ['companyName', 'address', 'phone', 'email', 'logo', 'validDays', 'paymentInfo', 'terms'];
+const piPage = { width:595, height:842 };
+// 纸上 1px 就是 PDF 里的 1pt，595 × 842 正好一张 A4。
+const piStyle = `
+  .pi-sheet, .pi-sheet * { box-sizing:border-box; margin:0; padding:0; }
+  .pi-sheet { position:relative; width:595px; height:842px; padding:42px 44px 40px; overflow:hidden; background:#fff; color:#1c1b19; font:400 9.5px/1.55 "Helvetica Neue", Inter, Arial, "PingFang SC", sans-serif; text-align:left; letter-spacing:normal; overflow-wrap:anywhere; -webkit-font-smoothing:antialiased; }
+  .pi-head { display:flex; justify-content:space-between; gap:24px; }
+  .pi-from { min-width:0; color:#5e5a52; white-space:pre-line; }
+  .pi-from img { display:block; max-width:170px; height:40px; margin-bottom:8px; object-fit:contain; object-position:left center; }
+  .pi-from b { display:block; margin-bottom:3px; color:#1c1b19; font-size:13px; line-height:1.35; }
+  .pi-title { flex:none; max-width:250px; text-align:right; color:#5e5a52; }
+  .pi-title h1 { margin-bottom:6px; color:#1c1b19; font-size:18px; font-weight:600; line-height:1.25; letter-spacing:.06em; white-space:nowrap; }
+  .pi-title b { color:#1c1b19; font-weight:600; }
+  .pi-meta { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:24px; }
+  .pi-sheet h2 { margin-bottom:4px; color:#8a857b; font-size:8px; font-weight:600; letter-spacing:.08em; }
+  .pi-meta b { font-weight:600; }
+  .pi-sheet table { width:100%; margin-top:24px; border-collapse:collapse; table-layout:fixed; }
+  .pi-sheet th { padding:0 0 6px 10px; border-bottom:1.2px solid #1c1b19; color:#5e5a52; font-size:8px; font-weight:600; letter-spacing:.06em; text-align:right; }
+  .pi-sheet td { padding:7px 0 7px 10px; border-bottom:.8px solid #e9e5dc; text-align:right; vertical-align:top; font-variant-numeric:tabular-nums; }
+  .pi-sheet :is(th, td):first-child { width:46%; padding-left:0; text-align:left; }
+  .pi-sheet td small { display:block; color:#8a857b; font-size:8.5px; }
+  .pi-sheet .pi-text td { padding:3px 0; border:0; }
+  .pi-sheet .pi-text:first-child td { padding-top:8px; }
+  .pi-sum { width:250px; margin:12px 0 0 auto; font-variant-numeric:tabular-nums; }
+  .pi-sum div { display:flex; justify-content:space-between; gap:16px; padding:3px 0; }
+  .pi-sum span:last-child { flex:none; }
+  .pi-sum .is-total { margin-top:5px; padding-top:7px; border-top:1.2px solid #1c1b19; font-size:12px; font-weight:700; }
+  .pi-sum .is-paid { color:#1f8a5b; }
+  .pi-sum .is-strong { font-weight:700; }
+  .pi-terms { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:28px; color:#5e5a52; white-space:pre-line; }
+  .pi-foot { position:absolute; right:44px; bottom:20px; left:44px; display:flex; justify-content:space-between; color:#8a857b; font-size:8px; }`;
+function piMoney(value, currency) {
+  const { symbol, code, unknown } = currencyDef(currency);
+  return `${value < 0 ? '−' : ''}${symbol}${formatNumber(Math.abs(value), 2, 2)}${unknown ? ` ${code}` : ''}`;
+}
+// 单价照填的写，最多四位小数（$0.335）。
+function piPrice(value, currency) {
+  const { symbol } = currencyDef(currency);
+  return `${value < 0 ? '−' : ''}${symbol}${formatNumber(Math.abs(value), 4, 2)}`;
+}
+function piDate(day, { year = true } = {}) {
+  const [y, m, d] = String(day || '').split('-').map(Number);
+  const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1];
+  return month && d ? `${month} ${d}${year ? `, ${y}` : ''}` : '';
+}
+// 国家只写英文名：「🇬🇧 英国 United Kingdom」→ United Kingdom；列表外的照原文，「其他」不写。
+function piCountry(value) {
+  const def = storedCountry(value);
+  if (def.includes('其他 Other')) return '';
+  return countryDefs.includes(def) ? def.split(' ').slice(2).join(' ') : def;
+}
+const piUnits = { 盒:['box', 'boxes'], 盘:['tray', 'trays'], 对:['pair', 'pairs'], 双:['pair', 'pairs'], 个:['pc', 'pcs'], 件:['pc', 'pcs'], 支:['pc', 'pcs'], 套:['set', 'sets'], 包:['pack', 'packs'], 箱:['carton', 'cartons'] };
+function piQty(item) {
+  if (item.qty === null || item.qty === undefined) return '';
+  const unit = piUnits[item.unit]?.[item.qty === 1 ? 0 : 1] || item.unit || '';
+  return `${formatNumber(item.qty, 4)}${unit ? ` ${unit}` : ''}`;
+}
+// 纸上要写的全部内容。金额以订单金额为准：明细合计和它不一样时，差额单独写一行，不改总数。
+function piData(order, profile = {}, company = {}, today = datePickerToday()) {
+  const currency = storedCurrency(order.currency);
+  const total = roundMoneyValue(orderAmountValue(order));
+  const all = normalizeOrderItems(order.items);
+  const { total:itemsTotal, missing } = orderItemsTotal(all);
+  // 运费单独写在合计那一栏（只有运费一行时照样当明细写）。有一项没填数量或单价时不写合计，运费也留在明细里，不然纸上就没有它了。
+  const isShipping = item => /^(?:shipping|freight|shipping (?:fee|cost)|运费|快递费)$/i.test(item.name || '') && orderItemAmount(item) !== null;
+  const goods = !missing && all.some(item => !isShipping(item)) ? all.filter(item => !isShipping(item)) : all;
+  const shipping = all.filter(item => !goods.includes(item)).map(orderItemAmount);
+  const gap = roundMoneyValue(total - itemsTotal);
+  const sum = [];
+  if (all.length && !missing && (shipping.length || gap)) {
+    sum.push({ label:'Subtotal', value:orderItemsTotal(goods).total });
+    shipping.forEach(value => sum.push({ label:'Shipping', value }));
+    if (gap) sum.push({ label:gap > 0 ? 'Other charges' : 'Discount', value:gap });
+  }
+  sum.push({ label:'Total', value:total, code:currency, tone:'is-total' });
+  const paid = roundMoneyValue(orderPaidValue(order));
+  const due = orderDueValue(order);
+  const deposit = roundMoneyValue(order.depositAmount || 0);
+  if (paid > 0) {
+    const payments = orderPaymentsFor(order.payments, paid, { legacy:true });
+    const received = payments.length > 1 || paid >= total ? 'Payment received' : 'Deposit received';
+    // 补成的那一笔（legacy）日期是猜的，不写给客户看。
+    payments.forEach(item => sum.push({ label:`${received}${item.legacy ? '' : ` · ${piDate(item.date)}`}`, value:-item.amount, tone:'is-paid' }));
+    sum.push({ label:'Balance due', value:due, tone:'is-strong' });
+  } else if (deposit > 0 && deposit < total) {
+    const percent = Number(order.depositPercent) || 0;
+    sum.push({ label:`Deposit${percent > 0 ? ` (${formatNumber(percent, 2)}%)` : ''}`, value:deposit });
+    sum.push({ label:'Balance after deposit', value:roundMoneyValue(total - deposit), tone:'is-strong' });
+  }
+  const address = String(profile.address || '').trim();
+  const country = piCountry(order.country || profile.country);
+  const carrier = ['DHL', 'FedEx', 'UPS'].includes(order.carrier) ? order.carrier : '';
+  const days = Number(company.validDays) || 0;
+  return {
+    num:order.num || '', currency, company, sum,
+    date:piDate(today),
+    validUntil:days > 0 && due > 0 ? piDate(addDays(today, days)) : '',
+    client:String(order.client || '').trim(),
+    billTo:[
+      profile.contact && profile.contact !== order.client ? profile.contact : '',
+      address,
+      country && !address.toLowerCase().includes(country.toLowerCase()) ? country : '',
+      [profile.email, profile.phone].filter(Boolean).join(' · ')
+    ].filter(Boolean),
+    ship:[
+      carrier,
+      order.customerRequiredDate ? `Required by ${piDate(order.customerRequiredDate)}` : ''
+    ].filter(Boolean),
+    items:goods.map(item => ({ name:item.name || '', spec:item.spec || '', qty:piQty(item), price:item.unitPrice ?? null, amount:orderItemAmount(item) })),
+    // 没有明细的单：用「订单详情」那段字，太长的一行拆开，好分页。
+    lines:goods.length ? [] : String(order.orderDetail || '').split('\n').map(line => line.trim()).filter(Boolean).flatMap(line => line.match(/[\s\S]{1,600}(?:\s|$)|[\s\S]{1,600}/g))
+  };
+}
+// 一张纸上从上到下的几块；明细的行单独放，分页时一行一行往下挪。
+function piParts(data) {
+  const text = value => escapeAttr(String(value ?? ''));
+  const { company, currency } = data;
+  const from = [company.address, company.email, company.phone].filter(Boolean).join('\n');
+  const head = `<div class="pi-head"><div class="pi-from">${company.logo ? `<img src="${text(company.logo)}" alt="">` : ''}<b>${text(company.companyName)}</b>${text(from)}</div>
+    <div class="pi-title"><h1>PROFORMA INVOICE</h1>${data.num ? `<div>No. <b>${text(data.num)}</b></div>` : ''}<div>Date: ${text(data.date)}</div>${data.validUntil ? `<div>Valid until: ${text(data.validUntil)}</div>` : ''}</div></div>
+    <div class="pi-meta"><div><h2>BILL TO</h2><b>${text(data.client)}</b>${data.billTo.map(line => `<div>${text(line)}</div>`).join('')}</div>${data.ship.length ? `<div><h2>SHIPPING</h2>${data.ship.map(line => `<div>${text(line)}</div>`).join('')}</div>` : ''}</div>`;
+  const columns = data.items.length ? '<tr><th>DESCRIPTION</th><th>QTY</th><th>UNIT PRICE</th><th>AMOUNT</th></tr>' : '<tr><th>DESCRIPTION</th></tr>';
+  const rows = data.items.length
+    ? data.items.map(item => `<tr><td>${text(item.name || item.spec)}${item.name && item.spec ? `<small>${text(item.spec)}</small>` : ''}</td><td>${text(item.qty)}</td><td>${item.price === null ? '' : text(piPrice(item.price, currency))}</td><td>${item.amount === null ? '' : text(piMoney(item.amount, currency))}</td></tr>`)
+    : (data.lines.length ? data.lines : [data.num ? `Order ${data.num}` : 'Order']).map(line => `<tr class="pi-text"><td>${text(line)}</td></tr>`);
+  const sum = `<div class="pi-sum">${data.sum.map(row => `<div class="${row.tone || ''}"><span>${text(row.label)}</span><span>${text(piMoney(row.value, currency))}${row.code && !currencyDef(currency).unknown ? ` ${text(row.code)}` : ''}</span></div>`).join('')}</div>`;
+  const terms = [['PAYMENT', company.paymentInfo], ['TERMS', company.terms]].filter(([, value]) => value);
+  return { head, columns, rows, sum, terms:terms.length ? `<div class="pi-terms">${terms.map(([title, value]) => `<div><h2>${title}</h2>${text(value)}</div>`).join('')}</div>` : '' };
+}
+// 排进一张张 A4：放不下的行、合计、条款整块挪到下一张，表头跟着再写一遍。在页面里真的排一遍量高度，样式关在 shadow root 里，互不影响。
+function piSheets(data) {
+  const { head, columns, rows, sum, terms } = piParts(data);
+  const host = document.createElement('div');
+  host.style.cssText = 'position:fixed;left:-9999px;top:0;visibility:hidden;pointer-events:none';
+  const root = host.attachShadow({ mode:'open' });
+  root.innerHTML = `<style>${piStyle}</style>`;
+  document.body.append(host);
+  const sheets = [];
+  let sheet;
+  const addSheet = () => {
+    sheet = document.createElement('section');
+    sheet.className = 'pi-sheet';
+    root.append(sheet);
+    sheets.push(sheet);
+  };
+  const fits = () => sheet.lastElementChild.offsetTop + sheet.lastElementChild.offsetHeight <= piPage.height - 40;
+  try {
+    addSheet();
+    sheet.innerHTML = head;
+    const addTable = () => {
+      sheet.insertAdjacentHTML('beforeend', `<table><thead>${columns}</thead><tbody></tbody></table>`);
+      return sheet.lastElementChild.tBodies[0];
+    };
+    let body = addTable();
+    const addRow = html => { body.insertAdjacentHTML('beforeend', html); return body.lastElementChild; };
+    rows.forEach(html => {
+      const row = addRow(html);
+      if (fits()) return;
+      row.remove();
+      if (!body.rows.length) body.parentElement.remove();
+      addSheet();
+      body = addTable();
+      addRow(html);
+    });
+    [sum, terms].filter(Boolean).forEach(html => {
+      sheet.insertAdjacentHTML('beforeend', html);
+      const block = sheet.lastElementChild;
+      if (fits()) return;
+      addSheet();
+      sheet.append(block);
+    });
+    const count = sheets.length;
+    sheets.forEach((item, index) => {
+      if (count > 1) item.insertAdjacentHTML('beforeend', `<div class="pi-foot"><span>${escapeAttr(`${data.company.companyName || ''}${data.num ? ` · ${data.num}` : ''}`)}</span><span>Page ${index + 1} of ${count}</span></div>`);
+    });
+    return sheets.map(item => item.outerHTML);
+  } finally { host.remove(); }
+}
+function piDocument(sheets) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>html, body { margin:0; padding:0; background:#fff; }${piStyle}</style></head><body>${sheets.join('')}</body></html>`;
+}
+function piFileName(order) {
+  const part = value => String(value || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+  return `${['PI', part(order.num), part(order.client)].filter(Boolean).join('-')}.pdf`;
+}
+// 读本机服务里的 PI 抬头；没读出来就抛错，别当成没填过。
+async function piSettingsRequest(body) {
+  const res = await apiFetch('/api/pi-settings', body
+    ? { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body) }
+    : { cache:'no-store' });
+  const result = await res.json().catch(() => ({}));
+  if (!res.ok || !result.settings) throw backendError(res, result);
+  return result.settings;
+}
+// 正在出的那一张：Mac 壳存好、取消或出错时回一声（otsPdfDone），在那之前不重复出。
+let piExporting = false;
+function setPiExporting(on) {
+  piExporting = on;
+  document.getElementById('detailPiBtn').disabled = on;
+}
+async function exportPi(id) {
+  if (piExporting) return;
+  const handler = window.webkit?.messageHandlers?.savePdf;
+  if (!handler) return toast('只能在 Mac 软件里出 PI', { tone:'info' });
+  setPiExporting(true);
+  let sent = false;
+  try {
+    // 抽屉里改了还没保存的先存上，纸上和订单里是同一份。没存成就停在这里，保存那边已经说了原因。
+    if (detailOrderId === id && uiDetailUnsaved() && !await uiDetailSave()) return;
+    // 金额还没填（多半是草稿）：不能出一张总数写着 0 的给客户。
+    if (!(orderAmountValue(state.orders.find(item => item.id === id)) > 0)) return toast('订单金额还没填，填好再出 PI', { tone:'error' });
+    const company = await piSettingsRequest();
+    if (!company.companyName) { await askPiSettings(id); return; }
+    const order = state.orders.find(item => item.id === id);
+    if (!order) return;
+    const sheets = piSheets(piData(order, state.customers[orderDetailCustomerKey(order)] || {}, company));
+    handler.postMessage({ html:piDocument(sheets), pages:sheets.length, name:piFileName(order) });
+    sent = true;
+  } catch (error) {
+    toast(`PI 没有出成：${error.message || '软件后台没有响应'}`, { tone:'error', detail:error.detail });
+  } finally { if (!sent) setPiExporting(false); }
+}
+window.otsPdfDone = ({ saved = false, name = '', error = '' } = {}) => {
+  setPiExporting(false);
+  if (error) toast(`PI 没有出成：${error}`, { tone:'error' });
+  else if (saved) toast(`PI 已存好：${name}`);
+};
+// ----- 设置 › PI 抬头 -----
+// 第一次点「出 PI」还没填抬头：先带去填，保存后提示里能接着出那一张。
+let piWaitingOrder = '';
+async function askPiSettings(id) {
+  if (!await openSettingsAt('pi')) return;
+  piWaitingOrder = id;
+  await openPiSettings();
+  document.getElementById('piCompanyName').focus();
+  toast('先填公司抬头，填一次就行。保存后接着出 PI', { tone:'info' });
+}
+function renderPiLogo(form) {
+  const { value } = form.elements.logo;
+  const preview = document.getElementById('piLogoPreview');
+  preview.hidden = !value;
+  if (value) preview.src = value;
+  else preview.removeAttribute('src');
+  document.getElementById('piLogoClear').hidden = !value;
+  document.getElementById('piLogoPick').textContent = value ? '换一张' : '选图片';
+}
+function fillPiSettings(settings) {
+  settingsFormFill(document.getElementById('piSettingsForm'), form => {
+    piSettingFields.forEach(name => { form.elements[name].value = settings[name]; });
+    renderPiLogo(form);
+    form._shownSettings = settings;
+  });
+}
+// 没读出来时不让存：空表单一存就把原来的抬头盖掉了。
+async function openPiSettings() {
+  const form = document.getElementById('piSettingsForm');
+  const status = document.getElementById('piSettingsStatus');
+  const save = form.querySelector('[type="submit"]');
+  save.disabled = !form._shownSettings;
+  if (!isMacAppMode()) { status.textContent = '只在 Mac 软件里能用'; return; }
+  try {
+    fillPiSettings(await piSettingsRequest());
+    status.textContent = '';
+  } catch (error) { status.textContent = `没有读出来：${error.message || '软件后台没有响应'}`; }
+  save.disabled = !form._shownSettings;
+}
+document.getElementById('detailPiBtn').addEventListener('click', () => exportPi(detailOrderId));
+document.getElementById('piLogoPick').addEventListener('click', () => document.getElementById('piLogoFile').click());
+document.getElementById('piLogoClear').addEventListener('click', e => {
+  const { form } = e.currentTarget;
+  form.elements.logo.value = '';
+  renderPiLogo(form);
+  document.getElementById('piLogoPick').focus();
+});
+// 纸上最高 40pt，留 6 倍给打印；存 PNG（透明底还在），照片类的 PNG 太大就压成 JPEG / WebP。
+document.getElementById('piLogoFile').addEventListener('change', async e => {
+  const [file] = e.target.files;
+  const { form } = e.target;
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const image = await imageFromFile(file);
+    const ratio = Math.min(1, 1020 / image.naturalWidth, 240 / image.naturalHeight);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * ratio));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * ratio));
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+    let blob = await canvasToBlob(canvas);
+    if (blob.size > 300000) blob = await encodeCompactCanvas(canvas, .85);
+    form.elements.logo.value = await blobToDataUrl(blob);
+    renderPiLogo(form);
+  } catch (_) { toast('这张图片打不开，换一张 PNG 或 JPG', { tone:'error' }); }
+});
+document.getElementById('piSettingsForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.currentTarget;
+  const save = form.querySelector('[type="submit"]');
+  const value = name => form.elements[name].value.trim();
+  if (!value('companyName')) {
+    form.elements.companyName.focus();
+    return toast('请填公司名', { tone:'error' });
+  }
+  if (value('validDays') && !/^[1-9]\d{0,2}$/.test(value('validDays'))) {
+    form.elements.validDays.focus();
+    return toast('有效天数填 1 到 999 的整数，或者空着', { tone:'error' });
+  }
+  save.disabled = true;
+  try {
+    // 只发改了的字段，另一个窗口刚改的别的项不被这里的旧值盖回去。
+    const patch = Object.fromEntries(piSettingFields.filter(name => value(name) !== form._shownSettings[name]).map(name => [name, value(name)]));
+    const saved = await piSettingsRequest(patch);
+    settingsFormRefill(form);
+    fillPiSettings(saved);
+    const id = piWaitingOrder;
+    piWaitingOrder = '';
+    toast('PI 抬头已保存', state.orders.some(order => order.id === id)
+      ? { action:() => { openOrderDetail(id); exportPi(id); }, actionText:'接着出 PI', ms:20000 } : undefined);
+  } catch (error) {
+    toast(`PI 抬头没有保存：${error.message || '软件后台没有响应'}`, { tone:'error', desc:'表单里的输入已保留，可以再点一次保存' });
+  } finally { save.disabled = false; }
+});
 // #endregion
 // #region Compact new-order form, quick actions, tracking quick card
 // ===== 新建订单：附件、交期、物流、备注先收起，「更多」里点哪一项就展开哪一项；编辑已有订单全部展开。=====

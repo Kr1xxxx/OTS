@@ -97,8 +97,13 @@ const squash = text => text.replace(/\s+/g, ' ').trim();
     assert.equal(await line('lash extensions wholesale'), '每次点击 ¥9.8 · 月均 47 次 · 总额 ¥5,530');
     assert.equal(await root.locator('tr', { hasText:'lash extensions wholesale' }).locator('.cost-due').count(), 0);
     assert.equal(await line('volume lash trays'), '每次点击 ¥60 · 月均 6 次 · 总额 ¥4,350');
-    assert.equal(await root.locator('tr', { hasText:'volume lash trays' }).locator('.cost-due').count(), 1);
+    assert.equal(await root.locator('tr', { hasText:'volume lash trays' }).locator('.meta-bit > .cost-due').count(), 3, 'every item of the line');
     assert.match(await root.locator('[data-cost-edit]', { hasText:'cashmere lash extensions' }).getAttribute('title'), /\n竞拍日 2026-10-08\n每次点击 ¥5\.3 · 月均 129 次$/);
+    // 宽窗口里这一行也折行：以前跟着单元格不换行，放不下的「总额」整段被裁掉，连省略号都没有。
+    await page.setViewportSize({ width:1800, height:1000 });
+    const wide = await root.locator('.cost-name .meta-bits').evaluateAll(list => list.map(el => ({ text:el.textContent, over:el.scrollWidth - el.clientWidth })));
+    assert.ok(wide.length >= 5 && wide.every(item => item.over <= 1), `nothing is cut off in a wide window: ${JSON.stringify(wide)}`);
+    await page.setViewportSize({ width:1440, height:1000 });
     await root.locator('[data-cost-year="-1"]').click();
     assert.equal(await line('old keyword'), '2025-01-01 至 2025-12-31 · 总额 ¥3,000', 'an auction long gone is not shown');
     await root.locator('[data-cost-year="1"]').click();

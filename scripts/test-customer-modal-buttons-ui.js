@@ -38,7 +38,7 @@ const paint = (page, selector) => page.locator(selector).first().evaluate(el => 
       // ---- 只读：「＋ 新建订单」「编辑档案」「⋯」和关闭，没有常驻的「删除客户」，底部按钮栏不显示 ----
       await page.evaluate(() => openCustomerModal('Button Buyer'));
       await settleModal();
-      assert.deepEqual(await visibleButtons(page, '#customerModal .modal-head-actions'), ['＋ 新建订单', '编辑档案', '更多操作', '关闭'], `${theme}: 只读头部`);
+      assert.deepEqual(await visibleButtons(page, '#customerModal .modal-head-actions'), ['新建订单', '编辑档案', '更多操作', '关闭'], `${theme}: 只读头部`);
       assert.equal(await page.locator('#customerModal .modal-head-actions .btn-danger').count(), 0, '头部没有红色按钮');
       assert.equal(await page.locator('#customerModal .customer-modal-foot').isVisible(), false, '只读时没有底部按钮栏');
       assert.equal(await page.locator('#customerMoreBtn').getAttribute('aria-haspopup'), 'menu');
@@ -46,7 +46,7 @@ const paint = (page, selector) => page.locator(selector).first().evaluate(el => 
       // ---- 编辑：头部只剩「＋ 新建订单」和关闭；只有一个实心紫色按钮（右下角「保存客户」） ----
       await h.click(page, '#customerDetailEditBtn');
       await page.waitForFunction(() => document.getElementById('customerForm').classList.contains('customer-edit-mode'));
-      assert.deepEqual(await visibleButtons(page, '#customerModal .modal-head-actions'), ['＋ 新建订单', '关闭'], `${theme}: 编辑头部`);
+      assert.deepEqual(await visibleButtons(page, '#customerModal .modal-head-actions'), ['新建订单', '关闭'], `${theme}: 编辑头部`);
       assert.deepEqual(await visibleButtons(page, '#customerModal .customer-modal-foot'), ['取消', '保存客户'], `${theme}: 编辑底部`);
       assert.deepEqual(await visibleButtons(page, '#customerEditWorkspace .paste-assist-actions'), ['清空', '识别'], '粘贴区和订单弹窗同名、同顺序：只有一个「识别」');
       const save = await paint(page, '#customerFooterSaveBtn');

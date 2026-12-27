@@ -91,6 +91,10 @@ assert.deepEqual(diff.customers, { added:1, changed:1, removed:1, removedNames:[
 assert.deepEqual(diffStateData({}, {}), { orders:{ added:0, changed:0, removed:0, removedNums:[] }, customers:{ added:0, changed:0, removed:0, removedNames:[] } });
 // A backup from before customers had ids: the two id fields alone are not a change the user would see.
 const withIds = { orders:[{ ...order('1'), customerId:'made-up-id-1' }], trashOrders:[], deletedOrders:[], customers:{ 'Customer A':{ country:'US', id:'made-up-id-1' } } };
+const paidOrder = payments => ({ orders:[{ ...order('1'), paidAmount:300, ...(payments ? { payments } : {}) }] });
+const orderChanges = (now, then) => diffStateData(paidOrder(now), paidOrder(then)).orders.changed;
+assert.equal(orderChanges([{ id:'pay-before', amount:300, date:'2026-01-05', channel:'PayPal', note:'', legacy:true }], null), 0, 'a backup from before single payments: the one payment made from the total is no change');
+assert.equal(orderChanges([{ id:'p1', amount:300, date:'2026-01-05', channel:'PayPal', note:'' }], null), 1, 'a recorded payment that the backup does not have is a change');
 const withoutIds = { orders:[order('1')], trashOrders:[], deletedOrders:[], customers:{ 'Customer A':{ country:'US' } } };
 assert.deepEqual(diffStateData(withIds, withoutIds), { orders:{ added:0, changed:0, removed:0, removedNums:[] }, customers:{ added:0, changed:0, removed:0, removedNames:[] } });
 

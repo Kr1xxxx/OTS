@@ -93,16 +93,16 @@ assert.equal(today.charges, 3, 'today’s charge counts as spent');
 // Automatic charges need nothing from the user: amber when close (today in bold), never red.
 assert.deepEqual({ ...call('subscriptionWhen', today) }, { cls:'amber today', text:'今天扣费' });
 
-assert.deepEqual({ ...call('subscriptionWhen', call('subscriptionSchedule', item({ startDate:'2026-01-25' }), '2026-03-18', 7.1)) }, { cls:'amber', text:'7天后扣费' });
-assert.deepEqual({ ...call('subscriptionWhen', call('subscriptionSchedule', item({ startDate:'2026-01-26' }), '2026-03-18', 7.1)) }, { cls:'line', text:'8天后扣费' });
-assert.deepEqual({ ...call('subscriptionWhen', call('subscriptionSchedule', item({ startDate:'2026-01-21' }), '2026-03-18', 7.1)) }, { cls:'amber', text:'3天后扣费' });
+assert.deepEqual({ ...call('subscriptionWhen', call('subscriptionSchedule', item({ startDate:'2026-01-25' }), '2026-03-18', 7.1)) }, { cls:'amber', text:'7 天后扣费' });
+assert.deepEqual({ ...call('subscriptionWhen', call('subscriptionSchedule', item({ startDate:'2026-01-26' }), '2026-03-18', 7.1)) }, { cls:'line', text:'8 天后扣费' });
+assert.deepEqual({ ...call('subscriptionWhen', call('subscriptionSchedule', item({ startDate:'2026-01-21' }), '2026-03-18', 7.1)) }, { cls:'amber', text:'3 天后扣费' });
 // A one-day reminder window still shows the last three days in amber.
 const shortWindow = item({ startDate:'2026-01-20', extra:{ remindDays:1 } });
-assert.deepEqual({ ...call('subscriptionWhen', call('subscriptionSchedule', shortWindow, '2026-03-18', 7.1), shortWindow) }, { cls:'amber', text:'2天后扣费' });
+assert.deepEqual({ ...call('subscriptionWhen', call('subscriptionSchedule', shortWindow, '2026-03-18', 7.1), shortWindow) }, { cls:'amber', text:'2 天后扣费' });
 // Manual renewals (most domains) count down to expiry and turn amber 30 days ahead.
 const manual = item({ startDate:'2025-04-10', cycleMonths:12, autoRenew:false });
-assert.deepEqual({ ...call('subscriptionWhen', call('subscriptionSchedule', manual, '2026-03-18', 7.1), manual) }, { cls:'amber', text:'23天后到期' });
-assert.deepEqual({ ...call('subscriptionWhen', call('subscriptionSchedule', manual, '2026-03-09', 7.1), manual) }, { cls:'line', text:'32天后到期' });
+assert.deepEqual({ ...call('subscriptionWhen', call('subscriptionSchedule', manual, '2026-03-18', 7.1), manual) }, { cls:'amber', text:'23 天后到期' });
+assert.deepEqual({ ...call('subscriptionWhen', call('subscriptionSchedule', manual, '2026-03-09', 7.1), manual) }, { cls:'line', text:'32 天后到期' });
 assert.deepEqual({ ...call('subscriptionWhen', call('subscriptionSchedule', manual, '2026-04-09', 7.1), manual) }, { cls:'red', text:'明天到期' });
 assert.deepEqual({ ...call('subscriptionWhen', call('subscriptionSchedule', manual, '2026-04-10', 7.1), manual) }, { cls:'red solid', text:'今天到期' }, 'a manual renewal stays red: it needs the user');
 
@@ -135,13 +135,13 @@ assert.equal(legacyYearly.nextCharge, '2026-04-01', 'records with only cycleMont
 const label = (cycleUnit, cycleCount) => [call('subscriptionCycleLabel', { cycleUnit, cycleCount }), call('subscriptionCycleEvery', { cycleUnit, cycleCount })].join('/');
 assert.equal(label('day', 7), '周付/每周');
 assert.equal(label('day', 14), '每2周/每2周');
-assert.equal(label('day', 10), '每10天/每10天');
+assert.equal(label('day', 10), '每 10 天/每 10 天');
 assert.equal(label('month', 1), '月付/每月');
 assert.equal(label('month', 3), '季付/每季度');
 assert.equal(label('month', 6), '半年付/每半年');
 assert.equal(label('month', 12), '年付/每年');
 assert.equal(label('month', 24), '每2年/每2年');
-assert.equal(label('month', 2), '每2个月/每2个月');
+assert.equal(label('month', 2), '每 2 个月/每 2 个月');
 assert.equal(call('subscriptionCycleLabel', { cycleMonths:12 }), '年付');
 const weeklyWindow = call('subscriptionSummary', [item({ id:'w', cycleUnit:'day', cycleCount:7, startDate:'2026-03-01' })], '2026-03-18', 7);
 assert.deepEqual(Array.from(weeklyWindow.upcoming, entry => entry.date), ['2026-03-22', '2026-03-29', '2026-04-05', '2026-04-12'], 'weekly charges inside the 30-day window');
@@ -152,7 +152,7 @@ const ending = call('subscriptionSchedule', cancelled, '2026-03-18', 7.1);
 assert.equal(ending.state, 'ending');
 assert.equal(ending.nextCharge, '', 'cancelled subscriptions are never charged again');
 assert.equal(ending.daysLeft, 61);
-assert.deepEqual({ ...call('subscriptionWhen', ending) }, { cls:'amber', text:'61天后到期' });
+assert.deepEqual({ ...call('subscriptionWhen', ending) }, { cls:'amber', text:'61 天后到期' });
 const expired = call('subscriptionSchedule', cancelled, '2026-05-18', 7.1);
 assert.equal(expired.state, 'expired', 'a cancelled subscription expires on its end date');
 assert.equal(expired.charges, 4, 'no charge is counted on or after the end date');
@@ -336,7 +336,7 @@ assert.equal(call('subscriptionRemindWindow', item({ cycleMonths:12, extra:{ rem
 assert.deepEqual({ ...call('subscriptionWhen', call('subscriptionSchedule', item({ cycleUnit:'day', cycleCount:1, startDate:'2026-01-01' }), '2026-03-18', 7), item({ cycleUnit:'day', cycleCount:1 })) }, { cls:'line', text:'每天扣费' });
 // A planned stop reads 停止, and the countdown pill carries its date.
 const plannedStop = call('subscriptionSchedule', stopping, '2026-04-10', 7.1);
-assert.deepEqual({ ...call('subscriptionWhen', plannedStop, stopping) }, { cls:'amber', text:'20天后停止' });
+assert.deepEqual({ ...call('subscriptionWhen', plannedStop, stopping) }, { cls:'amber', text:'20 天后停止' });
 context.subscriptionLocalDate = () => '2026-04-10';
 assert.equal(call('subscriptionWhenDate', plannedStop), '04-30');
 assert.equal(call('subscriptionWhenDate', { nextCharge:'2027-01-05' }), '2027-01-05');

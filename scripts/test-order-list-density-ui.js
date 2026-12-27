@@ -79,7 +79,7 @@ async function quickPaid(page, id, expectedPaid) {
 
     // 2. 国家并进客户格（没有「国家地区」列），物流格只在该写的时候写字。两种行距共用这一份内容。
     const headers = await page.locator('#page-order-list .order-table thead th').allInnerTexts();
-    assert.deepEqual(headers.map(text => text.trim()), ['订单号', '客户', '产品 · 收款', '阶段', '金额 · 收款', '物流', '创建日期', '操作']);
+    assert.deepEqual(headers.map(text => text.trim()), ['订单号', '客户', '产品 · 收款方式', '阶段', '金额 · 收款', '物流', '创建日期', '操作']);
     assert.equal(await page.locator('#orderTableBody .col-country').count(), 0);
     const sub = rowOf(page, 'o1').locator('.col-customer .order-table-sub');
     assert.equal(await sub.innerText(), '🇿🇦 南非 · 等客户确认颜色');

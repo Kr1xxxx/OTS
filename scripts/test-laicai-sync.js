@@ -112,14 +112,14 @@ async function setup(run, { on = true, start = [] } = {}) {
   await setup(async w => {
     w.customers['Test Buyer'] = { id:'cust-1', country:'🇫🇷 法国 France', contacts:['Ann'], phones:['+1 555 0100', '+1 555 0101'], emails:['ann@example.com'], addresses:['1 Test Road'], alibabaId:'ali-1', paymentMethod:'PayPal', productType:'睫毛' };
     w.save(b => b.orders.push(order('f1', {
-      client:'test buyer', orderDetail:'0.07 C 12mm', note:'急', urgentOrder:true, latestShipDate:'2026-12-30', customerRequiredDate:'2027-01-05',
+      client:'test buyer', orderDetail:'0.07 C 12mm', items:[{ name:'睫毛', spec:'0.07 C', qty:10, unit:'盒', unitPrice:8.5 }, { name:'运费', spec:'', qty:null, unit:'', unitPrice:30 }, { name:'', spec:'', qty:null, unit:'', unitPrice:-5 }], note:'急', urgentOrder:true, latestShipDate:'2026-12-30', customerRequiredDate:'2027-01-05',
       shipments:[{ trackingNumber:'1Z9', carrier:'UPS', shippedAt:'2026-12-20', status:'运输中' }, { trackingNumber:'' }]
     })));
     await w.settled();
     const [sent] = w.laicai.sent();
     assert.deepEqual(sent, {
       id:'f1', num:'K-f1', created_at:iso(Date.now()), order_month:iso(Date.now()).slice(0, 7), currency:'USD', amount:100, paid_amount:30, stage:'production', order_type:'定金订单',
-      payment_channel:'Paypal', product_type:'睫毛', owner:'Kris', shipments:[{ number:'1Z9', carrier:'UPS', shipped_at:'2026-12-20' }], detail:'0.07 C 12mm', note:'急', urgent:true,
+      payment_channel:'Paypal', product_type:'睫毛', owner:'Kris', shipments:[{ number:'1Z9', carrier:'UPS', shipped_at:'2026-12-20' }], detail:'0.07 C 12mm\n睫毛 0.07 C × 10 盒\n运费', note:'急', urgent:true,
       latest_ship_date:'2026-12-30', customer_required_date:'2027-01-05',
       customer:{ id:'cust-1', name:'test buyer', country:'🇫🇷 法国 France', contact:'Ann', phones:['+1 555 0100', '+1 555 0101'], emails:['ann@example.com'], address:'1 Test Road', alibaba_id:'ali-1', payment_channel:'PayPal', product_type:'睫毛' }
     });

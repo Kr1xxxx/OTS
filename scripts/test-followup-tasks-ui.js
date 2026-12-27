@@ -145,7 +145,7 @@ const contrast = page => page.evaluate(() => {
     // 行标题用客户显示名；收款行写账龄，不再重复金额。
     const payRow = page.locator('#taskList .task[data-task-id="payment-b1"]');
     assert.match(await payRow.locator('.task-title').innerText(), /^Alpha Hair（Ann）/);
-    assert.match(await payRow.locator('.task-sub').innerText(), /K9001 · 待发货 · 下单 40 天.* · 另有跟进$/);
+    assert.match(await payRow.locator('.task-sub').innerText(), /下单 40 天 · K9001 · 待发货.* · 另有跟进$/);
     assert.equal(rows.indexOf('payment-b1') < rows.indexOf('payment-e1'), true, '收款按账龄排：欠得久的在前');
 
     // 2. 带文字的完成按钮，浅色 / 深色都 ≥ 3:1。
@@ -221,11 +221,11 @@ const contrast = page => page.evaluate(() => {
     await page.waitForSelector('#taskList .task[data-task-id="follow-f1"]');
 
     // 事由里已经写了的细节不再写一遍；数字只是碰巧是另一个数的一截时照写。
-    assert.deepEqual(await page.evaluate(() => [['89 天没有新动态', ['K1', '89天']], ['89 天没有新动态', ['9天']], ['待收款 $500 USD', ['$50']]].map(([reason, details]) => {
+    assert.deepEqual(await page.evaluate(() => [['89 天没有新动态', ['K1', '89 天']], ['89 天没有新动态', ['9 天']], ['待收款 $500 USD', ['$50']]].map(([reason, details]) => {
       const box = document.createElement('div');
       box.innerHTML = taskTextHtml({ title:'T', reason }, details);
       return box.querySelector('.task-sub').textContent;
-    })), ['89 天没有新动态 · K1', '89 天没有新动态 · 9天', '待收款 $500 USD · $50']);
+    })), ['89 天没有新动态 · K1', '89 天没有新动态 · 9 天', '待收款 $500 USD · $50']);
 
     // 5. 待收款卡的副标题：不再有「逾期」，报价单过发货期限不算（「待收 N 笔」是否含报价单是待定口径，照旧）；金额页「下单超 30 天未收」按下单日算。
     const paymentSub = await page.locator('#statPaymentSub').innerText();
@@ -334,7 +334,7 @@ const contrast = page => page.evaluate(() => {
     ], customers:{} };
     const shipped = await openApp(browser, { data:shippedData });
     await shipped.page.evaluate(() => setPage('dashboard'));
-    const paymentTasks = page => page.evaluate(() => buildTaskItems().filter(t => t.type === 'payment').map(t => `${t.id}|${t.reason}|${t.detail.split(' · ')[1]}`));
+    const paymentTasks = page => page.evaluate(() => buildTaskItems().filter(t => t.type === 'payment').map(t => `${t.id}|${t.reason}|${t.detail.split(' · ')[2]}`));
     assert.deepEqual(await paymentTasks(shipped.page), ['payment-x3|待收款 $600 USD|已完成', 'payment-x1|待收款 $700 USD|已发货', 'payment-x4|待收款 $500 USD|已发货']);
     // DHL 查到签收：x4 自动进已完成，已收不变，收款提醒还在。
     await shipped.page.evaluate(() => { applyTrackingResultToOrder('1234567890', { ok:true, status:'已签收', carrier:'DHL', updatedAt:nowText() }, 'DHL'); render(); });

@@ -16,7 +16,7 @@ const data = {
       client:'Full Profile Co', country:'🇺🇸 美国 United States', contacts:['Sam'], contact:'Sam', phones:['+1 555 0101'], phone:'+1 555 0101',
       emails:['sam@example.com'], email:'sam@example.com', primaryContactMethod:'WhatsApp', alibabaId:'sam-example',
       addresses:['1 Example Street, Springfield'], address:'1 Example Street, Springfield', currency:'USD', paymentMethod:'PayPal', productType:'假发',
-      paymentEmail:'pay@example.com', level:'C级白金客户', owner:'Kris', repurchaseCycle:60, note:'普通备注', permanentNote:'只用无品牌包装'
+      paymentEmail:'pay@example.com', level:'C级白金客户', owner:'Kris', source:'展会', repurchaseCycle:60, note:'普通备注', permanentNote:'只用无品牌包装'
     }
   }
 };
@@ -50,7 +50,7 @@ const visibleText = page => page.locator('#customerDetailView').innerText();
     // The last line of the rail lists what is empty, top to bottom.
     const last = page.locator('#customerDetailInfoGrid > :last-child');
     assert.equal(await last.evaluate(el => el.classList.contains('customer-rail-missing')), true);
-    assert.equal(await last.innerText(), '还没填：联系人、邮箱、主要联系方式、阿里 ID、国家、详细地址、产品类型、付款邮箱、复购周期、永久备注、客户备注去填写 →');
+    assert.equal(await last.innerText(), '还没填：联系人、邮箱、主要联系方式、阿里 ID、国家、详细地址、产品类型、付款邮箱、来源、复购周期、永久备注、客户备注去填写 →');
     // Right side: no amber banner, no note card, five number cards with 最近订单 two columns wide.
     assert.equal(await page.locator('#customerDetailPermanentNote').isHidden(), true);
     assert.equal(await page.locator('#customerDetailNote').isHidden(), true);
@@ -73,7 +73,7 @@ const visibleText = page => page.locator('#customerDetailView').innerText();
     assert.match(await page.locator('#customerDetailPermanentNote').innerText(), /只用无品牌包装/);
     assert.match(await page.locator('#customerDetailNote').innerText(), /普通备注/);
     assert.deepEqual(await page.locator('#customerDetailInfoGrid .customer-rail-kv > :first-child').allInnerTexts(),
-      ['默认币种', '常用收款方式', '产品类型', '付款邮箱', '客户等级', '负责人', '复购周期', '下次跟进']);
+      ['默认币种', '常用收款方式', '产品类型', '付款邮箱', '客户等级', '负责人', '来源', '复购周期', '下次跟进']);
 
     assert.deepEqual(errors, [], errors.join('\n'));
     assert.deepEqual(dialogs, []);

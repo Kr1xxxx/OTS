@@ -74,7 +74,7 @@ const count = (text, word) => text.split(word).length - 1;
     assert.equal(count(await text(shipRow('1000000005')), '异常'), 1, '「异常」一行只写一次');
     // 签收：灰色，悬停只写发货日。在途的颜色不变。
     const delivered = page.locator(`${shipRow('100000000004')} .delivery-timing`);
-    assert.match(await delivered.innerText(), /^签收 \d+天/);
+    assert.match(await delivered.innerText(), /^签收 \d+ 天/);
     assert.equal(await delivered.getAttribute('class'), 'delivery-timing neutral', '签收的时长是灰色');
     assert.equal(await delivered.getAttribute('title'), `${dayText(-6)} 发货`);
     assert.match(await page.locator(`${shipRow('1000000001')} .delivery-timing`).getAttribute('class'), /delivery-timing (ok|warn|bad)/, '在途照旧按天数上色');

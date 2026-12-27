@@ -167,6 +167,12 @@ const shots = process.env.LAICAI_SHOTS || '';
     const amount = { field:'amount', ots:1, lai:2, locked:true };
     assert.match(await asked([note, amount]), /来财是 2（只能以来财为准）.*用 OTS 的/);
     assert.doesNotMatch(await asked([amount]), /用 OTS 的/);
+    // 顶栏的小眼睛：开着这一页时点，这里的金额也马上藏起来、再点回来。
+    await page.click('#amountsBtn');
+    await page.waitForFunction(() => /订单金额：OTS 是 ••••，来财是 ••••.*阶段：OTS 是 生产中/.test(document.querySelector('.laicai-ask[data-laicai-order="o1700000000009"]').textContent));
+    assert.doesNotMatch(await page.evaluate(() => document.getElementById('laicaiTrial').innerText), /\$/);
+    await page.click('#amountsBtn');
+    await page.waitForFunction(() => /OTS 是 860，来财是 900/.test(document.getElementById('laicaiOrders').textContent));
     await h.quiet(page);
     await page.click(ask('o1700000000009', 'laicai'));
     await line('已同步 4 张，还有 1 张没传上去');

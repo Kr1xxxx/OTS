@@ -50,7 +50,12 @@ let context;
   assert.match(text, /Alice/);
   assert.match(text, /确认关联此客户/);
   await page.evaluate(() => window.postMessage({ channel:'KME_WA_READ_V1', type:'sync', action:'sync', payload:{ customer:'attacker' }, requestId:crypto.randomUUID() }, location.origin));
-  const calls=await worker.evaluate(()=>fixtureNativeCalls);
+  // 面板上的字在查客户之前就写好了：慢的机器上要等一下，查客户的请求才发出来。
+  let calls=[];
+  for(let i=0;i<100 && !calls.some(call=>call.action==='search');i++) {
+    if(i) await new Promise(resolve=>setTimeout(resolve,100));
+    calls=await worker.evaluate(()=>fixtureNativeCalls);
+  }
   assert.ok(calls.some(call=>call.action==='search'));
   assert.ok(calls.every(call=>call.action==='search'), 'page bridge cannot trigger native writes');
   assert.deepEqual(analyticsRequests, [], 'no statistics requests leave WhatsApp Web');

@@ -121,7 +121,7 @@ const zedChat = 'New buyer: Zed Wigs Ltd, Leeds UK, zed@zedwigs.example\n10 bund
     });
     assert.equal(layout.numInHead, true, 'order number next to the column title');
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#combinedOrderForm [data-order-more]')].filter(chip => !chip.hidden).map(chip => chip.textContent.trim())),
-      ['交期要求（含加急）', '物流信息', '订单备注'], 'the attachment section is open because it has one; the rest stay folded like in 新建订单');
+      ['＋订单明细', '交期要求（含加急）', '物流信息', '订单备注'], 'the attachment section is open because it has one; the rest stay folded like in 新建订单');
     assert.equal(await page.locator('#combinedOrderForm [name="sendFeishuNotification"]').getAttribute('role'), 'switch');
     assert.match(await page.locator('#combinedAttachmentList').innerText(), /PI 草稿/);
     // One more link in the combined dialog itself.

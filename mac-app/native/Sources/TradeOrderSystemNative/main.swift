@@ -64,9 +64,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     /// The web content process crashed and the page was reloaded; say so once it is back.
     private var reloadedAfterCrash = false
     private var taskNotifications: TaskNotifications?
-    /// The page has reported in (appBooted) and can open a task; a reminder clicked before that waits here.
+    /// The page has reported in (appBooted) and can open a task; a notification clicked before that waits here.
     private var pageBooted = false
-    private var reminderToOpen: String?
+    private var notificationToOpen: (kind: TaskReminder.Kind, id: String)?
+    /// The menu bar icon and the global hot key, as the page last asked for them ("macBar" message).
+    private var macBar = MenuBarContent()
+    private var hotKeyRefused = false
+    /// Questions to the page that are still open, see `askPage`.
+    private var pageQuestions: [UUID: @MainActor (PageAnswer) -> Void] = [:]
+    /// The window was closed in full screen: it goes away once it has left its own space.
+    private var hideAfterFullScreen = false
+    private lazy var quickTask = QuickTaskPanel(
+        read: { [unowned self] text, answer in self.askPage("otsReadQuickTask", [text], answer) },
+        save: { [unowned self] text, answer in self.askPage("otsSaveQuickTask", [text], answer) }
+    )
+    private lazy var globalHotKey = GlobalHotKey { [unowned self] in self.quickTask.toggle() }
+    private lazy var menuBarItem = MenuBarItem(actions: MenuBarItem.Actions(
+        refresh: { [unowned self] in self.refreshMacBar() },
+        finish: { [unowned self] id, done, answer in self.askPage("otsFinishTask", [id, done], answer) },
+        openTask: { [unowned self] id in self.openInPage("otsOpenTaskReminder", id) },
+        openOrder: { [unowned self] id in self.openInPage("otsOpenDueOrder", id) },
+        newTask: { [unowned self] in self.quickTask.toggle() },
+        openWindow: { [unowned self] in self.showMainWindow() }
+    ))
     /// Exit code of server.js when another running copy holds the same data folder.
     nonisolated private static let serverLockedExitCode: Int32 = 75
     /// Automatic update checks tick this often; AppUpdater itself skips a tick within 6 hours of a good check.
@@ -148,11 +168,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
                 return
             }
         }
-        taskNotifications = TaskNotifications { [weak self] taskID in self?.openTaskReminder(taskID) }
+        taskNotifications = TaskNotifications { [weak self] kind, id in self?.openNotification(kind, id) }
         createMainMenu()
         createWindow()
         updater.cleanupInterruptedDownload()
         startLocalServer()
+        // The number beside the icon is about today; the page's own clock runs slowly while its window is hidden.
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshMacBar), name: .NSCalendarDayChanged, object: nil)
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(refreshMacBar), name: NSWorkspace.didWakeNotification, object: nil)
         scheduleAutomaticUpdateCheck()
     }
 
@@ -168,6 +191,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     func applicationDidBecomeActive(_ notification: Notification) {
         guard appHasLoaded, checkedForUpdatesAtLaunch else { return }
         updater.checkForUpdates(userInitiated: false)
+    }
+
+    /// A click on the Dock icon, or opening the app again, brings a closed window back.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if let window, !window.isVisible, !window.isMiniaturized { showMainWindow() }
+        return true
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -193,13 +222,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         if updatePreparing {
             showPageToast("正在准备更新，请稍候…")
         } else if !terminationInProgress {
-            beginTermination(replyToApplication: false)
+            // Without a working page there is nothing the icon and the hot key could do: quit as before.
+            if macBar.keepRunning, pageBooted { hideMainWindow() } else { beginTermination(replyToApplication: false) }
         }
         return false
     }
 
     func windowDidEnterFullScreen(_ notification: Notification) { setFullScreenClass(true) }
-    func windowDidExitFullScreen(_ notification: Notification) { setFullScreenClass(false) }
+    func windowDidExitFullScreen(_ notification: Notification) {
+        setFullScreenClass(false)
+        if hideAfterFullScreen {
+            hideAfterFullScreen = false
+            window?.orderOut(nil)
+        }
+    }
+
+    /// The page keeps running with everything in it, a half-filled form too; only what it has not saved yet is sent now.
+    private func hideMainWindow() {
+        guard let window else { return }
+        webView?.evaluateJavaScript("window.flushPendingSave && void window.flushPendingSave()", completionHandler: nil)
+        if window.styleMask.contains(.fullScreen) {
+            hideAfterFullScreen = true
+            window.toggleFullScreen(nil)
+        } else {
+            window.orderOut(nil)
+        }
+    }
+
+    private func showMainWindow() {
+        hideAfterFullScreen = false
+        NSApp.activate(ignoringOtherApps: true)
+        guard let window else { return }
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        window.makeKeyAndOrderFront(nil)
+    }
 
     /// 全屏时没有红黄绿按钮，侧栏顶部不用再让出标题栏高度。
     private func setFullScreenClass(_ on: Bool) {
@@ -231,12 +287,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         // turned on "Keyboard navigation" in System Settings, and then Tab in a dialog jumped from its last text
         // field to the page behind it: the page's focus traps stand on the dialog's first and last control.
         config.preferences.tabFocusesLinks = true
+        // A closed window keeps its page working: the menu bar icon and the quick task box ask it.
+        if #available(macOS 14.0, *) { config.preferences.inactiveSchedulingPolicy = .none }
         config.userContentController.add(self, name: "windowDragRegions")
         config.userContentController.add(self, name: "appUpdate")
         config.userContentController.add(self, name: "appBooted")
         config.userContentController.add(self, name: "uiZoom")
         config.userContentController.add(self, name: "appTheme")
         config.userContentController.add(self, name: "taskReminders")
+        config.userContentController.add(self, name: "dailyBriefs")
+        config.userContentController.add(self, name: "macBar")
         installUserScripts(config.userContentController)
 
         let webView = WKWebView(frame: .zero, configuration: config)
@@ -392,14 +452,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             if body["due"] as? Bool == true {
                 taskNotifications?.dueWithoutPermission()
             } else {
-                taskNotifications?.update(TaskReminder.list(from: body["reminders"]))
+                taskNotifications?.update(.task, TaskReminder.list(from: body["reminders"]))
             }
+            return
+        }
+        if message.name == "dailyBriefs" {
+            guard let body = message.body as? [String: Any] else { return }
+            taskNotifications?.update(.brief, TaskReminder.list(from: body["briefs"], kind: .brief))
+            return
+        }
+        if message.name == "macBar" {
+            updateMacBar(MenuBarContent(message: message.body))
             return
         }
         if message.name == "appBooted" {
             guard let body = message.body as? [String: Any], body["booted"] as? Bool == true else { return }
             pageBooted = true
-            if let taskID = reminderToOpen { openTaskReminder(taskID) }
+            if let target = notificationToOpen { openNotification(target.kind, target.id) }
             guard body["databaseReady"] as? Bool == true else {
                 FileHandle.standardError.write(Data("OTS: read-only recovery page is ready\n".utf8))
                 return
@@ -419,22 +488,62 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         dragRegionView.update(dragRects: dragRects, exclusionRects: exclusions)
     }
 
-    /// A task's notification was clicked: bring the window to the front and open that task. The click may have started
-    /// the app, or the page may be reloading; then it waits until the page reports in.
-    private func openTaskReminder(_ taskID: String) {
-        NSApp.activate(ignoringOtherApps: true)
-        if let window {
-            if window.isMiniaturized { window.deminiaturize(nil) }
-            window.makeKeyAndOrderFront(nil)
-        }
-        guard pageBooted, let webView,
-              let data = try? JSONSerialization.data(withJSONObject: [taskID]),
-              let json = String(data: data, encoding: .utf8) else {
-            reminderToOpen = taskID
+    /// A notification was clicked: bring the window to the front and open that task, or the dashboard for the brief. The
+    /// click may have started the app, or the page may be reloading; then it waits until the page reports in.
+    private func openNotification(_ kind: TaskReminder.Kind, _ id: String) {
+        guard pageBooted else {
+            showMainWindow()
+            notificationToOpen = (kind, id)
             return
         }
-        reminderToOpen = nil
-        webView.evaluateJavaScript("window.otsOpenTaskReminder && window.otsOpenTaskReminder(\(json)[0])", completionHandler: nil)
+        notificationToOpen = nil
+        openInPage(kind == .task ? "otsOpenTaskReminder" : "otsOpenDailyBrief", id)
+    }
+
+    /// Brings the window to the front and lets the page open something in it.
+    private func openInPage(_ function: String, _ id: String) {
+        showMainWindow()
+        guard pageBooted, let webView,
+              let data = try? JSONSerialization.data(withJSONObject: [id]),
+              let json = String(data: data, encoding: .utf8) else { return }
+        webView.evaluateJavaScript("window.\(function) && window.\(function)(\(json)[0])", completionHandler: nil)
+    }
+
+    private func updateMacBar(_ content: MenuBarContent) {
+        macBar = content
+        menuBarItem.update(content)
+        let refused = !globalHotKey.set(content.hotKey)
+        guard refused || hotKeyRefused else { return }
+        hotKeyRefused = refused
+        webView?.evaluateJavaScript("window.otsHotKeyRefused && window.otsHotKeyRefused(\(refused))", completionHandler: nil)
+    }
+
+    @objc private func refreshMacBar() {
+        guard pageBooted else { return }
+        webView?.evaluateJavaScript("window.otsRefreshMacBar && window.otsRefreshMacBar()", completionHandler: nil)
+    }
+
+    /// Asks the page for something the menu or the quick task box shows. It always gets an answer: a page that is not
+    /// there yet or does not reply within 10 s is an answer too.
+    private func askPage(_ function: String, _ arguments: [Any], _ completion: @escaping @MainActor (PageAnswer) -> Void) {
+        guard pageBooted, let webView else {
+            completion(PageAnswer(nil, missing: "OTS 还没打开好，等几秒再试"))
+            return
+        }
+        let id = UUID()
+        pageQuestions[id] = completion
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+            self?.pageQuestions.removeValue(forKey: id)?(PageAnswer(nil, missing: "OTS 没有回应，打开看一下有没有存进去"))
+        }
+        Task { @MainActor [weak self] in
+            let value = try? await webView.callAsyncJavaScript(
+                "return await window[name](...values);",
+                arguments: ["name": function, "values": arguments],
+                in: nil,
+                contentWorld: .page
+            )
+            self?.pageQuestions.removeValue(forKey: id)?(PageAnswer(value, missing: "OTS 没有回应，打开看一下有没有存进去"))
+        }
     }
 
     private func nativeRects(from values: [[String: Any]], in view: NSView) -> [NSRect] {
@@ -512,7 +621,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         viewMenuItem.submenu = viewMenu
         mainMenu.addItem(viewMenuItem)
 
-        // 「窗口」菜单：⌘M、⌘W、⌃⌘F 靠菜单项才生效（附件窗口以前只能用鼠标关）。关闭主窗口 = 退出软件。
+        // 「窗口」菜单：⌘M、⌘W、⌃⌘F 靠菜单项才生效（附件窗口以前只能用鼠标关）。关闭主窗口：软件留在菜单栏，或者退出（见 windowShouldClose）。
         let windowMenuItem = NSMenuItem()
         let windowMenu = NSMenu(title: "窗口")
         windowMenu.addItem(NSMenuItem(title: "最小化", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m"))
@@ -532,7 +641,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
     @objc private func openSettingsFromMenu(_ sender: Any?) {
         guard !updatePreparing else { return }
-        window?.makeKeyAndOrderFront(nil)
+        showMainWindow()
         guard appHasLoaded else { return }
         webView?.evaluateJavaScript("window.setPage && window.setPage('settings')", completionHandler: nil)
     }
@@ -648,6 +757,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     }
 
     @objc private func checkForUpdatesFromMenu(_ sender: Any?) {
+        // The answer is drawn on the page's button.
+        showMainWindow()
         updater.checkForUpdates(userInitiated: true)
     }
 
@@ -1142,7 +1253,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     @MainActor
     private func presentDialog(_ request: AppDialog) async -> Bool {
         if appHasLoaded, let webView {
-            window?.makeKeyAndOrderFront(nil)
+            // 「退出 OTS」 in the menu bar comes while another app is in front, with the window closed or minimized: only an
+            // active app gets its window over that one, and the question would wait behind it.
+            showMainWindow()
             do {
                 let value = try await webView.callAsyncJavaScript(
                     "if (typeof window.nativeDialog !== 'function') throw new Error('no dialog'); return await window.nativeDialog(options);",

@@ -13,6 +13,11 @@
 // an animation runs, the element moves every frame and Playwright's own stability check waits for it to stop, so an
 // endless spinner does not block and a click pays no extra animation time. force and trial clicks are untouched;
 // page.mouse.* and dispatchEvent are untouched too (a test using them owns its coordinates and timing).
+//
+// One kind of movement is awaited to its end: a sibling (of the target or of an ancestor) that is changing its size
+// pushes the target along. test-costs-ui failed on macOS that way on 2026-12-15 and 2026-12-26: 「费用」 was clicked while
+// the sub-menu above it was opening, pressed there and released on 「金额统计」, which had slid under the pointer. A slow
+// machine can draw two frames without the transition moving on, and that already counts as stable for Playwright.
 const playwright = require('playwright');
 
 const factories = playwright._connection?._objectFactories;
@@ -23,8 +28,10 @@ let patched = false;
 // the caller then looks the selector up again.
 function animationsStarted(el) {
   return !el.isConnected || !document.getAnimations().some(animation => {
-    const target = animation.pending && animation.effect?.target;
-    return target && (target === el || target.contains(el));
+    const target = animation.effect?.target;
+    if (!target) return false;
+    if (target.contains(el)) return animation.pending;
+    return /^(grid-template|(min-|max-)?(width|height)|margin|padding)/.test(animation.transitionProperty || '') && target.parentElement?.contains(el);
   });
 }
 

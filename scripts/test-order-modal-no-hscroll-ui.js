@@ -117,11 +117,11 @@ const measure = page => page.evaluate(() => {
 
       // ===== 3. 订单抽屉「记录」页：长串换行，抽屉不横向滚 =====
       await page.evaluate(() => openOrderDetail('long', { tab:'records' }));
-      await page.waitForFunction(() => document.getElementById('orderDetailDrawer').classList.contains('open') && document.querySelector('#orderDetailBody .detail-log'));
+      await page.waitForFunction(() => document.getElementById('orderDetailDrawer').classList.contains('open') && document.querySelector('#orderDetailBody .roadmap-event'));
       await h.settle(page, '#orderDetailBody');
       const drawer = await page.evaluate(() => {
         const body = document.getElementById('orderDetailBody');
-        const logs = [...body.querySelectorAll('.detail-log')].filter(el => el.getClientRects().length);
+        const logs = [...body.querySelectorAll('.roadmap-event')].filter(el => el.getClientRects().length);
         return { client:body.clientWidth, scroll:body.scrollWidth, logs:logs.length };
       });
       assert(drawer.logs > 0, `${at} 抽屉「记录」页显示了操作记录`);

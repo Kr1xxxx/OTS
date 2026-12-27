@@ -74,9 +74,9 @@ const noSettleLog = order => assert(!order.logs.some(log => /视为已收齐|按
       await page.evaluate(() => setPage('dashboard'));
       await h.openDrawer(page, 's1', 'payment');
       assert.match(await page.locator('#orderDetailBody .order-detail-payment-head').textContent(), /待收\s*\$700(?!\d)/);
-      // 抽屉里已发货的单已付金额能改，有「收齐」。
-      assert.equal(await page.locator('#orderDetailBody [data-dedit="paidAmount"]').evaluate(el => el.readOnly), false, '已发货的单已付金额能改');
-      assert.equal(await page.locator('#orderDetailBody [data-detail-paid-full]').count(), 1);
+      // 抽屉里已发货的单照样能记收款，金额先填好剩下的 700。
+      assert.equal(await page.locator('#detailPayAmount').inputValue(), '700', '已发货的单还能记收款');
+      assert.equal(await page.locator('#orderDetailBody [data-pay-add]').isEnabled(), true);
       await page.keyboard.press('Escape');
       await page.waitForFunction(() => !document.getElementById('orderDetailDrawer').classList.contains('open'));
 

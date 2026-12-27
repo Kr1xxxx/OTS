@@ -393,15 +393,15 @@ async function capture(page, name) {
     ]);
     // 占全部 = 公司成本 + 平台费用（这页之前的操作后是 ¥64,300）。
     // 12-31 结束、今天 11-20：还有 41 天，那半句标黄。
-    assert.equal(await rowText(firm, 1), `工资社保 · 业务 2 人 2026-12-31 为止 · 还有 41 天 · 每月固定 ${Array(12).fill('¥16,000').join(' ')} ¥192,000 71.3%`);
-    assert.match(await rowText(firm, 2), /^房租物业 · 办公室 2026-07-01 至 2027-06-30 · 总额 ¥24,000 .* ¥12,000 4\.5%$/);
+    assert.equal(await rowText(firm, 1), `工资社保 · 业务 2 人 2026-12-31 为止 · 还有 41 天 · 每月固定 ${Array(12).fill('¥16,000').join(' ')} ¥192,000 71%`);
+    assert.match(await rowText(firm, 2), /^房租物业 · 办公室 2026-07-01 至 2027-06-30 · 总额 ¥24,000 .* ¥12,000 4%$/);
     assert.deepEqual(await firm.locator('.cost-table tbody tr .cost-name b').allInnerTexts().then(list => list.slice(2)), ['水电网络', '办公杂费', '交通差旅', '其他零星']);
     assert.equal(await firm.locator('[data-cost-month="utility|2026-11"]').innerText(), '¥820');
     // 按类别汇总并进了表：第一行叫公司成本合计，按月填的也有占全部；底下接平台费用和全部开支，每个月都有。
-    assert.equal(await totals(firm), '公司成本合计 ¥16,000 ¥16,000 ¥16,000 ¥16,000 ¥16,000 ¥16,000 ¥18,000 ¥18,000 ¥18,000 ¥18,000 ¥18,820 ¥18,000 ¥204,820 76.1%');
-    assert.match(await firm.locator('tr', { hasText:'水电网络' }).innerText().then(squash), / ¥820 0\.3%$/);
-    assert.equal(await firm.locator('tr.cost-side').innerText().then(squash), '平台费用› ¥8,683 ¥2,483 ¥2,483 ¥2,483 ¥2,483 ¥5,483 ¥5,483 ¥5,483 ¥6,483 ¥6,483 ¥9,783 ¥6,483 ¥64,300 23.9%');
-    assert.match(await firm.locator('tr.cost-all').innerText().then(squash), /^全部开支 公司成本 \+ 平台费用，不含续费页 ¥24,683 .* ¥28,603 ¥24,483 ¥269,120 100\.0%$/);
+    assert.equal(await totals(firm), '公司成本合计 ¥16,000 ¥16,000 ¥16,000 ¥16,000 ¥16,000 ¥16,000 ¥18,000 ¥18,000 ¥18,000 ¥18,000 ¥18,820 ¥18,000 ¥204,820 76%');
+    assert.match(await firm.locator('tr', { hasText:'水电网络' }).innerText().then(squash), / ¥820 <1%$/);
+    assert.equal(await firm.locator('tr.cost-side').innerText().then(squash), '平台费用› ¥8,683 ¥2,483 ¥2,483 ¥2,483 ¥2,483 ¥5,483 ¥5,483 ¥5,483 ¥6,483 ¥6,483 ¥9,783 ¥6,483 ¥64,300 24%');
+    assert.match(await firm.locator('tr.cost-all').innerText().then(squash), /^全部开支 公司成本 \+ 平台费用，不含续费页 ¥24,683 .* ¥28,603 ¥24,483 ¥269,120 100%$/);
     assert.equal(await firm.locator('.cost-overview, .cost-sum-table').count(), 0);
     await capture(page, 'company');
 

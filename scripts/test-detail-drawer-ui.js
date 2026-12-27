@@ -48,9 +48,16 @@ const { h } = require('./helpers/board-page');
       await page.waitForFunction(()=>!document.getElementById('detailSaveBtn').dataset.morph && !document.getElementById('orderDetailBody').dataset.saving);
     };
 
-    // Deposit entered on a 报价 order moves it to 生产中; the drawer re-renders on the saved order.
+    // 记下 with the amount as prefilled (all that is still due); it saves at once.
+    const record = async () => {
+      await page.locator('#orderDetailBody [data-pay-add]').click();
+      await page.waitForFunction(()=>!document.getElementById('detailSaveBtn').dataset.morph && !document.getElementById('orderDetailBody').dataset.saving);
+    };
+
+    // Deposit entered on a 报价 order moves it to 生产中; the drawer re-renders on the saved order. An amount typed under
+    // 收到一笔 is recorded by 保存 too, not only by 记下.
     await open('o-quote','payment');
-    await page.locator('#orderDetailBody [data-dedit="paidAmount"]').fill('300');
+    await page.locator('#orderDetailBody #detailPayAmount').fill('300');
     await save();
     let saved = await snapshot('o-quote');
     assert.equal(saved.paidAmount,300);
@@ -58,10 +65,9 @@ const { h } = require('./helpers/board-page');
     assert.equal(saved.country,'🇺🇸 美国 United States');
     assert.match(await page.locator('#detailPills').textContent(),/生产中/,'drawer header still shows the old stage');
 
-    // 收齐 on a 待发货 order keeps it there (goods are ready, waiting to ship), and the saved state goes to the server.
+    // The rest received on a 待发货 order keeps it there (goods are ready, waiting to ship), and the saved state goes to the server.
     await open('o-balance','payment');
-    await page.locator('#orderDetailBody [data-detail-paid-full]').click();
-    await save();
+    await record();
     saved = await snapshot('o-balance');
     assert.equal(saved.paidAmount,500);
     assert.equal(saved.stage,'balance','paid in full must not move a 待发货 order back to 生产中');
@@ -69,10 +75,9 @@ const { h } = require('./helpers/board-page');
     assert.equal(stored.data.orders.find(item=>item.id==='o-balance').paidAmount,500);
     assert.equal(stored.data.orders.find(item=>item.id==='o-balance').stage,'balance');
 
-    // Full-payment orders: 收齐 marks them paid and starts production.
+    // Full-payment orders: recording the whole amount marks them paid and starts production.
     await open('o-full','payment');
-    await page.locator('#orderDetailBody [data-detail-paid-full]').click();
-    await save();
+    await record();
     saved = await snapshot('o-full');
     assert.equal(saved.paidAmount,800);
     assert.equal(saved.stage,'production');

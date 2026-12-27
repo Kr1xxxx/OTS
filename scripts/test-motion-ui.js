@@ -15,6 +15,11 @@ const record = page => page.evaluate(() => {
     window.played.push({ text:this.textContent.replace(/\s+/g, ' ').trim().slice(0, 40), id:this.id, ghost:this.classList.contains('ui-ghost'), from:first.transform || '', opacity:first.opacity, pseudo:options.pseudoElement || '' });
     return animate.call(this, frames, options);
   };
+  // 滑块的 .gliding 只挂 320 毫秒，慢的机器上从外面一遍遍看会整段错过，所以在页面里记。
+  window.glides = [];
+  new MutationObserver(list => list.forEach(({ target }) => {
+    if (target.classList.contains('gliding')) window.glides.push(parseFloat(target.querySelector('.segment-option.active').style.getPropertyValue('--glide-x')));
+  })).observe(document.body, { subtree:true, attributes:true, attributeFilter:['class'] });
 });
 const played = page => page.evaluate(() => window.played.splice(0));
 const ghosts = page => page.evaluate(() => document.querySelectorAll('.ui-ghost').length);
@@ -71,16 +76,29 @@ async function tasks() {
 
     // 换看法：滑块从「清单」出发，新的一块浮上来；再点一次已经选中的，不再播。
     await page.click('[data-my-task-view="calendar"]');
-    await h.endsOn(() => page.locator('#page-my-tasks .segment-control.gliding').count(), 1);
-    assert.ok(await page.evaluate(() => parseFloat(document.querySelector('.gliding .segment-option.active').style.getPropertyValue('--glide-x')) < 0));
+    await h.endsOn(() => page.evaluate(() => window.glides.length > 0), true);
+    assert.ok(await page.evaluate(() => window.glides[0] < 0));
     assert.ok((await played(page)).some(item => item.from === 'translateY(7px)'));
     await h.endsOn(() => page.locator('.gliding').count(), 0);
     await page.click('[data-my-task-view="calendar"]');
     assert.deepEqual(await played(page), []);
-    // 翻月：往后翻从右边进来，往前翻从左边。
+    // 翻月：往后翻从右边进来，往前翻从左边；动的是格子里的内容，月历本身不动。
     await page.click('[data-my-task-month="1"]');
     await page.click('[data-my-task-month="-1"]');
-    assert.deepEqual((await played(page)).filter(item => item.id === 'myTaskMonthGrid').map(item => item.from), ['translateX(16px)', 'translateX(-16px)']);
+    const turned = await played(page);
+    assert.deepEqual([...new Set(turned.map(item => item.from).filter(from => from.startsWith('translateX')))], ['translateX(16px)', 'translateX(-16px)']);
+    assert.equal(turned.some(item => item.id === 'myTaskMonthGrid'), false);
+    // 月底和下月初两页都有：这几天的任务跟着整页走，不从最下一行飞到最上一行。
+    await page.evaluate(() => {
+      const month = document.getElementById('myTaskMonthGrid').dataset.month;
+      myTaskState.tasks.forEach(task => { task.dueOn = `${subscriptionMonthShift(month, 1)}-01`; });
+      renderMyTasks();
+    });
+    assert.ok(await page.locator('#myTaskMonthGrid .out [data-my-task-id]').count());
+    await still(page);
+    await played(page);
+    await page.click('[data-my-task-month="1"]');
+    assert.deepEqual((await played(page)).filter(item => item.from.startsWith('translate(')), []);
     assert.deepEqual(errors, []);
   } finally { await close(); }
 }

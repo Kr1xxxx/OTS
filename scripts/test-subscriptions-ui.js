@@ -120,7 +120,7 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     assert.equal(await page.locator('.nav-item[data-page="subscriptions"]').getAttribute('class'), 'nav-item active');
     assert.deepEqual(await rows.locator('.subs-name').allInnerTexts(), ['ChatGPT Plus', '阿里云域名', '1Password']);
     assert.match(await rows.nth(0).innerText(), /^ChatGPT Plus\nAI · 个人账号\n今天扣费\n已扣费\n\$20\.00\n月付 · ≈¥142\.00$/, 'a charge due today has its 已扣费 button');
-    assert.match(await rows.nth(1).innerText(), /阿里云域名[\s\S]*其他[\s\S]*7天后扣费[\s\S]*¥69\.00[\s\S]*年付/);
+    assert.match(await rows.nth(1).innerText(), /阿里云域名[\s\S]*其他[\s\S]*7 天后扣费[\s\S]*¥69\.00[\s\S]*年付/);
     assert.deepEqual(await rows.locator('.subs-pill').evaluateAll(pills => pills.map(pill => pill.className)),
       ['subs-pill amber today', 'subs-pill amber', 'subs-pill line'], 'automatic charges are never red: amber when close, today in bold');
     // Brands are known by name or provider (ChatGPT → OpenAI, 阿里云, 1Password); the rest keep their initial.
@@ -225,7 +225,7 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     // Name (shortened with … when long) and the countdown are separate, so the countdown always shows whole.
     // The charge date opens the second line; no separate time on a renewal card.
     assert.deepEqual((await renewCards.evaluateAll(cards => cards.map(card => `${card.querySelector('.notif-t').textContent} | ${card.querySelector('.notif-cd').textContent} | ${card.querySelector('small').textContent.split(' · ')[0]} | ${card.querySelectorAll('time').length}`))).sort(),
-      ['ChatGPT Plus · 续费 | 今天扣费 | 2026-03-18 | 0', '阿里云域名 · 续费 | 7天后扣费 | 2026-03-25 | 0']);
+      ['ChatGPT Plus · 续费 | 今天扣费 | 2026-03-18 | 0', '阿里云域名 · 续费 | 7 天后扣费 | 2026-03-25 | 0']);
     // Due today sits above due in a week, ahead of everything else in the bell.
     assert.deepEqual(await page.locator('#notifList .notif-card').evaluateAll(cards => cards.slice(0, 2).map(card => card.dataset.subId ? card.querySelector('.notif-t').textContent : '')), ['ChatGPT Plus · 续费', '阿里云域名 · 续费']);
     await renewCards.filter({ hasText:'阿里云域名' }).click();
@@ -247,7 +247,7 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     assert.equal(await drawer.getAttribute('aria-hidden'), 'false');
     assert.equal(await page.locator('#subscriptionDrawerTitle').innerText(), '1Password');
     const cards = await drawer.locator('.subs-card').allInnerTexts();
-    assert.match(cards[0], /下次扣费\s*2026-05-18\s*61天后扣费/);
+    assert.match(cards[0], /下次扣费\s*2026-05-18\s*61 天后扣费/);
     assert.match(cards[1], /月均花费\s*¥21\.23\s*年度约 ¥254\.75/);
     assert.match(cards[2], /累计已花费\s*\$143\.52\s*已扣 4 次 · 约 ¥1,018\.99/);
     assert.equal(await drawer.locator('.subs-card').nth(2).getAttribute('title'), '已扣费 4 次，每期按当期价格计，约 ¥1,018.99');
@@ -285,11 +285,11 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     await drawer.locator('[data-sub-action="provider-cancelled"]').waitFor();
     // Its pill is a short verb in the same outline as the one beside 停止续费, not an amber 提醒中.
     assert.deepEqual(await drawer.locator('[data-sub-action="provider-cancelled"] .subs-pill').evaluate(pill => [pill.className, pill.textContent]), ['subs-pill line', '确认']);
-    assert.match(await drawer.locator('.subs-card').first().innerText(), /有效期至\s*2026-05-18\s*61天后到期，不再扣费/);
+    assert.match(await drawer.locator('.subs-card').first().innerText(), /有效期至\s*2026-05-18\s*61 天后到期，不再扣费/);
     assert.equal(store.list().items.find(item => item.name === '1Password').endsOn, '2026-05-18');
     assert.match(await page.locator('#subsHeroYear').innerText(), /^2 项续费中 · 1 项不再续费 · /);
     // The pill names the date as well as the countdown (at this width the date only shows in its tooltip).
-    assert.match(await rows.filter({ hasText:'1Password' }).locator('.subs-pill').textContent(), /^05-18\s+61天后到期$/);
+    assert.match(await rows.filter({ hasText:'1Password' }).locator('.subs-pill').textContent(), /^05-18\s+61 天后到期$/);
     assert.equal(await rows.filter({ hasText:'1Password' }).locator('.subs-pill').getAttribute('title'), '2026-05-18');
     assert.match(await rows.filter({ hasText:'1Password' }).locator('.subs-meta').innerText(), /有效期至 5月18日/, 'the row keeps the end date');
     const cancelToast = toasts.filter({ hasText:'1Password 已停止续费' });
@@ -392,7 +392,7 @@ async function openApp(browser, store, counters, { viewport = { width:1360, heig
     await modal.locator('#subscriptionProvider').fill('Anthropic');
     await modal.locator('.subs-renew').click();
     // A manual renewal recorded today counts today's period as renewed: it falls due again a year later.
-    assert.match(await page.locator('#subscriptionPreviewWhen').innerText(), /^2027-03-18\s+365天后到期$/);
+    assert.match(await page.locator('#subscriptionPreviewWhen').innerText(), /^2027-03-18\s+365 天后到期$/);
     assert.match(await page.locator('#subscriptionAutoRenewText').innerText(), /手动续费/);
     await modal.locator('.subs-renew').click();
     await modal.locator('[data-sub-color="#e0336f"]').click();

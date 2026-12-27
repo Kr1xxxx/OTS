@@ -250,12 +250,13 @@ async function launch() {
 
     // ===== 06 P2-3：已付负数拦下 =====
     await page.locator('[data-detail-tab-btn="payment"]').click();
-    await replaceText(dedit('paidAmount'), '-50');
+    const payAmount = page.locator('#detailPayAmount');
+    await replaceText(payAmount, '-50');
     await page.locator('#detailSaveBtn').click();
-    await waitToast('已收要填 0 或以上的数字');
+    await waitToast('收到的金额要大于 0');
     assert.equal((await order('b1')).paidAmount, 200, '负数已付没有保存');
     assert.equal((await order('b1')).stage, 'balance');
-    await replaceText(dedit('paidAmount'), '200');
+    await payAmount.fill('');
 
     // ===== 06 P2-5：改币种，符号和摘要跟着变，记录写明 =====
     const currency = dedit('currency');
@@ -276,8 +277,8 @@ async function launch() {
     // ===== 06 P2-2 / P2-7：报价定金单填定金，提示写明阶段；定金一行 =====
     await openDrawer('q1', 'payment');
     assert.match(await page.locator('#orderDetailBody .order-detail-deposit').innerText(), /定金：\$300 USD（30%）\s*· 未收/);
-    assert.equal(await dedit('paidAmount').getAttribute('placeholder'), '定金 300');
-    await replaceText(dedit('paidAmount'), '300');
+    assert.equal(await payAmount.inputValue(), '1000', '金额先填好剩下的待收');
+    await replaceText(payAmount, '300');
     await saveDrawer();
     await waitToast('已按收款放到「生产中」');
     assert.equal((await order('q1')).stage, 'production');
@@ -285,7 +286,8 @@ async function launch() {
 
     // ===== 06 P2-3 / P2-6：已发货单的已付照样能改（2026-11-18 起发货不算收齐）；阶段条按订单类型画、当前阶段不能点 =====
     await openDrawer('s1', 'payment');
-    assert.equal(await dedit('paidAmount').evaluate(el => el.readOnly), false, '已发货单的已付可以改');
+    assert.equal(await page.locator('[data-pay-remove]').count(), 1, '已发货单的收款照样能改');
+    assert.equal(await payAmount.isVisible(), false, '收齐了，「收到一笔」收起来');
     assert.equal(await page.locator('#detailStageBar [data-detail-stage="balance"]').count(), 0, '全款单没有尾款');
     assert.equal(await page.locator('#detailStageBar [data-detail-stage="shipment"]').isDisabled(), true, '当前阶段不能点');
     await closeDrawer();

@@ -74,21 +74,26 @@ const h = {
   // 新提示弹入是 580ms 的弹簧动画：机器快的时候（macOS CI）在动画中途量到的位置，等鼠标移过去时提示已经挪开，
   // 提示堆没展开，量到的是叠在下面的旧位置，点到了最新那条上。所以先等弹入停下，确认提示堆真的展开（:hover）再量，
   // 点之前再确认那一点就是这个「撤销」按钮。
+  // 量好位置到按下之间又来了一条新提示（比如打开软件后的问候），提示堆往上挪，这一下点在了新的那条上
+  // （2026-12-26 WebKit CI，test-target-carry-ui）：按钮没收到而且已经不在那一点，就重新量了再点；还在那一点却没收到，不重点。
   clickUndo: async (page, text) => {
     const item = page.locator('#toast .toast-item:not(.leaving)', { hasText:text }).last();
     await item.waitFor();
     const settled = () => page.waitForFunction(() => [...document.querySelectorAll('#toast .toast-item')].every(el => !el.getAnimations().some(a => a.playState === 'running')));
-    await settled();
-    const newest = await page.locator('#toast .toast-item:not(.leaving)').last().boundingBox();
-    await page.mouse.move(newest.x + newest.width / 3, newest.y + newest.height / 2);
-    await page.waitForFunction(() => document.getElementById('toast')?.matches(':hover'));
-    await settled();
-    const undo = item.locator('.toast-undo');
-    const box = await undo.boundingBox();
-    const point = { x:box.x + box.width / 2, y:box.y + box.height / 2 };
-    const onTop = await undo.evaluate((el, p) => document.elementFromPoint(p.x, p.y)?.closest('.toast-undo') === el, point);
-    if (!onTop) throw new Error(`「${text}」的撤销按钮被挡住了：${await page.evaluate(p => document.elementFromPoint(p.x, p.y)?.outerHTML.slice(0, 160), point)}`);
-    await page.mouse.click(point.x, point.y);
+    const undo = await item.locator('.toast-undo').elementHandle();
+    for (let round = 0; round < 3; round++) {
+      await settled();
+      const newest = await page.locator('#toast .toast-item:not(.leaving)').last().boundingBox();
+      await page.mouse.move(newest.x + newest.width / 3, newest.y + newest.height / 2);
+      await page.waitForFunction(() => document.getElementById('toast')?.matches(':hover'));
+      await settled();
+      const box = await undo.boundingBox();
+      const point = { x:box.x + box.width / 2, y:box.y + box.height / 2 };
+      const onTop = () => undo.evaluate((el, p) => document.elementFromPoint(p.x, p.y)?.closest('.toast-undo') === el, point);
+      if (!await onTop()) throw new Error(`「${text}」的撤销按钮被挡住了：${await page.evaluate(p => document.elementFromPoint(p.x, p.y)?.outerHTML.slice(0, 160), point)}`);
+      await page.mouse.click(point.x, point.y);
+      if (await undo.evaluate(el => el.disabled || !el.isConnected) || await onTop()) return;
+    }
   },
   // 点卡片上悬停才出现的快捷按钮（收齐 / 推进）：和用户一样先把卡片放到顶栏下面看得见的地方，鼠标移到卡片上，
   // 等悬停上浮的弹簧过渡停下、按钮出现，确认那一点就是这个按钮，再在那一点点下去。

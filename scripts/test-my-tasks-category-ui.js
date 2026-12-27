@@ -182,7 +182,7 @@ const at = text => Date.parse(`${text}:00+08:00`);
     // 分组：默认按时间。组里先看日期，再看时间，全天的在后面；没定日期的最后。
     const group = name => page.locator('#myTaskGroupBy').getByRole('button', { name, exact:true });
     const pressed = () => page.locator('#myTaskGroupBy [aria-pressed="true"]').innerText();
-    const byTime = ['已过期 · 1', '验货', '今天 · 1', '寄合同', '接下来 7 天 · 3', '回邮件', '报价单', '打样', '没定日期 · 2', '没分类的一条', '整理相册'];
+    const byTime = ['逾期 · 1', '验货', '今天 · 1', '寄合同', '接下来 7 天 · 3', '回邮件', '报价单', '打样', '没定日期 · 2', '没分类的一条', '整理相册'];
     const open7 = async () => (await list()).filter(line => !line.startsWith('做完的'));
     assert.deepEqual([await pressed(), await open7()], ['按时间', byTime]);
     assert.equal(await page.locator('#myTaskList [data-my-task-action="postpone"]').count(), 1);

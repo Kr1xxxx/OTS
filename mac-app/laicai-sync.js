@@ -40,6 +40,11 @@ const day = value => (/^\d{4}-\d{2}-\d{2}/.exec(text(value)) || [''])[0];
 const money = value => { const number = Number(value); return Number.isFinite(number) ? number : 0; };
 const list = (many, one) => (Array.isArray(many) && many.length ? many : [one]).map(text).filter(Boolean);
 
+// 来财没有一样货一行的明细：订单详情那几行字后面接着写品名、规格、数量。单价不写，来财里有的同事看不到金额。
+function orderDetail(order) {
+  const items = (Array.isArray(order.items) ? order.items : []).map(item => [text(item?.name), text(item?.spec), text(item?.qty) && `× ${[text(item.qty), text(item.unit)].filter(Boolean).join(' ')}`].filter(Boolean).join(' '));
+  return [text(order.orderDetail), ...items].filter(Boolean).join('\n');
+}
 function customerPayload(order, profile = {}) {
   return {
     id:text(profile.id || order.customerId), name:text(order.client), country:text(profile.country || order.country),
@@ -55,7 +60,7 @@ function orderPayload(order, profile) {
     currency:text(order.currency) || 'USD', amount:money(order.amount), paid_amount:money(order.paidAmount), stage:order.stage,
     order_type:text(order.orderType) || '定金订单', payment_channel:text(order.paymentChannel), product_type:text(order.productType), owner:text(order.owner),
     shipments:(Array.isArray(order.shipments) ? order.shipments : []).map(item => ({ number:text(item?.trackingNumber), carrier:text(item?.carrier), shipped_at:day(item?.shippedAt) })).filter(item => item.number),
-    detail:text(order.orderDetail), note:text(order.note), urgent:order.urgentOrder === true,
+    detail:orderDetail(order), note:text(order.note), urgent:order.urgentOrder === true,
     latest_ship_date:day(order.latestShipDate), customer_required_date:day(order.customerRequiredDate),
     customer:customerPayload(order, profile)
   };

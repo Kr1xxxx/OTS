@@ -98,6 +98,24 @@ function buildOrderNotificationMarkdown({ order, customer }, imageKeys = [], ski
   return lines.join('\n');
 }
 
+// 每日简报的每一段：粗体一行「图标 名称 合计」，下面几行是单子、任务的名字（客户和他自己写的字，照样当纯文本）。
+function dailyBriefSections(brief) {
+  return brief.rows.map(row => [
+    `${row.icon} **${escapeLarkMarkdown([row.title, row.amount].filter(Boolean).join(' · '))}**`,
+    ...row.lines.map(line => escapeLarkMarkdown(line))
+  ].join('\n'));
+}
+function buildDailyBriefCard(brief) {
+  return {
+    config: { wide_screen_mode: true },
+    header: { template: 'purple', title: { tag: 'plain_text', content: brief.title } },
+    elements: dailyBriefSections(brief).flatMap((content, index) => [
+      ...(index ? [{ tag: 'hr' }] : []),
+      { tag: 'div', text: { tag: 'lark_md', content } }
+    ])
+  };
+}
+
 // 测试可以把超时调短（只能更短），不用真的等 45 秒。
 const larkTimeoutMs = Math.min(45000, Math.max(200, Number(process.env.OTS_LARK_TIMEOUT_MS) || 45000));
 const larkImageLimitBytes = 10 * 1024 * 1024;
@@ -499,7 +517,26 @@ function createFeishuNotifier({ currentDatabase, feishuConfig, attachmentTargetF
     return { ok: true, chatName: config.chatName, sentAt: result.create_time || localDateTime() };
   }
 
-  return { sendOrderNotification, orderNotificationStatus, publicFeishuStatus, sendFeishuTestMessage };
+  // 每日简报（daily-brief.js 决定什么时候发）：一张卡片。同一天用同一个幂等键，飞书一小时内只收一条，重试不会多发。
+  // 卡片没被收下（lark-cli 太旧、卡片格式不认）就用订单通知那种 Markdown 消息再发一次。
+  async function sendDailyBrief(brief) {
+    const config = feishuConfig();
+    if (!config.configured) throw larkFailure('config', { reason: config.reason });
+    const send = message => runLarkCli([
+      'im', '+messages-send',
+      '--chat-id', config.chatId,
+      ...message,
+      '--idempotency-key', `trade-order-brief-${brief.date}`
+    ], { config });
+    try {
+      await send(['--msg-type', 'interactive', '--content', JSON.stringify(buildDailyBriefCard(brief))]);
+    } catch (error) {
+      if (error.larkKind !== 'generic') throw error;
+      await send(['--markdown', [`**${escapeLarkMarkdown(brief.title)}**`, ...dailyBriefSections(brief)].join('\n\n')]);
+    }
+  }
+
+  return { sendOrderNotification, orderNotificationStatus, publicFeishuStatus, sendFeishuTestMessage, sendDailyBrief };
 }
 
 module.exports = { createFeishuNotifier, deliveryPublicFields, larkFailureText };

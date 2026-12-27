@@ -73,7 +73,7 @@ const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
     assert.match(text, /任务 · 2\n/);
     assert.match(text, /华东客户发样品\n工作 · 今天 15:00 · 小步骤 1\/2/);
     assert.match(text, /华东\n今天做完\n已完成/);
-    assert.match(text, /云服务器 华东\n\$25\.00 · 服务器 · 12-25 2天后扣费/);
+    assert.match(text, /云服务器 华东\n\$25\.00 · 服务器 · 12-25 2 天后扣费/);
     assert.match(text, /年费 华东\n¥12,000 · 2024-06-01 至 2025-05-31\n平台费用/);
     // 名字里对上的那一段标出来；名字和打的字都当纯文字，带尖括号也不会变成标签。
     assert.deepEqual([...new Set(await panel.locator('.global-search-title mark').allInnerTexts())], ['华东']);

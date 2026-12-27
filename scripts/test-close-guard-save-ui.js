@@ -359,7 +359,8 @@ async function launch() {
     await settle();
     assert.equal(await isOpen('subscriptionEditModal'), false);
     // P2-10: the period price editor asks before dropping a typed price.
-    await page.locator('#subsList .subs-row').first().click();
+    // By its name: on the day of the charge (the 1st) 「已扣费」 sits in the middle of the row.
+    await page.locator('#subsList .subs-row').first().getByText('VPS', { exact:true }).click();
     await settle();
     await page.locator('#subscriptionDrawer [data-sub-period]').first().click();
     await settle();

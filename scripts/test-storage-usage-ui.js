@@ -20,6 +20,9 @@ const root = path.resolve(__dirname, '..');
     const target = path.join(dataDir, 'attachments', relative);
     fs.mkdirSync(path.dirname(target), { recursive:true });
     fs.writeFileSync(target, Buffer.alloc(size, 1));
+    // The system stamps files with the real clock; under OTS_TEST_NOW the server would take a fresh one for a month old and clean it up.
+    const now = new Date();
+    fs.utimesSync(target, now, now);
     return { fileUrl:`/attachments/${relative}` };
   };
   const att = (name, size) => ({ name, ...file(`${name}.webp`, size), thumbUrl:file(`${name}-thumb.webp`, 20000).fileUrl, compressed:true });

@@ -56,7 +56,7 @@ const missingCommand = spawnSync(process.execPath, ['-e', `
   process.execPath = runner + '.missing';
   process.argv = [process.execPath, runner, 'test-backup-names'];
   require(runner);
-`, runner], { env: { ...process.env, OTS_TEST_BROWSER: '', OTS_TEST_SHARD: '' }, encoding: 'utf8' });
+`, runner], { env: { ...process.env, OTS_TEST_BROWSER: '', OTS_TEST_SHARD: '', OTS_TEST_NOW: '' }, encoding: 'utf8' });
 assert.equal(missingCommand.status, 1);
 assert.equal(missingCommand.stdout.match(/^FAIL {2}test-backup-names /gm)?.length, 1, missingCommand.stdout);
 assert.match(missingCommand.stdout, /ENOENT/);

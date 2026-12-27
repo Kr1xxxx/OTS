@@ -11,6 +11,10 @@
 // to part 2, ...), so the N parts together are every test once and a new test file lands in one of them by itself.
 // CI uses it for every test job; the WebKit run, which takes about three times as long as the Chromium one, gets the
 // most parts (.github/workflows/ci.yml).
+//
+// OTS_TEST_NOW=<ISO time> runs every test as if it were that moment (see helpers/shift-clock.js): the clock of the
+// test processes, the servers they start and the pages they open is moved there and keeps running. A weekly run on main
+// does this with dates in the coming weeks (.github/workflows/clock.yml). A time without a zone is local time.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -34,6 +38,17 @@ const notInWebkit = new Map([
   ['test-whatsapp-chrome.js', 'loads the Chrome extension'],
   ['test-webkit-interactions-ui.js', 'imitates WebKit inside Chromium']
 ]);
+// Tests that cannot run with a shifted clock, each with its reason (checked, not "it failed").
+const notWithShiftedClock = new Map([
+  ['test-sqlite-storage.js', 'the server ages staging and attachment files by Date.now() against their mtime, which the system writes on the real clock, so fresh files look a month old']
+]);
+const testNow = process.env.OTS_TEST_NOW || '';
+if (testNow) {
+  const at = Date.parse(testNow);
+  if (!Number.isFinite(at)) throw new Error(`OTS_TEST_NOW is not a date: ${testNow}`);
+  process.env.OTS_TEST_CLOCK_OFFSET = String(at - Date.now());
+}
+const shiftClock = path.join(scriptsDir, 'helpers', 'shift-clock.js');
 const opensBrowser = name => /require\('playwright'\)|helpers\/board-page/.test(fs.readFileSync(path.join(scriptsDir, name), 'utf8'));
 
 // Opt-in live requests, never part of the default run.
@@ -43,7 +58,11 @@ const darwinOnly = new Set(['test-app-icon.js', 'native']);
 
 const testFiles = fs.readdirSync(scriptsDir).filter(name => /^test-.*\.js$/.test(name) && !excluded.has(name)).sort();
 const commonPreload = [stableEvaluate, settledClick, timeoutReport].flatMap(file => ['--require', file]);
-const preload = inWebkit ? [...commonPreload, '--require', useWebkit] : commonPreload;
+const preload = [
+  ...(testNow ? ['--require', shiftClock] : []),
+  ...commonPreload,
+  ...(inWebkit ? ['--require', useWebkit] : [])
+];
 const tests = inWebkit
   ? testFiles.filter(opensBrowser)
     .map(name => ({ name: name.replace(/\.js$/, ''), file: name, command: process.execPath, args: [...preload, path.join(scriptsDir, name)] }))
@@ -82,6 +101,10 @@ function run(test) {
   }
   if (inWebkit && notInWebkit.has(test.file)) {
     results.push({ test, status: 'skip', ms: 0, output: notInWebkit.get(test.file) });
+    return Promise.resolve();
+  }
+  if (testNow && notWithShiftedClock.has(test.file)) {
+    results.push({ test, status: 'skip', ms: 0, output: `shifted clock: ${notWithShiftedClock.get(test.file)}` });
     return Promise.resolve();
   }
   const started = Date.now();
@@ -126,6 +149,7 @@ async function main() {
   for (const result of skipped) console.log(`SKIP  ${result.test.name}  (${result.output})`);
   const passed = results.length - failed.length - skipped.length;
   console.log(`\n${passed} passed, ${failed.length} failed, ${skipped.length} skipped in ${((Date.now() - startedAt) / 1000).toFixed(1)}s${shard ? ` (part ${shard})` : ''}`);
+  if (testNow) console.log(`Clock shifted: the tests ran as if it were ${new Date(Date.parse(testNow)).toISOString()} (OTS_TEST_NOW=${testNow}).`);
   if (!selected.length) {
     console.log('No tests matched.');
     process.exitCode = 1;

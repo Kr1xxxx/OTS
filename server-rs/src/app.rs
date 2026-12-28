@@ -108,7 +108,7 @@ impl App {
         let settings = AppSettings::new(&storage.paths);
         settings.move_old_ai_key()?;
         if let Err(error) = settings.move_old_tracking_secrets() {
-            eprintln!("Tracking credential migration skipped: {}", error.message);
+            crate::log!("Tracking credential migration skipped: {}", error.message);
         }
         Ok(())
     }
@@ -127,7 +127,7 @@ impl App {
 
     fn route(&self, request: &Request, body: &mut Body) -> Result<Response> {
         let base = format!("http://127.0.0.1:{}", self.port);
-        let url = Url::parse(&base).and_then(|base| base.join(&request.target)).map_err(|_| Error::new("Invalid URL"))?;
+        let url = uri::join(&base, &request.target).ok_or_else(|| Error::new("Invalid URL"))?;
         self.guard.check_host(request)?;
         self.guard.check_origin(request)?;
         check_fetch_site(request)?;
@@ -389,7 +389,7 @@ pub fn open_detached(args: &[&str]) {
         Ok(mut child) => {
             std::thread::spawn(move || child.wait());
         }
-        Err(error) => eprintln!("open failed: {}", node::system_error(&error, "spawn", "/usr/bin/open").code),
+        Err(error) => crate::log!("open failed: {}", node::system_error(&error, "spawn", "/usr/bin/open").code),
     }
 }
 

@@ -322,7 +322,7 @@ impl Storage {
             Ok(())
         };
         if let Err(error) = give() {
-            eprintln!("Customer ids were not added, the data is unchanged: {}", error.message);
+            crate::log!("Customer ids were not added, the data is unchanged: {}", error.message);
         }
     }
 

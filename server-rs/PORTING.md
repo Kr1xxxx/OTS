@@ -11,7 +11,7 @@ request that ports a line ticks it, and the file goes away together with the Nod
 | R2 | The stores, the settings, the WhatsApp host | done |
 | R3 | Everything that goes out: carriers, exchange rates, Feishu, AI, TinyPNG, 来财 | done |
 | R4 | State: read, save, attachments, backups, restore, export, migrations | done |
-| R5 | Gate: every server test and the comparison run against the Rust program in CI | |
+| R5 | Gate: every server test and the comparison run against the Rust program in CI | done |
 | R6 | First release: Rust runs, Node is still in the app and takes over when Rust does not start | |
 | R7 | Second release, a week or more later: Node leaves the app | |
 
@@ -28,7 +28,8 @@ request that ports a line ticks it, and the file goes away together with the Nod
   `scripts/helpers/rust-modules-cases.js`.
 - `server-rs/ported.json` lists the files of `mac-app/` that are ported in full. `npm run check` fails when one of them
   changes: the Rust twin changes in the same pull request, then `node scripts/rust-ported.js --write`.
-- `OTS_SERVER_BIN=<program> npm test` runs the server tests against the program (`scripts/helpers/start-server.js`).
+- `OTS_SERVER_BIN=<program> npm test` runs the tests that start a server (`scripts/helpers/start-server.js`) against the
+  program, and only those: the others never touch it.
 - R6: the program goes into `Contents/Resources` of the app or below. From `Contents/MacOS` it does not find the page, takes
   itself for a server started by hand and asks for no login.
 - The program is started with the word `server.js` as an argument it ignores. The instance lock takes a process for a
@@ -58,7 +59,10 @@ request that ports a line ticks it, and the file goes away together with the Nod
 - **Files.** Written next to the target, `fsync`, renamed; 0600; pictures in backups are clones on APFS, else links or copies.
 - **Outbound.** Same time limits, redirects, headers, decoding (gzip, deflate, br); Mozilla's roots; proxy variables ignored.
 - **Ciphers.** rustls has neither CBC nor a key exchange with RSA, Node has both. A host that offers nothing else is out of reach
-  from Rust, and for the banks that would only show as a dollar rate that no longer changes. See the last point of R5.
+  from Rust. None of ours is one: on 2026-12-28 all eleven agreed, from a GitHub machine (`examples/handshake.rs`). The Bank of
+  China speaks TLS 1.2 with ECDHE and GCM at best, ICBC too. The other way round, ICBC does not offer secure renegotiation, so OpenSSL 3
+  and with it Node refuses it (`ERR_SSL_UNSAFE_LEGACY_RENEGOTIATION_DISABLED`); rustls never renegotiates and connects. With
+  Rust the dollar rate is therefore the lower one of two banks, as it was meant to be, where Node had only the Bank of China.
 - **Requests with work in between.** Node answers other requests while one waits for a carrier or a picture upload.
   Whatever holds the database must not wait for the network.
 
@@ -88,10 +92,14 @@ and checks it; with `OTS_RUST_EXAMPLES=<folder>` that test drives the Rust sync 
 
 ## Before the first release with Rust (R5)
 
-- [ ] Every server test and the comparison run against this program in CI.
-- [ ] Databases go from Node to Rust and back.
-- [ ] The macOS smoke tests pass with the app built around it.
-- [ ] The built program shakes hands once with every host under "Hosts it talks to", without a key and without data.
+- [x] Every server test and the comparison run against this program in CI (job `server-rs`). The Clock workflow adds nine
+  thousand random steps every Sunday, other ones each time.
+- [x] Databases go from Node to Rust and back: scenario `hand-over` in `scripts/helpers/server-diff-scenarios.js`.
+- [x] The macOS smoke tests pass with the app built around it: job `test-macos (2)` puts it in the place of the bundled Node and
+  runs `smoke-test-real-app.js` and `smoke-test-mac-bar.js`. `smoke-test-pi-pdf.js` starts no backend, so it stays as it is.
+- [x] The built program shakes hands once with every host under "Hosts it talks to", without a key and without data
+  (`cargo run --example handshake`, by hand, on a machine whose TLS no proxy ends). Several addresses get 250 ms each, as in
+  Node, so a far host can fail once and answer the next time.
 
 ## How the program is built
 

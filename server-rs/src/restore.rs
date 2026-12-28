@@ -1,7 +1,7 @@
 //! Putting a backup in place of the current data (server.js): first a backup of what is there, then the files change places,
 //! then the pictures come back without touching any that exist. A journal on disk says how far it got, so that a start after a
 //! crash either brings everything back or finishes tidying up.
-use crate::attachments::{Refs, available_file_name};
+use crate::attachments::{Refs, available_file_name, naming};
 use crate::backup_names;
 use crate::backups::open_backup;
 use crate::error::{Error, Result, friendly_storage_error, http_error};
@@ -46,6 +46,8 @@ fn digest(file: &str) -> Result<Vec<u8>> {
 
 /// Brings one picture back. `false`: it was here already.
 fn bring_back(attachments: &str, backup: &str, relative: &str) -> Result<bool> {
+    // An upload at this moment must not get the name in between.
+    let _turn = naming();
     let existing = plain_file(attachments, relative)?;
     let kept = plain_file(backup, relative)?;
     let (target, source) = (node::join(attachments, relative), node::join(backup, relative));
@@ -141,7 +143,7 @@ impl Storage {
     /// Deletes what a finished restore replaced. It can wait for the next start.
     pub(crate) fn clean_up_restore(&self) {
         if let Err(error) = self.finish_restore_journal(&self.paths.committed_restore, true) {
-            eprintln!("Restore cleanup will be retried: {}", error.message);
+            crate::log!("Restore cleanup will be retried: {}", error.message);
         }
     }
 

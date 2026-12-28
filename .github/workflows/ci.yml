@@ -41,12 +41,15 @@ jobs:
   # server: single functions with random input, then the whole program, every scenario and a random one.
   server-rs:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
       # The compiler named in rust-toolchain.toml comes with the first call.
       - run: cargo clippy --locked --all-targets -- -D warnings
         working-directory: server-rs
@@ -59,10 +62,11 @@ jobs:
         with:
           manifest-path: server-rs/Cargo.toml
           command: check licenses bans sources
+      # Always the same random row, so that a difference found by chance does not stop an unrelated change; clock.yml has others.
       - name: Single functions against Node, in four time zones
         run: |
           for zone in UTC America/New_York Asia/Shanghai Australia/Lord_Howe; do
-            TZ=$zone node scripts/rust-modules-diff.js --seed "$GITHUB_RUN_NUMBER" --random 5000
+            TZ=$zone node scripts/rust-modules-diff.js --seed 783 --random 5000
           done
       - name: The order sync, by the test Node's passes
         run: node scripts/test-laicai-sync.js
@@ -72,6 +76,11 @@ jobs:
         run: node scripts/server-diff.js --random 400
         env:
           OTS_SERVER_BIN: ${{ github.workspace }}/server-rs/target/release/ots-server
+      - name: Every test that starts the server, with the Rust one
+        run: npm test
+        env:
+          OTS_SERVER_BIN: ${{ github.workspace }}/server-rs/target/release/ots-server
+          OTS_TEST_CONCURRENCY: 2
 
   # The app's engine. Every test that opens a browser runs once more in Playwright's WebKit on macOS
   # (WebKit's Mac port) instead of Chromium. It is not the app's window: see scripts/helpers/use-webkit.js.
@@ -190,6 +199,27 @@ jobs:
         if: matrix.shard == 2
         run: cargo test --locked && cargo build --locked --release && file target/release/ots-server | grep arm64
         working-directory: server-rs
+      # The program takes the place of the bundled Node, which the app starts with the path of server.js; that file is
+      # emptied, so that nothing but the Rust backend can answer.
+      - name: The app around the Rust backend starts, and its menu bar icon and hot key work
+        if: matrix.shard == 2
+        run: |
+          app="$RUNNER_TEMP/with-rust/TradeOrderSystem.app"
+          ditto mac-app/TradeOrderSystem.app "$app"
+          cp server-rs/target/release/ots-server "$app/Contents/Resources/node-runtime"
+          : > "$app/Contents/Resources/server.js"
+          codesign --force --sign - --timestamp=none "$app/Contents/Resources/node-runtime"
+          codesign --force --sign - --identifier com.local.tradeordersystem --timestamp=none "$app"
+          node scripts/smoke-test-real-app.js --app "$app"
+          node scripts/smoke-test-mac-bar.js --app "$app" --shots "$RUNNER_TEMP/mac-bar-rust"
+      - name: Pictures of the menu bar check with the Rust backend
+        if: always() && matrix.shard == 2
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-bar-rust
+          path: ${{ runner.temp }}/mac-bar-rust
+          if-no-files-found: ignore
+          retention-days: 7
       # --dmg as well: the dmg step only ran in the release, so a dmg that does not fit (run 77, V3.155) showed up after the merge.
       - name: Small update package rebuilds the same app; the dmg builds
         if: matrix.shard == 1

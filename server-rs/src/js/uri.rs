@@ -1,5 +1,20 @@
-//! `encodeURIComponent` and `decodeURIComponent`.
+//! `encodeURIComponent`, `decodeURIComponent` and `new URL(address, base)`.
 use super::JsStr;
+use std::borrow::Cow;
+use url::Url;
+
+/// `new URL(address, base)`. The `url` crate refuses an address of three slashes or more; the standard, and Node, read them as two.
+pub fn join(base: &str, address: &str) -> Option<Url> {
+    let seen = |c: &char| !matches!(c, '\t' | '\n' | '\r');
+    let slash = |c: &char| matches!(c, '/' | '\\');
+    let start = address.trim_start_matches(|c| c <= ' ');
+    let address: Cow<str> = if start.chars().filter(seen).take_while(slash).count() > 2 {
+        format!("//{}", start.chars().filter(seen).skip_while(slash).collect::<String>()).into()
+    } else {
+        address.into()
+    };
+    Url::parse(base).ok()?.join(&address).ok()
+}
 
 pub fn encode_component(text: &str) -> String {
     let mut out = String::new();

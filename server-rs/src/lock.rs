@@ -91,7 +91,7 @@ pub fn acquire(support_dir: &str, port: u16) -> Result<()> {
         // Its parent is gone: the system gave it another one.
         let first_parent = number_of("ppid");
         if parent == 1 || (first_parent > 0.0 && parent as f64 != first_parent) {
-            eprintln!("Stopping orphaned server {pid} that still holds {support_dir}");
+            crate::log!("Stopping orphaned server {pid} that still holds {support_dir}");
             // Safe: a signal to a process just seen to be a server of this app.
             unsafe { libc::kill(pid, libc::SIGTERM) };
             for _ in 0..60 {
@@ -109,7 +109,7 @@ pub fn acquire(support_dir: &str, port: u16) -> Result<()> {
         }
         break;
     }
-    eprintln!("另一个外贸订单跟进系统正在使用这份数据（{support_dir}）。请先退出另一个窗口，再打开这个。");
+    crate::log!("另一个外贸订单跟进系统正在使用这份数据（{support_dir}）。请先退出另一个窗口，再打开这个。");
     std::process::exit(LOCKED);
 }
 

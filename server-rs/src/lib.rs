@@ -1,4 +1,16 @@
 //! The local server of the OTS app. PORTING.md lists what has come over from mac-app/*.js so far.
+#![deny(clippy::print_stderr, clippy::print_stdout)]
+
+/// A line for the app's log. `eprintln!` ends the thread when nobody reads the other end any more, and that is just how it is when
+/// the app was force-quit and the server has to finish and go.
+#[macro_export]
+macro_rules! log {
+    ($($part:tt)*) => {{
+        use std::io::Write as _;
+        let _ = writeln!(std::io::stderr(), $($part)*);
+    }};
+}
+
 pub mod ai_chat;
 pub mod ai_usage;
 pub mod app;

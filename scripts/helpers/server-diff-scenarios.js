@@ -116,7 +116,7 @@ scenario('guard', 'what is checked before a route runs, and requests no page wou
     for (const target of ['/api/data', '/api/revision', '/api/none']) await pair.get(target, { auth:false, headers:withCookie });
     await pair.get('/attachments/o1/pay.png', { auth:false, headers:{ Cookie:'trade_api_session=%E0%A4%A' } });
     for (const target of ['o1/pay.png', 'o1/none.png', 'o1', '', '%2e%2e/trade-order-data.json', '..%2ftrade-order-data.json', 'o1/%E0%A4%A', 'o1%2Fpay.png', 'o1//pay.png', 'o1/pay.png?x=1']) await pair.get(`/attachments/${target}`);
-    for (const target of ['/api/none', '/none', '/favicon.ico', '/api/data/', '//api/data', '/api/../api/revision', '/API/revision', '/api/revision?x', '/api/revision#x', '/api/rev%69sion']) await pair.get(target);
+    for (const target of ['/api/none', '/none', '/favicon.ico', '/api/data/', '//api/data', '///api/data', '////127.0.0.1/api/revision', '//', '///', '/api/../api/revision', '/API/revision', '/api/revision?x', '/api/revision#x', '/api/rev%69sion']) await pair.get(target);
     for (const method of ['HEAD', 'PUT', 'DELETE', 'OPTIONS', 'PATCH']) await pair.request({ method, path:'/api/data' });
     await pair.post('/api/revision');
     await pair.get('/api/save');
@@ -1019,11 +1019,12 @@ scenario('upgrade', 'a database from an earlier version', { seed:dir => oldDatab
 } });
 // Each version of the tables there has been, as today's server finds it: at a start, and in a backup from back then.
 const readAllStores = async pair => { await readOld(pair); await pair.get('/api/laicai-sync'); await pair.get('/api/whatsapp/messages?customer=Alice%20Baker'); await pair.get('/api/order-notification?orderId=o1'); await pair.get('/api/ai-usage'); };
-const writeAllStores = async pair => {
+// turn: what tells this time from the one before.
+const writeAllStores = async (pair, turn = 9) => {
   await save(pair, data => { data.orders[0].note = 'x'; data.orders[1].client = 'Bob Renamed'; if (data.customers['Bob Lee']) { data.customers['Bob Renamed'] = { ...data.customers['Bob Lee'], client:'Bob Renamed' }; delete data.customers['Bob Lee']; } });
-  await pair.post('/api/subscriptions/save', { item:{ id:'sub-fixed-0009', name:'New', amount:5, currency:'TRY', cycleUnit:'day', cycleCount:7, startDate:'2026-06-01', category:'软件', paymentMethod:'App Store 土耳其区', provider:'P', autoRenew:false } });
-  await pair.post('/api/costs/save', { book:'platform', item:{ id:'cost-fixed-0009', kind:'top', per:'total', name:'New', amount:5, startsOn:'2026-06-01', endsOn:'2026-06-30', auctionOn:'2026-05-20', clicks:7 } });
-  await pair.post('/api/my-tasks/save', { task:{ id:'task-fixed-0009', title:'New', dueOn:'2026-06-01', dueTime:'09:30', repeat:'weekly', priority:2, subtasks:[{ id:'step-0009', title:'一' }] } });
+  await pair.post('/api/subscriptions/save', { item:{ id:`sub-fixed-000${turn}`, name:'New', amount:5, currency:'TRY', cycleUnit:'day', cycleCount:7, startDate:'2026-06-01', category:'软件', paymentMethod:'App Store 土耳其区', provider:'P', autoRenew:false } });
+  await pair.post('/api/costs/save', { book:'platform', item:{ id:`cost-fixed-000${turn}`, kind:'top', per:'total', name:'New', amount:5, startsOn:'2026-06-01', endsOn:'2026-06-30', auctionOn:'2026-05-20', clicks:7 } });
+  await pair.post('/api/my-tasks/save', { task:{ id:`task-fixed-000${turn}`, title:'New', dueOn:'2026-06-01', dueTime:'09:30', repeat:'weekly', priority:2, subtasks:[{ id:'step-0009', title:'一' }] } });
 };
 for (const half of [0, 1]) scenario(`old versions ${half + 1}`, 'the databases earlier releases left behind, opened and restored', {
   seed:seedShop,
@@ -1065,6 +1066,8 @@ scenario('broken start', 'folders the server must not write to, and what it says
     await refused();
     // The marker is another database's: a backup chosen by hand still brings the data back.
     pair.files(dir => { const other = path.join(dir, 'backups', 'trade-order-data-20260901-080000-abcdef.sqlite'); fs.mkdirSync(path.join(dir, 'other')); oldDatabase(path.join(dir, 'other'), db => db.exec("UPDATE metadata SET value = '7' WHERE key = 'revision'")); fs.renameSync(path.join(dir, 'other', 'trade-order-system.sqlite'), other); fs.rmSync(path.join(dir, 'other'), { recursive:true }); });
+    // Its database is kept as it is, with what is in the log beside it.
+    pair.files(dir => write(dir, 'trade-order-system.sqlite-wal', 'a log nobody can read'));
     await pair.post('/api/restore-backup', { name:'trade-order-data-20260901-080000-abcdef.sqlite' }, { fresh:true });
     await readOld(pair);
     for (const change of [
@@ -1129,6 +1132,31 @@ scenario('two servers', 'the lock on the data folder, and a port someone else ha
   }
 });
 
+scenario('hand-over', 'Node starts the data, the other program goes on, Node takes it back, twice', {
+  seed:seedShop,
+  env:{ TRADE_ATTACHMENT_CLEANUP_DELAY_MS:'50', TRADE_ATTACHMENT_CLEANUP_GAP_MS:'0' },
+  async run(pair) {
+    // Side A stays with its program, side B changes at each start. A backup of the turn before is restored in the next.
+    const [, second] = pair.sides;
+    const other = second.bin;
+    for (const [turn, bin] of ['', other, '', other, ''].entries()) {
+      await pair.stop();
+      second.bin = bin;
+      await pair.start();
+      await readAllStores(pair);
+      await writeAllStores(pair, turn);
+      await pair.post('/api/attachments', { orderId:'o1', fileName:`turn ${turn}.png`, data:image, thumbData:image, thumbMimeType:'image/png' });
+      await save(pair, data => { data.orders[0].attachments = [...(data.orders[0].attachments || []), { name:`turn ${turn}`, time:'2026-11-03 10:00', fileUrl:'/attachments/o1/pay.png' }]; data.orders[0].turn = turn; });
+      await pair.host('bind', { account:'me', chatId:`1555010010${turn}@c.us`, customer:'Alice Baker', title:`Turn ${turn}` });
+      if (turn) await pair.post('/api/restore-backup', side => ({ name:side.values.backup }), { fresh:true });
+      await pair.post('/api/manual-backup', {}, { fresh:true });
+      pair.sides.forEach(side => { side.values.backup = side.last.name; });
+      await readAllStores(pair);
+      await sleep(200);
+      await pair.snapshot(`turn ${turn + 1}`);
+    }
+  }
+});
 scenario('interrupted restore', 'the server dies in the middle of a restore and starts again', {
   seed:seedShop,
   async run(pair) {

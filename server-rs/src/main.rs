@@ -1,6 +1,7 @@
+#![deny(clippy::print_stderr, clippy::print_stdout)]
 use ots_server::app::App;
 use ots_server::http::{Handler, Server};
-use ots_server::{lock, node};
+use ots_server::{lock, log, node};
 use std::net::TcpListener;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -10,7 +11,7 @@ use std::time::Duration;
 const PARENT_CHECK: Duration = Duration::from_secs(2);
 
 fn fail(error: &ots_server::error::Error) -> ! {
-    eprintln!("{}", error.message);
+    log!("{}", error.message);
     lock::exit(1)
 }
 
@@ -20,6 +21,8 @@ fn main() {
         return ots_server::whatsapp_host::run();
     }
     allow_many_open_files();
+    // Asked at once: an app that goes while the server starts must not leave it behind.
+    let parent = std::os::unix::process::parent_id();
     // Every thread started from here on leaves these two signals to the one that waits for them.
     let signals = block_signals();
     let app = Arc::new(App::from_env());
@@ -39,7 +42,7 @@ fn main() {
         let taken = error.kind() == std::io::ErrorKind::AddrInUse;
         let code = node::system_error(&error, "listen", "").code;
         let text = if taken { "address already in use" } else { "cannot listen on" };
-        eprintln!("Server error: {code} listen {code}: {text} 127.0.0.1:{}", app.port);
+        log!("Server error: {code} listen {code}: {text} 127.0.0.1:{}", app.port);
         lock::exit(if taken { 98 } else { 1 })
     });
     let server = Server::new(app.port);
@@ -54,13 +57,12 @@ fn main() {
     app.open_page();
 
     if std::env::var("TRADE_APP_EXIT_WITH_PARENT").as_deref() == Ok("1") {
-        let parent = std::os::unix::process::parent_id();
         let (app, server) = (app.clone(), server.clone());
         std::thread::spawn(move || {
             while std::os::unix::process::parent_id() == parent {
                 std::thread::sleep(PARENT_CHECK);
             }
-            eprintln!("Host app {parent} is gone; shutting down");
+            log!("Host app {parent} is gone; shutting down");
             shut_down(&app, &server, "parent-exit");
         });
     }
@@ -88,7 +90,7 @@ fn shut_down(app: &App, server: &Server, why: &str) {
     });
     let stored = app.storage().shut_down();
     if let Err(error) = &stored {
-        eprintln!("Storage shutdown failed after {why}: {}", error.message);
+        log!("Storage shutdown failed after {why}: {}", error.message);
     }
     server.close();
     lock::exit(i32::from(stored.is_err()))

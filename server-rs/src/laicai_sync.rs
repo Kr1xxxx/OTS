@@ -490,7 +490,7 @@ impl LaicaiSync {
 
     /// Nothing that goes wrong here may disturb a save or a restore: it is written down, and that is all.
     fn quietly<T>(what: Result<T>) -> Option<T> {
-        what.inspect_err(|error| eprintln!("来财同步：{}", error.message)).ok()
+        what.inspect_err(|error| crate::log!("来财同步：{}", error.message)).ok()
     }
 
     fn fresh(&self, order: &Obj, state: &str) -> Row {
@@ -862,10 +862,9 @@ impl LaicaiSync {
 
     /// After a save: only notes which orders changed, what needs the network happens a little later. replaced: all data was
     /// exchanged (an import, the demo data, undoing either).
-    pub fn after_save(&self, replaced: bool) {
+    pub fn after_save(&self, storage: &mut Storage, replaced: bool) {
+        let Ok(s) = self.store(storage) else { return };
         let work = || -> Result<()> {
-            let mut storage = self.storage.lock();
-            let Ok(s) = self.store(&mut storage) else { return Ok(()) };
             let mut mode = s.mode()?;
             if mode.is_empty() {
                 return Ok(());

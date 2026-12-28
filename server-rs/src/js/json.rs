@@ -17,7 +17,7 @@ const MAX_DEPTH: usize = 1000;
 
 pub struct Parsed {
     pub value: Value,
-    /// How deep the text nests: `[]` is 1, `1` is 0.
+    /// How deep the value nests: `[]` is 1, `1` is 0.
     pub depth: usize,
 }
 
@@ -33,7 +33,17 @@ pub fn parse(text: &JsStr) -> Result<Value, JsonError> {
 pub fn parse_with_depth(text: &JsStr) -> Result<Parsed, JsonError> {
     let mut parser = Parser { text, bytes: text.bytes(), at: 0, depth: 0 };
     let value = parser.document().map_err(|fault| parser.message(fault))?;
-    Ok(Parsed { value, depth: parser.depth })
+    // A key that comes twice keeps its last value, and only that one counts. Of what is too deep to be built the text has to do.
+    let depth = if parser.depth > MAX_DEPTH { parser.depth } else { depth_of(&value) };
+    Ok(Parsed { value, depth })
+}
+
+fn depth_of(value: &Value) -> usize {
+    match value {
+        Value::Arr(items) => 1 + items.iter().map(depth_of).max().unwrap_or(0),
+        Value::Obj(object) => 1 + object.values().map(depth_of).max().unwrap_or(0),
+        _ => 0,
+    }
 }
 
 struct Parser<'a> {

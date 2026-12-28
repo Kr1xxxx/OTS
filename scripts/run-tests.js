@@ -12,6 +12,9 @@
 // CI uses it for every test job; the WebKit run, which takes about three times as long as the Chromium one, gets the
 // most parts (.github/workflows/ci.yml).
 //
+// OTS_SERVER_BIN=<program> runs only the tests that start a server, against that program (helpers/start-server.js); the
+// others would repeat what the run without it showed. test-server-diff compares Node with Node and is left out as well.
+//
 // OTS_TEST_NOW=<ISO time> runs every test as if it were that moment (see helpers/shift-clock.js): the clock of the
 // test processes, the servers they start and the pages they open is moved there and keeps running. A weekly run on main
 // does this with dates in the coming weeks (.github/workflows/clock.yml). A time without a zone is local time.
@@ -49,6 +52,7 @@ if (testNow) {
   process.env.OTS_TEST_CLOCK_OFFSET = String(at - Date.now());
 }
 const shiftClock = path.join(scriptsDir, 'helpers', 'shift-clock.js');
+const startsServer = name => /helpers\/start-server/.test(fs.readFileSync(path.join(scriptsDir, name), 'utf8'));
 const opensBrowser = name => /require\('playwright'\)|helpers\/board-page/.test(fs.readFileSync(path.join(scriptsDir, name), 'utf8'));
 
 // Opt-in live requests, never part of the default run.
@@ -56,7 +60,7 @@ const excluded = new Set(['test-tracking-api.js']);
 // Need macOS tools (sips, swift).
 const darwinOnly = new Set(['test-app-icon.js', 'native']);
 
-const testFiles = fs.readdirSync(scriptsDir).filter(name => /^test-.*\.js$/.test(name) && !excluded.has(name)).sort();
+const testFiles = fs.readdirSync(scriptsDir).filter(name => /^test-.*\.js$/.test(name) && !excluded.has(name) && (!process.env.OTS_SERVER_BIN || startsServer(name))).sort();
 const commonPreload = [stableEvaluate, settledClick, timeoutReport].flatMap(file => ['--require', file]);
 const preload = [
   ...(testNow ? ['--require', shiftClock] : []),
@@ -69,7 +73,7 @@ const tests = inWebkit
   : [
     { name: 'check-project', command: process.execPath, args: [path.join(scriptsDir, 'check-project.js')], first: true },
     ...testFiles.map(name => ({ name: name.replace(/\.js$/, ''), file: name, command: process.execPath, args: [...preload, path.join(scriptsDir, name)] })),
-    { name: 'native', file: 'native', command: 'swift', args: ['run', 'TradeOrderSystemCoreTests'], cwd: path.join(root, 'mac-app', 'native') }
+    ...process.env.OTS_SERVER_BIN ? [] : [{ name: 'native', file: 'native', command: 'swift', args: ['run', 'TradeOrderSystemCoreTests'], cwd: path.join(root, 'mac-app', 'native') }]
   ];
 
 // check-project (first) is not dealt out: it takes under a second and runs in every part.

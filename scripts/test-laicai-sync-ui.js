@@ -9,12 +9,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 const { launchBrowser, h } = require('./helpers/board-page');
 const { freePortSync } = require('./helpers/free-port');
 const { startLaicai, waitFor } = require('./helpers/laicai-stand-in');
+const { spawnServer } = require('./helpers/start-server');
 
-const root = path.resolve(__dirname, '..');
 const email = 'info@example.com';
 const today = new Date().toISOString().slice(0, 10);
 const order = (id, client, more = {}) => ({
@@ -31,7 +30,7 @@ const shots = process.env.LAICAI_SHOTS || '';
   const port = freePortSync();
   const token = `laicai-ui-${process.pid}`;
   const url = `http://127.0.0.1:${port}`;
-  const server = spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], {
+  const server = spawnServer({
     env:{ ...process.env, TRADE_APP_PORT:String(port), TRADE_APP_DATA_DIR:dataDir, TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1', TRADE_LOGIN_REQUIRED:'1', TRADE_LAICAI_URL:laicai.url, TRADE_LOGIN_ALLOWED_EMAILS:email, TRADE_LAICAI_SYNC_DELAY_MS:'20' },
     stdio:'ignore'
   });

@@ -8,11 +8,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 const { DatabaseSync } = require('node:sqlite');
 const { freePortSync } = require('./helpers/free-port');
+const { spawnServer } = require('./helpers/start-server');
 
-const root = path.resolve(__dirname, '..');
 const token = 'backup-restore-test-token';
 const pad = n => String(n).padStart(2, '0');
 const stamp = date => `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
@@ -28,11 +27,11 @@ const fixture = () => ({
   doneTasks:{}, demoCleared:true, demoCustomersCleared:true, paymentMethods:['自定义收款A']
 });
 
-function startServer(dataDir, port, nodeArgs = []) {
-  return spawn(process.execPath, [...nodeArgs, path.join(root, 'mac-app', 'server.js')], {
+function startServer(dataDir, port, fault = '') {
+  return spawnServer({
     env:{ ...process.env, TRADE_APP_PORT:String(port), TRADE_APP_DATA_DIR:dataDir, TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1', TRADE_EXPORT_DIR:path.join(dataDir, '__downloads'), TRADE_EXPORT_NO_REVEAL:'1' },
     stdio:'ignore'
-  });
+  }, { fault });
 }
 async function stopServer(child) {
   if (!child || child.exitCode !== null) return;
@@ -214,20 +213,7 @@ async function newMacTests(sourceDir, backupName) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ots-restore-newmac-'));
   const port = freePortSync();
   // Fail the first staging-file rename after the old database has already been closed and moved.
-  const fault = path.join(dir, 'fail-restore-rename.cjs');
-  fs.writeFileSync(fault, `
-    const fs = require('node:fs');
-    const path = require('node:path');
-    const rename = fs.renameSync;
-    fs.renameSync = function (from, to) {
-      if (path.basename(from).startsWith('.restore-') && path.basename(to) === 'trade-order-system.sqlite') {
-        fs.renameSync = rename;
-        throw new Error('simulated staging rename failure');
-      }
-      return rename(from, to);
-    };
-  `);
-  let child = startServer(dir, port, ['--require', fault]);
+  let child = startServer(dir, port, 'fail:installed');
   const request = client(port);
   try {
     await waitForHealth(request);
@@ -299,21 +285,7 @@ async function interruptedRestore(sourceDir, backupName, point) {
   const dir = seedDir('ots-restore-crash-');
   const port = freePortSync();
   const request = client(port);
-  const fault = path.join(dir, 'interrupt-restore.cjs');
-  fs.writeFileSync(fault, `
-    const fs = require('node:fs');
-    const path = require('node:path');
-    const rename = fs.renameSync;
-    fs.renameSync = (from, to) => {
-      const result = rename(from, to);
-      const displaced = path.basename(from) === 'trade-order-system.sqlite' && to.includes('.replaced-');
-      const installed = path.basename(from).startsWith('.restore-') && path.basename(to) === 'trade-order-system.sqlite';
-      const committed = path.basename(to) === 'restore-committed.json';
-      if ({ displaced, installed, committed }[${JSON.stringify(point)}]) process.kill(process.pid, 'SIGKILL');
-      return result;
-    };
-  `);
-  let child = startServer(dir, port, ['--require', fault]);
+  let child = startServer(dir, port, `kill:${point}`);
   try {
     await waitForHealth(request);
     const current = (await request('/api/data')).data;

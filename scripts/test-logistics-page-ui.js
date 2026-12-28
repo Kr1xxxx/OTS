@@ -12,11 +12,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
-const { spawn } = require('node:child_process');
 const { freePortSync } = require('./helpers/free-port');
 const { launchBrowser, h } = require('./helpers/board-page');
+const { spawnServer } = require('./helpers/start-server');
 
-const root = path.resolve(__dirname, '..');
 const TODAY = '2026-11-07';
 const pad = n => String(n).padStart(2, '0');
 const day = offset => { const [y, m, d] = TODAY.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, d + offset)); return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`; };
@@ -152,7 +151,7 @@ const risks = page => page.evaluate(() => buildTaskItems().filter(task => String
   fs.writeFileSync(path.join(dataDir, 'trade-order-data.json'), JSON.stringify({ app:'trade-order-system', version:1, data:fixture() }));
   const port = freePortSync();
   const token = 'l'.repeat(40);
-  const server = spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], {
+  const server = spawnServer({
     env:{ ...process.env, TRADE_APP_PORT:String(port), TRADE_APP_DATA_DIR:dataDir, TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1',
       DHL_API_KEY:'fake-dhl-key', FEDEX_CLIENT_ID:'fake-fedex-id', FEDEX_CLIENT_SECRET:'not a secret',
       OTS_DHL_TRACKING_ENDPOINT:`${fakeBase}/dhl/track/shipments`, OTS_FEDEX_API_HOST:`${fakeBase}/fedex`,

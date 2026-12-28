@@ -9,10 +9,9 @@ const fs = require('node:fs');
 const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn, spawnSync } = require('node:child_process');
 const { launchBrowser, h } = require('./helpers/board-page');
+const { spawnServer, askWhatsAppHost } = require('./helpers/start-server');
 
-const root = path.resolve(__dirname, '..');
 const lagos = 'C/O Lagos Freight Hub, 12 Airport Road, Ikeja, Lagos';
 const base = { currency:'USD', logisticsStatus:'未发货', createdAt:'2026-10-20', orderMonth:'2026-10', logs:[], productType:'假发', paymentChannel:'PayPal', owner:'未分配', country:'🇺🇸 美国 United States', updated:'2026-11-01 09:00', amount:1000, paidAmount:300, depositAmount:300, depositPercent:30, orderType:'定金订单', stage:'production', shipments:[], attachments:[] };
 let seq = 0;
@@ -52,7 +51,7 @@ const freePort = () => new Promise((resolve, reject) => {
   const port = await freePort();
   const token = 'customer-merge-delete-test-token';
   const env = { ...process.env, TRADE_APP_PORT:String(port), TRADE_APP_DATA_DIR:dataDir, TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1', DHL_API_KEY:'', FEDEX_CLIENT_ID:'', FEDEX_CLIENT_SECRET:'' };
-  const server = spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], { env, stdio:'ignore' });
+  const server = spawnServer({ env, stdio:'ignore' });
   let browser;
   try {
     const url = `http://127.0.0.1:${port}`;
@@ -62,12 +61,7 @@ const freePort = () => new Promise((resolve, reject) => {
     }
     assert.ok(ready, 'server starts');
     const api = async (route, body) => (await fetch(url + route, { method:body ? 'POST' : 'GET', headers:{ Authorization:`Bearer ${token}`, 'Content-Type':'application/json' }, ...(body ? { body:JSON.stringify(body) } : {}) })).json();
-    const native = (action, payload = {}) => {
-      const bytes = Buffer.from(JSON.stringify({ action, payload }));
-      const length = Buffer.alloc(4); length.writeUInt32LE(bytes.length);
-      const result = spawnSync(process.execPath, [path.join(root, 'mac-app/whatsapp-native-host.js')], { env, input:Buffer.concat([length, bytes]), timeout:10000 });
-      return JSON.parse(result.stdout.subarray(4));
-    };
+    const native = (action, payload) => askWhatsAppHost(action, payload, { env });
     const chatCount = async name => (await api(`/api/whatsapp/messages?customer=${encodeURIComponent(name)}`)).total;
     const backupsDir = path.join(dataDir, 'backups');
     const beforeChangeBackups = () => { try { return fs.readdirSync(backupsDir).filter(name => /-before-change(?:-\d+)?\.sqlite$/.test(name)).sort(); } catch (_) { return []; } };

@@ -5,15 +5,14 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
-const { spawn } = require('node:child_process');
 const { DatabaseSync } = require('node:sqlite');
 
 const root = path.resolve(__dirname, '..');
-const serverFile = path.join(root, 'mac-app', 'server.js');
 const seedFile = path.join(root, 'trade-order-data.json');
 const testDir = fs.mkdtempSync(path.join(os.tmpdir(), 'trade-order-security-test-'));
 const exportDir = path.join(testDir, 'Downloads');
 const port = require('./helpers/free-port').freePortSync();
+const { spawnServer } = require('./helpers/start-server');
 const baseUrl = `http://127.0.0.1:${port}`;
 const apiToken = `security-token-${process.pid}`;
 const instanceNonce = `security-instance-${process.pid}`;
@@ -261,7 +260,7 @@ async function main() {
 }
 
 function startServer() {
-  child = spawn(process.execPath, [serverFile], {
+  child = spawnServer({
     env: {
       ...process.env,
       TRADE_APP_DATA_DIR: testDir,

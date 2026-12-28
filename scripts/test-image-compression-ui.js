@@ -7,11 +7,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
 const { freePortSync } = require('./helpers/free-port');
+const { spawnServer } = require('./helpers/start-server');
 
-const root = path.resolve(__dirname, '..');
 const token = `image-compression-${process.pid}`;
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ots-image-compression-'));
 const port = freePortSync();
@@ -75,7 +74,7 @@ async function main() {
       doneTasks:{}, demoCleared:true, demoCustomersCleared:true
     };
     fs.writeFileSync(path.join(dataDir, 'trade-order-data.json'), JSON.stringify({ app:'trade-order-system', version:'1', data:seed }));
-    server = spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], {
+    server = spawnServer({
       env:{ ...process.env, TRADE_APP_PORT:String(port), TRADE_APP_DATA_DIR:dataDir, TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1' },
       stdio:['ignore', 'ignore', 'inherit']
     });

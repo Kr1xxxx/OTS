@@ -18,7 +18,7 @@ function parseEcbHistoricalRates(xml = '') {
     }
     if (rates.USD) rows.push({ date:match[1], rates });
   }
-  return rows.sort((a, b) => b.date.localeCompare(a.date));
+  return rows.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
 
 function createEcbRates({ cacheFile, requestText = outbound.requestText }) {

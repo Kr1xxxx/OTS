@@ -11,10 +11,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 const { freePortSync } = require('./helpers/free-port');
+const { spawnServer } = require('./helpers/start-server');
 
-const root = path.resolve(__dirname, '..');
 const testDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ots-feishu-cli-'));
 const larkDir = path.join(testDir, 'lark');
 const fakeCli = path.join(larkDir, 'lark-cli');
@@ -278,7 +277,7 @@ function markdownOf(call) { return call.args[call.args.indexOf('--markdown') + 1
 async function startServer(extraEnv = {}) {
   const port = freePortSync();
   baseUrl = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], {
+  server = spawnServer({
     env: { ...process.env, TRADE_APP_DATA_DIR:testDir, TRADE_APP_PORT:String(port), TRADE_APP_NO_OPEN:'1', TRADE_API_TOKEN:apiToken, TRADE_INSTANCE_NONCE:`feishu-cli-${process.pid}`, TRADE_LARK_CLI:fakeCli, OTS_FAKE_MARKER:'must-not-reach-lark', ...extraEnv },
     stdio:['ignore', 'ignore', 'ignore']
   });

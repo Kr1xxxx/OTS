@@ -9,13 +9,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 const { DatabaseSync } = require('node:sqlite');
 const { validCustomerId, fillCustomerIds, addCustomerIdsOnce, customerRenamesById } = require('../mac-app/customer-ids');
 const { createWhatsAppStore } = require('../mac-app/whatsapp-store');
 const { freePortSync } = require('./helpers/free-port');
+const { spawnServer } = require('./helpers/start-server');
 
-const serverFile = path.join(__dirname, '..', 'mac-app', 'server.js');
 const clone = value => JSON.parse(JSON.stringify(value));
 const counter = () => { let n = 0; return () => `cust-${String(++n).padStart(4, '0')}`; };
 // The data without the two fields: what a version from before ids would have stored.
@@ -128,7 +127,7 @@ function server(dataDir) {
     output: () => output,
     async start() {
       port = freePortSync();
-      child = spawn(process.execPath, [serverFile], {
+      child = spawnServer({
         env:{ ...process.env, TRADE_APP_DATA_DIR:dataDir, TRADE_APP_PORT:String(port), TRADE_APP_NO_OPEN:'1', TRADE_API_TOKEN:token, TRADE_INSTANCE_NONCE:nonce },
         stdio:['ignore', 'pipe', 'pipe']
       });

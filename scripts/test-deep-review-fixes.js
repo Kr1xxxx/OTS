@@ -7,13 +7,13 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
-const { spawn, spawnSync } = require('node:child_process');
+const { spawnSync } = require('node:child_process');
 const { DatabaseSync } = require('node:sqlite');
 const { chromium } = require('playwright');
 const { createWhatsAppStore } = require('../mac-app/whatsapp-store');
 
-const root = path.resolve(__dirname, '..');
 const { html, extractFunction } = require('./helpers/page-source');
+const { spawnServer } = require('./helpers/start-server');
 
 function pureFunctionTests() {
   // Date-only strings are local dates in every time zone (they used to be UTC midnight, one day early west of UTC).
@@ -197,7 +197,7 @@ async function serverTests() {
   const token = `deep-${process.pid}`;
   let child = null;
   const start = () => new Promise(resolve => {
-    child = spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], {
+    child = spawnServer({
       env: { ...process.env, TRADE_APP_DATA_DIR: testDir, TRADE_APP_PORT: String(port), TRADE_APP_NO_OPEN: '1', TRADE_API_TOKEN: token },
       stdio: ['ignore', 'pipe', 'pipe']
     });

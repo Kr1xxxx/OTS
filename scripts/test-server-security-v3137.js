@@ -14,13 +14,13 @@ const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
 const crypto = require('node:crypto');
-const { spawn, execFileSync } = require('node:child_process');
+const { execFileSync } = require('node:child_process');
 const { launchBrowser, openBoard, h, base, day } = require('./helpers/board-page');
 const { freePortSync } = require('./helpers/free-port');
 const { copyServerFiles } = require('./helpers/server-files');
+const { spawnServer } = require('./helpers/start-server');
 
 const root = path.resolve(__dirname, '..');
-const serverFile = path.join(root, 'mac-app', 'server.js');
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ots-v3137-'));
 const port = freePortSync();
 const baseUrl = `http://127.0.0.1:${port}`;
@@ -61,7 +61,7 @@ async function main() {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ shipments: [{ id: 'x', status: { statusCode: 'transit', status: 'transit', description: 'In transit' }, events: [] }] }));
   });
-  child = spawn(process.execPath, [serverFile], {
+  child = spawnServer({
     env: {
       ...process.env, TRADE_APP_DATA_DIR: dataDir, TRADE_APP_PORT: String(port), TRADE_APP_NO_OPEN: '1',
       TRADE_API_TOKEN: apiToken, TRADE_EXPORT_NO_REVEAL: '1', OTS_DHL_TRACKING_ENDPOINT: `http://127.0.0.1:${dhlPort}/track/shipments`

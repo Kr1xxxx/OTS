@@ -9,11 +9,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
-const { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
 
-const root = path.resolve(__dirname, '..');
 const { html, extractFunction } = require('./helpers/page-source');
+const { spawnServer } = require('./helpers/start-server');
 
 function pureFunctionTests() {
   const context = vm.createContext({
@@ -239,7 +238,7 @@ async function serverTests() {
   fs.writeFileSync(path.join(backupDir, 'family-photos.sqlite'), 'not ours');
   const token = 'audit-token';
   const port = require('./helpers/free-port').freePortSync();
-  const child = spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], {
+  const child = spawnServer({
     env:{ ...process.env, TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1', TRADE_APP_DATA_DIR:testDir, TRADE_APP_PORT:String(port), TRADE_EXPORT_NO_REVEAL:'1', TRADE_EXPORT_DIR:path.join(testDir, 'exports') },
     stdio:['ignore', 'pipe', 'pipe']
   });

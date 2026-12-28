@@ -5,9 +5,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
 const { h } = require('./helpers/board-page');
+const { spawnServer } = require('./helpers/start-server');
 
 const root = path.resolve(__dirname, '..');
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ots-form-chips-'));
@@ -42,7 +42,7 @@ function inspect(selectName) {
 
 (async () => {
   fs.copyFileSync(path.join(root, 'trade-order-data.json'), path.join(dataDir, 'trade-order-data.json'));
-  server = spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], { env:{ ...process.env, TRADE_APP_PORT:String(port), TRADE_APP_DATA_DIR:dataDir, TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1' }, stdio:'ignore' });
+  server = spawnServer({ env:{ ...process.env, TRADE_APP_PORT:String(port), TRADE_APP_DATA_DIR:dataDir, TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1' }, stdio:'ignore' });
   await waitForServer();
   const browser = await chromium.launch({ headless:true, ...(process.env.BROWSER_CHANNEL ? { channel:process.env.BROWSER_CHANNEL } : {}) });
   try {

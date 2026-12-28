@@ -7,11 +7,10 @@ const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 const { freePortSync } = require('./helpers/free-port');
+const { spawnServer } = require('./helpers/start-server');
 const { createCompanyLogin, emailProblem, emailHash, allowedEmailHashes } = require('../mac-app/company-login');
 
-const root = path.resolve(__dirname, '..');
 const allowed = 'info@example.com';
 const allowedEmails = [allowed];
 const goodCode = '135790';
@@ -130,7 +129,7 @@ async function startServer(env) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ots-login-server-'));
   const port = freePortSync();
   const apiToken = `login-test-${process.pid}`;
-  const child = spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], {
+  const child = spawnServer({
     env:{ ...process.env, TRADE_APP_PORT:String(port), TRADE_APP_DATA_DIR:dataDir, TRADE_API_TOKEN:apiToken, TRADE_APP_NO_OPEN:'1', ...env },
     stdio:'ignore'
   });

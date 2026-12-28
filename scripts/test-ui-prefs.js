@@ -6,8 +6,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 const { freePortSync } = require('./helpers/free-port');
+const { spawnServer } = require('./helpers/start-server');
 const { createUiPrefs, pageWithPrefs, pageMarker } = require('../mac-app/ui-prefs');
 
 const root = path.resolve(__dirname, '..');
@@ -62,7 +62,7 @@ function moduleTests() {
 }
 
 function startServer() {
-  child = spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], {
+  child = spawnServer({
     env:{ ...process.env, TRADE_APP_DATA_DIR:path.join(dir, 'data'), TRADE_APP_PORT:String(port), TRADE_API_TOKEN:apiToken, TRADE_APP_NO_OPEN:'1' },
     stdio:['ignore', 'pipe', 'pipe']
   });

@@ -6,14 +6,13 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { spawn } = require('child_process');
 
 const root = path.resolve(__dirname, '..');
-const serverFile = path.join(root, 'mac-app', 'server.js');
 const seedFile = path.join(root, 'trade-order-data.json');
 const testDir = fs.mkdtempSync(path.join(os.tmpdir(), 'trade-order-backup-test-'));
 const altDir = fs.mkdtempSync(path.join(os.tmpdir(), 'trade-order-backup-alt-'));
 const port = require('./helpers/free-port').freePortSync();
+const { spawnServer } = require('./helpers/start-server');
 const baseUrl = `http://127.0.0.1:${port}`;
 const apiToken = `backup-test-${process.pid}`;
 let child = null;
@@ -69,7 +68,7 @@ async function main() {
 }
 
 function startServer() {
-  child = spawn(process.execPath, [serverFile], {
+  child = spawnServer({
     env: { ...process.env, TRADE_APP_DATA_DIR:testDir, TRADE_APP_PORT:String(port), TRADE_APP_NO_OPEN:'1', TRADE_API_TOKEN:apiToken },
     stdio: ['ignore', 'pipe', 'pipe']
   });

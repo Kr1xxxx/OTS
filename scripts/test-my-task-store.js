@@ -8,13 +8,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 const { DatabaseSync } = require('node:sqlite');
 const { createMyTaskStore } = require('../mac-app/my-task-store');
 
-const serverFile = path.resolve(__dirname, '..', 'mac-app', 'server.js');
 const testDir = fs.mkdtempSync(path.join(os.tmpdir(), 'trade-order-my-task-test-'));
 const port = require('./helpers/free-port').freePortSync();
+const { spawnServer } = require('./helpers/start-server');
 const baseUrl = `http://127.0.0.1:${port}`;
 const apiToken = `my-task-test-${process.pid}`;
 const instanceNonce = `my-task-instance-${process.pid}`;
@@ -574,7 +573,7 @@ function categories() {
 }
 
 async function serverTests() {
-  child = spawn(process.execPath, [serverFile], {
+  child = spawnServer({
     env:{ ...process.env, TRADE_APP_DATA_DIR:testDir, TRADE_APP_PORT:String(port), TRADE_APP_NO_OPEN:'1', TRADE_API_TOKEN:apiToken, TRADE_INSTANCE_NONCE:instanceNonce },
     stdio:'ignore'
   });

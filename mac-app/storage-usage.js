@@ -106,7 +106,7 @@ async function measureStorage({
       attachments.files += 1;
     }
   }
-  attachments.top = orders.sort((a, b) => b.bytes - a.bytes || a.label.localeCompare(b.label)).slice(0, top);
+  attachments.top = orders.sort((a, b) => b.bytes - a.bytes || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0)).slice(0, top);
   result.attachments = attachments;
 
   // 备份：数据库副本照实算；附件文件夹里和本体（或更早一份备份）共用的不算。

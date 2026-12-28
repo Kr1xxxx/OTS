@@ -4,11 +4,10 @@ const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 
 const { freePortSync } = require('./helpers/free-port');
+const { spawnServer } = require('./helpers/start-server');
 const root = path.resolve(__dirname, '..');
-const serverFile = path.join(root, 'mac-app', 'server.js');
 const seedFile = path.join(root, 'trade-order-data.json');
 const testDir = fs.mkdtempSync(path.join(os.tmpdir(), 'trade-order-tinypng-test-'));
 const tradePort = freePortSync();
@@ -119,7 +118,7 @@ function startTinifyServer() {
 }
 
 function startTradeServer() {
-  tradeServer = spawn(process.execPath, [serverFile], {
+  tradeServer = spawnServer({
     env: {
       ...process.env,
       TRADE_APP_DATA_DIR: testDir,

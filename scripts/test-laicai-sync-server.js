@@ -8,12 +8,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 const { DatabaseSync } = require('node:sqlite');
 const { freePortSync } = require('./helpers/free-port');
 const { startLaicai, waitFor } = require('./helpers/laicai-stand-in');
+const { spawnServer } = require('./helpers/start-server');
 
-const root = path.resolve(__dirname, '..');
 const email = 'info@example.com';
 const loginToken = 'L'.repeat(43);
 const order = (id, more = {}) => ({ id, num:`K-${id}`, client:'Test Buyer', amount:100, paidAmount:30, currency:'USD', stage:'production', orderType:'定金订单', createdAt:'2026-12-01', orderMonth:'2026-12', logs:[], shipments:[], attachments:[], ...more });
@@ -23,7 +22,7 @@ const order = (id, more = {}) => ({ id, num:`K-${id}`, client:'Test Buyer', amou
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ots-laicai-server-'));
   const port = freePortSync();
   const token = `laicai-sync-${process.pid}`;
-  const start = () => spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], {
+  const start = () => spawnServer({
     env:{ ...process.env, TRADE_APP_PORT:String(port), TRADE_APP_DATA_DIR:dataDir, TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1', TRADE_LOGIN_REQUIRED:'1', TRADE_LAICAI_URL:laicai.url, TRADE_LOGIN_ALLOWED_EMAILS:email, TRADE_LAICAI_SYNC_DELAY_MS:'20' },
     stdio:'ignore'
   });

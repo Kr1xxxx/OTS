@@ -3,11 +3,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
-const { copyServerFiles } = require('./helpers/server-files');
+const { spawnServer, installServer } = require('./helpers/start-server');
 
 const root = path.resolve(__dirname, '..');
-let serverFile = path.join(root, 'mac-app', 'server.js');
+let appDir = '';
 const seedFile = path.join(root, 'trade-order-data.json');
 const testDir = fs.mkdtempSync(path.join(os.tmpdir(), 'trade-order-feishu-test-'));
 const fakeCli = path.join(testDir, 'fake-lark-cli.js');
@@ -129,10 +128,10 @@ async function main() {
   await stopServer();
   const replacement = path.join(testDir, 'replacement-app');
   fs.mkdirSync(replacement);
-  copyServerFiles(replacement);
+  installServer(replacement);
   fs.writeFileSync(path.join(replacement, 'trade-order-system.html'), '<!DOCTYPE html><title>Synthetic replacement</title>');
   fs.copyFileSync(seedFile, path.join(replacement, 'trade-order-data.json'));
-  serverFile = path.join(replacement, 'server.js');
+  appDir = replacement;
   startServer();
   await waitForHealth();
   const upgraded = await request('/api/order-notification', { method:'POST', body:{ orderId:'o-feishu-upgrade' } });
@@ -230,7 +229,7 @@ function readCliCalls() {
 }
 
 function startServer() {
-  child = spawn(process.execPath, [serverFile], {
+  child = spawnServer({
     env: {
       ...process.env,
       TRADE_APP_DATA_DIR: testDir,
@@ -242,7 +241,7 @@ function startServer() {
       PATH: '/usr/bin:/bin'
     },
     stdio: ['ignore', 'pipe', 'pipe']
-  });
+  }, { dir:appDir });
 }
 
 async function stopServer() {

@@ -9,8 +9,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 const { freePortSync } = require('./helpers/free-port');
+const { spawnServer } = require('./helpers/start-server');
 const { createDailyBrief } = require('../mac-app/daily-brief');
 const { createFeishuNotifier } = require('../mac-app/feishu-notify');
 
@@ -182,7 +182,7 @@ console.log(JSON.stringify({ ok:true, data:{ message_id:'om_1' } }));
   // The real server: the page hands over the plan, the server sends it and says so.
   fs.writeFileSync(path.join(dir, 'feishu-settings.json'), JSON.stringify({ profile:'TEST_BOT', chatName:'编的群', chatId:'oc_test123' }), { mode:0o600 });
   const port = freePortSync();
-  const child = spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], {
+  const child = spawnServer({
     cwd:root, stdio:'ignore',
     env:{ ...process.env, TRADE_APP_PORT:String(port), TRADE_APP_DATA_DIR:dir, TRADE_API_TOKEN:'daily-brief-test', TRADE_APP_NO_OPEN:'1', TRADE_LARK_CLI:cli }
   });

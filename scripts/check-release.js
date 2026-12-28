@@ -38,9 +38,14 @@ assert.equal(buildVersion, String(expectedMajor * 10000 + expectedMinor), 'Info.
 const feishuSettingsVersion = execFileSync('/usr/libexec/PlistBuddy', ['-c', 'Print :OTSFeishuSettingsVersion', plist], { encoding:'utf8' }).trim();
 assert.equal(feishuSettingsVersion, '1', 'App must retain external Feishu configuration support');
 
+// The in-app updater copies these files from the running app when the digests match (small updates rely on it).
+const sha256 = file => require('node:crypto').createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const carryOver = JSON.parse(execFileSync('/usr/bin/plutil', ['-extract', 'OTSCarryOver', 'json', '-o', '-', plist], { encoding:'utf8' }));
+assert.deepEqual(Object.keys(carryOver).sort(), ['Contents/Resources/AppIcon.icns', 'Contents/Resources/node-runtime'], 'Info.plist OTSCarryOver lists the files the small update leaves out');
+for (const [file, digest] of Object.entries(carryOver)) assert.equal(digest, sha256(path.join(app, file)), `Info.plist OTSCarryOver must match ${file}`);
 const nodeRuntimeDigest = execFileSync('/usr/libexec/PlistBuddy', ['-c', 'Print :OTSNodeRuntimeSHA256', plist], { encoding:'utf8' }).trim();
-const nodeRuntimeActual = require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(resources, 'node-runtime'))).digest('hex');
-assert.equal(nodeRuntimeDigest, nodeRuntimeActual, 'Info.plist OTSNodeRuntimeSHA256 must match Contents/Resources/node-runtime (small updates rely on it)');
+assert.equal(nodeRuntimeDigest, carryOver['Contents/Resources/node-runtime'], 'Info.plist names one digest for node-runtime');
+assertFilesEqual(path.join(root, 'mac-app', 'AppIcon.icns'), path.join(resources, 'AppIcon.icns'));
 
 const packageVersion = require(path.join(root, 'package.json')).version;
 assert.equal(packageVersion, `${expectedVersion}.0`, 'package.json version differs from VERSION');

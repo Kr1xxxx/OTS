@@ -71,7 +71,7 @@ final class AppUpdater {
     private var lastCompletedCheck: Date?
     /// Automatic checks run at most this often; a failed one is retried by the next scheduled tick.
     static let automaticCheckInterval: TimeInterval = 6 * 3600
-    /// Download (~2 MB, or ~40 MB when the Node runtime changed) + unpacked copy (~120 MB) + the old app kept until the new one starts.
+    /// Download (~2 MB, or ~36 MB when the Node runtime or the icon changed) + unpacked copy (~100 MB) + the old app kept until the new one starts.
     private static let requiredFreeBytes: Int64 = 400_000_000
     private static let stagingDefaultsKey = "PendingUpdateStaging"
 
@@ -239,7 +239,7 @@ final class AppUpdater {
                 }
                 try checkFreeSpace()
                 installing = true
-                await install(asset, lite: found.lite, version: latest)
+                await install(asset, small: found.small, version: latest)
             } catch {
                 if userInitiated { report(.failed(error.localizedDescription)) }
             }
@@ -288,7 +288,7 @@ final class AppUpdater {
 
     /// API first (it carries asset digests), direct then via proxy. If every API attempt is
     /// refused or unreachable, read the version from the public release page, which has no quota.
-    private func latestRelease(current: AppVersion) async throws -> (version: AppVersion, asset: UpdateAsset?, lite: UpdateAsset?, notes: String) {
+    private func latestRelease(current: AppVersion) async throws -> (version: AppVersion, asset: UpdateAsset?, small: UpdateAsset?, notes: String) {
         var request = URLRequest(url: policy.latestReleaseURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue(userAgent(current), forHTTPHeaderField: "User-Agent")
@@ -304,7 +304,7 @@ final class AppUpdater {
                           let latest = AppVersion(tag) else { throw UpdateError.message("无法读取最新版本信息。") }
                     let notes = release["body"] as? String ?? ""
                     return (latest, policy.selectAsset(fromRelease: release, architecture: Self.architecture)?.asset,
-                            policy.selectLiteAsset(fromRelease: release, architecture: Self.architecture), notes)
+                            policy.selectSmallAsset(fromRelease: release, architecture: Self.architecture), notes)
                 }
                 status = code
             } catch let error as UpdateError {
@@ -316,7 +316,7 @@ final class AppUpdater {
         for session in Self.checkSessions {
             if let fallback = try? await latestFromReleasePage(current: current, session: session) {
                 return (fallback.version, fallback.asset,
-                        policy.liteAsset(besides: fallback.asset, version: fallback.version, architecture: Self.architecture), "")
+                        policy.smallAsset(besides: fallback.asset, version: fallback.version, architecture: Self.architecture), "")
             }
         }
         throw UpdateError.message(status == 0 ? "连不上 GitHub，请检查网络后再试。" : UpdatePolicy.checkFailureMessage(status: status))
@@ -346,10 +346,10 @@ final class AppUpdater {
         }
     }
 
-    /// The small archive (app without its Node runtime, ~2 MB) is tried first and the running
-    /// app's own runtime is copied in; the full ~39 MB archive is only fetched when that runtime
-    /// differs from the new one or anything about the small route fails.
-    private func install(_ asset: UpdateAsset, lite: UpdateAsset?, version: AppVersion) async {
+    /// The small archive (app without the files in Info.plist OTSCarryOver) is tried first and the
+    /// running app's own copies of those files go in; the full archive is only fetched when one of
+    /// them differs from the new version's or anything about the small route fails.
+    private func install(_ asset: UpdateAsset, small: UpdateAsset?, version: AppVersion) async {
         let label = "\(version)"
         report(.downloading(label, 0, nil))
         var staging: URL?
@@ -363,7 +363,7 @@ final class AppUpdater {
             // Recorded so the next launch can remove a half download if the app quits now.
             UserDefaults.standard.set(workDir.path, forKey: Self.stagingDefaultsKey)
             var assembled: URL?
-            if let lite { assembled = await prepareFromLite(lite, label: label, workDir: workDir) }
+            if let small { assembled = await prepareFromSmall(small, label: label, workDir: workDir, running: bundle) }
             let newApp: URL
             if let assembled {
                 newApp = assembled
@@ -374,7 +374,7 @@ final class AppUpdater {
                 report(.verifying)
                 let expected = try await expectedChecksum(for: asset)
                 newApp = try await Task.detached(priority: .userInitiated) {
-                    try AppUpdater.verifyAndExtract(archive: archive, into: workDir, sha256: expected, nodeRuntime: nil)
+                    try AppUpdater.verifyAndExtract(archive: archive, into: workDir, sha256: expected, carryingFrom: nil)
                 }.value
             }
             try Self.checkBundle(newApp, version: version, bundleIdentifier: Bundle.main.bundleIdentifier)
@@ -424,24 +424,22 @@ final class AppUpdater {
         try await transfer.run(asset.downloadURL)
     }
 
-    /// nil means "use the full archive": no small archive in this release, a different Node
-    /// runtime, or any download/verification problem on this route.
-    private func prepareFromLite(_ lite: UpdateAsset, label: String, workDir: URL) async -> URL? {
-        guard let runtime = Bundle.main.resourceURL?.appendingPathComponent("node-runtime"),
-              FileManager.default.isReadableFile(atPath: runtime.path) else { return nil }
-        let liteDir = workDir.appendingPathComponent("lite", isDirectory: true)
+    /// nil means "use the full archive": a carried file that differs from this app's, or any
+    /// download/verification problem on this route.
+    private func prepareFromSmall(_ small: UpdateAsset, label: String, workDir: URL, running: URL) async -> URL? {
+        let smallDir = workDir.appendingPathComponent("small", isDirectory: true)
         do {
-            try FileManager.default.createDirectory(at: liteDir, withIntermediateDirectories: true)
-            let archive = liteDir.appendingPathComponent(lite.name)
-            try await download(lite, to: archive, label: label)
+            try FileManager.default.createDirectory(at: smallDir, withIntermediateDirectories: true)
+            let archive = smallDir.appendingPathComponent(small.name)
+            try await download(small, to: archive, label: label)
             report(.verifying)
-            let expected = try await expectedChecksum(for: lite)
+            let expected = try await expectedChecksum(for: small)
             return try await Task.detached(priority: .userInitiated) {
-                try AppUpdater.verifyAndExtract(archive: archive, into: liteDir, sha256: expected, nodeRuntime: runtime)
+                try AppUpdater.verifyAndExtract(archive: archive, into: smallDir, sha256: expected, carryingFrom: running)
             }.value
         } catch {
             NSLog("OTS update: small package not usable (%@); downloading the full package", error.localizedDescription)
-            try? FileManager.default.removeItem(at: liteDir)
+            try? FileManager.default.removeItem(at: smallDir)
             return nil
         }
     }
@@ -478,10 +476,10 @@ final class AppUpdater {
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
-    /// With `nodeRuntime`, the archive is the small one: the running app's runtime goes into
-    /// the new bundle only if its SHA-256 equals the new Info.plist's, and the bundle seal
+    /// With `running`, the archive is the small one: each file it leaves out (Info.plist OTSCarryOver)
+    /// is copied from the running app, only if its SHA-256 equals the listed one, and the bundle seal
     /// (codesign --verify --deep --strict) then covers it like any other file.
-    nonisolated private static func verifyAndExtract(archive: URL, into staging: URL, sha256 expected: String, nodeRuntime: URL?) throws -> URL {
+    nonisolated private static func verifyAndExtract(archive: URL, into staging: URL, sha256 expected: String, carryingFrom running: URL?) throws -> URL {
         let actual = try sha256(of: archive)
         guard actual == expected else { throw UpdateError.message("安装包校验失败（文件可能不完整），已取消更新。") }
 
@@ -491,16 +489,22 @@ final class AppUpdater {
         try run("/usr/bin/ditto", ["-x", "-k", archive.path, unpacked.path], failure: "解压安装包失败。")
         let app = unpacked.appendingPathComponent("TradeOrderSystem.app", isDirectory: true)
         guard FileManager.default.fileExists(atPath: app.path) else { throw UpdateError.message("安装包里没有找到应用。") }
-        if let nodeRuntime {
-            let info = NSDictionary(contentsOf: app.appendingPathComponent("Contents/Info.plist"))
-            guard let wanted = UpdatePolicy.sha256(fromDigest: info?[UpdatePolicy.nodeRuntimeDigestKey] as? String) else {
-                throw UpdateError.message("小更新包没有标明运行环境。")
+        if let running {
+            let info = NSDictionary(contentsOf: app.appendingPathComponent("Contents/Info.plist")) as? [String: Any]
+            guard let files = UpdatePolicy.carryOver(fromInfo: info) else {
+                throw UpdateError.message("小更新包没有标明要沿用哪些文件。")
             }
-            guard try sha256(of: nodeRuntime) == wanted else {
-                throw UpdateError.message("新版本换了运行环境，需要下载完整安装包。")
+            for file in files {
+                guard let source = UpdatePolicy.carriedFileURL(file.path, in: running),
+                      let target = UpdatePolicy.carriedFileURL(file.path, in: app),
+                      !FileManager.default.fileExists(atPath: target.path) else {
+                    throw UpdateError.message("小更新包里要沿用的文件不对（\(file.path)）。")
+                }
+                guard try sha256(of: source) == file.sha256 else {
+                    throw UpdateError.message("新版本换了 \(source.lastPathComponent)，需要下载完整安装包。")
+                }
+                try run("/usr/bin/ditto", ["--noextattr", "--norsrc", source.path, target.path], failure: "复制 \(source.lastPathComponent) 失败。")
             }
-            let target = app.appendingPathComponent("Contents/Resources/node-runtime")
-            try run("/usr/bin/ditto", ["--noextattr", "--norsrc", nodeRuntime.path, target.path], failure: "复制运行环境失败。")
         }
         try run("/usr/bin/codesign", ["--verify", "--deep", "--strict", app.path], failure: "新版本签名校验失败，已取消更新。")
         return app

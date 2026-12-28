@@ -85,20 +85,57 @@ do {
     try verify(updates.releaseFromPage(URL(string: "https://github.com/Kr1xxxx/OTS/releases")!, architecture: "arm64") == nil, "page without a tag was accepted")
     try verify(updates.releaseFromPage(URL(string: "https://github.com/evil/OTS/releases/tag/v9.0")!, architecture: "arm64") == nil, "another repository's release page was trusted")
     try verify(updates.releaseFromPage(URL(string: "https://github.com/Kr1xxxx/OTS/releases/tag/nightly")!, architecture: "arm64") == nil, "non-version tag was accepted")
-    let liteURL = "https://github.com/Kr1xxxx/OTS/releases/download/v3.90/TradeOrderSystem-3.90-mac-arm64-lite.zip"
-    var withLite = release
-    withLite["assets"] = (release["assets"] as! [[String: Any]]) + [["name": "TradeOrderSystem-3.90-mac-arm64-lite.zip", "browser_download_url": liteURL, "digest": "sha256:\(digest)"]]
-    try verify(updates.selectLiteAsset(fromRelease: withLite, architecture: "arm64")?.downloadURL.absoluteString == liteURL, "small update archive was not selected")
-    try verify(updates.selectLiteAsset(fromRelease: withLite, architecture: "arm64")?.sha256 == digest, "small archive digest was not read")
-    try verify(updates.selectAsset(fromRelease: withLite, architecture: "arm64")?.asset.downloadURL.absoluteString == goodURL, "full archive must stay the -arm64.zip, not the lite one")
-    try verify(updates.selectLiteAsset(fromRelease: release, architecture: "arm64") == nil, "release without a small archive must fall back to the full one")
-    var foreignLite = withLite
-    foreignLite["assets"] = [["name": "TradeOrderSystem-3.90-mac-arm64-lite.zip", "browser_download_url": "https://github.com/evil/OTS/releases/download/v3.90/TradeOrderSystem-3.90-mac-arm64-lite.zip"]]
-    try verify(updates.selectLiteAsset(fromRelease: foreignLite, architecture: "arm64") == nil, "another repository's small archive was trusted")
+    let smallURL = "https://github.com/Kr1xxxx/OTS/releases/download/v3.90/TradeOrderSystem-3.90-mac-arm64-small.zip"
+    var withSmall = release
+    withSmall["assets"] = (release["assets"] as! [[String: Any]]) + [["name": "TradeOrderSystem-3.90-mac-arm64-small.zip", "browser_download_url": smallURL, "digest": "sha256:\(digest)"]]
+    try verify(updates.selectSmallAsset(fromRelease: withSmall, architecture: "arm64")?.downloadURL.absoluteString == smallURL, "small update archive was not selected")
+    try verify(updates.selectSmallAsset(fromRelease: withSmall, architecture: "arm64")?.sha256 == digest, "small archive digest was not read")
+    try verify(updates.selectAsset(fromRelease: withSmall, architecture: "arm64")?.asset.downloadURL.absoluteString == goodURL, "full archive must stay the -arm64.zip, not the small one")
+    try verify(updates.selectSmallAsset(fromRelease: release, architecture: "arm64") == nil, "release without a small archive must fall back to the full one")
+    var foreignSmall = withSmall
+    foreignSmall["assets"] = [["name": "TradeOrderSystem-3.90-mac-arm64-small.zip", "browser_download_url": "https://github.com/evil/OTS/releases/download/v3.90/TradeOrderSystem-3.90-mac-arm64-small.zip"]]
+    try verify(updates.selectSmallAsset(fromRelease: foreignSmall, architecture: "arm64") == nil, "another repository's small archive was trusted")
     if let page {
-        let pageLite = updates.liteAsset(besides: page.asset, version: page.version, architecture: "arm64")
-        try verify(pageLite?.downloadURL.absoluteString == "https://github.com/Kr1xxxx/OTS/releases/download/v3.102/TradeOrderSystem-3.102-mac-arm64-lite.zip", "fallback small archive URL is wrong")
-        try verify(pageLite?.sha256 == nil, "fallback small archive must use the .sha256 sidecar")
+        let pageSmall = updates.smallAsset(besides: page.asset, version: page.version, architecture: "arm64")
+        try verify(pageSmall?.downloadURL.absoluteString == "https://github.com/Kr1xxxx/OTS/releases/download/v3.102/TradeOrderSystem-3.102-mac-arm64-small.zip", "fallback small archive URL is wrong")
+        try verify(pageSmall?.sha256 == nil, "fallback small archive must use the .sha256 sidecar")
+    }
+    // Updaters up to V3.250 look for -lite.zip and would fail on this archive: it must not carry that name.
+    try verify(!updates.smallAssetName(version: AppVersion("3.251")!, architecture: "arm64").contains("-lite"), "the small archive has the name older updaters look for")
+
+    let runtimePath = "Contents/Resources/node-runtime"
+    let iconPath = "Contents/Resources/AppIcon.icns"
+    let carried = UpdatePolicy.carryOver(fromInfo: ["OTSCarryOver": [runtimePath: digest.uppercased(), iconPath: digest]])
+    try verify(carried == [CarriedFile(path: iconPath, sha256: digest), CarriedFile(path: runtimePath, sha256: digest)], "the list of carried files was read wrong")
+    try verify(UpdatePolicy.carryOver(fromInfo: nil) == nil && UpdatePolicy.carryOver(fromInfo: [:]) == nil, "a package without a list was accepted")
+    try verify(UpdatePolicy.carryOver(fromInfo: ["OTSCarryOver": [String: String]()]) == nil, "an empty list was accepted")
+    try verify(UpdatePolicy.carryOver(fromInfo: ["OTSCarryOver": [runtimePath]]) == nil, "a list without digests was accepted")
+    try verify(UpdatePolicy.carryOver(fromInfo: ["OTSCarryOver": [runtimePath: digest, iconPath: "1234"]]) == nil, "a short digest was accepted")
+    try verify(UpdatePolicy.carryOver(fromInfo: ["OTSCarryOver": [runtimePath: digest, iconPath: 7] as [String: Any]]) == nil, "a digest that is not text was accepted")
+    for bad in ["", "Contents", "Contents/", "/Contents/Resources/a", "Resources/a", "contents/Resources/a", "../Contents/a", "Contents/../../a",
+                "Contents/Resources/../../../a", "Contents/./a", "Contents//a", "Contents/Resources/", "Contents/Resources/..", "Contents/a\0b"] {
+        try verify(!UpdatePolicy.isCarryOverPath(bad), "\(bad) was taken for a path inside the bundle")
+        try verify(UpdatePolicy.carryOver(fromInfo: ["OTSCarryOver": [runtimePath: digest, bad: digest]]) == nil, "one bad path (\(bad)) must void the list")
+    }
+    try verify(UpdatePolicy.isCarryOverPath("Contents/Resources/a..b") && UpdatePolicy.isCarryOverPath("Contents/MacOS/ots-server"), "a plain name inside the bundle was refused")
+
+    do {
+        let files = FileManager.default
+        let root = files.temporaryDirectory.appendingPathComponent("ots-carry-\(UUID().uuidString)", isDirectory: true)
+        defer { try? files.removeItem(at: root) }
+        let bundle = root.appendingPathComponent("A.app", isDirectory: true)
+        try files.createDirectory(at: bundle.appendingPathComponent("Contents/Resources"), withIntermediateDirectories: true)
+        try Data("x".utf8).write(to: root.appendingPathComponent("outside"))
+        try Data("x".utf8).write(to: bundle.appendingPathComponent(runtimePath))
+        try files.createSymbolicLink(atPath: bundle.appendingPathComponent(iconPath).path, withDestinationPath: root.appendingPathComponent("outside").path)
+        try files.createSymbolicLink(atPath: bundle.appendingPathComponent("Contents/Linked").path, withDestinationPath: root.path)
+        try files.createSymbolicLink(atPath: root.appendingPathComponent("B.app").path, withDestinationPath: bundle.path)
+        try verify(UpdatePolicy.carriedFileURL(runtimePath, in: bundle)?.path == bundle.appendingPathComponent(runtimePath).path, "a plain file in the bundle was refused")
+        try verify(UpdatePolicy.carriedFileURL("Contents/Resources/new", in: bundle) != nil, "a file that is still to be copied in was refused")
+        try verify(UpdatePolicy.carriedFileURL(iconPath, in: bundle) == nil, "a symbolic link was followed out of the bundle")
+        try verify(UpdatePolicy.carriedFileURL("Contents/Linked/outside", in: bundle) == nil, "a linked folder was followed out of the bundle")
+        try verify(UpdatePolicy.carriedFileURL(runtimePath, in: root.appendingPathComponent("B.app")) == nil, "a linked bundle was accepted")
+        try verify(UpdatePolicy.carriedFileURL("Contents/../outside", in: bundle) == nil, "a path out of the bundle was accepted")
     }
     try verify(UpdatePolicy.checkFailureMessage(status: 403).contains("限制"), "rate limit message missing")
     try verify(UpdatePolicy.sha256(fromDigest: "\(digest)  TradeOrderSystem.zip") == digest, "shasum line was not parsed")
@@ -112,6 +149,7 @@ do {
 
     try verify(InstallerCleanup.version(ofInstaller: "TradeOrderSystem-3.204-mac-arm64.dmg").map { "\($0)" } == "3.204", "dmg name was not read")
     try verify(InstallerCleanup.version(ofInstaller: "TradeOrderSystem-3.99-mac-arm64-lite.zip.sha256") != nil, "lite checksum name was not read")
+    try verify(InstallerCleanup.version(ofInstaller: "TradeOrderSystem-3.251-mac-arm64-small.zip") != nil, "small package name was not read")
     try verify(InstallerCleanup.version(ofInstaller: "TradeOrderSystem-3.98-mac-arm64 (1).dmg") != nil, "browser duplicate name was not read")
     for other in ["TradeOrderSystem.app", "TradeOrderSystem-3.98-mac-arm64.dmg.download", "MyTradeOrderSystem-3.98-mac-arm64.dmg", "TradeOrderSystem-notes.zip", "trade-order-data-20261120-101010.sqlite", "trade-order-data-20261120-101010-before-update.sqlite", "TradeOrderSystem-3.98-mac-arm64.zip.part", "TradeOrderSystem-3.98-mac-arm64", "TradeOrderSystem-3.98-mac-arm64.dmg.zip", "OTS-backup-3.98.zip", "TradeOrderSystem-3.98-win-x64.zip", "attachments"] {
         try verify(InstallerCleanup.version(ofInstaller: other) == nil, "\(other) was taken for an installer")

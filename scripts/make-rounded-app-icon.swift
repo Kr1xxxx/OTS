@@ -1,6 +1,9 @@
 import AppKit
 import Foundation
 
+// Writes mac-app/AppIcon-1024.png and mac-app/AppIcon.icns. The build copies the .icns as it is, and every
+// change of its bytes costs each user one full download, so run this only for a new icon. The PNGs inside
+// the committed file were then recompressed without touching a pixel (oxipng with zopfli, 1.17 → 0.78 MB).
 let args = CommandLine.arguments
 guard args.count >= 2 else {
   fputs("Usage: swift scripts/make-rounded-app-icon.swift <source-image>\n", stderr)
@@ -11,7 +14,7 @@ let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
 let source = URL(fileURLWithPath: args[1], relativeTo: root).standardizedFileURL
 let outPng = root.appendingPathComponent("mac-app/AppIcon-1024.png")
 let iconset = root.appendingPathComponent("mac-app/AppIcon.iconset")
-let outIcns = root.appendingPathComponent("mac-app/TradeOrderSystem.app/Contents/Resources/AppIcon.icns")
+let outIcns = root.appendingPathComponent("mac-app/AppIcon.icns")
 
 guard let sourceImage = NSImage(contentsOf: source) else {
   fputs("Cannot read source image: \(source.path)\n", stderr)

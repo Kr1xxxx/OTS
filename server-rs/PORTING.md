@@ -79,7 +79,8 @@ refused with OpenSSL's first words, without the list of names. lark-cli gets the
 in front. The order sync settles an order without a usable id in the background and not before the answer to the switch.
 
 In R4: a `backup-meta.json` that says `null` counts as none, where Node answers 500. An attachment address that begins with three
-slashes or more is refused as in Node, some with another sentence.
+slashes or more is refused as in Node, some with another sentence. In base64 a character above U+00FF is passed over, as in Node
+22.24; 22.23 takes its low byte. It can only come in with an Excel export that is not base64 at all.
 
 Not covered by the comparison: the order of the orders in `GET /api/laicai-sync` (newest change first, then by id) and in one
 call to 来财, because rows of one batch differ by a millisecond or not at all. `scripts/test-laicai-sync.js` holds the clock

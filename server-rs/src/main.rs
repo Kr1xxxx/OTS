@@ -20,6 +20,8 @@ fn main() {
         return ots_server::whatsapp_host::run();
     }
     allow_many_open_files();
+    // Asked at once: an app that goes while the server starts must not leave it behind.
+    let parent = std::os::unix::process::parent_id();
     // Every thread started from here on leaves these two signals to the one that waits for them.
     let signals = block_signals();
     let app = Arc::new(App::from_env());
@@ -54,7 +56,6 @@ fn main() {
     app.open_page();
 
     if std::env::var("TRADE_APP_EXIT_WITH_PARENT").as_deref() == Ok("1") {
-        let parent = std::os::unix::process::parent_id();
         let (app, server) = (app.clone(), server.clone());
         std::thread::spawn(move || {
             while std::os::unix::process::parent_id() == parent {

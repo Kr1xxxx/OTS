@@ -192,7 +192,7 @@ pub fn classify(result: Option<&Obj>, raw: &JsStr) -> &'static str {
     {
         return "credential";
     }
-    if coded(&[99991400.0, 11232.0, 429.0]) || typed(&["rate_limit"]) || has(regex!(r"rate.?limit|too many requests|frequency|频率|限流")) {
+    if coded(&[99991400.0, 11232.0, 429.0]) || typed(&["rate_limit"]) || has(regex!(r"rate(?:(?=[\u0000-\uffff]).)?limit|too many requests|frequency|频率|限流")) {
         return "rate";
     }
     if typed(&["network"])

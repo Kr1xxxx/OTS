@@ -116,7 +116,7 @@ scenario('guard', 'what is checked before a route runs, and requests no page wou
     for (const target of ['/api/data', '/api/revision', '/api/none']) await pair.get(target, { auth:false, headers:withCookie });
     await pair.get('/attachments/o1/pay.png', { auth:false, headers:{ Cookie:'trade_api_session=%E0%A4%A' } });
     for (const target of ['o1/pay.png', 'o1/none.png', 'o1', '', '%2e%2e/trade-order-data.json', '..%2ftrade-order-data.json', 'o1/%E0%A4%A', 'o1%2Fpay.png', 'o1//pay.png', 'o1/pay.png?x=1']) await pair.get(`/attachments/${target}`);
-    for (const target of ['/api/none', '/none', '/favicon.ico', '/api/data/', '//api/data', '/api/../api/revision', '/API/revision', '/api/revision?x', '/api/revision#x', '/api/rev%69sion']) await pair.get(target);
+    for (const target of ['/api/none', '/none', '/favicon.ico', '/api/data/', '//api/data', '///api/data', '////127.0.0.1/api/revision', '//', '///', '/api/../api/revision', '/API/revision', '/api/revision?x', '/api/revision#x', '/api/rev%69sion']) await pair.get(target);
     for (const method of ['HEAD', 'PUT', 'DELETE', 'OPTIONS', 'PATCH']) await pair.request({ method, path:'/api/data' });
     await pair.post('/api/revision');
     await pair.get('/api/save');

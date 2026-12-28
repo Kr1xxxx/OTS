@@ -201,7 +201,15 @@ pub fn fedex_events(track: Field) -> Vec<Value> {
         events.push(event(item.get("dateTime"), Some(&fedex_date_label(item.get("type")).into()), "".into(), item.get("description")));
     }
     let mut seen = std::collections::HashSet::new();
-    let key = |event: &Obj| ["time", "title", "location"].map(|name| event.get(name).text_or_empty().to_string()).join("|");
+    // Joined as in Node, so that a `|` inside one of them counts there and here alike.
+    let key = |event: &Obj| {
+        let mut key = JsStr::default();
+        for name in ["time", "title", "location"] {
+            key.push(&event.get(name).text_or_empty());
+            key.push_str("|");
+        }
+        key
+    };
     events.retain(|event| seen.insert(key(event)));
     events.into_iter().map(Value::Obj).collect()
 }

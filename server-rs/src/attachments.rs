@@ -6,7 +6,6 @@ use crate::{node, obj};
 use indexmap::IndexSet;
 use std::collections::HashSet;
 use std::sync::{Mutex, PoisonError};
-use url::Url;
 
 /// The files something refers to, in the order they were found.
 pub type Refs = IndexSet<String>;
@@ -24,7 +23,7 @@ impl Attachments {
     /// The file behind an address like `/attachments/<order>/<name>`. One that leads out of the folder is refused.
     pub fn target(&self, file_url: &JsStr) -> Result<String> {
         // Only the path counts: the pictures are always this server's.
-        let url = Url::parse("http://127.0.0.1").and_then(|base| base.join(&file_url.to_utf8())).map_err(|_| Error::new("Invalid URL"))?;
+        let url = uri::join("http://127.0.0.1", &file_url.to_utf8()).ok_or_else(|| Error::new("Invalid URL"))?;
         let unsupported = || http_error(400, "unsupported attachment url");
         let relative = url.path().strip_prefix("/attachments/").and_then(uri::decode_component).ok_or_else(unsupported)?;
         let target = node::resolve(&self.root, &relative.to_utf8());

@@ -42,7 +42,12 @@ calls.forEach(({ name, input: values, run }, index) => {
   try { expected = { value:run(...values) }; } catch (error) { expected = { error:error.message }; }
   // Through JSON.stringify once more, so that -0 and 0 or undefined and null do not count as a difference here.
   const [mine, theirs] = [JSON.stringify(expected), answers[index]];
-  if (mine !== theirs) (failures[name] ||= []).push(`  ${JSON.stringify(values).slice(0, 300)}\n    Node ${mine.slice(0, 300)}\n    Rust ${String(theirs).slice(0, 300)}`);
+  if (mine === theirs) return;
+  // A long answer is shown from a little before the place where the two part.
+  let at = 0;
+  while (at < mine.length && mine[at] === theirs?.[at]) at += 1;
+  const part = text => `${at > 200 ? '…' : ''}${String(text).slice(at > 200 ? at - 80 : 0).slice(0, 300)}`;
+  (failures[name] ||= []).push(`  ${JSON.stringify(values).slice(0, 2000)}\n    Node ${part(mine)}\n    Rust ${part(theirs)}`);
 });
 for (const [name, list] of Object.entries(failures)) console.log(`${name}: ${list.length} different\n${list.slice(0, 5).join('\n')}`);
 const names = new Set(calls.map(call => call.name));

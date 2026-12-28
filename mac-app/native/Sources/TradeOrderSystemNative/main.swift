@@ -508,11 +508,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
                 leaveRustBackend()
                 return
             }
+            updater.pageDidBoot()
             if let (backends, fault) = unreadable {
                 unreadable = nil
                 noteFallback(backends, fault)
             }
-            updater.pageDidBoot()
             return
         }
         guard message.name == "windowDragRegions",

@@ -217,9 +217,9 @@ impl Connection {
         }
         let framing = match (encodings, length) {
             (Some(_), Some(_)) => return Err(BAD_REQUEST),
-            // A length of the body can only be read when `chunked` is the last encoding named.
-            (Some(names), None) => match names.rsplit(',').next().map(str::trim) {
-                Some("chunked") => Framing::Chunked(None),
+            // Where the body ends can only be read when `chunked` is named last, and only there.
+            (Some(names), None) => match names.split(',').position(|name| name.trim() == "chunked") {
+                Some(at) if at == names.matches(',').count() => Framing::Chunked(None),
                 _ => return Err(BAD_REQUEST),
             },
             (None, Some(length)) if length > 0 => Framing::Length(length),

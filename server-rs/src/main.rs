@@ -20,6 +20,7 @@ fn main() {
         eprintln!("not ported yet");
         std::process::exit(1);
     }
+    allow_many_open_files();
     // Every thread started from here on leaves these two signals to the one that waits for them.
     let signals = block_signals();
     let app = Arc::new(App::from_env());
@@ -88,6 +89,21 @@ fn shut_down(app: &App, server: &Server, why: &str) {
     }
     server.close();
     lock::exit(i32::from(stored.is_err()))
+}
+
+/// A program started by a Mac app may have 256 files open at once, connections included, unless it asks for more. Node asks for
+/// all it can get as well.
+fn allow_many_open_files() {
+    let mut limit = libc::rlimit { rlim_cur: 0, rlim_max: 0 };
+    // Safe: the pointers are to a value that outlives both calls. Refused, the limit stays as it was.
+    unsafe {
+        if libc::getrlimit(libc::RLIMIT_NOFILE, &mut limit) == 0 {
+            // macOS refuses more than 10240, also when it names no upper limit.
+            let most = if cfg!(target_os = "macos") { limit.rlim_max.min(10240) } else { limit.rlim_max };
+            limit.rlim_cur = limit.rlim_cur.max(most);
+            libc::setrlimit(libc::RLIMIT_NOFILE, &limit);
+        }
+    }
 }
 
 fn block_signals() -> libc::sigset_t {

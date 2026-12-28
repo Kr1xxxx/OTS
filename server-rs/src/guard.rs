@@ -83,7 +83,7 @@ fn secret_matches(candidate: &str, secret: &str) -> bool {
 /// A page of another site, or of another port on this Mac, is refused, e.g. an image whose address is /api/track?…, which
 /// would use the person's DHL key. Programs send no such header.
 pub fn check_fetch_site(request: &Request) -> Result<()> {
-    match request.header("sec-fetch-site").to_ascii_lowercase().as_str() {
+    match js_trim(request.header("sec-fetch-site")).to_ascii_lowercase().as_str() {
         "same-site" | "cross-site" => Err(http_error(403, "cross-site request rejected")),
         _ => Ok(()),
     }

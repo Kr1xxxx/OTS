@@ -2,7 +2,7 @@
 //! scripts/server-diff.js compares the same with the Node server, answer by answer; here is what must hold without it.
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::os::unix::process::ExitStatusExt;
+use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -24,6 +24,17 @@ fn command(program: &str, folder: &Folder, port: u16) -> Command {
         .env("TRADE_APP_NO_OPEN", "1")
         .stdin(Stdio::null())
         .stderr(Stdio::null());
+    // As many open files as a Mac app's programs start with.
+    // Safe: between fork and exec only these two calls are made, on a value of the closure's own.
+    unsafe {
+        command.pre_exec(|| {
+            let mut limit = libc::rlimit { rlim_cur: 0, rlim_max: 0 };
+            libc::getrlimit(libc::RLIMIT_NOFILE, &mut limit);
+            limit.rlim_cur = 256;
+            libc::setrlimit(libc::RLIMIT_NOFILE, &limit);
+            Ok(())
+        });
+    }
     command
 }
 
@@ -135,6 +146,15 @@ fn every_request_passes_the_guard() {
         let answer = ask(server.port, &request);
         assert!(answer.starts_with(&format!("HTTP/1.1 {status} ")), "{}\n{}", &request[..request.len().min(300)], &answer[..answer.len().min(300)]);
     }
+}
+
+#[test]
+fn many_open_connections_do_not_use_up_the_files() {
+    let folder = Folder::new();
+    let server = Server::start(&folder);
+    let idle: Vec<_> = (0..150).map(|_| TcpStream::connect(("127.0.0.1", server.port)).unwrap()).collect();
+    let answer = ask(server.port, "GET /api/health HTTP/1.1|Host: HOST|Connection: close||");
+    assert!(answer.starts_with("HTTP/1.1 "), "no answer with {} connections open", idle.len());
 }
 
 #[test]

@@ -57,7 +57,7 @@ fn requests_on_one_connection_do_not_run_into_each_other() {
 #[test]
 fn a_request_that_can_be_read_two_ways_is_refused() {
     let port = serve();
-    for head in ["Content-Length: +1", "Content-Length: 1, 1", "Content-Length: 1|Content-Length: 1", "Transfer-Encoding: chunked|Content-Length: 1", "Transfer-Encoding: x", "Bad Name: x", "X: a|\u{1}: b"] {
+    for head in ["Content-Length: +1", "Content-Length: 1, 1", "Content-Length: 1|Content-Length: 1", "Transfer-Encoding: chunked|Content-Length: 1", "Transfer-Encoding: x", "Transfer-Encoding: chunked, chunked", "Transfer-Encoding: chunked, gzip", "Bad Name: x", "X: a|\u{1}: b"] {
         let answer = send(port, &format!("POST /read HTTP/1.1|Host: x|{head}||a"));
         assert!(answer.starts_with("HTTP/1.1 400 "), "{head}: {answer}");
     }

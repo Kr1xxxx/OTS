@@ -31,6 +31,10 @@ request that ports a line ticks it, and the file goes away together with the Nod
 - `server-rs/ported.json` lists the files of `mac-app/` that are ported in full. `npm run check` fails when one of them
   changes: the Rust twin changes in the same pull request, then `node scripts/rust-ported.js --write`.
 - `OTS_SERVER_BIN=<program> npm test` runs the server tests against the program (`scripts/helpers/start-server.js`).
+- `ported.json` has no entry for a file that is ported in part (`server.js`, `company-login.js`): a change to what is ported
+  there raises nothing but the comparison.
+- R6: the program goes into `Contents/Resources` of the app or below. From `Contents/MacOS` it does not find the page, takes
+  itself for a server started by hand and asks for no login.
 - The program is started with the word `server.js` as an argument it ignores. The instance lock takes a process for a
   server only when that word is in its command line, and app versions already installed have to recognise the holder.
 

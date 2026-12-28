@@ -389,7 +389,7 @@ class Pair {
       const ready = { ...input, path:own('path'), body:own('body'), headers:own('headers') };
       input.before?.(side);
       try { return await side.request(ready); } catch (error) { return { json:null, lines:[`no answer: ${error.code || error.message}`] }; }
-    });
+    }, input);
     if (!answers) return [null, null];
     const [a, b] = answers.map(answer => answer.lines);
     if (this.show) this.show(`${label}\n    ${a[0]} ${a.at(-1).slice(0, 300)}`);
@@ -441,8 +441,9 @@ class Pair {
   }
   // Asks both. While the second program is still being written (`partial`) it is asked first, and what it answers with
   // "not ported yet" the first one is not asked at all: its data would run ahead. Then there is no answer (null).
-  async ask(work) {
-    if (!this.partial) return this.each(work);
+  // A request both have to refuse (`refused`) is never skipped: one that comes as far as a missing route got past a check.
+  async ask(work, { refused = false } = {}) {
+    if (!this.partial || refused) return this.each(work);
     const [a, b] = this.sides;
     const second = await work(b);
     if (second.lines?.[0].startsWith('501 ')) { this.skipped += 1; return null; }
@@ -535,7 +536,8 @@ async function runScenario(scenario, { bins = ['', ''], hit = new Set(), keep = 
     }
     await pair.start();
     try { await scenario.run(pair); } catch (error) {
-      if (!pair.skipped) throw error;
+      // Reading in an answer that is not there, nothing else: a server that hangs or ends is a difference.
+      if (!pair.skipped || !(error instanceof TypeError) || error.code) throw error;
       pair.brokeOff = `${error.message} after ${pair.steps} steps: it needs an answer that was skipped`;
     }
     await pair.stop();

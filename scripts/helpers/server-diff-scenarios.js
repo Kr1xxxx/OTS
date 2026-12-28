@@ -223,9 +223,10 @@ scenario('backups', 'pictures, backups, previews, restoring, exports, disk usage
   seed:seedShop,
   env:{ TRADE_ATTACHMENT_CLEANUP_DELAY_MS:'50', TRADE_ATTACHMENT_CLEANUP_GAP_MS:'0' },
   async run(pair) {
+    const now = Date.now();
     pair.files(dir => {
       // Another Mac's backup, older ones of every kind to rotate, files that are not ours, a half-made backup.
-      const old = (hours, end) => { const at = new Date(Date.now() - hours * hour); age(write(dir, `backups/trade-order-data-${localStamp(at)}${end}`, `old backup ${end}`), hours * hour); };
+      const old = (hours, end) => { const at = new Date(now - hours * hour); age(write(dir, `backups/trade-order-data-${localStamp(at)}${end}`, `old backup ${end}`), hours * hour); };
       // The newest 30, then all of two days, one a day for 30 days, one a week for twelve weeks: some on both sides of each limit.
       for (let hours = 1.5; hours < 60; hours += 1.25) old(hours, '.sqlite');
       for (let hours = 60; hours < 34 * 24; hours += 9) old(hours, '.sqlite');
@@ -332,7 +333,7 @@ scenario('renewals', 'the subscription tables', {
     // The second id first: lists go by the time of making, not by id.
     await put({ id:'sub-fixed-0002', name:'域名', amount:'88.005', currency:'CNY', cycleUnit:'month', cycleCount:12, autoRenew:false, category:'工具效率', color:'#ABCDEF', note:' n ', provider:'P', paymentMethod:'支付宝', extra:{ b:1, 10:2, 2:[5.0, 1e21] } });
     await put({});
-    await put({ id:'sub-fixed-0003', cycleAnchorDay:31, priceChanges:[{ from:'2026-03-31', amount:9.999 }, { from:'2026-02-28', amount:0, once:true }, { from:'2026-02-10', amount:1, once:true }, { from:'2025-01-01', amount:'7' }, { from:'2026-03-31', amount:8 }] });
+    await put({ id:'sub-fixed-0003', cycleAnchorDay:31, priceChanges:[{ from:'2026-03-31', amount:9.999 }, { from:'2026-02-28', amount:0, once:true }, { from:'2026-02-10', amount:1, once:true }, { from:'2025-01-01', amount:'7' }, { from:'2026-03-31', amount:8 }, { from:'2026-05-31', amount:9.996 }] });
     await put({ id:'sub-fixed-0004', cycleUnit:'day', cycleCount:7, startDate:'2026-06-01', terms:[{ startDate:'2026-01-01', until:'2026-03-01', amount:5, currency:'TRY', cycleUnit:'day', cycleCount:30, category:'工具效率' }, { startDate:'2026-03-01', until:'2026-06-01', amount:'6.005', currency:'USD', cycleUnit:'month', cycleCount:1, category:'AI', paymentMethod:'x' }], status:'cancelled', endsOn:'2026-07-01', stopOn:'2026-08-01', renewedThrough:'2026-06-15' });
     await put({ id:'sub-fixed-0005', iconImage:image, cycleUnit:undefined, cycleCount:undefined, cycleMonths:12 });
     for (const more of [
@@ -457,7 +458,12 @@ scenario('tasks', 'the task tables', {
     await put(task(7, { status:'doing' }));
     for (const body of [{ id:'doing', moveTo:'todo' }, { id:'none' }, { id:'todo', moveTo:'none' }, { id:'todo' }]) await pair.post('/api/my-tasks/columns/delete', body);
     await read();
-    await pair.restart();
+    // Tasks that share a place in their column go by the time they were made, here the other way round than they were written.
+    await pair.restart({ between:() => pair.files(dir => {
+      const db = new DatabaseSync(path.join(dir, 'trade-order-system.sqlite'));
+      db.prepare('SELECT id FROM my_tasks ORDER BY rowid DESC').all().forEach(({ id }, at) => db.prepare('UPDATE my_tasks SET position = 0, created_at = ? WHERE id = ?').run(new Date(Date.UTC(2026, 0, 1 + at)).toISOString(), id));
+      db.close();
+    }) });
     await pair.get('/api/my-tasks');
   }
 });
@@ -501,7 +507,10 @@ scenario('settings', 'the settings files, whole, old and broken', {
     // The list of calls to the AI provider: sums, months in Taipei, pages, filters.
     const call = (at, more = {}) => ({ id:`call-${at}`, time:new Date(Date.UTC(2026, at % 12, 1 + at % 28, 15 + at % 3, 59, 59)).toISOString(), endpointHost:at % 3 ? 'openrouter.ai' : 'ai.example.com', generationId:'', model:`m${at % 4}`, purpose:'order', status:'success', durationMs:at, costUsd:at % 5 ? at * 0.0001 : null, promptTokens:at, completionTokens:null, ...more });
     const calls = [...Array.from({ length:57 }, (_, at) => call(at)), call(57, { time:new Date().toISOString(), costUsd:0 }), call(58, { time:'x', costUsd:0.1 + 0.2 })];
-    for (const records of [calls.slice(0, 58), calls, [call(1, { costUsd:-1 })], [call(1, { costUsd:undefined })], [call(1, { id:5 })], [null], 'x']) {
+    // The first half hour of this month in Taipei, which in UTC still belongs to the month before.
+    const taipei = new Date(Date.now() + 8 * hour);
+    calls.splice(5, 0, call(59, { time:new Date(Date.UTC(taipei.getUTCFullYear(), taipei.getUTCMonth(), 1, -8, 30)).toISOString(), costUsd:0.0321 }));
+    for (const records of [calls.slice(0, 59), calls, [call(1, { costUsd:-1 })], [call(1, { costUsd:undefined })], [call(1, { id:5 })], [null], 'x']) {
       pair.files(dir => write(dir, 'ai-usage.json', { version:1, startedAt:null, records }));
       for (const query of ['', '?page=2', '?page=2&pageSize=7', '?page=99&pageSize=500', '?page=x&pageSize=0', '?page=1.9&pageSize=-3', '?model=m1', '?model=m1&endpointHost=openrouter.ai', '?endpointHost=nobody']) await pair.get(`/api/ai-usage${query}`, { label:`AI calls${query}` });
     }
@@ -703,8 +712,7 @@ scenario('laicai', 'the company login and the order sync, answered by a stand-in
       }
       data.orders.push(order('o14', 'DEMO', 'Alice Baker'), order('bad id', 'BAD', 'Alice Baker'), order('s9', 'S9', 'Alice Baker', { stage:'quote' }));
     });
-    const settled = (json, side) => json.asks?.length >= 6 && side.values.laicai.pictures.length === 1 && json.pictures?.length === 1;
-    await pair.until('/api/laicai-sync', settled);
+    await pair.until('/api/laicai-sync', (json, side) => json.asks?.length >= 6 && json.sent === 1 && side.values.laicai.pictures.length === 1 && json.pictures?.length === 1);
     for (let number = 1; number <= 9; number++) await pair.get(`/api/laicai-sync?order=s${number}`);
     for (const body of [{ id:'s2', choice:'customer', customerId:'c2' }, { id:'s2', choice:'customer', customerId:'c1' }, { id:'s3', choice:'create' }, { id:'s4', choice:'ots' }, { id:'s6', choice:'same' }, { id:'s1', choice:'same' }, {}]) {
       // One at a time: how many orders travel in one call depends on how fast the answers follow each other.
@@ -713,10 +721,14 @@ scenario('laicai', 'the company login and the order sync, answered by a stand-in
     }
     await pair.until('/api/laicai-sync', json => json.asks.length === 2 && json.asks.every(entry => ['bad id', 's5'].includes(entry.id)));
     stand(laicai => { laicai.rule = () => null; });
-    for (const body of [{ id:'s5' }, { id:'o1' }, { id:'none' }, {}, '']) await pair.post('/api/laicai-sync/retry', body, { quiet:body.id === 's5' });
-    await pair.until('/api/laicai-sync', json => json.asks.length === 1);
+    // From here on every order gets through. The answers count what is on its way, so they are compared once nothing moves:
+    // first the retries that change nothing, then the one that sends something.
+    const still = test => pair.until('/api/laicai-sync', (json, side) => !json.moving && test(json, side));
+    await still(json => json.asks.length === 2);
+    for (const body of [{ id:'o1' }, { id:'none' }, {}, '', { id:'s5' }]) await pair.post('/api/laicai-sync/retry', body, { quiet:body.id === 's5' });
+    await still(json => json.asks.length === 1);
     await save(pair, data => { data.orders = data.orders.filter(item => item.id !== 's1'); data.orders.find(item => item.id === 's2').amount = 1; data.orders.find(item => item.id === 's3').stage = 'quote'; });
-    await pair.until('/api/laicai-sync', (json, side) => json.deleted.length === 1 && side.values.laicai.orders.get('s2').order.amount === 1);
+    await still((json, side) => json.deleted.length === 1 && side.values.laicai.orders.get('s2').order.amount === 1);
     await pair.post('/api/laicai-sync/trial', '');
     for (const [told, problem] of [[{ status:403, data:{ ok:false, error:'forbidden' } }, 'not_admin'], [{ status:426, data:{ ok:false } }, 'old_version'], [{ status:401, data:{ ok:false } }, 'login'], [{ status:502, data:{} }, 'offline']]) {
       stand(laicai => { laicai.reply = () => told; });
@@ -724,7 +736,7 @@ scenario('laicai', 'the company login and the order sync, answered by a stand-in
       await pair.get('/api/laicai-sync', { label:`the sync after ${problem}` });
       stand(laicai => { laicai.reply = () => null; });
       await pair.post('/api/laicai-sync/switch', { on:true }, { quiet:true });
-      await pair.until('/api/laicai-sync', json => !json.problem || json.problem === 'offline');
+      await still(json => !json.problem || json.problem === 'offline');
     }
     await pair.snapshot('the sync');
     // The data is swapped for a file, then for a backup: the sync stops until someone turns it on again.
@@ -742,8 +754,10 @@ scenario('laicai', 'the company login and the order sync, answered by a stand-in
     await pair.get('/api/data');
     // An order 来财 gives no clear answer for goes along with every next call, as often as there is time for. So: the
     // trials and the first call as they were, then each version of each order that was sent, order by order.
+    // The orders of one call go by the millisecond they were noted in, so those are put in order here as well.
     pair.sides.forEach(side => {
       const { calls } = side.values.laicai;
+      calls.filter(call => call.kind === 'orders' && !call.body.dry_run).forEach(call => call.body.orders.sort((a, b) => (a.id < b.id ? -1 : 1)));
       const headers = call => side.normalize(JSON.stringify({ ...call.headers, 'content-length':'' }));
       const real = calls.filter(call => call.kind === 'orders' && !call.body.dry_run);
       calls.filter(call => call.kind !== 'orders' || call.body.dry_run || call === real[0]).sort((a, b) => (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0))

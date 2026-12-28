@@ -3,7 +3,7 @@
 // scripts/server-diff.js is the command, helpers/server-diff-scenarios.js holds the scripts.
 //
 // Two runs of one server are never byte for byte the same (times, random ids, ports). What may differ is listed in
-// createNormalizer and FRAMING_HEADERS below and nowhere else: a value that is not in those lists is compared as it is.
+// createNormalizer, FRAMING_HEADERS, rewrittenInBackground and settleOrder below and nowhere else: a value that is not in those lists is compared as it is.
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const http = require('node:http');
@@ -81,6 +81,18 @@ function createNormalizer(side) {
   };
 }
 
+// Tables whose rows background work replaces, with their key: the row order is the order in which that work finished.
+const rewrittenInBackground = { laicai_sync_orders:'id' };
+
+// The same rows in an answer come newest first, to the millisecond: rows of one batch come in either order.
+function settleOrder(target, json, text) {
+  if (!String(target).startsWith('/api/laicai-sync') || !json) return text;
+  const before = JSON.stringify(json);
+  for (const list of ['asks', 'deleted', 'pictures']) json[list]?.sort((a, b) => (a.id < b.id ? -1 : 1));
+  const after = JSON.stringify(json);
+  return after === before ? text : after;
+}
+
 // Every table, row and cell of one database file, with the storage class and SQLite's own literal of each value.
 function dumpDatabase(file, normalize) {
   const copies = fs.mkdtempSync(path.join(os.tmpdir(), 'server-diff-db-'));
@@ -96,8 +108,8 @@ function dumpDatabase(file, normalize) {
       for (const { name } of objects.filter(item => item.type === 'table')) {
         const columns = db.prepare(`PRAGMA table_info(${quote(name)})`).all().map(column => column.name);
         const cells = columns.map((column, index) => `typeof(${quote(column)}) || ' ' || quote(${quote(column)}) AS c${index}`);
-        // In the order they were written, but counted from 1: rewriting a row uses up a rowid, and nobody reads those.
-        db.prepare(`SELECT ${cells.join(', ')} FROM ${quote(name)} ORDER BY rowid`).all()
+        // In the order they were written (the ones background work rewrites: by key), but counted from 1: rewriting a row uses up a rowid, and nobody reads those.
+        db.prepare(`SELECT ${cells.join(', ')} FROM ${quote(name)} ORDER BY ${rewrittenInBackground[name] || 'rowid'}`).all()
           .forEach((row, at) => columns.forEach((column, index) => lines.push(`${name}[${at + 1}].${column} = ${row[`c${index}`]}`)));
       }
       // One line each, also for values with line breaks in them.
@@ -239,7 +251,8 @@ class Side {
         res.on('error', reject);
         res.on('end', () => {
           const bytes = Buffer.concat(chunks);
-          const text = bytes.toString('utf8');
+          let text = bytes.toString('utf8');
+          const whole = Buffer.from(text).equals(bytes);
           const lines = [];
           for (let at = 0; at < res.rawHeaders.length; at += 2) {
             const name = res.rawHeaders[at].toLowerCase();
@@ -247,9 +260,10 @@ class Side {
           }
           let json = null;
           try { json = JSON.parse(text); } catch (_) { /* not JSON */ }
+          text = settleOrder(target, json, text);
           this.last = json;
           if (adjust && json) adjust(json, this);
-          const shown = adjust && json ? this.normalize(JSON.stringify(json)) : !Buffer.from(text).equals(bytes) || bytes.length > 512 * 1024
+          const shown = adjust && json ? this.normalize(JSON.stringify(json)) : !whole || bytes.length > 512 * 1024
             ? `${bytes.length} bytes, sha256 ${crypto.createHash('sha256').update(bytes).digest('hex')}` : this.normalize(text);
           resolve({ json, lines:[`${res.statusCode} ${res.statusMessage}`, ...lines.sort(), shown] });
         });
@@ -267,7 +281,7 @@ const withoutNodeWarning = output => output.split('\n').filter(line => line && !
 
 async function startStandIn(name, sides, handler) {
   const servers = await Promise.all(sides.map(async side => {
-    const server = http.createServer((req, res) => {
+    const server = http.createServer({ keepAliveTimeout:0 }, (req, res) => {
       const chunks = [];
       req.on('data', chunk => chunks.push(chunk));
       req.on('end', () => {

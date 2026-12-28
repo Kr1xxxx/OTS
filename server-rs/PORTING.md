@@ -54,6 +54,8 @@ file" to `mkdir` although its parent exists (`/proc/x/y` on Linux). The Rust pro
 
 Not covered by the comparison yet: a chat with an AI provider (the address has to be https, so a stand-in needs a
 certificate both programs accept; decided in R3).
+Nor the order of the orders in `GET /api/laicai-sync` (newest change first, then by id) and in one call to 来财: rows of
+one batch differ by a millisecond or not at all, so the comparison sorts them. It needs a test of its own in R3.
 
 ## Routes
 

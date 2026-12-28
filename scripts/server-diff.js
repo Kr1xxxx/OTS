@@ -20,6 +20,7 @@ async function main() {
   const unknown = args.filter(name => !scenarios.some(item => item.name === name));
   if (unknown.length) throw new Error(`no scenario called ${unknown.join(', ')}`);
   const chosen = [...(onlyRandom ? [] : scenarios.filter(item => !args.length || args.includes(item.name))), ...(steps ? [randomScenario({ steps, seed })] : [])];
+  if (partial && !serverBin) throw new Error('--partial needs OTS_SERVER_BIN, the program that is not finished');
   const bins = [self ? serverBin : '', serverBin];
   const hit = new Set();
   let failed = 0;

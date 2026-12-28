@@ -17,8 +17,7 @@ fn fail(error: &ots_server::error::Error) -> ! {
 fn main() {
     // The first argument is the word server.js, which only the instance lock of other versions looks at.
     if std::env::args().nth(1).as_deref() == Some("whatsapp-host") {
-        eprintln!("not ported yet");
-        std::process::exit(1);
+        return ots_server::whatsapp_host::run();
     }
     allow_many_open_files();
     // Every thread started from here on leaves these two signals to the one that waits for them.
@@ -29,6 +28,7 @@ fn main() {
         let support_dir = app.storage().paths.support_dir.clone();
         lock::acquire(&support_dir, app.port).unwrap_or_else(|error| fail(&error));
     }
+    app.move_old_keys().unwrap_or_else(|error| fail(&error));
     let opened = app.storage().initialize();
     opened.unwrap_or_else(|error| fail(&error));
 

@@ -191,6 +191,8 @@ class Side {
       PATH:process.env.PATH, HOME:this.home, TMPDIR:process.env.TMPDIR || os.tmpdir(), TZ:process.env.TZ, LANG:'zh_CN.UTF-8',
       TRADE_APP_PORT:String(this.port), TRADE_APP_DATA_DIR:this.dir, TRADE_API_TOKEN:token, TRADE_INSTANCE_NONCE:nonce,
       TRADE_APP_NO_OPEN:'1', TRADE_EXPORT_DIR:path.join(this.home, 'downloads'), TRADE_EXPORT_NO_REVEAL:'1', TRADE_RATES_OFFLINE:'1',
+      // A comparison that is killed must not leave its servers behind.
+      TRADE_APP_EXIT_WITH_PARENT:'1',
       ...Object.fromEntries(Object.entries(this.extraEnv).map(([key, value]) => [key, typeof value === 'function' ? value(this) : value]))
     };
     // The shifted clock of the Clock workflow (helpers/shift-clock.js).
@@ -391,11 +393,19 @@ class Pair {
       try { return await side.request(ready); } catch (error) { return { json:null, lines:[`no answer: ${error.code || error.message}`] }; }
     }, input);
     if (!answers) return [null, null];
+    if (this.partial) this.leaveOutBackups(answers);
     const [a, b] = answers.map(answer => answer.lines);
     if (this.show) this.show(`${label}\n    ${a[0]} ${a.at(-1).slice(0, 300)}`);
     if (!input.quiet) a.forEach((line, at) => this.compare(label, line, b[at] ?? '(missing)'));
     if (!input.quiet && b.length > a.length) this.compare(label, '(missing)', b.slice(a.length).join('\n'));
     return answers.map(answer => answer.json);
+  }
+  // Every write to the stores makes a backup too. While the second program cannot (`partial`), what it says about that is
+  // left out of the answers, and the backups out of the folders.
+  leaveOutBackups(answers) {
+    this.noBackups ||= answers[1].json?.backup?.message === 'not ported yet';
+    if (!this.noBackups) return;
+    for (const { lines } of answers) lines[lines.length - 1] = lines.at(-1).replace(/,"backup":\{.*(?=\}$)|(?<="backups":)\{[^{}]*\}/, '');
   }
   get(target, more = {}) { return this.request({ path:target, ...more }); }
   post(target, body = {}, more = {}) { return this.request({ method:'POST', path:target, body, ...more }); }
@@ -499,7 +509,8 @@ class Pair {
       await sleep(200);
       [a, b] = this.sides.map(dumpFolder);
     }
-    this.compareLines(`files after ${label}`, a, b);
+    const counts = line => !this.noBackups || !/^\/data\/(?:backups\/|backup-meta\.json)/.test(line);
+    this.compareLines(`files after ${label}`, a.filter(counts), b.filter(counts));
     return a;
   }
   finish() {
@@ -523,6 +534,15 @@ async function runScenario(scenario, { bins = ['', ''], hit = new Set(), keep = 
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'server-diff-')));
   const started = Date.now();
   const pair = new Pair({ scenario, bins, root, hit, show, partial });
+  const tidyUp = () => { if (!keep) fs.rmSync(root, { recursive:true, force:true }); };
+  const interrupted = signal => {
+    pair.sides.forEach(side => side.child?.kill('SIGKILL'));
+    tidyUp();
+    process.exitCode = 1;
+    // The last one to tidy up ends the program.
+    if (!process.listenerCount(signal)) process.exit();
+  };
+  for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, interrupted);
   try {
     if (scenario.prepare) await scenario.prepare(pair);
     if (scenario.seed) pair.files(scenario.seed);
@@ -547,7 +567,8 @@ async function runScenario(scenario, { bins = ['', ''], hit = new Set(), keep = 
     pair.differences.push(`the script broke off: ${error.stack || error}`);
   } finally {
     await pair.close();
-    if (!keep) fs.rmSync(root, { recursive:true, force:true });
+    tidyUp();
+    for (const signal of ['SIGINT', 'SIGTERM']) process.off(signal, interrupted);
   }
   return { differences:pair.differences, steps:pair.steps, skipped:pair.skipped, brokeOff:pair.brokeOff || '', ms:Date.now() - started, ...(keep ? { root } : {}) };
 }

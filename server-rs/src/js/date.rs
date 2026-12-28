@@ -83,7 +83,11 @@ pub fn local_fields(ms: i64) -> Fields {
 /// change to summer time skips is read as if the change had not happened yet. The years 0 to 99 are those of the 20th century.
 pub fn local_time(year: i64, month: i64, day: i64, hour: i64, minute: i64, second: i64) -> i64 {
     let year = if (0..100).contains(&year) { 1900 + year } else { year };
-    let wall = days_from_civil(year, month, day) * DAY_MS + (hour * 3600 + minute * 60 + second) * 1000;
+    local_from_wall(days_from_civil(year, month, day) * DAY_MS + (hour * 3600 + minute * 60 + second) * 1000)
+}
+
+/// The moment at which the clock on the wall shows these milliseconds since 1970.
+fn local_from_wall(wall: i64) -> i64 {
     let before = local_offset_ms(wall - DAY_MS);
     let after = local_offset_ms(wall + DAY_MS);
     let (first, second) = (wall - before, wall - after);
@@ -103,4 +107,42 @@ pub fn iso_string(ms: i64) -> String {
 /// `new Date().toISOString()`
 pub fn now_iso() -> String {
     iso_string(now_ms())
+}
+
+/// `Date.parse(text)` for the forms the app writes: `2026-12-28`, with or without a time behind `T` or a blank, with or
+/// without a zone. A date alone is UTC, a time without a zone is local. The 30th of February is a day in March, as in
+/// JavaScript. The free forms V8 also takes (`Dec 28, 2026`) are not read.
+pub fn parse(text: &str) -> Option<i64> {
+    let form = r"^(\d{4}|[+-]\d{6})(?:-(\d\d)(?:-(\d\d))?)?(?:([T ])(\d\d):(\d\d)(?::(\d\d)(?:\.(\d+))?)?(Z|[+-]\d\d:\d\d)?)?$";
+    let found = crate::regex!(form).find(text)?;
+    let part = |index: usize| found.group(index).map(|range| &text[range]);
+    let number = |index: usize, missing: i64| part(index).map_or(Some(missing), |digits| digits.parse().ok());
+    let (year, month, day) = (number(1, 0)?, number(2, 1)?, number(3, 1)?);
+    let (hour, minute, second) = (number(5, 0)?, number(6, 0)?, number(7, 0)?);
+    let thousandths: String = part(8).unwrap_or("").chars().chain("000".chars()).take(3).collect();
+    let ms: i64 = thousandths.parse().ok()?;
+    let midnight = hour == 24 && minute == 0 && second == 0 && ms == 0;
+    if part(1) == Some("-000000") || !(1..=12).contains(&month) || !(1..=31).contains(&day) || !(hour < 24 || midnight) || minute > 59 || second > 59 {
+        return None;
+    }
+    let days = days_from_civil(year, month, day);
+    let wall = days * DAY_MS + (hour * 3600 + minute * 60 + second) * 1000 + ms;
+    let at = match (part(4), part(9)) {
+        (None, _) | (_, Some("Z")) => wall,
+        (_, Some(zone)) => {
+            let (hours, minutes) = (zone[1..3].parse::<i64>().ok()?, zone[4..].parse::<i64>().ok()?);
+            if hours > 23 || minutes > 59 {
+                return None;
+            }
+            let ahead = (hours * 60 + minutes) * 60_000;
+            if zone.starts_with('-') { wall + ahead } else { wall - ahead }
+        }
+        (_, None) => local_from_wall(wall),
+    };
+    (at.abs() <= 8_640_000_000_000_000).then_some(at)
+}
+
+/// `Date.parse(text) || 0`
+pub fn parse_or_zero(text: &str) -> i64 {
+    parse(text).unwrap_or(0)
 }

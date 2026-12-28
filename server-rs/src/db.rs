@@ -99,6 +99,23 @@ impl Db {
         Ok(self.get(sql, &[])?.as_ref().and_then(|row| row.get("count")).number())
     }
 
+    /// Adds the columns a table of an older version does not have. Says whether one was missing.
+    pub fn add_missing_columns(&self, table: &str, columns: &[(&str, &str)]) -> Result<bool> {
+        let known = self.all(&format!("PRAGMA table_info({table})"), &[])?;
+        let mut added = false;
+        for (name, kind) in columns {
+            if !known.iter().any(|column| column.get("name") == Some(&Value::from(*name))) {
+                self.exec(&format!("ALTER TABLE {table} ADD COLUMN {name} {kind}"))?;
+                added = true;
+            }
+        }
+        Ok(added)
+    }
+
+    pub fn has_table(&self, name: &str) -> Result<bool> {
+        Ok(self.get("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", &[name.into()])?.is_some())
+    }
+
     /// Gives back an open transaction after a request that failed in an unforeseen way.
     pub fn leave_transaction(&self) {
         if !self.0.is_autocommit() {

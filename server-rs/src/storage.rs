@@ -1,13 +1,19 @@
 //! The data folder and the database: opening them, and what the server keeps in memory about them (server.js).
 use crate::db::Db;
-use crate::error::{Error, Result};
+use crate::error::{Error, Result, http_error};
 use crate::file_store::{atomic_write, read_json, verify_storage_marker};
 use crate::js::{Maybe, Obj, Value, date, json, number};
 use crate::{backup_names, node, obj};
 
 const INTEGRITY_CACHE_MS: i64 = 5 * 60 * 1000;
 
-const SCHEMA: &str = include_str!("schema.sql");
+const SCHEMA: &str = include_str!("sql/main.sql");
+
+/// The data folder: the one of the environment, or the usual one.
+pub fn support_dir() -> String {
+    let set = std::env::var_os("TRADE_APP_DATA_DIR").map(|dir| dir.to_string_lossy().into_owned()).unwrap_or_default();
+    if set.is_empty() { node::join(&node::home_dir(), "Library/Application Support/TradeOrderSystem") } else { set }
+}
 
 /// Where everything lies.
 pub struct Paths {
@@ -22,6 +28,7 @@ pub struct Paths {
     pub migration_archive_dir: String,
     pub secrets_dir: String,
     pub ui_prefs: String,
+    pub feishu_settings: String,
     pub storage_marker: String,
     pub migration_error: String,
     pub pending_restore: String,
@@ -44,6 +51,7 @@ impl Paths {
             migration_archive_dir: inside("migration-archive"),
             secrets_dir: inside("secrets"),
             ui_prefs: inside("ui-prefs.json"),
+            feishu_settings: inside("feishu-settings.json"),
             storage_marker: inside("sqlite-storage.json"),
             migration_error: inside("migration-error.json"),
             pending_restore: inside("restore-pending.json"),
@@ -79,6 +87,8 @@ pub struct Storage {
     pub backup_dir: String,
     pub backup_dir_error: String,
     backup_settings_loaded: bool,
+    /// The stores that have made their tables in this database.
+    prepared: Vec<&'static str>,
 }
 
 impl Storage {
@@ -93,6 +103,7 @@ impl Storage {
             integrity: None,
             backup_dir_error: String::new(),
             backup_settings_loaded: false,
+            prepared: Vec::new(),
         }
     }
 
@@ -172,6 +183,18 @@ impl Storage {
         self.database.as_ref().ok_or_else(|| Error::new("SQLite database is not available"))
     }
 
+    /// The database for a store of its own tables, which are made on the first request. name: what the page calls it.
+    pub fn store(&mut self, name: &'static str, prepare: fn(&Db) -> Result<()>) -> Result<&Db> {
+        let Some(database) = self.database.as_ref().filter(|_| self.mode == "sqlite") else {
+            return Err(http_error(503, format!("{name}数据库暂不可用")));
+        };
+        if !self.prepared.contains(&name) {
+            prepare(database)?;
+            self.prepared.push(name);
+        }
+        Ok(database)
+    }
+
     // ---- opening ----
 
     /// Opens the database and leaves the reason in `error` when it cannot.
@@ -240,12 +263,8 @@ impl Storage {
     fn create_schema(&self) -> Result<()> {
         let database = self.database()?;
         database.exec(SCHEMA)?;
-        let columns = database.all("PRAGMA table_info(notification_deliveries)", &[])?;
-        for name in ["error_kind", "sent_fields"] {
-            if !columns.iter().any(|column| column.get("name").is_some_and(|value| *value == Value::from(name))) {
-                database.exec(&format!("ALTER TABLE notification_deliveries ADD COLUMN {name} TEXT NOT NULL DEFAULT ''"))?;
-            }
-        }
+        let text = "TEXT NOT NULL DEFAULT ''";
+        database.add_missing_columns("notification_deliveries", &[("error_kind", text), ("sent_fields", text)])?;
         Ok(())
     }
 

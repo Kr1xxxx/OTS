@@ -139,6 +139,15 @@ fn integer_in(digits: &str, radix: u32) -> f64 {
     digits.chars().fold(0f64, |sum, c| sum * radix as f64 + c.to_digit(radix).unwrap_or(0) as f64)
 }
 
+/// `Number.parseInt(text, 10)`
+pub fn parse_int(text: &str) -> f64 {
+    let text = js_trim(text);
+    let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
+    let digits = &unsigned[..unsigned.bytes().take_while(u8::is_ascii_digit).count()];
+    let size = digits.parse().unwrap_or(f64::NAN);
+    if text.starts_with('-') { -size } else { size }
+}
+
 pub fn is_integer(x: f64) -> bool {
     x.is_finite() && x.fract() == 0.0
 }

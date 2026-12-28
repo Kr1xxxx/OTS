@@ -84,9 +84,17 @@ impl Obj {
     }
 
     pub fn remove(&mut self, key: &str) -> Option<Value> {
-        match array_index(key.as_bytes()) {
+        self.remove_bytes(key.as_bytes())
+    }
+
+    pub fn remove_js(&mut self, key: &JsStr) -> Option<Value> {
+        self.remove_bytes(key.bytes())
+    }
+
+    fn remove_bytes(&mut self, key: &[u8]) -> Option<Value> {
+        match array_index(key) {
             Some(index) => self.indexes.remove(&index),
-            None => self.names.shift_remove(key.as_bytes()),
+            None => self.names.shift_remove(key),
         }
     }
 

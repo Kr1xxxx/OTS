@@ -700,7 +700,7 @@ impl<'a> Subscriptions<'a> {
                 return Err(http_error(409, "这个余额已在别处改过，请看最新的数再保存").details(obj! { "wallets" => wallets }));
             }
             if input.get("balance") == Some(&Value::Null) {
-                wallets.remove(&method.to_utf8());
+                wallets.remove_js(&method);
             } else if method == *NO_KEY {
                 clean_wallet(input)?;
             } else {

@@ -147,6 +147,9 @@ one batch differ by a millisecond or not at all, so the comparison sorts them. I
 
 ### R4
 
+A restore puts another database in place: `Storage.prepared` remembers by name which stores have had their upgrades, so it has
+to be emptied there, or an old backup is used without them.
+
 - [ ] `POST /api/attachments`
 - [ ] `POST /api/backup-before-change`
 - [ ] `POST /api/backup-preview`

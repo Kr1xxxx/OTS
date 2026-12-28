@@ -368,6 +368,8 @@ scenario('renewals', 'the subscription tables', {
     for (const more of [{ method:'' }, { method:'__proto__' }, { balance:'x' }, { balance:1e9 }, { asOf:later(60) }, { settled:'x' }, { settled:['bad'] }, { currency:'EUR' }, { method:'微信支付', balance:null }]) await wallet(more);
     await wallet({ method:'10' });
     await wallet({ method:'2' });
+    await wallet({ method:'a\ud83d' });
+    await wallet({ method:'a\ud83d', balance:null });
     const options = more => pair.post('/api/subscriptions/options', { baseOptions:{ customCycles:[], customPaymentMethods:[], customCategories:[] }, ...more });
     await options({ customCycles:[{ unit:'day', count:10 }, { unit:'day', count:'10' }], customPaymentMethods:['stripe ', '现金', '现金'], customCategories:['工具效率', '保险', '保险', 'AI'] });
     await options({ customCycles:[] });
@@ -975,6 +977,8 @@ async function storeStep(pair, roll, label) {
     paymentMethod:roll.pick(['', '支付宝', ...names]), provider:roll.pick(names), note:roll.pick(['', 'n']), remindDays:roll.pick([0, 3, 7]), paidThrough:roll.pick(['', day()]), terms:some(3, () => spoil({ from:day(), amount:money(), currency:'USD', cycleUnit:'month', cycleCount:1 })), prices:some(3, () => spoil({ date:day(), from:day(), amount:money(), once:roll.pick([true, false]) })), extra:roll.pick(oddValues)
   });
   const cost = () => ({ id:id('cost'), kind:roll.pick(['base', 'top', 'rent', 'other', 'salary']), per:roll.pick(['total', 'month']), name:roll.pick(names), amount:money(), startsOn:day(), endsOn:day(), paidOn:roll.pick(['', day()]), auctionOn:roll.pick(['', day()]), clicks:roll.pick([0, 5, '7']), note:'' });
+  // Lines of one call that start on the same day are listed by their random ids: every line gets a day of its own.
+  const oneADay = lines => lines.filter((line, at) => lines.findIndex(other => String(other.startsOn) === String(line.startsOn)) === at);
   const task = () => ({
     id:id('task'), title:roll.pick(names), note:roll.pick(['', 'a\r\nb\rc\n']), dueOn:roll.pick(['', day(), day()]), dueTime:roll.pick(['', '', '09:30']), repeat:roll.pick(['', '', 'daily', 'weekdays', 'weekly', 'monthly', 'yearly']), repeatOn:roll.pick(['', '', '2027-02-31']),
     status:roll.pick(['todo', 'doing', 'done', 'wait-0001']), position:roll.below(5), priority:roll.below(4), category:roll.pick(['', ' 采购 ', 'x']), subtasks:some(3, () => spoil({ id:id('step'), title:roll.pick(names), done:roll.pick([true, false]) }))
@@ -988,7 +992,7 @@ async function storeStep(pair, roll, label) {
     ['items', '/api/subscriptions/wallet', () => spoil({ method:roll.pick(['支付宝', ...names]), balance:roll.pick([null, money(), -5]), currency:roll.pick(['CNY', 'USD']), asOf:day(), settled:some(2, () => `${id('sub')}|${day()}`), owed:some(2, () => `${id('sub')}|${day()}`) })],
     ['items', '/api/subscriptions/options', () => spoil({ customCycles:some(3, () => spoil({ unit:roll.pick(['day', 'month']), count:roll.below(40) })), customPaymentMethods:some(3, () => roll.pick(names)), customCategories:some(3, () => roll.pick(names)) })],
     ['items', '/api/costs/save', () => ({ book:book(), item:spoil(cost()) })], ['items', '/api/costs/save', () => ({ book:book(), item:spoil(cost()) })], ['items', '/api/costs/delete', () => ({ book:book(), id:id('cost') })],
-    ['items', '/api/costs/save-many', () => ({ book:book(), items:some(3, () => spoil(cost())) })],
+    ['items', '/api/costs/save-many', () => ({ book:book(), items:oneADay(some(3, () => spoil(cost()))) })],
     ['items', '/api/costs/month', () => spoil({ book:book(), kind:roll.pick(['ad', 'utility', 'office', 'travel', 'misc']), month:roll.pick(['2026-01', '2026-12', '2026-13']), amount:money() })],
     ['tasks', '/api/my-tasks/save', () => ({ task:spoiledTask(), ...(roll.chance(0.2) ? { restore:true } : {}) })], ['tasks', '/api/my-tasks/save', () => ({ task:spoiledTask() })], ['tasks', '/api/my-tasks/delete', () => ({ id:id('task') })],
     ['tasks', '/api/my-tasks/move', () => spoil({ id:id('task'), status:roll.pick(['todo', 'doing', 'done', 'done', 'wait-0001']), index:roll.below(5) })],

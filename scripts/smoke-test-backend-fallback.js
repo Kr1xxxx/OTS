@@ -6,7 +6,8 @@
 // 2. 别人让它退出（SIGTERM）：再起一次还是它，不算出错；
 // 3. 它自己崩掉：Node 在同一个端口接着跑，页面还在；
 // 4. 同一个版本再开：直接用 Node，也不再备份；
-// 5. 一开始就起不来：Node 顶上，更新照样算装好了。
+// 5. 一开始就起不来：Node 顶上，更新照样算装好了；
+// 6. 体检说正常、订单却读不出来（页面只读）：换 Node，页面重新载入，更新照样算装好了。
 //
 // 用法：node scripts/smoke-test-backend-fallback.js --app mac-app/TradeOrderSystem.app [--shots 文件夹]
 const assert = require('node:assert/strict');
@@ -14,6 +15,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const { DatabaseSync } = require('node:sqlite');
 const { running, argument, waitFor, launch, stop, describe, backend } = require('./smoke-test-real-app');
 const { withoutLogin } = require('./helpers/without-login');
 
@@ -61,13 +63,13 @@ async function main() {
 
       const before = port(run);
       await new Promise(done => setTimeout(done, 1500));   // healthy, and watched again
-      process.kill(second.pid, 'SIGSEGV');
+      process.kill(second.pid, 'SIGABRT');   // Rust's standard library takes the first SIGSEGV from outside and goes on
       const third = await follower(run, second);
       assert.equal(third.name, 'node-runtime', `after a crash Node goes on\n${describe(run)}`);
       assert.equal(port(run), before, 'at the same address, so the open page keeps working');
       assert.ok(await waitFor(() => fs.existsSync(path.join(run.dataDir, 'backend-switch.json')) && history(run).fallbacks.length === 1, 10000));
       assert.equal(history(run).failedVersion, version);
-      assert.match(history(run).fallbacks[0].reason, /^ended with 11/);
+      assert.match(history(run).fallbacks[0].reason, /^ended with 6/);
       await new Promise(done => setTimeout(done, 1200));
       shot('after-a-crash');
       fs.cpSync(run.dataDir, kept, { recursive:true });
@@ -84,6 +86,26 @@ async function main() {
       assert.ok(!again.output().includes(said));
     } finally { await stop(again); }
 
+    // An order nested deeper than the Rust backend reads and no page writes: healthy, but /api/data answers 500.
+    const unreadable = launch(app, version, 'unreadable', dir => {
+      fs.cpSync(kept, dir, { recursive:true });
+      ['server.lock', `update-ok-${version}`].forEach(name => fs.rmSync(path.join(dir, name), { force:true }));
+      fs.writeFileSync(path.join(dir, 'backend-switch.json'), JSON.stringify({ backup:copies({ dataDir:dir })[0], fallbacks:[] }));
+      const database = new DatabaseSync(path.join(dir, 'trade-order-system.sqlite'));
+      const { id, data_json:text } = database.prepare('SELECT id, data_json FROM orders LIMIT 1').get();
+      database.prepare('UPDATE orders SET data_json = ? WHERE id = ?').run(`${text.slice(0, -1)},"deep":${'['.repeat(1200)}${']'.repeat(1200)}}`, id);
+      database.close();
+    });
+    try {
+      assert.equal((await started(unreadable)).name, 'node-runtime', `Node takes over and the page is loaded again\n${describe(unreadable)}`);
+      assert.ok(unreadable.output().includes('OTS: read-only recovery page is ready'), 'after the page had been read-only on the Rust backend');
+      assert.ok(await waitFor(() => history(unreadable).fallbacks.length === 1, 10000));
+      assert.equal(history(unreadable).failedVersion, version);
+      assert.match(history(unreadable).fallbacks[0].reason, /^the page could not read the orders/);
+      await new Promise(done => setTimeout(done, 1200));
+      shot('orders-unreadable');
+    } finally { await stop(unreadable); }
+
     fs.writeFileSync(path.join(app, 'Contents', 'Resources', 'ots-server'), '#!/bin/sh\necho "cannot run here" >&2\nexit 3\n');
     const broken = launch(app, version, 'broken');
     try {
@@ -94,6 +116,6 @@ async function main() {
       shot('did-not-start');
     } finally { await stop(broken); }
   } finally { fs.rmSync(root, { recursive:true, force:true }); }
-  console.log(`Backend fallback check passed: V${version} runs on the Rust backend after a backup, and goes on with Node when that crashes or does not start.`);
+  console.log(`Backend fallback check passed: V${version} runs on the Rust backend after a backup, and goes on with Node when that crashes, does not start or cannot read the orders.`);
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

@@ -107,9 +107,11 @@ The app carries both programs. `launchServer` in `main.swift` picks one, `Backen
 in `backend-switch.json` in the data folder:
 
 - Before the first start on Rust, Node makes a backup (`server.js backup-before-rust`, 「换新后台前」, kept 90 days like every backup made before a
-  step). No backup, no Rust: Node runs, and the next start tries again.
-- Rust gets two tries to report the database ready. After that, or when it crashes later, Node takes over at once, a toast says
-  so, and this version of the app stays with Node. The next version tries Rust again.
+  step). No backup, no Rust: Node runs without a word, and the next start tries again (the next version, when the backup had not come to an end after a
+  minute).
+- Rust gets two tries to report the database ready. After that, or when it crashes later, or when the page cannot read the orders
+  through it, Node takes over at once, a toast says so, and this version of the app stays with Node. The next version tries Rust
+  again. Data that Node cannot read either is no fault of Rust: the page is read-only as before and nothing is noted.
 - A panic answers its request with 500 and then ends the program (`TRADE_EXIT_ON_PANIC=1`), so that Node takes over instead of a
   backend with a poisoned lock. Being stopped from outside is no fault.
 - Both ways are walked by `scripts/test-backend-handover.js` (the programs) and `scripts/smoke-test-backend-fallback.js` (the

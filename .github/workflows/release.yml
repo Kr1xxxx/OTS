@@ -133,7 +133,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           # Pinned in .node-version: this Node is copied into the app as node-runtime. While it stays
-          # the same, in-app updates download only the ~2 MB -small.zip; a new Node means one ~36 MB update.
+          # the same, in-app updates download only the ~4 MB -small.zip; a new Node means one ~38 MB update.
           node-version-file: .node-version
           cache: npm
       - run: npm ci

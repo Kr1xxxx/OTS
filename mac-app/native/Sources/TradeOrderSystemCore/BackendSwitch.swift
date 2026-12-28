@@ -40,10 +40,12 @@ public struct BackendSwitch: Codable, Equatable, Sendable {
 
     public mutating func backupMade(_ name: String) { backup = name }
 
-    /// `final`: this version's Rust backend is not tried again. A backup that could not be made is no fault of it.
-    public mutating func fellBack(version: String, reason: String, final: Bool, at date: Date = Date()) {
-        if final { failedVersion = version }
-        fallbacks = (fallbacks + [Fallback(at: date, version: version, reason: String(reason.prefix(500)))]).suffix(Self.kept)
+    /// `final`: this version's Rust backend is not tried again. A backup that could not be made is no fault of it; it is
+    /// tried at every start, and noted once. `output`: what the program wrote; a panic is in the last lines.
+    public mutating func fellBack(version: String, reason: String, output: String = "", final: Bool, at date: Date = Date()) {
+        if final { failedVersion = version } else if fallbacks.last?.version == version { return }
+        let why = [String(reason.prefix(200)), String(output.suffix(450))].filter { !$0.isEmpty }.joined(separator: "\n")
+        fallbacks = (fallbacks + [Fallback(at: date, version: version, reason: why)]).suffix(Self.kept)
     }
 
     /// Whether the end of a running Rust backend is its own fault. It ends with 0 when it was asked to (SIGTERM, also at

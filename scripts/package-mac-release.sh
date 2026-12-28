@@ -3,7 +3,7 @@
 # Usage: scripts/package-mac-release.sh <TradeOrderSystem.app> <out-dir> <version> [--dmg]
 #   TradeOrderSystem-<v>-mac-<arch>.zip        full app (first install fallback, older updaters)
 #   TradeOrderSystem-<v>-mac-<arch>-small.zip  same app without the files in Info.plist OTSCarryOver
-#                                              (node-runtime, AppIcon.icns; ~1.6 MB): the updater copies
+#                                              (node-runtime, AppIcon.icns; ~4 MB): the updater copies
 #                                              its own ones in when their digests match
 #   *.zip.sha256                               checksums for the release-page fallback
 #   TradeOrderSystem-<v>-mac-<arch>.dmg        with --dmg

@@ -53,3 +53,15 @@ jobs:
         env:
           OTS_TEST_CONCURRENCY: 2
           OTS_TEST_SHARD: ${{ matrix.part }}/2
+
+  # Known holes in what the Rust backend is made of are found at any time, so they are looked up here every week and not
+  # in ci.yml, where a new one would stop every pull request and every release.
+  rust-advisories:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: server-rs/Cargo.toml
+          command: check advisories

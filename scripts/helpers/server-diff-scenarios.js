@@ -11,6 +11,7 @@ const zlib = require('node:zlib');
 const { DatabaseSync } = require('node:sqlite');
 const { localStamp, sleep } = require('./server-diff');
 const { startLaicai } = require('./laicai-stand-in');
+const { requireJsonContentType } = require('../../mac-app/request-guard');
 
 const hour = 60 * 60 * 1000;
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
@@ -95,7 +96,7 @@ scenario('guard', 'what is checked before a route runs, and requests no page wou
     await pair.get('/api/health', { auth:false });
     await pair.get(`/api/health?challenge=${'0a'.repeat(16)}`, { auth:false });
     await pair.get('/api/health?challenge=XYZ', { auth:false });
-    for (const headers of [{ Host:'attacker.example' }, { Host:'127.0.0.1' }, { Origin:'https://attacker.example' }, { 'Sec-Fetch-Site':'cross-site' }, { 'Sec-Fetch-Site':'same-site' }, { 'Sec-Fetch-Site':'same-origin' }]) {
+    for (const headers of [{ Host:'attacker.example' }, { Host:'127.0.0.1' }, { Origin:'https://attacker.example' }, { 'Sec-Fetch-Site':'cross-site' }, { 'Sec-Fetch-Site':'same-site' }, { 'Sec-Fetch-Site':'\u00a0Cross-Site ' }, { 'Sec-Fetch-Site':'same-origin' }]) {
       await pair.get('/api/revision', { headers, label:`GET /api/revision with ${JSON.stringify(headers)}` });
     }
     await pair.get('/api/revision', { headers:side => ({ Origin:`http://LOCALHOST:${side.port}`, Host:`LocalHost:${side.port}` }) });
@@ -111,7 +112,7 @@ scenario('guard', 'what is checked before a route runs, and requests no page wou
     await pair.get('/', { auth:false, headers:withCookie });
     await pair.get('/trade-order-system.html', { auth:false, headers:withCookie });
     await pair.get('/attachments/o1/pay.png', { auth:false, headers:withCookie });
-    await pair.get('/api/data', { auth:false, headers:withCookie });
+    for (const target of ['/api/data', '/api/revision', '/api/none']) await pair.get(target, { auth:false, headers:withCookie, refused:true });
     await pair.get('/attachments/o1/pay.png', { auth:false, headers:{ Cookie:'trade_api_session=%E0%A4%A' } });
     for (const target of ['o1/pay.png', 'o1/none.png', 'o1', '', '%2e%2e/trade-order-data.json', '..%2ftrade-order-data.json', 'o1/%E0%A4%A', 'o1%2Fpay.png', 'o1//pay.png', 'o1/pay.png?x=1']) await pair.get(`/attachments/${target}`);
     for (const target of ['/api/none', '/none', '/favicon.ico', '/api/data/', '//api/data', '/api/../api/revision', '/API/revision', '/api/revision?x', '/api/revision#x', '/api/rev%69sion']) await pair.get(target);
@@ -123,6 +124,7 @@ scenario('guard', 'what is checked before a route runs, and requests no page wou
       await pair.post('/api/ui-prefs', body, { label:`POST /api/ui-prefs with ${body.slice(0, 40)}` });
     }
     for (const type of ['text/plain', 'application/json; charset=gbk', 'APPLICATION/JSON', '']) await pair.post('/api/ui-prefs', { set:{} }, { headers:{ 'Content-Type':type }, label:`POST /api/ui-prefs as ${type}` });
+    for (const [, route] of requireJsonContentType.toString().matchAll(/'(\/api\/[^']+)'/g)) await pair.post(route, 'x', { headers:{ 'Content-Type':'text/plain' }, refused:true });
     await pair.post('/api/manual-backup', 'anything', { headers:{ 'Content-Type':'text/plain' }, fresh:true });
     await pair.post('/api/ui-prefs', JSON.stringify({ set:{ a:'x'.repeat(1024 * 1024) } }), { label:'POST /api/ui-prefs over 1 MB' });
     await pair.post('/api/ui-prefs', Buffer.from('7b22736574223a7b2261223a22ff80227d7d', 'hex'), { label:'POST /api/ui-prefs with broken UTF-8' });
@@ -684,9 +686,11 @@ scenario('laicai', 'the company login and the order sync, answered by a stand-in
   },
   async run(pair) {
     const stand = work => pair.sides.forEach(side => work(side.values.laicai));
-    for (const [route, auth] of [['/api/data', true], ['/attachments/o1/pay.png', true], ['/api/none', true], ['/api/login', true], ['/api/login', false], ['/', true], ['/api/health', true]]) await pair.get(route, { auth });
+    // Before the login every route is closed, also one that does not exist.
+    for (const route of ['/api/data', '/api/revision', '/api/none', '/api/subscriptions', '/api/ai-settings', '/attachments/o1/pay.png']) await pair.get(route, { refused:true });
+    for (const route of ['/api/save', '/api/none', '/api/costs/save', '/api/restore-backup']) await pair.post(route, {}, { refused:true });
+    for (const [route, auth] of [['/api/login', true], ['/api/login', false], ['/', true], ['/api/health', true]]) await pair.get(route, { auth });
     await pair.post('/api/ui-prefs', { set:{ theme:'dark' } });
-    await pair.post('/api/save', {});
     for (const email of ['', 'x', 'stranger@example.com', ' BOSS@example.com ', `${'x'.repeat(250)}@example.com`, 5]) await pair.post('/api/login/code', { email });
     for (const [email, code] of [['stranger@example.com', '123456'], ['boss@example.com', '12345'], ['boss@example.com', ' 12 34 56 ']]) await pair.post('/api/login/verify', { email, code });
     await pair.get('/api/login?check=1');

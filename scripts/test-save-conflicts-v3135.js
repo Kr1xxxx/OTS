@@ -147,6 +147,12 @@ async function main() {
 
     // P1-1 / P1-2: A and B change different orders. B merges A's change and saves; nothing goes read-only.
     assert.equal(await setNote(A, 'o1', 'A 改的 o1'), true);
+    // Red now and then on macOS with one request left without an answer for 20 s: say which one it was.
+    const asked = [];
+    const note = (what, request) => { if (request.url().includes('/api/')) asked.push(`${Math.round(performance.now())} ms: ${request.method()} ${new URL(request.url()).pathname} ${what}`); };
+    B.on('request', request => note('sent', request));
+    B.on('response', response => note(`answered ${response.status()}`, response.request()));
+    B.on('requestfailed', request => note(request.failure()?.errorText, request));
     // Hold B's background read of A's save until B has merged and committed its own edit.
     let delayedRead;
     await B.route('**/api/data', async route => {
@@ -159,7 +165,8 @@ async function main() {
       window.macCheckRemoteRevision({ force:true }).then(applied => { window.__refreshApplied = applied; });
     });
     await B.waitForFunction(() => window.__refreshSnapshotReady);
-    assert.equal(await setNote(B, 'o2', 'B 改的 o2'), true, 'different orders must merge, not conflict');
+    const merged = await setNote(B, 'o2', 'B 改的 o2');
+    assert.equal(merged, true, `different orders must merge, not conflict: ${JSON.stringify(await status(B))}\n${asked.join('\n')}`);
     await delayedRead();
     await B.waitForFunction(() => typeof window.__refreshApplied === 'boolean');
     await B.unroute('**/api/data');

@@ -126,6 +126,7 @@ const pieces = (random, list, most = 8) => {
   const at = random.below(joined.length + 1);
   return joined.slice(0, at) + random.pick(letters) + joined.slice(at + random.below(2));
 };
+const wellFormed = item => typeof item === 'string' ? item.toWellFormed() : Array.isArray(item) ? item.map(wellFormed) : item;
 const some = (random, most, make) => Array.from({ length:random.below(most + 1) }, () => make());
 // An object with some of these fields, each one of its values or anything at all, except for the `sure` ones: where Node
 // stumbles over a list that is none, or over a hole in it, the Rust server reads on.
@@ -194,8 +195,9 @@ const cases = {
     { provider:random.pick(['zhipu', 'custom', 'openrouter']), baseUrl:random.pick(['https://api.deepseek.com', 'https://API.deepseek.com:443/v1', 'https://openrouter.ai/api/v1', 'https://ai.example.com/v1', 'https://api.deepseek.com.example.com']), model:random.pick(['deepseek/deepseek-v4.1-flash', 'deepseek-flash', ' m ']) },
     having(random, { testOnly:[true, false, 'x', 0], temperature:[0.3, '0.5', 'x', '', null, [1]], messages:[some(random, 4, () => having(random, { role:['user', '', 5, null], content:[text(random), '', 5, null, ['a', null]], name:[text(random)], 7:['x'] })), 'x', { length:1 }] }, ['messages'])
   ] },
-  // What goes out as bytes: half a surrogate pair becomes U+FFFD on the way, in Node as well.
-  escapeMarkdown:{ run:item => escapeLarkMarkdown(item).toWellFormed(), make:random => [random.below(9) ? pieces(random, ['\n', '\n', '\r\n', '\r', '# ', '###', '- ', '+ ', '1. ', '12) ', '---', '= =', ' ', '\t', '*x*', '_', '`', '[a](b)', '<b>', '~', '|', '\\', '\u202e', '\u0007', '\u3000', '中', 'word'], 14) : value(random)] },
+  // What goes out as bytes: half a surrogate pair becomes U+FFFD on the way, in Node as well. Whole characters go in,
+  // because two halves around a control character meet when Node takes it out, while Rust has replaced them by then.
+  escapeMarkdown:{ run:item => escapeLarkMarkdown(item).toWellFormed(), make:random => [random.below(9) ? pieces(random, ['\n', '\n', '\r\n', '\r', '# ', '###', '- ', '+ ', '1. ', '12) ', '---', '= =', ' ', '\t', '*x*', '_', '`', '[a](b)', '<b>', '~', '|', '\\', '\u202e', '\u0007', '\u3000', '中', 'word'], 14).toWellFormed() : wellFormed(value(random))] },
   messageAmount:{ run:order => orderNotificationAmount(order).toWellFormed(), make:random => [having(random, { currency:['USD', ' eur ', '', 'cny'], amount:[number(random), random.below(1e9) / 1000, String(random.below(1e7) / 1000), 1.005, 999999.995, -0.004, '', 'x', 1e21] })], fixed:[[{ amount:0.005 }], [{ amount:-0 }], [{ amount:0.015 }], [{ amount:99.995 }], [{ amount:1e21 }], [{ amount:123456789012345680000 }], [{ amount:'1399415312334895.2' }], [{ amount:'-2237723932341608.2' }]] },
   larkResult:{ run:parseLarkCliResult, make:random => [pieces(random, ['{"ok":true}', '{"ok":false,"error":{"code":1}}', '\n', '\n', 'log line', '[1]', '{', '}', ' ', '{"a":{\n"b":1}}'], 6).toWellFormed()] },
   larkFailure:{ run:(result, raw) => classifyLarkFailure(result, raw), make:random => [random.below(4) ? having(random, { code:[0, 230002, '99991672'], error:() => having(random, { code:[99991672, 230002, 99991663, 99991400, '10014', 5, 0], type:['permission', 'Authentication', 'network', 'rate_limit', 'x'], subtype:['missing_scope', ''], message:[pieces(random, larkWords, 3)], hint:[pieces(random, larkWords, 2)], missing_scopes:[['im:resource'], [], 'x'] }) }) : null, pieces(random, larkWords, 3)], fixed:[[null, 'rate😀limit'], [null, 'rate-limit'], [null, 'ratelimit']] },

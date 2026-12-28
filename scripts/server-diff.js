@@ -12,6 +12,8 @@ const { serverBin } = require('./helpers/start-server');
 
 async function main() {
   const args = process.argv.slice(2);
+  // An empty seed is a workflow that lost its number, and would compare the same steps every week.
+  if (args.includes('--seed') && !(Number(args[args.indexOf('--seed') + 1]) > 0)) throw new Error('--seed needs a number');
   const take = name => { const at = args.indexOf(name); return at < 0 ? '' : args.splice(at, 2)[1]; };
   const flag = name => { const at = args.indexOf(name); if (at >= 0) args.splice(at, 1); return at >= 0; };
   if (flag('--list')) return scenarios.forEach(item => console.log(`${item.name.padEnd(20)} ${item.about}`));

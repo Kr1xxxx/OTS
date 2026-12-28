@@ -5,7 +5,7 @@ use crate::error::{Error, Result};
 use crate::js::{JsStr, Maybe, Obj, Value, date, json, number, uri};
 use crate::outbound::{Failure, Options, request_json, request_text};
 use crate::storage::SharedStorage;
-use crate::{node, obj, regex};
+use crate::{node, obj, regex, text};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
@@ -239,11 +239,11 @@ pub fn trouble(carrier: &str, failure: &Failure) -> Trouble {
     let named = || regex!(r"HTTP (\d{3})").find(&text).and_then(|found| found.group(1)).and_then(|digits| text[digits].parse().ok());
     let status = failure.status.or_else(named).unwrap_or(0);
     let has = |pattern: &regress::Regex| pattern.find(&text).is_some();
-    let (code, message) = if status == 404 {
+    let (code, message): (&str, JsStr) = if status == 404 {
         return Trouble { retry_after, ..not_found(carrier) };
     } else if status == 429 {
         let wait = retry_after.map(|seconds| number::number_to_string((seconds / 60.0).ceil().max(1.0)));
-        ("rate_limited", format!("{carrier} 调用次数超限{}", wait.map_or("，请稍后再试".into(), |minutes| format!("，约 {minutes} 分钟后再试"))))
+        ("rate_limited", format!("{carrier} 调用次数超限{}", wait.map_or("，请稍后再试".into(), |minutes| format!("，约 {minutes} 分钟后再试"))).into())
     } else if status == 401 || status == 403 {
         let message = if carrier == "DHL" {
             "DHL API 未授权当前资源，请在 DHL Developer 后台确认已开通 Shipment Tracking - Unified。"
@@ -252,18 +252,19 @@ pub fn trouble(carrier: &str, failure: &Failure) -> Trouble {
         };
         ("auth", message.into())
     } else if failure.timeout || has(regex!("timeout|ETIMEDOUT", "i")) {
-        ("timeout", format!("{carrier} 查询超时，请稍后再试"))
+        ("timeout", text!(carrier, " 查询超时，请稍后再试"))
     } else if status >= 500 {
-        ("server", format!("{carrier} 服务暂时不可用（HTTP {status}），请稍后再试"))
+        ("server", format!("{carrier} 服务暂时不可用（HTTP {status}），请稍后再试").into())
     } else if status > 0 {
-        ("error", format!("{carrier} 查询失败（HTTP {status}）"))
+        ("error", format!("{carrier} 查询失败（HTTP {status}）").into())
     } else if has(regex!("ENOTFOUND|ECONNREFUSED|ECONNRESET|EAI_AGAIN|ENETUNREACH|socket hang up", "i")) {
-        ("network", format!("{carrier} 连不上，请检查网络"))
+        ("network", text!(carrier, " 连不上，请检查网络"))
     } else {
         let plain = JsStr::from(regex!(r"\s*[{[][\s\S]*$").replace(&text, "")).head(80);
-        ("error", format!("{carrier} 查询失败：{}", if plain.is_empty() { "未知错误".into() } else { plain }))
+        // The cut at 80 may leave half an emoji.
+        ("error", text!(carrier, " 查询失败：", if plain.is_empty() { "未知错误".into() } else { plain }))
     };
-    Trouble { code: code.into(), message: message.into(), retry_after }
+    Trouble { code: code.into(), message, retry_after }
 }
 
 struct Token {

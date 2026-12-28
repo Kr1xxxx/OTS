@@ -17,6 +17,7 @@ const option = (name, fallback) => {
   return at < 0 ? fallback : Number(args.splice(at, 2)[1]);
 };
 const seed = option('--seed', 1);
+if (!(seed > 0)) throw new Error('--seed needs a number');
 const count = option('--random', 2000);
 const program = process.env.OTS_RUST_MODULES || path.join(__dirname, '..', 'server-rs', 'target', 'release', 'examples', 'modules');
 

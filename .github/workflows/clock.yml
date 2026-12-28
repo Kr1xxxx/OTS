@@ -83,8 +83,8 @@ jobs:
       - run: cargo build --locked --release --bins --examples
         working-directory: server-rs
       - name: Single functions
-        run: for n in $(seq 1 20); do node scripts/rust-modules-diff.js --seed "$GITHUB_RUN_NUMBER${{ matrix.part }}$n" --random 5000; done
+        run: for n in $(seq 1 20); do node scripts/rust-modules-diff.js --seed "${{ github.run_number }}${{ matrix.part }}$n" --random 5000; done
       - if: always()
-        run: node scripts/server-diff.js --only-random --random 3000 --seed "$GITHUB_RUN_NUMBER${{ matrix.part }}"
+        run: node scripts/server-diff.js --only-random --random 3000 --seed "${{ github.run_number }}${{ matrix.part }}"
         env:
           OTS_SERVER_BIN: ${{ github.workspace }}/server-rs/target/release/ots-server

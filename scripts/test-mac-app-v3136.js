@@ -115,7 +115,7 @@ function checkNativeSources() {
     'web content crash reloads': /func webViewWebContentProcessDidTerminate\(_ webView: WKWebView\)[\s\S]{0,200}loadApp\(identity: identity\)/,
     'single instance check': /NSRunningApplication\.runningApplications\(withBundleIdentifier: identifier\)/,
     'server leaves with the app': /environment\["TRADE_APP_EXIT_WITH_PARENT"\] = "1"/,
-    'server restarted when it dies': /process\.terminationHandler = \{[\s\S]{0,300}restartServerIfNeeded/,
+    'server restarted when it dies': /process\.terminationHandler = \{[\s\S]{0,400}restartServerIfNeeded/,
     'lock exit code stops port retries': /serverLockedExitCode: Int32 = 75/,
     'quit timeout asks the page first': /saveTimedOut \{\s*\n\s*probePageDialog\(timeout: 2\)/,
     'native fallback defaults to the safe button': /hasDestructiveAction = true[\s\S]{0,80}alertSecondButtonReturn/,

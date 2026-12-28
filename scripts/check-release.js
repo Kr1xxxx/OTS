@@ -18,6 +18,7 @@ for (const file of [
   plist,
   executable,
   path.join(resources, 'node-runtime'),
+  path.join(resources, 'ots-server'),
   path.join(resources, 'server.js'),
   path.join(resources, 'trade-order-system.html'),
   path.join(resources, 'trade-order-data.json')
@@ -25,6 +26,8 @@ for (const file of [
   assert(fs.existsSync(file), `Missing release artifact: ${file}`);
 }
 
+const architectures = file => execFileSync('/usr/bin/lipo', ['-archs', file], { encoding:'utf8' }).trim();
+assert.equal(architectures(path.join(resources, 'ots-server')), architectures(executable), 'the backend is built for the same Mac as the app');
 for (const file of serverFiles()) assertFilesEqual(path.join(serverDir, file), path.join(resources, file));
 assert(!fs.existsSync(path.join(resources, 'feishu-settings.json')), 'Private Feishu deployment configuration must not be bundled');
 assertFilesEqual(path.join(root, 'trade-order-system.html'), path.join(resources, 'trade-order-system.html'));

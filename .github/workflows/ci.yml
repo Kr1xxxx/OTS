@@ -199,25 +199,16 @@ jobs:
         if: matrix.shard == 2
         run: cargo test --locked && cargo build --locked --release && file target/release/ots-server | grep arm64
         working-directory: server-rs
-      # The program takes the place of the bundled Node, which the app starts with the path of server.js; that file is
-      # emptied, so that nothing but the Rust backend can answer.
-      - name: The app around the Rust backend starts, and its menu bar icon and hot key work
+      # The app runs on the Rust backend everywhere above; here that backend crashes and refuses to start.
+      - name: Node takes over when the Rust backend fails (real window)
         if: matrix.shard == 2
-        run: |
-          app="$RUNNER_TEMP/with-rust/TradeOrderSystem.app"
-          ditto mac-app/TradeOrderSystem.app "$app"
-          cp server-rs/target/release/ots-server "$app/Contents/Resources/node-runtime"
-          : > "$app/Contents/Resources/server.js"
-          codesign --force --sign - --timestamp=none "$app/Contents/Resources/node-runtime"
-          codesign --force --sign - --identifier com.local.tradeordersystem --timestamp=none "$app"
-          node scripts/smoke-test-real-app.js --app "$app"
-          node scripts/smoke-test-mac-bar.js --app "$app" --shots "$RUNNER_TEMP/mac-bar-rust"
-      - name: Pictures of the menu bar check with the Rust backend
+        run: node scripts/smoke-test-backend-fallback.js --app mac-app/TradeOrderSystem.app --shots "$RUNNER_TEMP/fallback"
+      - name: Pictures of the fallback check
         if: always() && matrix.shard == 2
         uses: actions/upload-artifact@v4
         with:
-          name: mac-bar-rust
-          path: ${{ runner.temp }}/mac-bar-rust
+          name: fallback
+          path: ${{ runner.temp }}/fallback
           if-no-files-found: ignore
           retention-days: 7
       # --dmg as well: the dmg step only ran in the release, so a dmg that does not fit (run 77, V3.155) showed up after the merge.

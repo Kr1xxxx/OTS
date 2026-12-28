@@ -12,7 +12,7 @@ request that ports a line ticks it, and the file goes away together with the Nod
 | R3 | Everything that goes out: carriers, exchange rates, Feishu, AI, TinyPNG, 来财 | done |
 | R4 | State: read, save, attachments, backups, restore, export, migrations | done |
 | R5 | Gate: every server test and the comparison run against the Rust program in CI | done |
-| R6 | First release: Rust runs, Node is still in the app and takes over when Rust does not start | |
+| R6 | First release: Rust runs, Node is still in the app and takes over when Rust does not start | done |
 | R7 | Second release, a week or more later: Node leaves the app | |
 
 ## Rules
@@ -30,7 +30,7 @@ request that ports a line ticks it, and the file goes away together with the Nod
   changes: the Rust twin changes in the same pull request, then `node scripts/rust-ported.js --write`.
 - `OTS_SERVER_BIN=<program> npm test` runs the tests that start a server (`scripts/helpers/start-server.js`) against the
   program, and only those: the others never touch it.
-- R6: the program goes into `Contents/Resources` of the app or below. From `Contents/MacOS` it does not find the page, takes
+- The program goes into `Contents/Resources` of the app or below. From `Contents/MacOS` it does not find the page, takes
   itself for a server started by hand and asks for no login.
 - The program is started with the word `server.js` as an argument it ignores. The instance lock takes a process for a
   server only when that word is in its command line, and app versions already installed have to recognise the holder.
@@ -101,6 +101,20 @@ and checks it; with `OTS_RUST_EXAMPLES=<folder>` that test drives the Rust sync 
   (`cargo run --example handshake`, by hand, on a machine whose TLS no proxy ends). Several addresses get 250 ms each, as in
   Node, so a far host can fail once and answer the next time.
 
+## The first release with Rust (R6)
+
+The app carries both programs. `launchServer` in `main.swift` picks one, `BackendSwitch.swift` keeps what it has to remember
+in `backend-switch.json` in the data folder:
+
+- Before the first start on Rust, Node makes a backup (`server.js backup-before-rust`, 「换新后台前」, kept 90 days like every backup made before a
+  step). No backup, no Rust: Node runs, and the next start tries again.
+- Rust gets two tries to report the database ready. After that, or when it crashes later, Node takes over at once, a toast says
+  so, and this version of the app stays with Node. The next version tries Rust again.
+- A panic answers its request with 500 and then ends the program (`TRADE_EXIT_ON_PANIC=1`), so that Node takes over instead of a
+  backend with a poisoned lock. Being stopped from outside is no fault.
+- Both ways are walked by `scripts/test-backend-handover.js` (the programs) and `scripts/smoke-test-backend-fallback.js` (the
+  built app, macOS CI).
+
 ## How the program is built
 
 - No async runtime: a thread per connection, HTTP/1.1 written by hand (`src/http.rs`) with Node's limits and its answers
@@ -114,7 +128,7 @@ and checks it; with `OTS_RUST_EXAMPLES=<folder>` that test drives the Rust sync 
 - Requests to others are written by hand too (`src/outbound.rs`): the bytes are the ones Node sends, one connection each. TLS is
   rustls with `ring`; the roots are Mozilla's, plus the file in `NODE_EXTRA_CA_CERTS`.
 - The order sync and the daily brief are one background thread each. Neither holds the database during a request.
-- A panic ends one request with 500, not the program, and leaves no open transaction behind.
+- A panic ends one request with 500 and leaves no open transaction behind; in the app the program ends after it (R6).
 
 ## Routes
 

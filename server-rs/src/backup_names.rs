@@ -8,7 +8,7 @@ use std::collections::HashSet;
 
 /// Why a backup was made before something else happened: customers merged or deleted, an import, the demo data, a restore, an
 /// app update, the first start of a version that adds fields.
-pub const REASONS: [&str; 6] = ["change", "import", "reset", "restore", "update", "migrate"];
+pub const REASONS: [&str; 7] = ["change", "import", "reset", "restore", "update", "migrate", "rust"];
 
 #[derive(Clone, Debug)]
 pub struct BackupName {
@@ -20,7 +20,7 @@ pub struct BackupName {
 }
 
 pub fn parse(name: &str) -> Option<BackupName> {
-    let pattern = regex!(r"^trade-order-data-(\d{8})-(\d{6})(?:-([0-9a-f]{6}))?(?:-before-(change|import|reset|restore|update|migrate))?(?:-\d+)?\.(?:sqlite|json)$");
+    let pattern = regex!(r"^trade-order-data-(\d{8})-(\d{6})(?:-([0-9a-f]{6}))?(?:-before-(change|import|reset|restore|update|migrate|rust))?(?:-\d+)?\.(?:sqlite|json)$");
     let found = pattern.find(name)?;
     let part = |index: usize| found.group(index).map(|range| &name[range]).unwrap_or("");
     let digits = |text: &str| number::string_to_number(text) as i64;

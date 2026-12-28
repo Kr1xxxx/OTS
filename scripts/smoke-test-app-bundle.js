@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 发版前的冒烟测试：用打好的包里自带的 Node 和 server.js 起一次本地服务（临时数据目录），
+// 发版前的冒烟测试：用打好的包里自带的后台（ots-server，和它的退路 Node + server.js）各起一次本地服务（临时数据目录），
 // /api/health 要通过，页面要能加载完（pendingSaveStatus().loaded，用包里的 Node 时停在登录页也算）且没有脚本错误，然后正常退出。
 // 用法：node scripts/smoke-test-app-bundle.js --app <TradeOrderSystem.app>
 //       node scripts/smoke-test-app-bundle.js --resources <目录，里面有 server.js 和 trade-order-system.html>
@@ -85,7 +85,11 @@ if (require.main === module) {
   }
   const bundledNode = path.join(resources, 'node-runtime');
   const node = fs.existsSync(bundledNode) ? bundledNode : process.execPath;
-  smokeTest({ resources, node })
-    .then(result => console.log(`Smoke test passed: packaged server healthy (${result.storageMode}) and the page loaded, using ${node === process.execPath ? 'this Node' : 'the bundled Node'}.`))
-    .catch(error => { console.error(error.message || error); process.exitCode = 1; });
+  const rust = path.join(resources, 'ots-server');
+  (async () => {
+    for (const program of [...fs.existsSync(rust) ? [rust] : [], node]) {
+      const result = await smokeTest({ resources, node:program });
+      console.log(`Smoke test passed: packaged server healthy (${result.storageMode}) and the page loaded, using ${program === rust ? 'the Rust backend' : program === process.execPath ? 'this Node' : 'the bundled Node'}.`);
+    }
+  })().catch(error => { console.error(error.message || error); process.exitCode = 1; });
 }

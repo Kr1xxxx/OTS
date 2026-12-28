@@ -218,6 +218,28 @@ do {
     let answer = PageAnswer(["ok": true, "text": "", "chips": [["text": "明天 15:00"], ["text": "优先级 高", "alert": true], ["text": ""]]] as [String: Any], missing: "")
     try verify(answer.ok && answer.chips.map(\.text) == ["明天 15:00", "优先级 高"] && answer.chips.map(\.alert) == [false, true], "what the page recognised was read wrong")
 
+    // Which backend runs, and what is remembered of it.
+    let switchFile = FileManager.default.temporaryDirectory.appendingPathComponent("ots-switch-\(UUID().uuidString).json")
+    defer { try? FileManager.default.removeItem(at: switchFile) }
+    var backends = BackendSwitch(file: switchFile)
+    try verify(backends == BackendSwitch() && backends.backup == nil && backends.mayRunRust(version: "3.252"), "without a file the Rust backend must run, after a backup")
+    backends.backupMade("a-before-rust.sqlite")
+    backends.fellBack(version: "3.252", reason: "backup: disk full", final: false)
+    try verify(backends.mayRunRust(version: "3.252"), "a backup that failed must be tried again, and then the Rust backend")
+    backends.fellBack(version: "3.252", reason: String(repeating: "x", count: 900), final: true, at: Date(timeIntervalSince1970: 1_798_500_000))
+    try backends.write(to: switchFile)
+    let readBack = BackendSwitch(file: switchFile)
+    try verify(!readBack.mayRunRust(version: "3.252") && readBack.mayRunRust(version: "3.253"), "a failed version must stay on Node, the next one must not")
+    try verify(readBack.backup == "a-before-rust.sqlite" && readBack.fallbacks.count == 2 && readBack.fallbacks[1].reason.count == 500, "what happened was not kept")
+    let written = try String(contentsOf: switchFile, encoding: .utf8)
+    try verify(written.contains("\"at\" : \"2026-12-28T"), "the time is not written as text")
+    for _ in 0..<30 { backends.fellBack(version: "3.253", reason: "r", final: true) }
+    try verify(backends.fallbacks.count == 20, "the file grows without end")
+    try Data("[1]".utf8).write(to: switchFile)
+    try verify(BackendSwitch(file: switchFile) == BackendSwitch(), "a file that cannot be read must count as none")
+    try verify(!BackendSwitch.failed(status: 0, signalled: false) && !BackendSwitch.failed(status: SIGTERM, signalled: true) && !BackendSwitch.failed(status: SIGKILL, signalled: true), "ended by somebody else is not a fault")
+    try verify(BackendSwitch.failed(status: 70, signalled: false) && BackendSwitch.failed(status: 1, signalled: false) && BackendSwitch.failed(status: SIGSEGV, signalled: true), "a crash must be a fault")
+
     print("Native runtime policy tests passed.")
 } catch {
     FileHandle.standardError.write(Data("Native runtime policy test failed: \(error)\n".utf8))

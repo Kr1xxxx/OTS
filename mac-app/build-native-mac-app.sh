@@ -44,6 +44,8 @@ cd "$NATIVE"
 # Layout regressions block packaging, not just an optional local check.
 (cd "$ROOT" && npm run test:board-layout)
 swift build -c release --product TradeOrderSystemNative
+# The toolchain is the one named in server-rs/rust-toolchain.toml; the oldest system is LSMinimumSystemVersion below.
+(cd "$ROOT/server-rs" && MACOSX_DEPLOYMENT_TARGET=13.5 cargo build --release --locked)
 
 mkdir -p "$MACOS" "$RESOURCES"
 install -m 755 "$NATIVE/.build/release/TradeOrderSystemNative" "$EXECUTABLE"
@@ -51,6 +53,13 @@ install -m 755 "$NATIVE/.build/release/TradeOrderSystemNative" "$EXECUTABLE"
 for module in "$ROOT"/mac-app/*.js; do
   install -m 644 "$module" "$RESOURCES/$(basename "$module")"
 done
+# The backend (server-rs/). The .js above and node-runtime stay as what the app falls back on (BackendSwitch.swift).
+install -m 755 "$ROOT/server-rs/target/release/ots-server" "$RESOURCES/ots-server"
+if [ "$CODE_SIGN_IDENTITY" = "-" ]; then
+  codesign --force --sign - --identifier com.local.tradeordersystem.ots-server --timestamp=none "$RESOURCES/ots-server"
+else
+  codesign --force --options runtime --timestamp --sign "$CODE_SIGN_IDENTITY" --identifier com.local.tradeordersystem.ots-server "$RESOURCES/ots-server"
+fi
 install -m 644 "$ROOT/trade-order-system.html" "$RESOURCES/trade-order-system.html"
 install -m 644 "$ROOT/trade-order-data.json" "$RESOURCES/trade-order-data.json"
 
@@ -111,7 +120,7 @@ PLIST
 
 plutil -lint "$CONTENTS/Info.plist" >/dev/null
 
-# node-runtime is signed already (prepare-node-runtime.sh); the outer app seal authenticates it as a
+# node-runtime (prepare-node-runtime.sh) and ots-server are signed already; the outer app seal authenticates it as a
 # nested resource. A release identity may be supplied with TRADE_CODE_SIGN_IDENTITY; local builds use
 # an explicit ad-hoc signature.
 if [ "$CODE_SIGN_IDENTITY" = "-" ]; then

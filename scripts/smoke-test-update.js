@@ -18,6 +18,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawn, spawnSync } = require('node:child_process');
 const { argument, waitFor } = require('./smoke-test-real-app');
+const { withoutLogin } = require('./helpers/without-login');
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const run = (tool, ...args) => execFileSync(tool, args, { encoding:'utf8', timeout:120000 }).trim();
@@ -90,8 +91,7 @@ async function update(label, from, to, expected) {
   fs.rmSync(updateLog, { force:true });
   run('/usr/bin/ditto', from, installed);
   // No login in the copy that updates (as in the other tests), so that the question before the install is in front.
-  const server = path.join(installed, 'Contents/Resources/server.js');
-  fs.writeFileSync(server, `process.env.TRADE_LOGIN_REQUIRED = '0';\n${fs.readFileSync(server, 'utf8')}`);
+  withoutLogin(installed);
   requests = [];
   let output = '';
   const check = (condition, why) => {

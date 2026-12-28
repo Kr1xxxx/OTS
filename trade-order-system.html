@@ -30217,7 +30217,7 @@ async function undoDataReplacement(previous, appliedJson, label) {
 // 设置 → 数据管理 →「从备份恢复…」：展开备份目录里的每一份（时间、原因、大小）；点「恢复…」先看这份备份和现在数据的对比，
 // 确认后由本地服务一次做完（先把现在的数据另存一份「恢复前」备份，再换库、并回附件），然后页面重新加载。
 // 读库失败（身份标记不符、数据库文件不见了）时这里照样能用；换电脑时先「选择备份目录…」选到旧备份所在的文件夹。
-const backupReasonLabels = { change:'合并 / 删除客户前', import:'导入前', reset:'恢复示例前', restore:'恢复前', update:'安装更新前', migrate:'数据升级前' };
+const backupReasonLabels = { change:'合并 / 删除客户前', import:'导入前', reset:'恢复示例前', restore:'恢复前', update:'安装更新前', migrate:'数据升级前', rust:'换新后台前' };
 const restoredNoticeKey = 'ots-restored-backup';
 function backupTimeText(ms) {
   const date = new Date(Number(ms) || 0);

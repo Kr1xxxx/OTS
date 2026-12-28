@@ -222,6 +222,7 @@ pub fn rename(from: &str, to: &str) -> Result<()> {
     if fault == Some("fail") {
         return Err(Error::new("simulated staging rename failure"));
     }
+    assert!(fault != Some("panic"), "simulated fault of the program");
     fs::rename(from, to).map_err(|error| named_both(&error, "rename", from, to))?;
     if fault == Some("kill") {
         // Safe: a signal to this process itself.
@@ -230,8 +231,8 @@ pub fn rename(from: &str, to: &str) -> Result<()> {
     Ok(())
 }
 
-/// For the tests, which have to see that a restore survives anything: OTS_TEST_RENAME_FAULT makes one rename of it fail, or
-/// ends the program right behind it (scripts/helpers/rename-fault.js does the same to the Node server).
+/// For the tests, which have to see that a restore survives anything: OTS_TEST_RENAME_FAULT makes one rename of it fail or
+/// panic, or ends the program right behind it (scripts/helpers/rename-fault.js does the same to the Node server, but a panic).
 fn rename_fault(from: &str, to: &str) -> Option<&'static str> {
     static FAULT: OnceLock<String> = OnceLock::new();
     static USED: AtomicBool = AtomicBool::new(false);

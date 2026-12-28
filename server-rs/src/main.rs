@@ -7,6 +7,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+/// How the program ends after a fault of its own, see `end_on_panic`.
+const PANICKED: i32 = 70;
+
 /// How often to look whether the app that started this server is still there.
 const PARENT_CHECK: Duration = Duration::from_secs(2);
 
@@ -56,6 +59,10 @@ fn main() {
     app.start_background();
     app.open_page();
 
+    if std::env::var("TRADE_EXIT_ON_PANIC").as_deref() == Ok("1") {
+        end_on_panic(app.clone(), server.clone());
+    }
+
     if std::env::var("TRADE_APP_EXIT_WITH_PARENT").as_deref() == Ok("1") {
         let (app, server) = (app.clone(), server.clone());
         std::thread::spawn(move || {
@@ -63,14 +70,14 @@ fn main() {
                 std::thread::sleep(PARENT_CHECK);
             }
             log!("Host app {parent} is gone; shutting down");
-            shut_down(&app, &server, "parent-exit");
+            shut_down(&app, &server, "parent-exit", 0);
         });
     }
 
     let signal = wait_for(&signals);
     std::thread::spawn({
         let (app, server) = (app.clone(), server.clone());
-        move || shut_down(&app, &server, if signal == libc::SIGINT { "SIGINT" } else { "SIGTERM" })
+        move || shut_down(&app, &server, if signal == libc::SIGINT { "SIGINT" } else { "SIGTERM" }, 0)
     });
     // Asked a second time, it does not finish anything any more.
     let signal = wait_for(&signals);
@@ -79,7 +86,7 @@ fn main() {
 
 /// Puts everything into the database file and ends. A request still being received must not hold that up until the app
 /// loses patience and kills this process, so the database goes first and the connections after it.
-fn shut_down(app: &App, server: &Server, why: &str) {
+fn shut_down(app: &App, server: &Server, why: &str, code: i32) {
     static STARTED: AtomicBool = AtomicBool::new(false);
     if STARTED.swap(true, Ordering::SeqCst) {
         return;
@@ -93,7 +100,21 @@ fn shut_down(app: &App, server: &Server, why: &str) {
         log!("Storage shutdown failed after {why}: {}", error.message);
     }
     server.close();
-    lock::exit(i32::from(stored.is_err()))
+    lock::exit(if stored.is_err() { 1 } else { code })
+}
+
+/// The Mac app has the Node server to go on with. A panic is a fault that Node does not have, so the request it happened in
+/// gets its 500 and then this program makes room: the page sends the save again, and Node answers it.
+fn end_on_panic(app: Arc<App>, server: Arc<Server>) {
+    let print = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |panic| {
+        print(panic);
+        let (app, server) = (app.clone(), server.clone());
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(300));
+            shut_down(&app, &server, "panic", PANICKED);
+        });
+    }));
 }
 
 /// A program started by a Mac app may have 256 files open at once, connections included, unless it asks for more. Node asks for

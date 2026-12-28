@@ -51,6 +51,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     /// Recent automatic restarts of the local server; more than 3 in 5 minutes stops retrying.
     nonisolated(unsafe) private var serverRestarts: [Date] = []
 
+    /// What serves the page: the Rust backend, or the bundled Node with server.js (see BackendSwitch).
+    private struct Backend: Sendable {
+        let program: String
+        let isRust: Bool
+    }
+    /// The two programs of this app and what they are started with. `rust` is nil in an app without it.
+    private struct Backends: Sendable {
+        let rust: Backend?
+        let node: Backend
+        let server: URL
+        let resources: URL
+        let version: String
+    }
+    /// Why the Rust backend does not run. `output` is what it wrote last. `final`: not tried again in this version.
+    /// `said`: worth a word on the page, which it is not when the Rust backend never got to run.
+    private struct Fault: Sendable {
+        let reason: String
+        var output = ""
+        var final = true
+        var said = true
+    }
+    /// The Rust backend failed and Node took over; said once, as soon as the page is there.
+    private var backendFellBack = false
+    /// Set while the page that is open was loaded from the Rust backend.
+    private var pageFromRust: Backends?
+    /// The page could not read the orders through the Rust backend. Kept once Node has shown that it can.
+    private var unreadable: (backends: Backends, fault: Fault)?
+
     private var localIdentity: LocalServiceIdentity?
     private var originPolicy: LocalOriginPolicy?
     private var appHasLoaded = false
@@ -473,12 +501,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         if message.name == "appBooted" {
             guard let body = message.body as? [String: Any], body["booted"] as? Bool == true else { return }
             pageBooted = true
+            sayBackendFellBack()
             if let target = notificationToOpen { openNotification(target.kind, target.id) }
             guard body["databaseReady"] as? Bool == true else {
                 FileHandle.standardError.write(Data("OTS: read-only recovery page is ready\n".utf8))
+                leaveRustBackend()
                 return
             }
             updater.pageDidBoot()
+            if let (backends, fault) = unreadable {
+                unreadable = nil
+                noteFallback(backends, fault)
+            }
             return
         }
         guard message.name == "windowDragRegions",
@@ -773,6 +807,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             reloadedAfterCrash = false
             showPageToast("页面意外关闭，已重新载入")
         }
+        sayBackendFellBack()
         updater.pageDidLoad()
         if !checkedForUpdatesAtLaunch {
             checkedForUpdatesAtLaunch = true
@@ -917,69 +952,190 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             showError("未找到软件后台的文件。")
             return
         }
-        guard let node = findNode() else {
+        guard let node = bundledProgram("node-runtime") else {
             showError("未找到内置 Node.js，无法启动软件后台。")
             return
         }
-
+        let backends = Backends(
+            rust: bundledProgram("ots-server").map { Backend(program: $0, isRust: true) },
+            node: Backend(program: node, isRust: false),
+            server: server,
+            resources: resources,
+            version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        )
         startupQueue.async { [weak self] in
-            self?.launchServerWithRetries(node: node, server: server, resources: resources)
+            self?.launchServer(backends)
         }
     }
 
-    nonisolated private func launchServerWithRetries(node: String, server: URL, resources: URL) {
+    nonisolated private static var backendSwitchFile: URL {
+        AppUpdater.supportDirectory.appendingPathComponent(BackendSwitch.fileName)
+    }
+
+    /// The Rust backend first, unless it failed in this version before; Node when it does not get going.
+    nonisolated private func launchServer(_ backends: Backends) {
+        var order = Self.nodeOnly(backends)
+        var fault: Fault?
+        let history = BackendSwitch(file: Self.backendSwitchFile)
+        if let rust = backends.rust, history.mayRunRust(version: backends.version) {
+            switch history.backup == nil ? backUpBeforeRust(backends) : .done {
+            case .done: order = [rust, rust] + order
+            case .failed(let why): fault = why
+            case .locked: return showServerFailure(Self.serverLockedMessage)
+            }
+        }
+        launchServerWithRetries(backends, order: order, fault: fault)
+    }
+
+    nonisolated private static func nodeOnly(_ backends: Backends) -> [Backend] { Array(repeating: backends.node, count: 6) }
+
+    /// The page got no orders although the Rust backend calls itself healthy, so it is read-only and has nothing to
+    /// save. Node may be able to read them: it takes over and the page is loaded again.
+    private func leaveRustBackend() {
+        guard let backends = pageFromRust else { return }
+        pageFromRust = nil
+        unreadable = (backends, Fault(reason: "the page could not read the orders", output: recentServerOutput()))
+        startupQueue.async { [weak self] in
+            guard let self, !self.shouldStopServer() else { return }
+            if let process = self.currentServerProcess() {
+                self.clearServerProcess(if: process)
+                self.terminate(process, timeout: 3)
+            }
+            self.launchServerWithRetries(backends, order: Self.nodeOnly(backends))
+        }
+    }
+
+    private enum BackupResult { case done, locked, failed(Fault) }
+
+    /// Node, which knows this data, copies it once before another program writes to it. A backup folder on a drive that
+    /// does not answer must not keep the window empty: after a minute (an update waits two for the page) Node just runs,
+    /// and this version does not try again, or every start would take that minute.
+    nonisolated private func backUpBeforeRust(_ backends: Backends) -> BackupResult {
+        let process = configuredServerProcess(backends.node, backends: backends, identity: .random(), task: "backup-before-rust")
+        let printed = Pipe()
+        process.standardOutput = printed
+        do { try process.run() } catch {
+            return .failed(Fault(reason: "backup: \(error.localizedDescription)", final: false, said: false))
+        }
+        setServerProcess(process)
+        let deadline = Date().addingTimeInterval(60)
+        while process.isRunning, Date() < deadline, !shouldStopServer() { Thread.sleep(forTimeInterval: 0.05) }
+        let ended = !process.isRunning
+        terminate(process, timeout: 0.75)
+        clearServerProcess(if: process)
+        guard ended else {
+            return .failed(Fault(reason: "backup: not done after a minute", output: recentServerOutput(), said: false))
+        }
+        if process.terminationStatus == Self.serverLockedExitCode { return .locked }
+        // One short line, so it waited in the pipe.
+        let name = String(decoding: printed.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+            .split(separator: "\n").last.map(String.init) ?? ""
+        guard process.terminationStatus == 0, !name.isEmpty else {
+            return .failed(Fault(reason: "backup: status \(process.terminationStatus)", output: recentServerOutput(), final: false, said: false))
+        }
+        var history = BackendSwitch(file: Self.backendSwitchFile)
+        history.backupMade(name)
+        try? history.write(to: Self.backendSwitchFile)
+        return .done
+    }
+
+    /// `fault`: why Node has to do it although the app has the Rust backend.
+    nonisolated private func launchServerWithRetries(_ backends: Backends, order: [Backend], fault: Fault? = nil) {
         var lastFailure = "服务未响应"
+        var fault = fault
         // 先试上次成功的端口：端口不变，网页的 localStorage（主题、配色、通知已读）才能跨启动保留。
         let preferredPort = UserDefaults.standard.object(forKey: serverPortDefaultsKey) as? Int
-        for attempt in 0..<6 {
+        for (attempt, backend) in order.enumerated() {
             if shouldStopServer() { return }
             let identity = attempt == 0 ? LocalServiceIdentity.random(preferredPort: preferredPort) : LocalServiceIdentity.random()
-            let process = configuredServerProcess(node: node, server: server, resources: resources, identity: identity)
+            let process = configuredServerProcess(backend, backends: backends, identity: identity)
             do {
                 try process.run()
                 setServerProcess(process)
             } catch {
                 lastFailure = error.localizedDescription
+                if backend.isRust { fault = Fault(reason: lastFailure) }
                 continue
             }
 
             let probe = waitForHealthyServer(identity: identity, process: process, timeout: 12)
-            if probe.healthy {
-                watchServer(process, node: node, server: server, resources: resources, identity: identity)
+            if Self.serves(backend, probe) {
+                watchServer(process, backend: backend, backends: backends, identity: identity)
                 UserDefaults.standard.set(identity.port, forKey: serverPortDefaultsKey)
+                if !backend.isRust, probe.databaseReady, let fault { noteFallback(backends, fault) }
                 DispatchQueue.main.async { [weak self] in
                     guard let self, !self.shouldStopServer() else { return }
                     self.localIdentity = identity
                     self.originPolicy = LocalOriginPolicy(port: identity.port)
+                    self.pageFromRust = backend.isRust ? backends : nil
                     self.loadApp(identity: identity)
                 }
                 return
             }
-            lastFailure = probe.message
+            lastFailure = probe.healthy ? "the database did not open" : probe.message
             terminate(process, timeout: 0.75)
             clearServerProcess(if: process)
             // Another copy of the app holds the data folder: a new port will not help.
             if !process.isRunning, process.terminationStatus == Self.serverLockedExitCode {
-                lastFailure = "另一个外贸订单跟进系统正在使用这份数据。请先退出另一个窗口，再点「重试」。"
+                lastFailure = Self.serverLockedMessage
                 break
             }
+            if backend.isRust { fault = Fault(reason: lastFailure, output: recentServerOutput()) }
         }
+        showServerFailure(lastFailure)
+    }
 
+    /// Node may be able to open what the Rust backend cannot; only when it cannot either is the data at fault, and the
+    /// page says so.
+    nonisolated private static func serves(_ backend: Backend, _ probe: (healthy: Bool, databaseReady: Bool, message: String)) -> Bool {
+        probe.healthy && (probe.databaseReady || !backend.isRust)
+    }
+
+    nonisolated private static let serverLockedMessage = "另一个外贸订单跟进系统正在使用这份数据。请先退出另一个窗口，再点「重试」。"
+
+    nonisolated private func showServerFailure(_ failure: String) {
         let diagnostic = recentServerOutput()
         DispatchQueue.main.async { [weak self] in
             guard let self, !self.shouldStopServer() else { return }
-            let detail = diagnostic.isEmpty ? lastFailure : "\(lastFailure)\n\n\(diagnostic)"
+            let detail = diagnostic.isEmpty ? failure : "\(failure)\n\n\(diagnostic)"
             self.showError("软件后台启动失败：\(detail)")
         }
     }
 
-    nonisolated private func configuredServerProcess(node: String,
-                                         server: URL,
-                                         resources: URL,
-                                         identity: LocalServiceIdentity) -> Process {
+    /// Node has taken over: kept for a later version, and said once on the page.
+    nonisolated private func noteFallback(_ backends: Backends, _ fault: Fault) {
+        FileHandle.standardError.write(Data("OTS: back on Node: \(fault.reason)\n".utf8))
+        var history = BackendSwitch(file: Self.backendSwitchFile)
+        history.fellBack(version: backends.version, reason: fault.reason, output: fault.output, final: fault.final)
+        try? history.write(to: Self.backendSwitchFile)
+        guard fault.said else { return }
+        DispatchQueue.main.async { [weak self] in
+            self?.backendFellBack = true
+            self?.sayBackendFellBack()
+        }
+    }
+
+    private func sayBackendFellBack() {
+        guard backendFellBack, pageBooted, appHasLoaded else { return }
+        backendFellBack = false
+        // Long enough to outlast the page's own 「数据库已恢复保存」, which comes a moment later and lies on top.
+        webView?.evaluateJavaScript("""
+        window.uiToast?.('新后台出了点问题，已自动换回原来的后台，照常用就行', { tone:'info', ms:15000 });
+        document.querySelector('#toast .toast-item') !== null
+        """) { shown, _ in
+            guard shown as? Bool == true else { return }
+            FileHandle.standardError.write(Data("OTS: the page says that Node took over\n".utf8))
+        }
+    }
+
+    nonisolated private func configuredServerProcess(_ backend: Backend,
+                                         backends: Backends,
+                                         identity: LocalServiceIdentity,
+                                         task: String? = nil) -> Process {
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: node)
-        process.arguments = [server.path]
+        process.executableURL = URL(fileURLWithPath: backend.program)
+        // The Rust backend has no use for the path, but the lock on the data folder knows a server by the word server.js.
+        process.arguments = [backends.server.path] + (task.map { [$0] } ?? [])
         let parentEnvironment = ProcessInfo.processInfo.environment
         var environment: [String: String] = [:]
         for key in ["HOME", "TMPDIR", "LANG", "LC_CTYPE", "TRADE_APP_DATA_DIR"] {
@@ -989,12 +1145,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         // The server exits by itself when this app is gone (force quit, crash), instead of
         // staying behind on the port and the database.
         environment["TRADE_APP_EXIT_WITH_PARENT"] = "1"
+        // A fault inside the Rust backend ends it, so that Node can take over.
+        if backend.isRust { environment["TRADE_EXIT_ON_PANIC"] = "1" }
         environment["TRADE_APP_PORT"] = String(identity.port)
         environment["TRADE_API_TOKEN"] = identity.apiToken
         environment["TRADE_INSTANCE_NONCE"] = identity.instanceNonce
         environment["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
         process.environment = environment
-        process.currentDirectoryURL = resources
+        process.currentDirectoryURL = backends.resources
 
         let outputPipe = Pipe()
         let errorPipe = Pipe()
@@ -1008,20 +1166,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     /// The local server died while the app is running: start it again on the same port with the same
     /// token, so the page keeps working and its pending save retries. If that port fails, start over
     /// (new port, page reloads). More than 3 restarts in 5 minutes: stop and say so.
-    nonisolated private func watchServer(_ process: Process, node: String, server: URL, resources: URL,
+    /// A Rust backend that ended by its own fault is followed by Node, for the rest of this version.
+    nonisolated private func watchServer(_ process: Process, backend: Backend, backends: Backends,
                                          identity: LocalServiceIdentity) {
         process.terminationHandler = { [weak self] ended in
             let pid = ended.processIdentifier
             let status = ended.terminationStatus
+            let failed = BackendSwitch.failed(status: status, signalled: ended.terminationReason == .uncaughtSignal)
             self?.startupQueue.async { [weak self] in
-                self?.restartServerIfNeeded(endedPID: pid, status: status, node: node, server: server,
-                                            resources: resources, identity: identity)
+                self?.restartServerIfNeeded(endedPID: pid, status: status, failed: failed, backend: backend,
+                                            backends: backends, identity: identity)
             }
         }
     }
 
-    nonisolated private func restartServerIfNeeded(endedPID: Int32, status: Int32, node: String, server: URL,
-                                                   resources: URL, identity: LocalServiceIdentity) {
+    nonisolated private func restartServerIfNeeded(endedPID: Int32, status: Int32, failed: Bool, backend: Backend,
+                                                   backends: Backends, identity: LocalServiceIdentity) {
         processLock.lock()
         let isCurrent = serverProcess?.processIdentifier == endedPID
         let stopped = stopping
@@ -1031,7 +1191,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         if isCurrent && !stopped && allowed { serverRestarts.append(now) }
         processLock.unlock()
         guard isCurrent, !stopped else { return }
-        guard allowed else {
+        // Stopped by somebody else again and again: Node may fare better.
+        let failed = failed || (backend.isRust && !allowed)
+        guard allowed || backend.isRust else {
             let diagnostic = recentServerOutput()
             DispatchQueue.main.async { [weak self] in
                 guard let self, !self.shouldStopServer() else { return }
@@ -1040,18 +1202,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             }
             return
         }
-        let process = configuredServerProcess(node: node, server: server, resources: resources, identity: identity)
+        let next = failed ? backends.node : backend
+        if backend.isRust, failed {
+            noteFallback(backends, Fault(reason: "ended with \(status)", output: recentServerOutput()))
+        }
+        let process = configuredServerProcess(next, backends: backends, identity: identity)
         do {
             try process.run()
             setServerProcess(process)
-            if waitForHealthyServer(identity: identity, process: process, timeout: 12).healthy {
-                watchServer(process, node: node, server: server, resources: resources, identity: identity)
+            if Self.serves(next, waitForHealthyServer(identity: identity, process: process, timeout: 12)) {
+                watchServer(process, backend: next, backends: backends, identity: identity)
                 return
             }
             terminate(process, timeout: 0.75)
             clearServerProcess(if: process)
         } catch {}
-        launchServerWithRetries(node: node, server: server, resources: resources)
+        launchServer(backends)
     }
 
     nonisolated private func captureOutput(from handle: FileHandle) {
@@ -1073,7 +1239,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
     nonisolated private func waitForHealthyServer(identity: LocalServiceIdentity,
                                       process: Process,
-                                      timeout: TimeInterval) -> (healthy: Bool, message: String) {
+                                      timeout: TimeInterval) -> (healthy: Bool, databaseReady: Bool, message: String) {
         let deadline = Date().addingTimeInterval(timeout)
         var lastMessage = "等待健康检查超时"
         while Date() < deadline, process.isRunning, !shouldStopServer() {
@@ -1085,29 +1251,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         if !process.isRunning {
             lastMessage = "服务进程提前退出（状态 \(process.terminationStatus)）"
         }
-        return (false, lastMessage)
+        return (false, false, lastMessage)
     }
 
-    nonisolated private func healthProbe(identity: LocalServiceIdentity) -> (healthy: Bool, message: String) {
+    nonisolated private func healthProbe(identity: LocalServiceIdentity) -> (healthy: Bool, databaseReady: Bool, message: String) {
         // 先不带令牌问：端口上要是别的程序（服务刚退出、端口被抢），令牌不能先交给它。
         // 只有拿着令牌的服务算得出这次随机 challenge 的 proof（服务端见 request-guard.js healthProof）。
         let challenge = HealthProof.newChallenge()
         let first = fetchHealth(port: identity.port, query: "challenge=\(challenge)", bearer: nil)
-        guard let body = first.body else { return (false, first.message) }
+        guard let body = first.body else { return (false, false, first.message) }
         guard HealthProof.matches(body["proof"] as? String, apiToken: identity.apiToken,
                                   instanceNonce: identity.instanceNonce, challenge: challenge) else {
-            return (false, "端口响应者身份不匹配")
+            return (false, false, "端口响应者身份不匹配")
         }
         // An authenticated service with an unavailable database can serve the read-only recovery UI.
         if body["ok"] as? Bool == true || (body["ok"] as? Bool == false && body["storageMode"] as? String == "error") {
-            return (true, "")
+            return (true, body["ok"] as? Bool == true, "")
         }
         // 数据库出错时服务端回 500：身份已经确认，再带令牌取一次，让用户看到真正的原因（storageError）。
         let detail = fetchHealth(port: identity.port, query: nil, bearer: identity.apiToken).body
         let message = detail?["storageError"] as? String
             ?? (detail?["integrity"] as? [String: Any])?["message"] as? String
             ?? "数据库健康检查失败"
-        return (false, message)
+        return (false, false, message)
     }
 
     nonisolated private func fetchHealth(port: Int, query: String?, bearer: String?) -> (body: [String: Any]?, message: String) {
@@ -1311,10 +1477,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         }
     }
 
-    private func findNode() -> String? {
-        let bundledNode = Bundle.main.resourceURL?.appendingPathComponent("node-runtime").path
-        return [bundledNode].compactMap { $0 }
-            .first { FileManager.default.isExecutableFile(atPath: $0) }
+    private func bundledProgram(_ name: String) -> String? {
+        let path = Bundle.main.resourceURL?.appendingPathComponent(name).path
+        return path.flatMap { FileManager.default.isExecutableFile(atPath: $0) ? $0 : nil }
     }
 
     nonisolated private func setServerProcess(_ process: Process) {
@@ -1329,6 +1494,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             serverProcess = nil
         }
         processLock.unlock()
+    }
+
+    nonisolated private func currentServerProcess() -> Process? {
+        processLock.lock()
+        defer { processLock.unlock() }
+        return serverProcess
     }
 
     nonisolated private func shouldStopServer() -> Bool {
@@ -1352,6 +1523,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         }
         if process.isRunning {
             Darwin.kill(process.processIdentifier, SIGKILL)
+            // The next server must not find it still holding the lock on the data folder.
+            let gone = Date().addingTimeInterval(1)
+            while process.isRunning, Date() < gone { Thread.sleep(forTimeInterval: 0.02) }
         }
     }
 

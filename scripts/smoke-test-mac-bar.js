@@ -14,6 +14,7 @@ const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 const { execFileSync } = require('node:child_process');
 const { running, waitFor, launch, stop, describe, argument } = require('./smoke-test-real-app');
+const { withoutLogin } = require('./helpers/without-login');
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -28,11 +29,7 @@ async function main() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ots-real-bar-app-'));
   const app = path.join(root, 'TradeOrderSystem.app');
   execFileSync('/usr/bin/ditto', [path.resolve(argument('--app') || 'mac-app/TradeOrderSystem.app'), app]);
-  // The app hands its server a fixed set of variables, so this one is set by a script in the server program's place,
-  // whether that program is Node or the Rust backend.
-  const program = path.join(app, 'Contents', 'Resources', 'node-runtime');
-  fs.renameSync(program, `${program}-itself`);
-  fs.writeFileSync(program, '#!/bin/sh\nTRADE_LOGIN_REQUIRED=0 exec "$0-itself" "$@"\n', { mode:0o755 });
+  withoutLogin(app);
   const version = execFileSync('/usr/bin/defaults', ['read', path.join(app, 'Contents', 'Info'), 'CFBundleShortVersionString'], { encoding:'utf8' }).trim();
   const run = launch(app, version, 'bar');
   const script = (...lines) => execFileSync('/usr/bin/osascript', lines.flatMap(line => ['-e', line]), { encoding:'utf8', timeout:30000 }).trim();

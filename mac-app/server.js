@@ -1736,6 +1736,17 @@ if (process.env.TRADE_ALLOW_SHARED_DATA_DIR !== '1') {
   process.on('exit', releaseInstanceLock);
 }
 
+// `server.js backup-before-rust`: the Mac app runs this once, before the Rust backend opens the data for the first
+// time. This server, whose files that backend is to read, makes a full backup, prints its name and ends.
+if (process.argv[2] === 'backup-before-rust') {
+  initializeStorage();
+  const made = createBackup(true, { reason:'rust', rotate:false });
+  database?.close();
+  if (made.ok) console.log(made.name);
+  else console.error(made.message);
+  process.exit(made.ok ? 0 : 1);
+}
+
 ensureStorage();
 migrateLegacyAiApiKey();
 try { migrateLegacyTrackingSecrets(); } catch (error) {

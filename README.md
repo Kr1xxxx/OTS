@@ -5,7 +5,7 @@ Local macOS trade-order and customer management, SQLite storage, logistics/AI he
 ## Requirements
 
 - macOS 13.5 or later; Xcode command-line tools with Swift 6.0 or later.
-- Node.js 22.13 or later in the 22.x series, or Node.js 24 or later, with npm. CI uses the version in `.node-version`.
+- Node.js 22.13 or later in the 22.x series, or Node.js 24 or later, with npm. CI uses the version in `.node-version`. Building the app also needs Rust through [rustup](https://rustup.rs) (the version is in `server-rs/rust-toolchain.toml`).
 - Python 3 with Pillow for the icon regression test.
 - Chromium via Playwright for isolated UI tests.
 
@@ -23,11 +23,11 @@ node scripts/check-release.js --app mac-app/TradeOrderSystem.app
 
 npm test runs every regression script, in parallel where safe, and prints a summary of all passes and failures; pass a name fragment to run a subset (for example node scripts/run-tests.js whatsapp). It also works on a clean checkout without a build: the server then reads the frontend and seed from the repository root. macOS-only checks (icon, Swift) are reported as skipped on other systems. GitHub Actions runs the suite on Linux and, with the native build, on macOS.
 
-The build runs the board-layout gate, compiles the native host, bundles Node, and verifies an ad-hoc signature. It does **not** install or restart the application. This is a local build, not a notarized distribution. On a clean Mac install Pillow in an appropriate Python environment before testing.
+The build runs the board-layout gate, compiles the native host and the backend (`server-rs`), bundles Node for the older backend that takes over when the new one fails, and verifies an ad-hoc signature. It does **not** install or restart the application. This is a local build, not a notarized distribution. On a clean Mac install Pillow in an appropriate Python environment before testing.
 
 ## Install and update (GitHub Releases)
 
-Every time a merged change left a note in release-notes/next/ and CI has passed for that commit on main, .github/workflows/release.yml takes the next version number, builds the app on a macOS runner, starts the packaged server once (scripts/smoke-test-app-bundle.js: /api/health and a page load) and publishes release vX.YY with a .dmg for the first install, a .zip with the whole app and a small one (`-small.zip`, ~1.6 MB) for updates (Apple Silicon / arm64 only, because the runner bundles its own arm64 Node).
+Every time a merged change left a note in release-notes/next/ and CI has passed for that commit on main, .github/workflows/release.yml takes the next version number, builds the app on a macOS runner, starts both packaged backends once (scripts/smoke-test-app-bundle.js: /api/health and a page load) and publishes release vX.YY with a .dmg for the first install, a .zip with the whole app and a small one (`-small.zip`, ~4 MB) for updates (Apple Silicon / arm64 only, because the runner bundles its own arm64 Node).
 
 - First install: open the .dmg from the latest release and drag the app into Applications. The app is ad-hoc signed, not notarized, so macOS blocks the first launch: open System Settings → Privacy & Security and click "Open Anyway" (or run `xattr -dr com.apple.quarantine /Applications/TradeOrderSystem.app`). Updates do not need this again.
 - Updates: a few seconds after launch (and again every few hours while the app stays open) the app checks releases/latest and, if there is a newer version, marks the "更新" button next to the version number in the sidebar ("有更新"). Clicking it, the bell card, or the app menu "检查更新…" first stops if a form has unsaved changes, then asks once ("现在安装并重启 / 以后再说", with the release notes). Installing draws progress on the button while it downloads the small zip, takes the files that zip leaves out (Node and the icon, listed with their SHA-256 under `OTSCarryOver` in Info.plist) from the running app, or downloads the whole zip when one of them changed, checks the zip's SHA-256 against GitHub's asset digest, verifies the bundle id, version and code signature, flushes pending saves and makes a database backup labelled 安装更新前; then the app quits and a small script swaps the bundle in place and reopens it. The old version is deleted only after the new one has loaded its page; if it has not within 120 seconds, the script stops it, puts the old version back, reopens it, and the old version explains what happened (log: ~/Library/Logs/TradeOrderSystem-update.log). A failed update also deletes its temporary files. Data in Application Support is untouched.

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 真机启动检查（只在 macOS 上跑）：把打好的 App 真的开起来（Swift 壳 + WKWebView + 包里的 Node），
+// 真机启动检查（只在 macOS 上跑）：把打好的 App 真的开起来（Swift 壳 + WKWebView + 包里的后台），
 // 用临时数据目录，看它能不能走到「页面报告已启动」这一步。其它界面测试都跑在 Chromium 里，
 // 只有这里用的是用户实际用的那个 WebKit 和那个原生壳。
 //
@@ -56,6 +56,12 @@ function launch(app, version, label, setup = () => {}) {
   };
 }
 
+// The program behind the page: { pid, name }.
+function backend(run) {
+  const { pid } = JSON.parse(fs.readFileSync(run.lock, 'utf8'));
+  return { pid, name:path.basename(execFileSync('/bin/ps', ['-o', 'comm=', '-p', String(pid)], { encoding:'utf8' }).trim()) };
+}
+
 // The app is killed, not quit (a quit may ask about unsaved work); its server leaves with it.
 async function stop(run) {
   let serverPid = 0;
@@ -94,6 +100,7 @@ async function main() {
     assert.ok(confirmed && fs.existsSync(good.ok), `the built app did not report a working page within 90 s\n${describe(good)}`);
     assert.ok(await waitFor(() => !fs.existsSync(good.pending), 5000), 'update-pending is cleared once the page reported in');
     assert.ok(running(good.child), `the app is still running after its page booted\n${describe(good)}`);
+    assert.equal(backend(good).name, 'ots-server', `the Rust backend serves the page\n${describe(good)}`);
   } finally { await stop(good); }
 
   // A previously initialized but now missing database must reach the read-only page, not keep
@@ -148,7 +155,7 @@ async function main() {
   console.log(`Real app boot check passed: V${version} in its own window (WKWebView) confirmed a working page and made a PDF; a copy whose script throws on start did not.`);
 }
 
-module.exports = { running, argument, waitFor, launch, stop, describe };
+module.exports = { running, argument, waitFor, launch, stop, describe, backend };
 if (require.main === module) {
   main().catch(error => {
     console.error(error);

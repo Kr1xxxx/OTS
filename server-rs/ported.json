@@ -109,7 +109,7 @@
   },
   "backup-names.js": {
     "rust": "backup_names.rs",
-    "sha256": "118918ecbfccdb0b47b57f8e1dce55e59cbfe3ddb56c082bafb7e720e25dec53"
+    "sha256": "0271df552fff1d2269d2e4e8256d98e5543fb77a26ecb0dd305ed3eb9e0fe871"
   },
   "backup-attachments.js": {
     "rust": "backup_attachments.rs",
@@ -125,6 +125,6 @@
   },
   "server.js": {
     "rust": "app.rs, state.rs, data.rs, storage.rs, backups.rs, restore.rs, attachments.rs, export.rs, online.rs, rates.rs",
-    "sha256": "c3d9b569bce9fd59bc6310cec9b8847d15570829e0bc9b15564290b35959be48"
+    "sha256": "5d2fefc54f6597b42dfbb55f6289114cfea978f7c4dd9e71348918c9d82b0a94"
   }
 }

@@ -65,3 +65,23 @@ jobs:
         with:
           manifest-path: server-rs/Cargo.toml
           command: check advisories
+
+  # The Rust backend against Node over a long row of random steps, other ones every week. On a pull request the row is
+  # always the same (ci.yml): a difference found by chance is worth knowing, but not on the change of the moment.
+  rust-random:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - run: cargo build --locked --release
+        working-directory: server-rs
+      - run: node scripts/server-diff.js --only-random --random 3000 --seed "$GITHUB_RUN_NUMBER${{ matrix.part }}"
+        env:
+          OTS_SERVER_BIN: ${{ github.workspace }}/server-rs/target/release/ots-server

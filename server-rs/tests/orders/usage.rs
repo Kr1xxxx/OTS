@@ -48,6 +48,7 @@ fn every_file_counts_once() {
     let changed = write(&format!("{second}.attachments/K2/IMG_3.webp"), 123_000, 19_000);
     fs::create_dir_all(format!("{second}.attachments/K1")).unwrap();
     fs::hard_link(&clone, format!("{second}.attachments/K1/IMG_1.webp")).unwrap();
+    fs::hard_link(&clone_of_unused, format!("{second}.attachments/K1/IMG_old.png")).unwrap();
     // The person may have chosen this folder: what else is in it is no backup.
     for name in ["notes.sqlite", "Photos/holiday.jpg", "other.attachments/x.png"] {
         write(&place(&format!("data/backups/{name}")), 60_000, 1);
@@ -77,17 +78,17 @@ fn every_file_counts_once() {
     let top = list(at(&measured, "attachments"), "top");
     assert_eq!(top.iter().map(|order| picked(order, "label files")).collect::<Vec<_>>(), [r#"["K2",1]"#, r#"["K1",2]"#], "the largest first");
     let backups = sum(&[&copies[0], &copies[1], &copies[2], &changed]);
-    says(&measured, "backups", &[("bytes", backups), ("sharedBytes", sum(&[&clone, &clone_of_unused, &clone])), ("count", 2.0)]);
+    says(&measured, "backups", &[("bytes", backups), ("sharedBytes", sum(&[&clone, &clone_of_unused, &clone, &clone_of_unused])), ("count", 2.0)]);
     assert_eq!(picked(at(&measured, "backups"), "insideData otherDisk"), "[true,false]");
     let rows = ["app", "database", "attachments", "backups", "caches", "other"].map(|part| at(&measured, part).get("bytes").unwrap().as_num().unwrap());
     assert_eq!(measured.get("total").unwrap().as_num().unwrap(), rows.iter().sum::<f64>());
 
-    // The original is gone: the copy that is left belongs to the backups. No app: null.
+    // The original is gone: the copy that is left belongs to the backups, once, however many of them link it. No app: null.
     fs::remove_file(&unused).unwrap();
     usage.app_dir = String::new();
     let later = usage.measure();
     assert_eq!(picked(&later, "app"), "[null]");
-    says(&later, "backups", &[("bytes", backups + sum(&[&clone_of_unused]))]);
+    says(&later, "backups", &[("bytes", backups + sum(&[&clone_of_unused])), ("sharedBytes", sum(&[&clone, &clone, &clone_of_unused]))]);
     says(&later, "attachments", &[("unusedFiles", 0.0)]);
 }
 

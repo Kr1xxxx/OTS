@@ -28,8 +28,11 @@ async function main() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ots-real-bar-app-'));
   const app = path.join(root, 'TradeOrderSystem.app');
   execFileSync('/usr/bin/ditto', [path.resolve(argument('--app') || 'mac-app/TradeOrderSystem.app'), app]);
-  const server = path.join(app, 'Contents', 'Resources', 'server.js');
-  fs.writeFileSync(server, `process.env.TRADE_LOGIN_REQUIRED = '0';\n${fs.readFileSync(server, 'utf8')}`);
+  // The app hands its server a fixed set of variables, so this one is set by a script in the server program's place,
+  // whether that program is Node or the Rust backend.
+  const program = path.join(app, 'Contents', 'Resources', 'node-runtime');
+  fs.renameSync(program, `${program}-itself`);
+  fs.writeFileSync(program, '#!/bin/sh\nTRADE_LOGIN_REQUIRED=0 exec "$0-itself" "$@"\n', { mode:0o755 });
   const version = execFileSync('/usr/bin/defaults', ['read', path.join(app, 'Contents', 'Info'), 'CFBundleShortVersionString'], { encoding:'utf8' }).trim();
   const run = launch(app, version, 'bar');
   const script = (...lines) => execFileSync('/usr/bin/osascript', lines.flatMap(line => ['-e', line]), { encoding:'utf8', timeout:30000 }).trim();

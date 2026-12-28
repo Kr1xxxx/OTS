@@ -373,6 +373,13 @@ impl Options<'_> {
     }
 }
 
+/// Connects, agrees on a cipher and hangs up: no request, so no key and no data (examples/handshake.rs).
+pub fn handshake(url: &Url, options: &Options) -> Result<String, Failure> {
+    let wire = Wire::open(url, options)?;
+    let agreed = wire.tls.as_ref().and_then(|tls| Some(format!("{:?} {:?}", tls.protocol_version()?, tls.negotiated_cipher_suite()?.suite())));
+    Ok(agreed.unwrap_or_else(|| "no TLS".into()))
+}
+
 /// One request and its answer, whatever its status. Plain http only where the caller allows it.
 pub fn exchange(url: &Url, options: &Options) -> Result<Answer, Failure> {
     let head = head(url, options)?;

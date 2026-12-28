@@ -3,9 +3,10 @@ use crate::ai_usage::AiUsage;
 use crate::app_settings::{self, AppSettings};
 use crate::company_login::{self, CompanyLogin};
 use crate::costs::Costs;
+use crate::data::Data;
 use crate::db::Db;
 use crate::error::{Error, Result, friendly_save_error, http_error};
-use crate::guard::{Guard, check_fetch_site, check_json_content_type, read_body, read_json_body, respond, respond_json};
+use crate::guard::{Guard, check_fetch_site, check_json_content_type, read_json_body, respond, respond_json};
 use crate::http::{Body, Request, Response};
 use crate::js::{JsStr, Maybe, Obj, Value, date, number, uri};
 use crate::my_tasks::MyTasks;
@@ -44,6 +45,7 @@ pub struct App {
     login: Arc<CompanyLogin>,
     storage: SharedStorage,
     online: Online,
+    data: Data,
 }
 
 /// A query parameter, `""` when it is missing.
@@ -76,13 +78,15 @@ impl App {
             app_version: company_login::app_version(&resources_dir),
         }));
         let storage = SharedStorage::new(Storage::new(paths));
+        let online = Online::from_env(&storage, &login, resources_dir.clone());
         App {
             port,
             guard: Guard::new(port, &random_unless(env("TRADE_API_TOKEN"), &node::random_bytes::<32>())),
             instance_nonce: random_unless(env("TRADE_INSTANCE_NONCE"), &node::random_bytes::<24>()),
             app_updated_at: node::mtime_ms(&html_file).map(date::iso_string),
             html_file,
-            online: Online::from_env(&storage, &login, port, resources_dir),
+            data: Data::from_env(&storage, &online.sync, resources_dir),
+            online,
             login,
             storage,
         }
@@ -162,6 +166,9 @@ impl App {
         if let Some(answer) = self.online.route(&request.method, path, &url, body)? {
             return Ok(respond_json(200, &answer));
         }
+        if let Some((status, answer)) = self.data.route(&request.method, path, body)? {
+            return Ok(respond_json(status, &answer));
+        }
         match (request.method.as_str(), path) {
             ("GET", "/api/login") => {
                 let mut answer = obj! { "ok" => true };
@@ -190,11 +197,6 @@ impl App {
                 let mut storage = self.storage();
                 storage.ensure()?;
                 Ok(respond_json(200, &obj! { "ok" => true, "revision" => storage.current_revision() }))
-            }
-            _ if NOT_PORTED.contains(&format!("{} {path}", request.method).as_str()) => {
-                // The limits of the body are checked already.
-                read_body(body, path)?;
-                Ok(respond_json(501, &obj! { "ok" => false, "message" => "not ported yet" }))
             }
             _ => Ok(respond_json(404, &obj! { "ok" => false, "message" => "not found" })),
         }
@@ -244,8 +246,7 @@ impl App {
         let body = read_json_body(body, path, false)?;
         let mut storage = self.storage();
         let mut answer = write(storage.store(name, prepare)?, &body)?;
-        // R4: storage.automatic_backup()
-        answer.set("backup", obj! { "ok" => false, "message" => "not ported yet" });
+        answer.set("backup", storage.automatic_backup());
         Ok(Some(answer))
     }
 
@@ -413,25 +414,3 @@ fn failure(error: &Error) -> Response {
     }
     response
 }
-
-/// Routes the Node server has and this one does not yet. scripts/server-diff.js counts them and compares the rest.
-const NOT_PORTED: &[&str] = &[
-    "GET /api/backup-settings",
-    "GET /api/backups",
-    "GET /api/data",
-    "GET /api/storage-usage",
-    "POST /api/attachments",
-    "POST /api/backup-before-change",
-    "POST /api/backup-preview",
-    "POST /api/backup-settings",
-    "POST /api/check-attachments",
-    "POST /api/choose-backup-folder",
-    "POST /api/delete-attachments",
-    "POST /api/export-file",
-    "POST /api/manual-backup",
-    "POST /api/open-attachment-folder",
-    "POST /api/open-data-folder",
-    "POST /api/open-url",
-    "POST /api/restore-backup",
-    "POST /api/save",
-];

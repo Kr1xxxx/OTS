@@ -1,6 +1,16 @@
 //! Numbers the way JavaScript writes, reads and rounds them. A JavaScript number is always an f64.
 use super::string::js_trim;
 
+/// The decimal digits of a finite number and the power of ten of the first: as few digits as still give this number back,
+/// and of those texts the closest, a tie going to the even digit. Rust's own shortest text sends such a tie up.
+fn shortest(x: f64) -> (String, i32) {
+    let shortest = format!("{:e}", x.abs());
+    let count = shortest.bytes().take_while(|b| *b != b'e').filter(u8::is_ascii_digit).count();
+    let text = format!("{:.*e}", count - 1, x.abs());
+    let (mantissa, exponent) = text.split_once('e').unwrap_or((&text, "0"));
+    (mantissa.replace('.', ""), exponent.parse().unwrap_or(0))
+}
+
 /// `String(x)`
 pub fn number_to_string(x: f64) -> String {
     if x.is_nan() {
@@ -15,15 +25,9 @@ pub fn number_to_string(x: f64) -> String {
     if x.fract() == 0.0 && x.abs() < 1e15 {
         return (x as i64).to_string();
     }
-    // As few digits as still give this number back, and of those texts the closest, a tie going to the even digit. Rust's
-    // own shortest text sends such a tie up.
-    let shortest = format!("{:e}", x.abs());
-    let count = shortest.bytes().take_while(|b| *b != b'e').filter(u8::is_ascii_digit).count();
-    let text = format!("{:.*e}", count - 1, x.abs());
-    let (mantissa, exponent) = text.split_once('e').unwrap_or((&text, "0"));
-    let digits: String = mantissa.chars().filter(|c| *c != '.').collect();
+    let (digits, exponent) = shortest(x);
     let count = digits.len() as i32;
-    let point = exponent.parse::<i32>().unwrap_or(0) + 1;
+    let point = exponent + 1;
     let body = if count <= point && point <= 21 {
         format!("{digits}{}", "0".repeat((point - count) as usize))
     } else if 0 < point && point <= 21 {
@@ -160,12 +164,9 @@ pub fn is_safe_integer(x: f64) -> bool {
 /// `x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })` for a finite number: rounded from its
 /// shortest decimal form, half away from zero, so 1.005 gives 1.01 where `toFixed` gives 1.00.
 pub fn with_cents(x: f64) -> String {
-    let shortest = format!("{:e}", x.abs());
-    let (digits, exponent) = shortest.split_once('e').unwrap_or((&shortest, "0"));
-    let digits = digits.replace('.', "");
+    let (digits, exponent) = shortest(x);
     // The digits up to the cents, as a whole number of them.
-    let whole = exponent.parse::<i32>().unwrap_or(0) + 1;
-    let kept = whole + 2;
+    let kept = exponent + 3;
     let digit = |at: i32| digits.as_bytes().get(usize::try_from(at).unwrap_or(usize::MAX)).copied().unwrap_or(b'0');
     let mut cents: Vec<u8> = (0..kept.max(0)).map(digit).collect();
     if kept >= 0 && digit(kept) >= b'5' {

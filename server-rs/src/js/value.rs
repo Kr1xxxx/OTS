@@ -64,9 +64,17 @@ impl Obj {
     }
 
     pub fn get_mut(&mut self, key: &str) -> Option<&mut Value> {
-        match array_index(key.as_bytes()) {
+        self.get_bytes_mut(key.as_bytes())
+    }
+
+    pub fn get_js_mut(&mut self, key: &JsStr) -> Option<&mut Value> {
+        self.get_bytes_mut(key.bytes())
+    }
+
+    fn get_bytes_mut(&mut self, key: &[u8]) -> Option<&mut Value> {
+        match array_index(key) {
             Some(index) => self.indexes.get_mut(&index),
-            None => self.names.get_mut(key.as_bytes()),
+            None => self.names.get_mut(key),
         }
     }
 
@@ -234,6 +242,8 @@ pub trait Maybe<'a> {
     fn text_or_empty(&self) -> JsStr;
     /// `Number(value)`, NaN for a missing one.
     fn number(&self) -> f64;
+    /// The items of an array, none for anything else.
+    fn items(&self) -> &'a [Value];
 }
 
 impl<'a> Maybe<'a> for Option<&'a Value> {
@@ -248,6 +258,9 @@ impl<'a> Maybe<'a> for Option<&'a Value> {
     }
     fn number(&self) -> f64 {
         self.map_or(f64::NAN, Value::to_number)
+    }
+    fn items(&self) -> &'a [Value] {
+        self.and_then(Value::as_arr).unwrap_or_default()
     }
 }
 

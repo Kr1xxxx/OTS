@@ -85,12 +85,8 @@ fn money(value: Field) -> f64 {
     Some(value.number()).filter(|number| number.is_finite()).unwrap_or(0.0)
 }
 
-fn items(value: Field<'_>) -> &[Value] {
-    value.and_then(Value::as_arr).unwrap_or_default()
-}
-
 fn list(many: Field, one: Field) -> Vec<Value> {
-    let texts: Vec<JsStr> = if items(many).is_empty() { vec![text(one)] } else { items(many).iter().map(|item| text(Some(item))).collect() };
+    let texts: Vec<JsStr> = if many.items().is_empty() { vec![text(one)] } else { many.items().iter().map(|item| text(Some(item))).collect() };
     texts.into_iter().filter(|text| !text.is_empty()).map(Value::Str).collect()
 }
 
@@ -108,7 +104,7 @@ fn join(parts: impl IntoIterator<Item = JsStr>, separator: &str) -> JsStr {
 /// 来财 has no lines of goods: name, spec and quantity follow the lines of the order's detail. No unit prices, because not
 /// everybody there may see amounts.
 fn order_detail(order: &Obj) -> JsStr {
-    let goods = items(order.get("items")).iter().map(|item| {
+    let goods = order.get("items").items().iter().map(|item| {
         let quantity = text(item.get("qty"));
         let mut times = JsStr::new();
         if !quantity.is_empty() {
@@ -144,7 +140,7 @@ fn customer_payload(order: &Obj, profile: &Obj) -> Obj {
 pub fn order_payload(order: &Obj, profile: &Obj) -> Obj {
     let or = |text: JsStr, other: &str| if text.is_empty() { other.into() } else { text };
     let created_at = Some(day(order.get("createdAt"))).filter(|day| !day.is_empty()).unwrap_or_else(|| day(order.get("updated")));
-    let shipments = items(order.get("shipments")).iter().filter_map(|item| {
+    let shipments = order.get("shipments").items().iter().filter_map(|item| {
         let number = text(item.get("trackingNumber"));
         let shipment = || obj! { "number" => &number, "carrier" => text(item.get("carrier")), "shipped_at" => day(item.get("shippedAt")) };
         (!number.is_empty()).then(|| shipment().into())
@@ -189,7 +185,7 @@ fn fingerprint(payload: &Obj, in_laicai: &str) -> String {
 /// The pictures that lie on this Mac; an attachment that is only a link is not sent.
 fn picture_urls(order: &Obj) -> Vec<JsStr> {
     let mut urls: Vec<JsStr> = Vec::new();
-    for item in items(order.get("attachments")) {
+    for item in order.get("attachments").items() {
         let url = text(item.get("fileUrl"));
         if url.to_utf8().starts_with("/attachments/") && !urls.contains(&url) {
             urls.push(url);
@@ -199,7 +195,7 @@ fn picture_urls(order: &Obj) -> Vec<JsStr> {
 }
 
 fn picture_name(order: &Obj, url: &JsStr) -> JsStr {
-    let item = items(order.get("attachments")).iter().find(|item| text(item.get("fileUrl")) == *url);
+    let item = order.get("attachments").items().iter().find(|item| text(item.get("fileUrl")) == *url);
     let name = text(item.and_then(|item| item.get("name"))).head(100);
     if name.is_empty() { "image".into() } else { name }
 }
@@ -455,7 +451,7 @@ fn take_batch(payloads: Vec<Due>) -> (Vec<Due>, Vec<Due>) {
 
 /// The answers by the id of their order; of two for one order the last counts.
 fn results_of(data: &Value) -> HashMap<JsStr, &Obj> {
-    let results = items(data.get("results")).iter().filter_map(Value::as_obj);
+    let results = data.get("results").items().iter().filter_map(Value::as_obj);
     results.filter_map(|result| Some((result.get("id")?.as_str()?.clone(), result))).collect()
 }
 
@@ -745,7 +741,7 @@ impl LaicaiSync {
         }
         let sha = node::hex(&Sha256::digest(&bytes));
         let sent = || obj! { "sha" => &sha };
-        if items(row.result.get("have_files")).iter().any(|known| is_text(Some(known), &sha)) || row.files.values().any(|file| is_text(file.get("sha"), &sha)) {
+        if row.result.get("have_files").items().iter().any(|known| is_text(Some(known), &sha)) || row.files.values().any(|file| is_text(file.get("sha"), &sha)) {
             return done(sent());
         }
         {
@@ -1000,14 +996,14 @@ impl LaicaiSync {
         let changed = || http_error(409, "这张单的情况变了，请再看一下");
         let row = row.ok_or_else(changed)?;
         let asked = if row.state == "needs-answer" { row.result.get("status").and_then(Value::as_str).map(|asked| asked.to_string()).unwrap_or_default() } else { String::new() };
-        let (locked, open): (Vec<&Value>, Vec<&Value>) = items(row.result.get("conflicts")).iter().partition(|item| item.get("locked").truthy());
+        let (locked, open): (Vec<&Value>, Vec<&Value>) = row.result.get("conflicts").items().iter().partition(|item| item.get("locked").truthy());
         let fields = |items: &[&Value]| items.iter().map(|item| item.get("field").cloned().into()).collect::<Vec<Value>>();
         let given = match (asked.as_str(), choice.as_str()) {
             ("possible_duplicate", "same") => None,
             (_, "same") if row.same_number() => None,
             ("customer_choice", "customer") => {
                 let id = body.get("customerId");
-                let mut offered = items(row.result.get("candidates")).iter();
+                let mut offered = row.result.get("candidates").items().iter();
                 if !offered.any(|item| item.get("id") == id && is_text(item.get("where"), "live")) {
                     return Err(changed());
                 }
@@ -1029,7 +1025,7 @@ impl LaicaiSync {
                 }
                 Some(given)
             }
-            ("conflict", "laicai") => Some(obj! { "keep_lai" => fields(&items(row.result.get("conflicts")).iter().collect::<Vec<_>>()) }),
+            ("conflict", "laicai") => Some(obj! { "keep_lai" => fields(&row.result.get("conflicts").items().iter().collect::<Vec<_>>()) }),
             _ => return Err(changed()),
         };
         let updated_at = self.now();
@@ -1119,7 +1115,7 @@ impl LaicaiSync {
                     "status" => if status.is_empty() { "retry".into() } else { status },
                     "customer" => field(result, "customer"),
                     "message" => field(result, "message"),
-                    "candidates" => items(result.get("candidates")).to_vec(),
+                    "candidates" => result.get("candidates").items().to_vec(),
                 }
                 .into()
             }));

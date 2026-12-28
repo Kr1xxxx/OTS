@@ -31,6 +31,8 @@ fn main() {
     app.move_old_keys().unwrap_or_else(|error| fail(&error));
     let opened = app.storage().initialize();
     opened.unwrap_or_else(|error| fail(&error));
+    let cleaned = app.storage().clean_up_attachments();
+    cleaned.unwrap_or_else(|error| fail(&error));
 
     // A port that is taken ends the program at once with a code of its own: the Mac app tries the next port.
     let listener = TcpListener::bind(("127.0.0.1", app.port)).unwrap_or_else(|error| {

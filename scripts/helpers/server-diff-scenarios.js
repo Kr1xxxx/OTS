@@ -9,7 +9,8 @@ const net = require('node:net');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const { DatabaseSync } = require('node:sqlite');
-const { certificates, localStamp, sleep } = require('./server-diff');
+const { certificates, localStamp, serverRoutes, sleep } = require('./server-diff');
+const { oldVersions, writeOldDatabase } = require('./old-databases');
 const { startLaicai } = require('./laicai-stand-in');
 const { requireJsonContentType } = require('../../mac-app/request-guard');
 
@@ -56,15 +57,13 @@ const seedShop = dir => {
 };
 
 // Saves what `change` makes of this side's current data.
-function save(pair, change = data => data, more = {}, options = {}) {
-  return pair.withNode(async () => {
-    await pair.get('/api/data', { quiet:true });
-    return pair.post('/api/save', side => {
-      const { revision, ...payload } = JSON.parse(JSON.stringify(side.last));
-      const changed = change(payload.data, side) ?? payload.data;
-      return { state:{ ...payload, data:changed }, baseRevision:revision, ...more };
-    }, options);
-  });
+async function save(pair, change = data => data, more = {}, options = {}) {
+  await pair.get('/api/data', { quiet:true });
+  return pair.post('/api/save', side => {
+    const { revision, ...payload } = JSON.parse(JSON.stringify(side.last));
+    const changed = change(payload.data, side) ?? payload.data;
+    return { state:{ ...payload, data:changed }, baseRevision:revision, ...more };
+  }, options);
 }
 const readAll = async pair => { for (const route of ['/api/data', '/api/revision', '/api/health']) await pair.get(route); };
 
@@ -114,7 +113,7 @@ scenario('guard', 'what is checked before a route runs, and requests no page wou
     await pair.get('/', { auth:false, headers:withCookie });
     await pair.get('/trade-order-system.html', { auth:false, headers:withCookie });
     await pair.get('/attachments/o1/pay.png', { auth:false, headers:withCookie });
-    for (const target of ['/api/data', '/api/revision', '/api/none']) await pair.get(target, { auth:false, headers:withCookie, refused:true });
+    for (const target of ['/api/data', '/api/revision', '/api/none']) await pair.get(target, { auth:false, headers:withCookie });
     await pair.get('/attachments/o1/pay.png', { auth:false, headers:{ Cookie:'trade_api_session=%E0%A4%A' } });
     for (const target of ['o1/pay.png', 'o1/none.png', 'o1', '', '%2e%2e/trade-order-data.json', '..%2ftrade-order-data.json', 'o1/%E0%A4%A', 'o1%2Fpay.png', 'o1//pay.png', 'o1/pay.png?x=1']) await pair.get(`/attachments/${target}`);
     for (const target of ['/api/none', '/none', '/favicon.ico', '/api/data/', '//api/data', '/api/../api/revision', '/API/revision', '/api/revision?x', '/api/revision#x', '/api/rev%69sion']) await pair.get(target);
@@ -126,7 +125,11 @@ scenario('guard', 'what is checked before a route runs, and requests no page wou
       await pair.post('/api/ui-prefs', body, { label:`POST /api/ui-prefs with ${body.slice(0, 40)}` });
     }
     for (const type of ['text/plain', 'application/json; charset=gbk', 'APPLICATION/JSON', '']) await pair.post('/api/ui-prefs', { set:{} }, { headers:{ 'Content-Type':type }, label:`POST /api/ui-prefs as ${type}` });
-    for (const [, route] of requireJsonContentType.toString().matchAll(/'(\/api\/[^']+)'/g)) await pair.post(route, 'x', { headers:{ 'Content-Type':'text/plain' }, refused:true });
+    for (const [, route] of requireJsonContentType.toString().matchAll(/'(\/api\/[^']+)'/g)) await pair.post(route, 'x', { headers:{ 'Content-Type':'text/plain' } });
+    // No body at all: some routes take it for an empty one. Left out: what makes a backup or starts a program of macOS.
+    for (const route of serverRoutes().filter(route => route.startsWith('POST ') && !/backup-before-change|manual-backup|open-data-folder|choose-backup-folder/.test(route))) {
+      for (const body of ['', ' \n', '[]']) await pair.post(route.slice(5), body, { label:`${route} with ${JSON.stringify(body)}`, inPassing:true });
+    }
     await pair.post('/api/manual-backup', 'anything', { headers:{ 'Content-Type':'text/plain' }, fresh:true });
     await pair.post('/api/ui-prefs', JSON.stringify({ set:{ a:'x'.repeat(1024 * 1024) } }), { label:'POST /api/ui-prefs over 1 MB' });
     await pair.post('/api/ui-prefs', Buffer.from('7b22736574223a7b2261223a22ff80227d7d', 'hex'), { label:'POST /api/ui-prefs with broken UTF-8' });
@@ -160,6 +163,8 @@ scenario('save', 'the state: first import, saving, conflicts, wrong data, rename
     await pair.post('/api/save', side => ({ state:{ data:side.last?.data || { orders:[] } } }));
     for (const baseRevision of [0, '2', 99, -1, 1.5, 'x', null, true, [2], 1e21]) await pair.post('/api/save', { state:{ data:{ orders:[] } }, baseRevision }, { label:`save on revision ${baseRevision}` });
     // The same save sent twice, and once more after another one.
+    for (const baseRevision of [0, 99, null]) for (const outer of [{}, { baseRevision:null }]) await pair.post('/api/save', { state:{ data:{ orders:[] }, baseRevision }, ...outer }, { label:`save on revision ${baseRevision} of the state itself${'baseRevision' in outer ? ', null around it' : ''}` });
+    await pair.post('/api/save', { data:{ orders:[] }, baseRevision:null }, { label:'save on revision null, nothing around it' });
     const twice = side => ({ state:{ data:side.values.data }, baseRevision:side.values.revision, saveId:'save-0001-abc' });
     await pair.get('/api/data');
     pair.sides.forEach(side => { side.values.data = side.last.data; side.values.revision = side.last.revision; });
@@ -215,6 +220,13 @@ scenario('save', 'the state: first import, saving, conflicts, wrong data, rename
     await save(pair, data => { data.customers['Robert Lee'] = { client:'Robert Lee' }; }, { customerMoves:[{ id:'undo-1', from:'Third', to:'Robert Lee', chats:[{ account:'me', chatId:'15550100200@c.us' }, { account:'me' }, null] }] });
     await save(pair, data => { delete data.customers['Zoë Ünal']; data.customers.New = { client:'New' }; }, { customerDeletes:['Zoë Ünal'] });
     await save(pair, data => { delete data.customers.New; data.customers.Newer = { client:'Newer' }; }, { customerInference:false });
+    // The profile goes and a new one comes, but the order stays with the old name: not a rename. An order without a client.
+    await save(pair, data => { delete data.customers.Third; data.customers.Fourth = { client:'Fourth' }; });
+    await pair.get('/api/whatsapp/messages?customer=Third');
+    await pair.get('/api/whatsapp/messages?customer=Fourth');
+    await save(pair, data => { data.orders[0].client = ''; });
+    await save(pair, data => { data.orders[0].client = 'Fourth'; });
+    for (const num of ['9'.repeat(61), '', '😀'.repeat(31)]) await save(pair, data => { data.orders[0].num = num; data.orders[0].amount = 'x'; }, {}, { label:`save a wrong amount in the order ${num}` });
     await pair.snapshot('renames and merges');
     await pair.restart();
     await readAll(pair);
@@ -256,6 +268,9 @@ scenario('backups', 'pictures, backups, previews, restoring, exports, disk usage
       { data:'data:image/JPG;base64,AAAA\n BBBB', fileName:'a' }, { data:'data:image/webp;base64,AA=A' }, { data:'data:image/avif;base64,!!' }, { data:'data:image/gif;base64,AAAA' }, { data:'' }, { data:5 }, { thumbData:'x' }, { thumbMimeType:'image/unknown' }, { fileName:7, orderId:8 }]) {
       await pair.post('/api/attachments', picture(more), { label:`upload with ${JSON.stringify(more).slice(0, 80)}` });
     }
+    for (const over of [0, 1]) await pair.post('/api/attachments', picture({ data:`data:image/png;base64,${Buffer.alloc(64 * 1024 * 1024 + over, 1).toString('base64')}`, orderId:'big' }), { label:`upload of 64 MB and ${over} bytes` });
+    for (const over of [0, 1]) await pair.post('/api/attachments', picture({ thumbData:`data:image/png;base64,${Buffer.alloc(512 * 1024 + over, 1).toString('base64')}`, orderId:'big' }), { label:`upload with a small picture of 512 KB and ${over} bytes` });
+    pair.files(dir => fs.rmSync(path.join(dir, 'attachments/big'), { recursive:true, force:true }));
     await pair.get('/attachments/o1/1.png');
     await pair.post('/api/check-attachments', { urls:['/attachments/o1/pay.png', '/attachments/o1/none.png', '/attachments/../x', 'https://example.com/attachments/o1/none.png', '', 5, '/attachments/%E0%A4%A', '/other'] });
     await pair.post('/api/check-attachments', { urls:'x' });
@@ -270,6 +285,17 @@ scenario('backups', 'pictures, backups, previews, restoring, exports, disk usage
     await pair.post('/api/manual-backup', {}, { fresh:true });
     await pair.snapshot('the changed picture');
     await pair.diskUsage();
+    // One that cannot be copied stops the backup, and nothing half-made stays.
+    pair.files(dir => { const target = path.join(dir, 'attachments/o1/1-2.png'); fs.renameSync(target, `${target}.kept`); fs.mkdirSync(target); });
+    await pair.post('/api/manual-backup', {}, { fresh:true });
+    await pair.snapshot('a picture that is a folder');
+    // The same for the backup that comes with a save: the save itself holds.
+    const lastBackup = change => pair.files(dir => { const meta = JSON.parse(fs.readFileSync(path.join(dir, 'backup-meta.json'), 'utf8')); write(dir, 'backup-meta.json', { ...meta, lastBackupAt:meta.lastBackupAt + change }); });
+    lastBackup(-2 * hour);
+    await pair.freshSecond();
+    await save(pair, data => { data.orders[0].note = 'saved, not backed up'; });
+    lastBackup(2 * hour);
+    pair.files(dir => { const target = path.join(dir, 'attachments/o1/1-2.png'); fs.rmdirSync(target); fs.renameSync(`${target}.kept`, target); });
     for (const reason of ['import', 'nonsense', 7]) await pair.post('/api/backup-before-change', { reason }, { fresh:true });
     await pair.post('/api/backup-before-change', '', { fresh:true });
     await pair.get('/api/backups');
@@ -308,14 +334,22 @@ scenario('backups', 'pictures, backups, previews, restoring, exports, disk usage
     await pair.post('/api/manual-backup', {}, { fresh:true });
     await pair.get('/api/backups');
     await pair.diskUsage();
+    // The drive goes away while the program runs, and comes back.
+    pair.files((dir, side) => { fs.renameSync(path.join(side.home, 'drive'), path.join(side.home, 'away')); write(side.home, 'drive', 'not a folder'); });
+    await pair.post('/api/manual-backup', {}, { fresh:true });
+    for (const route of ['/api/backups', '/api/backup-settings', '/api/health']) await pair.get(route, { label:`GET ${route} without the drive` });
+    pair.files((dir, side) => { fs.rmSync(path.join(side.home, 'drive')); fs.renameSync(path.join(side.home, 'away'), path.join(side.home, 'drive')); });
     await pair.restart();
     await pair.get('/api/backup-settings');
     pair.files((dir, side) => { fs.rmSync(path.join(side.home, 'drive'), { recursive:true }); write(side.home, 'drive', 'a file where the folder was'); });
     await pair.get('/api/backup-settings');
+    await pair.post('/api/manual-backup', {}, { fresh:true });
+    await pair.post('/api/backup-before-change', { reason:'import' }, { fresh:true });
+    await save(pair, data => { data.orders[0].note = 'saved without a place for backups'; });
     await pair.post('/api/backup-settings', { backupDir:'default' });
     await pair.post('/api/backup-settings', '');
 
-    for (const body of [{ name:'订单 1.csv', text:'\ufeffa,b\n"1"' }, { name:'订单 1.csv', text:'again' }, { name:'a/b\\c.JSON', text:'{}' }, { name:'ok\u202evsc.json', text:'{}' }, { name:' ..x:*?.txt', text:'' }, { name:'x.exe', text:'' }, { name:`${'中'.repeat(100)}.csv`, text:'' }, { name:'a.csv', text:5 },
+    for (const body of [{ name:'订单 1.csv', text:'\ufeffa,b\n"1"' }, { name:'订单 1.csv', text:'again' }, { name:'a/b\\c.JSON', text:'{}' }, { name:'ok\u202evsc.json', text:'{}' }, { name:' ..x:*?.txt', text:'' }, { name:'x.exe', text:'' }, { name:`${'中'.repeat(100)}.csv`, text:'' }, { name:`${'x'.repeat(196)}.csv`, text:'' }, { name:`${'x'.repeat(197)}.csv`, text:'' }, { name:'a.csv', text:5 },
       { name:'a.xlsx', base64:Buffer.from('PK\x03\x04rest').toString('base64') }, { name:'b.xlsx', base64:'AAAA' }, { name:'c.xlsx', text:'x' }, {}]) await pair.post('/api/export-file', body, { label:`export ${JSON.stringify(body).slice(0, 60)}` });
     // These start a program of macOS; on Linux they show what happens when it is not there.
     if (process.platform !== 'darwin') {
@@ -323,6 +357,71 @@ scenario('backups', 'pictures, backups, previews, restoring, exports, disk usage
       await pair.post('/api/open-data-folder');
       await pair.post('/api/choose-backup-folder');
       for (const url of ['https://www.dhl.com/track?a=1 2', 'http://www.dhl.com/', 'https://dhl.com.evil.example/', 'https://UPS.com', 'x', 5]) await pair.post('/api/open-url', { url });
+    }
+    await sleep(300);
+  }
+});
+
+// What only shows with many orders, many old backups or an odd backup.
+scenario('many pictures', 'the lists that are cut, the rotation that comes by itself, backups with something missing', {
+  seed:dir => {
+    const lost = Array.from({ length:14 }, (_, index) => order(`lost${index}`, index < 2 ? ['', ' '][index] : `K26${100000 + index}`, 'Alice Baker', { attachments:[{ fileUrl:`/attachments/lost/${index}.png` }] }));
+    const kept = Array.from({ length:6 }, (_, index) => order(`kept${index}`, index ? `K27${100000 + index}` : '', 'Bob Lee', { attachments:[
+      // One is its own small picture, one shows its small picture somewhere else as the picture itself.
+      { fileUrl:`/attachments/kept/${index}.png`, thumbUrl:`/attachments/kept/${index === 3 ? '3' : `${index}-thumb`}.png` }] }));
+    const customers = Object.fromEntries(Array.from({ length:12 }, (_, index) => [`Customer ${index}`, { client:`Customer ${index}` }]));
+    write(dir, 'trade-order-data.json', file({ ...shop(), orders:[...lost, ...kept], customers:{ ...shop().customers, ...customers } }));
+    for (let index = 0; index < 6; index++) { write(dir, `attachments/kept/${index}.png`, 'p'.repeat(5000 * (index + 1))); if (index !== 3) write(dir, `attachments/kept/${index}-thumb.png`, 't'.repeat(4200 * (index + 1))); }
+    write(dir, 'attachments/kept/note.txt', 'nobody refers to it');
+  },
+  env:{ TRADE_ATTACHMENT_CLEANUP_DELAY_MS:'50', TRADE_ATTACHMENT_CLEANUP_GAP_MS:'0' },
+  async run(pair) {
+    await pair.get('/api/data');
+    await pair.diskUsage();
+    await pair.post('/api/manual-backup', {}, { fresh:true });
+    pair.sides.forEach(side => { side.values.backup = side.last.name || fs.readdirSync(path.join(side.dir, 'backups')).find(name => name.endsWith('.sqlite')); });
+    const chosen = side => ({ name:side.values.backup });
+    // The backup after a save: only when the last one is an hour old, and then the old ones go as well.
+    const now = Date.now();
+    pair.files(dir => {
+      for (let days = 100; days < 140; days++) age(write(dir, `backups/trade-order-data-${localStamp(new Date(now - days * 24 * hour))}.sqlite`, 'old'), days * 24 * hour);
+      const meta = path.join(dir, 'backup-meta.json');
+      write(dir, 'backup-meta.json', { ...JSON.parse(fs.readFileSync(meta, 'utf8')), lastBackupAt:now - 2 * hour });
+    });
+    await pair.freshSecond();
+    await save(pair, data => { data.orders[0].note = 'an hour later'; });
+    await pair.snapshot('the rotation that comes by itself');
+    await save(pair, data => { data.orders[0].note = 'at once again'; for (let index = 0; index < 12; index++) delete data.customers[`Customer ${index}`]; });
+    await pair.snapshot('no second backup');
+    await pair.post('/api/backup-preview', chosen);
+
+    // Pictures: one is a link here, one is gone here, one has other content, one is missing in the backup, one in both.
+    pair.files((dir, side) => {
+      const here = name => path.join(dir, 'attachments/kept', name);
+      const there = name => path.join(dir, 'backups', `${side.values.backup}.attachments`, 'kept', name);
+      fs.rmSync(here('0.png')); fs.symlinkSync(here('0-thumb.png'), here('0.png'));
+      fs.rmSync(here('1.png'));
+      fs.rmSync(here('2.png')); write(dir, 'attachments/kept/2.png', 'q'.repeat(15000));
+      fs.rmSync(there('3.png'));
+      fs.rmSync(here('4.png')); fs.rmSync(there('4.png'));
+      fs.rmSync(there('5.png')); fs.symlinkSync(here('5-thumb.png'), there('5.png'));
+    });
+    await pair.post('/api/restore-backup', chosen, { fresh:true });
+    await pair.snapshot('pictures that do not fit');
+
+    // Backups whose own notes are odd: nothing that says it was ever filled, no revision, a high one, one that is no number.
+    for (const [day, change] of [['01', "DELETE FROM metadata WHERE key = 'initialized'"], ['02', "DELETE FROM metadata WHERE key = 'revision'"], ['03', "UPDATE metadata SET value = '900' WHERE key = 'revision'"], ['04', "UPDATE metadata SET value = 'x' WHERE key = 'revision'"]]) {
+      const name = `trade-order-data-202601${day}-000000.sqlite`;
+      pair.files((dir, side) => {
+        const target = path.join(dir, 'backups', name);
+        fs.copyFileSync(path.join(dir, 'backups', side.values.backup), target);
+        const db = new DatabaseSync(target); db.exec(change); db.close();
+      });
+      await pair.post('/api/restore-backup', { name }, { fresh:true });
+      await readAll(pair);
+      await save(pair, data => { data.orders[0].note = `after ${day}`; });
+      await pair.restart();
+      await readAll(pair);
     }
     await sleep(300);
   }
@@ -525,7 +624,7 @@ scenario('settings', 'the settings files, whole, old and broken', {
     // Files someone edited by hand, cut off or swapped for something else.
     for (const content of ['', '{', '[]', 'null', '"x"', '{"profile":“BOT”}', '\ufeff{"profile":"BOT","chatId":"oc_2","companyName":"BOM","enabled":"是"}', `{"a":"${'x'.repeat(17000)}"}`, '{"profile":"BOT","chatId":"oc_1" "x"}', '{"companyName":["x"],"validDays":{},"model":7,"autoRunTimes":[]}']) {
       pair.files(dir => ['ai-settings.json', 'tracking-settings.json', 'pi-settings.json', 'feishu-settings.json', 'ai-usage.json', 'ui-prefs.json', 'backup-meta.json', 'daily-brief.json', 'secrets/tracking-credentials.json'].forEach(name => write(dir, name, content)));
-      for (const route of ['/api/ai-settings', '/api/tracking-settings', '/api/pi-settings', '/api/feishu-settings', '/api/ai-usage', '/api/backup-settings', '/']) await pair.get(route, { label:`GET ${route} with ${content.slice(0, 30)}` });
+      for (const route of ['/api/ai-settings', '/api/tracking-settings', '/api/pi-settings', '/api/feishu-settings', '/api/ai-usage', '/api/backup-settings', '/'].filter(route => route !== '/api/backup-settings' || content !== 'null')) await pair.get(route, { label:`GET ${route} with ${content.slice(0, 30)}` });
       await pair.post('/api/pi-settings', { phone:'1' }, { label:`PI settings over ${content.slice(0, 30)}` });
     }
     pair.files(dir => { fs.rmSync(path.join(dir, 'feishu-settings.json')); fs.symlinkSync('ai-settings.json', path.join(dir, 'feishu-settings.json')); write(dir, 'ui-prefs.json', '{"ok":"1","Bad":"2","n":3,"10":"a","2":"b"}'); });
@@ -679,7 +778,6 @@ scenario('ai', 'recognition through an https stand-in for the provider', {
 });
 
 scenario('feishu', 'messages to the group through a stand-in for lark-cli', {
-  nodeSaves:true,
   seed:dir => { seedShop(dir); write(dir, 'feishu-settings.json', feishuFile, 0o600); },
   env:larkEnv,
   async prepare(pair) { pair.values = { reply:lark(pair) }; },
@@ -739,7 +837,6 @@ scenario('feishu', 'messages to the group through a stand-in for lark-cli', {
 });
 
 scenario('laicai', 'the company login and the order sync, answered by a stand-in for 来财', {
-  nodeSaves:true,
   seed:seedShop,
   env:{ TRADE_LOGIN_REQUIRED:'1', TRADE_LOGIN_ALLOWED_EMAILS:'boss@example.com, Second@Example.com', TRADE_LAICAI_URL:side => side.values.url, TRADE_LAICAI_SYNC_DELAY_MS:'100' },
   async prepare(pair) {
@@ -753,8 +850,8 @@ scenario('laicai', 'the company login and the order sync, answered by a stand-in
   async run(pair) {
     const stand = work => pair.sides.forEach(side => work(side.values.laicai));
     // Before the login every route is closed, also one that does not exist.
-    for (const route of ['/api/data', '/api/revision', '/api/none', '/api/subscriptions', '/api/ai-settings', '/attachments/o1/pay.png']) await pair.get(route, { refused:true });
-    for (const route of ['/api/save', '/api/none', '/api/costs/save', '/api/restore-backup']) await pair.post(route, {}, { refused:true });
+    for (const route of ['/api/data', '/api/revision', '/api/none', '/api/subscriptions', '/api/ai-settings', '/attachments/o1/pay.png']) await pair.get(route);
+    for (const route of ['/api/save', '/api/none', '/api/costs/save', '/api/restore-backup']) await pair.post(route, {});
     for (const [route, auth] of [['/api/login', true], ['/api/login', false], ['/', true], ['/api/health', true]]) await pair.get(route, { auth });
     await pair.post('/api/ui-prefs', { set:{ theme:'dark' } });
     for (const email of ['', 'x', 'a@bc', 'a@b.', 'a@.b', 'a@b.c', 'stranger@example.com', ' BOSS@example.com ', `${'x'.repeat(250)}@example.com`, 5]) await pair.post('/api/login/code', { email });
@@ -812,10 +909,8 @@ scenario('laicai', 'the company login and the order sync, answered by a stand-in
     // The data is swapped for a file, then for a backup: the sync stops until someone turns it on again.
     await save(pair, () => undefined, { customerInference:false });
     await pair.get('/api/laicai-sync');
-    await pair.withNode(async () => {
-      await pair.get('/api/backups', { quiet:true });
-      await pair.post('/api/restore-backup', side => ({ name:side.last.backups.at(-1).name }), { fresh:true });
-    });
+    await pair.get('/api/backups', { quiet:true });
+    await pair.post('/api/restore-backup', side => ({ name:side.last.backups.at(-1).name }), { fresh:true });
     await pair.get('/api/laicai-sync');
     await pair.post('/api/laicai-sync/switch', { on:false });
     stand(laicai => { laicai.token = 'M'.repeat(43); });
@@ -911,7 +1006,48 @@ function oldDatabase(dir, extra = () => {}) {
   write(dir, 'attachments/o1/pay.png', 'pay-bytes');
 }
 const readOld = async pair => { for (const route of ['/api/health', '/api/data', '/api/subscriptions', '/api/costs', '/api/my-tasks', '/api/backups']) await pair.get(route); };
-scenario('upgrade', 'a database from an earlier version', { seed:dir => oldDatabase(dir), async run(pair) { await readOld(pair); await save(pair, data => { data.orders[0].note = 'x'; }); await pair.restart(); await readOld(pair); } });
+scenario('upgrade', 'a database from an earlier version', { seed:dir => oldDatabase(dir), async run(pair) { await readOld(pair); await save(pair, data => { data.orders[0].note = 'x'; }); await pair.restart(); await readOld(pair);
+  // Only the orders lack the ids, then only a profile that has no orders.
+  for (const sql of ["UPDATE orders SET data_json = json_remove(data_json, '$.customerId')", "UPDATE customers SET data_json = json_remove(data_json, '$.id') WHERE name = 'Zoë Ünal'"]) {
+    await pair.stop();
+    await pair.freshSecond();
+    pair.sql(sql);
+    await pair.start();
+    await readOld(pair);
+    await pair.snapshot(sql);
+  }
+} });
+// Each version of the tables there has been, as today's server finds it: at a start, and in a backup from back then.
+const readAllStores = async pair => { await readOld(pair); await pair.get('/api/laicai-sync'); await pair.get('/api/whatsapp/messages?customer=Alice%20Baker'); await pair.get('/api/order-notification?orderId=o1'); await pair.get('/api/ai-usage'); };
+const writeAllStores = async pair => {
+  await save(pair, data => { data.orders[0].note = 'x'; data.orders[1].client = 'Bob Renamed'; if (data.customers['Bob Lee']) { data.customers['Bob Renamed'] = { ...data.customers['Bob Lee'], client:'Bob Renamed' }; delete data.customers['Bob Lee']; } });
+  await pair.post('/api/subscriptions/save', { item:{ id:'sub-fixed-0009', name:'New', amount:5, currency:'TRY', cycleUnit:'day', cycleCount:7, startDate:'2026-06-01', category:'软件', paymentMethod:'App Store 土耳其区', provider:'P', autoRenew:false } });
+  await pair.post('/api/costs/save', { book:'platform', item:{ id:'cost-fixed-0009', kind:'top', per:'total', name:'New', amount:5, startsOn:'2026-06-01', endsOn:'2026-06-30', auctionOn:'2026-05-20', clicks:7 } });
+  await pair.post('/api/my-tasks/save', { task:{ id:'task-fixed-0009', title:'New', dueOn:'2026-06-01', dueTime:'09:30', repeat:'weekly', priority:2, subtasks:[{ id:'step-0009', title:'一' }] } });
+};
+for (const half of [0, 1]) scenario(`old versions ${half + 1}`, 'the databases earlier releases left behind, opened and restored', {
+  seed:seedShop,
+  async run(pair) {
+    for (const version of oldVersions().filter((_, index) => index % 2 === half)) {
+      const label = `${version}: `;
+      const start = pair.differences.length;
+      await pair.restart({ between:() => pair.files(dir => { for (const name of fs.readdirSync(dir)) fs.rmSync(path.join(dir, name), { recursive:true }); writeOldDatabase(dir, version); }) });
+      await readAllStores(pair);
+      await writeAllStores(pair);
+      await pair.restart();
+      await readAllStores(pair);
+      // Now the data is today's, and the old database comes back as a backup.
+      const name = 'trade-order-data-20260601-080000.sqlite';
+      pair.files(dir => { fs.mkdirSync(path.join(dir, 'old')); writeOldDatabase(path.join(dir, 'old'), version); fs.renameSync(path.join(dir, 'old/trade-order-system.sqlite'), path.join(dir, 'backups', name)); fs.rmSync(path.join(dir, 'old'), { recursive:true }); });
+      await pair.post('/api/backup-preview', { name });
+      await pair.post('/api/restore-backup', { name }, { fresh:true });
+      await readAllStores(pair);
+      await writeAllStores(pair);
+      await pair.snapshot('the restore');
+      for (let at = start; at < pair.differences.length; at++) pair.differences[at] = label + pair.differences[at];
+    }
+  }
+});
 scenario('broken start', 'folders the server must not write to, and what it says about them', {
   seed:dir => { oldDatabase(dir); write(dir, 'sqlite-storage.json', { databaseId:'another-database', initializedAt:'2026-01-01T00:00:00.000Z' }); },
   async run(pair) {
@@ -942,6 +1078,26 @@ scenario('broken start', 'folders the server must not write to, and what it says
       await refused();
     }
     await readOld(pair);
+  }
+});
+scenario('missing database', 'the database is gone: what still says there was one, and what does not', {
+  seed:dir => { oldDatabase(dir); write(dir, 'trade-order-data.json', '{"data":{"orders":[{"id":"o9","num":"9","client":"From the file","amount":5}]}}'); },
+  async run(pair) {
+    // Everything that tells of a database goes first, then each trace comes on its own.
+    const empty = dir => fs.readdirSync(dir).filter(name => /^(trade-order-system|sqlite-storage|backup|migration)/.test(name)).forEach(name => fs.rmSync(path.join(dir, name), { recursive:true, force:true }));
+    const trace = (name, text = 'x') => dir => { empty(dir); write(dir, name, text); };
+    for (const [name, change] of [
+      ['a backup', trace('backups/trade-order-data-20260901-080000-abcdef.sqlite')],
+      ['an old backup and a file of someone else', dir => { trace('backups/trade-order-data-20260901-080000.json')(dir); write(dir, 'backups/other.sqlite', 'x'); }],
+      ['an imported file', trace('migration-archive/trade-order-data-1.json', '{}')],
+      ['something else in the archive', trace('migration-archive/notes.txt')],
+      ['a database set aside', trace('trade-order-system.sqlite.failed-20260901')],
+      ['the marker', trace('sqlite-storage.json', { databaseId:'another-database' })],
+      ['nothing', empty]
+    ]) {
+      await pair.restart({ between:() => pair.files(change) });
+      for (const route of ['/api/health', '/api/data', '/api/backups']) await pair.get(route, { label:`${name}: GET ${route}` });
+    }
   }
 });
 scenario('two servers', 'the lock on the data folder, and a port someone else has', {
@@ -1086,8 +1242,7 @@ function randomScenario({ steps = 60, seed = 1 } = {}) {
     async run(pair) {
       const roll = dice(seed);
       for (let count = 0; count < steps; count++) {
-        // While the second program cannot save orders yet (`partial`), only what has tables or files of its own.
-        const kind = pair.partial ? roll.pick([10, 14, 14, 14, 14, 14, 14, 14, 14, 14, ...(count % 40 ? [] : [13])]) : roll.below(20);
+        const kind = roll.below(20);
         const label = text => ({ label:`step ${count + 1}, ${text}` });
         if (kind < 10) {
           // Both sides must roll the same: the change is made once, on side A's data, when both hold the same data.

@@ -5,7 +5,9 @@ use ots_server::js::{JsStr, Maybe, Value, date, json, number, uri};
 use ots_server::storage::Paths;
 use ots_server::outbound::Failure;
 use ots_server::rates::{self, Quote};
-use ots_server::{ai_chat, app_settings, backup_names, carriers, feishu_notify, feishu_settings, laicai_sync, lark_cli, node, obj, store_fields};
+use ots_server::{
+    ai_chat, app_settings, attachment_cleanup, attachments, backup_names, carriers, customer_ids, export, feishu_notify, feishu_settings, laicai_sync, lark_cli, node, obj, state, state_diff, store_fields,
+};
 use std::io::{Read, Write};
 use std::sync::LazyLock;
 use url::Url;
@@ -153,6 +155,43 @@ fn call(name: &str, args: &[Value]) -> Result<Value, JsStr> {
         "larkFailure" => lark_cli::classify(args[0].as_obj(), &text(1)).into(),
         "orderPayload" => laicai_sync::order_payload(args[0].as_obj().expect("an order"), args[1].as_obj().expect("a profile")).into(),
         "isDemoOrder" => laicai_sync::is_demo_order(args[0].as_obj().expect("an order")).into(),
+        "fillIds" => {
+            let mut data = args[0].as_obj().expect("data").clone();
+            let mut number = 0;
+            let mut new_id = || {
+                number += 1;
+                format!("cust-{number}")
+            };
+            let counts = customer_ids::fill_with(&mut data, &mut new_id);
+            vec![counts.profiles.into(), counts.orders.into(), data.into()].into()
+        }
+        "renames" => {
+            let renames = customer_ids::renames_by_id(args[0].as_obj().expect("profiles"), args[1].as_obj().expect("profiles"));
+            renames.into_iter().map(|(from, to)| obj! { "from" => from, "to" => to }.into()).collect::<Vec<Value>>().into()
+        }
+        "diffStates" => {
+            let (current, next) = (args[0].as_obj().expect("data"), args[1].as_obj().expect("data"));
+            vec![state_diff::payload_counts(current).into(), state_diff::diff_states(current, next).into()].into()
+        }
+        "toRotate" => {
+            let names: Vec<String> = Some(&args[0]).items().iter().map(|name| name.to_js_string().to_utf8().into_owned()).collect();
+            backup_names::to_rotate(&names, int(1), &path(2)).into_iter().map(Value::from).collect::<Vec<_>>().into()
+        }
+        "replacedOriginals" => {
+            let (current, backup) = (Some(&args[0]).items(), Some(&args[1]).items());
+            let successors = attachment_cleanup::compressed_successors(current.iter());
+            let in_use = |url: &JsStr| current.iter().flat_map(|order| order.get("attachments").items()).any(|item| ["fileUrl", "thumbUrl"].iter().any(|key| item.get(key).and_then(Value::as_str) == Some(url)));
+            attachment_cleanup::replaced_originals(&successors, backup.iter()).into_iter().filter(|url| !in_use(url)).map(Value::from).collect::<Vec<_>>().into()
+        }
+        "normalizeState" => {
+            let mut payload = state::normalize(args[0].clone()).map_err(|error| error.message)?;
+            Value::from(std::mem::take(&mut payload.data))
+        }
+        "safeFilePart" => attachments::safe_file_part(&text(0)).into(),
+        "attachmentTarget" => attachments::Attachments::new("/data/attachments").target(&text(0)).unwrap_or_else(|_| "refused".into()).into(),
+        "safeExportName" => export::safe_export_name(&text(0)).map_err(|error| error.message)?.into(),
+        "fromBase64" => node::from_base64(&path(0)).into_iter().map(|byte| Value::from(f64::from(byte))).collect::<Vec<_>>().into(),
+        "relative" => node::relative(&format!("/{}", path(0)), &format!("/{}", path(1))).into(),
         _ => return Err(format!("unknown function {name}").into()),
     })
 }

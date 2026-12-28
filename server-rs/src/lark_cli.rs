@@ -265,7 +265,7 @@ pub fn run(settings: &FeishuSettings, args: &[&str], folder: &str) -> Result<Obj
 
 /// What the program writes until it has ended and nobody it started writes any more, and its exit code. Nothing when that takes
 /// too long; then all of them are ended.
-fn collect(mut child: Child, until: Instant) -> Option<(JsStr, JsStr, Option<i32>)> {
+pub fn collect(mut child: Child, until: Instant) -> Option<(JsStr, JsStr, Option<i32>)> {
     let (send, receive) = channel();
     let streams: [Box<dyn Read + Send>; 2] = [Box::new(child.stdout.take()?), Box::new(child.stderr.take()?)];
     for (index, mut stream) in streams.into_iter().enumerate() {

@@ -35,11 +35,11 @@ fn with_ok(result: &Obj) -> Obj {
 }
 
 impl Online {
-    pub fn from_env(storage: &SharedStorage, login: &Arc<CompanyLogin>, port: u16, resources_dir: String) -> Online {
+    pub fn from_env(storage: &SharedStorage, login: &Arc<CompanyLogin>, resources_dir: String) -> Online {
         let paths = storage.lock().paths.clone();
         let cache = |name: &str| node::join(&paths.support_dir, name);
         let fetch = rates::fetch_from_env();
-        let attachments = || Attachments::new(&paths.attachments_dir, port);
+        let attachments = || Attachments::new(&paths.attachments_dir);
         let feishu = Arc::new(FeishuNotifier::new(storage.clone(), attachments(), resources_dir));
         let brief = {
             let (login, settings, sender) = (login.clone(), feishu.clone(), feishu.clone());

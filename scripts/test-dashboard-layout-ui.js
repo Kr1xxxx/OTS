@@ -48,10 +48,10 @@ const near = (a, b, tolerance, message) => assert(Math.abs(a - b) <= tolerance, 
 // 把某个把手 / 标签拖动 (dx, dy)：先滚到看得见，按下、分几步移动，返回松手的函数（松手前可以量拖动中的样子）。
 async function grab(page, selector) {
   const handle = page.locator(selector);
-  await handle.scrollIntoViewIfNeeded();
+  // hover waits until the handle no longer moves (the one before may still be sliding into place) and takes the pointer.
+  await handle.hover();
   const box = await handle.boundingBox();
   const start = { x:box.x + box.width / 2, y:box.y + box.height / 2 };
-  await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   return {
     start,

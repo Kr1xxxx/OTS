@@ -98,5 +98,33 @@
   "laicai-sync.js": {
     "rust": "laicai_sync.rs",
     "sha256": "b6044b7becb90843b02615ca2311ef922eafcb0a1a3867c63b9f211f26cc6b73"
+  },
+  "customer-ids.js": {
+    "rust": "customer_ids.rs",
+    "sha256": "b5db474f55719353ea830afdcf76f90e015f0ad743d3a0519ada231581a91a9b"
+  },
+  "state-diff.js": {
+    "rust": "state_diff.rs",
+    "sha256": "4555f22ad3a58ed6409d4c03b3f63df6742ce95b66696d3f13ca278fc609c976"
+  },
+  "backup-names.js": {
+    "rust": "backup_names.rs",
+    "sha256": "118918ecbfccdb0b47b57f8e1dce55e59cbfe3ddb56c082bafb7e720e25dec53"
+  },
+  "backup-attachments.js": {
+    "rust": "backup_attachments.rs",
+    "sha256": "3c2e1c28fc2fa2cbe36301304c5321356501062dbd4dfd595744f0cdb4ccd0d4"
+  },
+  "attachment-cleanup.js": {
+    "rust": "attachment_cleanup.rs",
+    "sha256": "2c9fc2bec8ab13f1c327c2ff3072a1cd5af398829a61375ea0c6c0908aa4acde"
+  },
+  "storage-usage.js": {
+    "rust": "storage_usage.rs",
+    "sha256": "47a41a34d883c826bbbbb635b8f605277483812faf9eb46aa439614f856eec2f"
+  },
+  "server.js": {
+    "rust": "app.rs, state.rs, data.rs, storage.rs, backups.rs, restore.rs, attachments.rs, export.rs, online.rs, rates.rs",
+    "sha256": "c3d9b569bce9fd59bc6310cec9b8847d15570829e0bc9b15564290b35959be48"
   }
 }

@@ -90,10 +90,6 @@ fn field<'a>(value: Field<'a>, path: &[&str]) -> Field<'a> {
     path.iter().fold(value, |value, name| value?.get(name))
 }
 
-fn items(value: Field<'_>) -> &[Value] {
-    value.and_then(Value::as_arr).unwrap_or_default()
-}
-
 pub fn status_from_dhl(shipment: Field) -> &'static str {
     let status = |name: &str| field(shipment, &["status", name]);
     let from_text = standard_status(&joined(&[status("description"), status("status")], " "));
@@ -158,7 +154,7 @@ fn event(time: Field, title: Field, location: Value, description: Field) -> Obj 
 }
 
 pub fn dhl_events(shipment: Field) -> Vec<Value> {
-    let events = items(field(shipment, &["events"])).iter().map(|item| {
+    let events = field(shipment, &["events"]).items().iter().map(|item| {
         let place = |name: &str| field(Some(item), &["location", "address", name]);
         let location = first_of(&[place("addressLocality"), place("countryCode")]).cloned();
         event(item.get("timestamp"), first_of(&[item.get("description"), item.get("status")]), location.into(), item.get("statusCode")).into()
@@ -190,14 +186,14 @@ fn fedex_date_label(kind: Field) -> JsStr {
 
 pub fn fedex_events(track: Field) -> Vec<Value> {
     let part = |path: &[&str]| field(track, path);
-    let dates = items(part(&["dateAndTimes"]));
+    let dates = part(&["dateAndTimes"]).items();
     let mut events = Vec::new();
     if let Some(latest) = part(&["latestStatusDetail"]).or_none() {
         let newest: Value = "FedEx 最新状态".into();
         let title = first_of(&[latest.get("statusByLocale"), latest.get("description"), part(&["derivedStatus"]), Some(&newest)]);
         events.push(event(dates.first().and_then(|date| date.get("dateTime")), title, fedex_location(latest.get("scanLocation")), latest.get("code")));
     }
-    for scan in items(part(&["scanEvents"])) {
+    for scan in part(&["scanEvents"]).items() {
         let title = first_of(&[scan.get("eventDescription"), scan.get("derivedStatus"), scan.get("eventType")]);
         events.push(event(scan.get("date"), title, fedex_location(scan.get("scanLocation")), scan.get("exceptionDescription")));
     }
@@ -390,7 +386,7 @@ impl Carriers {
             Err(failure) => return self.fail("DHL", trouble("DHL", &failure)),
         };
         let data = parse_answer(&text, "shipments")?;
-        let shipment = items(data.get("shipments")).first().filter(|shipment| shipment.truthy());
+        let shipment = data.get("shipments").items().first().filter(|shipment| shipment.truthy());
         if shipment.is_none() {
             return Err(not_found("DHL"));
         }
@@ -436,15 +432,15 @@ impl Carriers {
             }
         };
         let data = parse_answer(&text, "output")?;
-        let results = items(field(Some(&data), &["output", "completeTrackResults"])).first().and_then(|result| result.get("trackResults"));
-        let track = items(results).first().filter(|track| track.truthy());
+        let results = field(Some(&data), &["output", "completeTrackResults"]).items().first().and_then(|result| result.get("trackResults"));
+        let track = results.items().first().filter(|track| track.truthy());
         let part = |name: &str| field(track, &["latestStatusDetail", name]);
         // An unknown number gets a 200 as well, with the reason inside. That is no "shipped".
         if track.is_none_or(|track| track.get("error").truthy() && !track.get("latestStatusDetail").truthy()) {
             return self.fail("FedEx", not_found("FedEx"));
         }
         let raw = first_of(&[part("statusByLocale"), part("description"), part("code")]).text_or_empty().trim();
-        let updated_at = items(field(track, &["dateAndTimes"])).first().and_then(|date| date.get("dateTime")).or_none().cloned();
+        let updated_at = field(track, &["dateAndTimes"]).items().first().and_then(|date| date.get("dateTime")).or_none().cloned();
         self.synced("FedEx", status_from_fedex(track), raw, updated_at, fedex_events(track))
     }
 

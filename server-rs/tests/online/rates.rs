@@ -63,6 +63,12 @@ fn read(file: &str) -> Obj {
     std::fs::read_to_string(file).map(|text| object(&text)).unwrap_or_default()
 }
 
+/// The request that a stale answer started writes its file and only then counts as over; asked in between, the rate would
+/// wait for that one instead of starting the next. The thread behind it holds the only other reference.
+fn settled<T>(rate: &Arc<T>) {
+    until("the request behind it", || Arc::strong_count(rate) == 1);
+}
+
 /// Two callers at the same moment.
 fn twice(ask: impl Fn() -> Obj + Sync) -> Obj {
     let (first, second) = std::thread::scope(|scope| {
@@ -86,7 +92,10 @@ fn the_lower_bank_counts_and_is_asked_once_a_day() {
     let rate = BankRate::usd(file.clone(), banks.fetch(), || NOW.load(SeqCst));
     let ask = || rate.query().unwrap();
     let brief = |answer: &Obj| picked(answer, "source rate failed cached stale");
-    let cached = |expected: &str| until(expected, || picked(&read(&file), "source rate failed") == expected);
+    let cached = |expected: &str| {
+        until(expected, || picked(&read(&file), "source rate failed") == expected);
+        settled(&rate);
+    };
 
     let first = twice(ask);
     assert_eq!(banks.asked(), format!("{ICBC} {BOC}"), "two callers share one request to each bank");
@@ -129,7 +138,7 @@ fn the_lower_bank_counts_and_is_asked_once_a_day() {
     let before = banks.asked.lock().unwrap().len();
     assert_eq!(brief(&ask()), r#"["icbc",6.2,["boc"],true,true]"#);
     until("both asked", || banks.asked.lock().unwrap().len() == before + 2);
-    std::thread::sleep(Duration::from_millis(100));
+    settled(&rate);
     cached(r#"["icbc",6.2,["boc"]]"#);
 
     // Without an old one: both reasons, and nothing written.
@@ -163,6 +172,7 @@ fn the_central_bank_counts_for_the_lira_only_when_the_bank_fails() {
     assert_eq!(picked(&rate.query().unwrap(), "rate stale"), "[0.141,true]");
     let expected = r#"["ecb",0.14,"欧洲央行参考汇率","2031-04-04",["boc"]]"#;
     until("the other one", || picked(&read(&file), "source rate sourceLabel publishedAt failed") == expected);
+    settled(&rate);
     std::fs::remove_file(&file).unwrap();
     banks.fails(ECB, "offline too");
     assert_eq!(rate.query().unwrap_err().message.to_string(), "中国银行现汇买入价：offline；欧洲央行参考汇率：offline too");
@@ -188,6 +198,7 @@ fn the_history_is_kept_for_a_day() {
     banks.says(ECB, day("1.2500"));
     assert_eq!(picked(&ask(), "rates cached stale"), r#"[[{"date":"2026-08-28","rates":{"EUR":1,"USD":1.2}}],true,true]"#);
     until("the new history", || picked(&read(&file), "rates").contains("1.25"));
+    settled(&rates);
     assert_ne!(string(&read(&file), "updatedAt"), old.get("updatedAt").text_or_empty().to_string());
 
     std::fs::remove_file(&file).unwrap();

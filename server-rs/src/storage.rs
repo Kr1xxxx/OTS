@@ -1,9 +1,11 @@
 //! The data folder and the database: opening them, and what the server keeps in memory about them (server.js).
+use crate::attachments::Attachments;
 use crate::db::Db;
 use crate::error::{Error, Result, http_error};
 use crate::file_store::{atomic_write, read_json, verify_storage_marker};
 use crate::js::{Maybe, Obj, Value, date, json, number};
-use crate::{backup_names, node, obj};
+use crate::state::{self, Save};
+use crate::{backup_names, customer_ids, node, obj};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 const INTEGRITY_CACHE_MS: i64 = 5 * 60 * 1000;
@@ -86,8 +88,8 @@ pub struct Storage {
     /// `initializing`, `sqlite` or `error`
     pub mode: &'static str,
     pub error: String,
-    revision: f64,
-    integrity: Option<Integrity>,
+    pub(crate) revision: f64,
+    pub(crate) integrity: Option<Integrity>,
     pub backup_dir: String,
     pub backup_dir_error: String,
     backup_settings_loaded: bool,
@@ -156,7 +158,7 @@ impl Storage {
         }
     }
 
-    fn prepare_backup_dir(&mut self) -> Result<()> {
+    pub(crate) fn prepare_backup_dir(&mut self) -> Result<()> {
         if self.backup_dir != self.paths.default_backup_dir {
             match node::mkdir_all(&self.backup_dir).and_then(|()| node::check_writable(&self.backup_dir)) {
                 Ok(()) => self.backup_dir_error.clear(),
@@ -193,7 +195,7 @@ impl Storage {
         self.metadata_or(key, "")
     }
 
-    fn metadata_or(&self, key: &str, fallback: &str) -> Result<String> {
+    pub(crate) fn metadata_or(&self, key: &str, fallback: &str) -> Result<String> {
         let Some(database) = &self.database else { return Ok(fallback.into()) };
         let row = database.get("SELECT value FROM metadata WHERE key = ?", &[key.into()])?;
         Ok(row.map_or(fallback.into(), |row| row.get("value").map(Value::to_js_string).unwrap_or_default().to_string()))
@@ -207,6 +209,16 @@ impl Storage {
 
     pub fn database(&self) -> Result<&Db> {
         self.database.as_ref().ok_or_else(|| Error::new("SQLite database is not available"))
+    }
+
+    /// The database when it is in use, or why it is not.
+    pub fn open_database(&self) -> Result<&Db> {
+        let reason = if self.error.is_empty() { "storage unavailable" } else { &self.error };
+        self.database.as_ref().filter(|_| self.mode == "sqlite").ok_or_else(|| Error::new(reason))
+    }
+
+    pub fn attachments(&self) -> Attachments {
+        Attachments::new(&self.paths.attachments_dir)
     }
 
     /// The database for a store of its own tables, which are made on the first request. name: what the page calls it.
@@ -226,10 +238,11 @@ impl Storage {
     /// Opens the database and leaves the reason in `error` when it cannot.
     pub fn initialize(&mut self) -> Result<()> {
         self.ensure()?;
-        if node::exists(&self.paths.pending_restore) || node::exists(&self.paths.committed_restore) {
-            self.fail("无法完成上次备份恢复：not ported yet (R4)");
+        if let Err(error) = self.undo_restore() {
+            self.fail(&format!("无法完成上次备份恢复：{}", error.message));
             return Ok(());
         }
+        self.clean_up_restore();
         let existed = node::exists(&self.paths.database_file);
         if !existed && self.has_prior_sqlite_evidence() {
             self.fail("SQLite database is missing; automatic recovery from legacy JSON is disabled");
@@ -250,7 +263,7 @@ impl Storage {
         Ok(())
     }
 
-    fn fail(&mut self, message: &str) {
+    pub(crate) fn fail(&mut self, message: &str) {
         self.mode = "error";
         self.error = message.into();
     }
@@ -266,24 +279,51 @@ impl Storage {
             .unwrap_or(false)
     }
 
-    fn open(&mut self) -> Result<()> {
+    /// Opens the file and brings its tables up to date. Those of the stores follow when they are asked for.
+    pub(crate) fn open_file(&mut self) -> Result<()> {
+        self.prepared.clear();
         self.database = Some(Db::open(&self.paths.database_file)?);
-        self.create_schema()?;
+        self.create_schema()
+    }
+
+    fn open(&mut self) -> Result<()> {
+        self.open_file()?;
         if self.metadata("initialized")?.is_empty() {
             self.first_start()?;
         }
-        let integrity = self.check_integrity()?;
-        if !integrity.ok {
-            return Err(Error::new(format!("SQLite integrity check failed: {}", integrity.message)));
-        }
+        self.require_integrity()?;
         verify_storage_marker(&self.paths.storage_marker, &self.metadata("database_id")?, false)?;
         self.write_storage_marker()?;
         self.revision = number::string_to_number(&self.metadata_or("revision", "0")?);
         self.mode = "sqlite";
         self.error.clear();
         let _ = node::chmod(&self.paths.database_file, 0o600);
-        // R4: profiles from before ids get theirs here (customer-ids.js).
+        self.give_customers_ids(true);
         Ok(())
+    }
+
+    /// A database from before customers had ids gets them once: a full backup first, then every profile and order in one
+    /// transaction. When the backup cannot be made nothing is changed and the next start tries again; until then renames are
+    /// read the old way. with_backup: a restore has just made its own.
+    pub(crate) fn give_customers_ids(&mut self, with_backup: bool) {
+        let mut give = || -> Result<()> {
+            if !customer_ids::database_needs_ids(self.open_database()?)? {
+                return Ok(());
+            }
+            if with_backup {
+                let backup = self.create_backup("migrate", false)?;
+                if !backup.get("ok").truthy() {
+                    return Err(Error::new(backup.get("message").text_or_empty()));
+                }
+            }
+            let next = number::string_to_number(&self.metadata_or("revision", "0")?) + 1.0;
+            customer_ids::fill_in_database(self.open_database()?, || self.set_metadata("revision", &number::number_to_string(next)))?;
+            self.revision = next;
+            Ok(())
+        };
+        if let Err(error) = give() {
+            eprintln!("Customer ids were not added, the data is unchanged: {}", error.message);
+        }
     }
 
     fn create_schema(&self) -> Result<()> {
@@ -295,11 +335,29 @@ impl Storage {
     }
 
     /// Fills a new database from the JSON file of older versions, or from the sample data the app brings along.
-    fn first_start(&self) -> Result<()> {
-        Err(Error::new("importing trade-order-data.json is not ported yet (R4)"))
+    fn first_start(&mut self) -> Result<()> {
+        let own = self.paths.data_file.clone();
+        let source = [&own, &self.paths.seed_data_file].into_iter().find(|file| node::exists(file)).cloned();
+        let mut data = state::normalize(source.as_deref().map_or_else(|| Ok(state::empty()), read_json)?)?;
+        customer_ids::fill(&mut data.data);
+        let written = self.write_state(data, &Save { migration: true, ..Save::default() })?;
+        // Kept only once the data is in SQLite: a copy left behind by a start that failed would look like the trace of an
+        // earlier database, and the next start would refuse to try again.
+        let archive = if source.as_ref() == Some(&own) {
+            let archive = node::join(&self.paths.migration_archive_dir, &format!("trade-order-data-before-sqlite-{}.json", backup_names::timestamp()));
+            node::copy(&own, &archive)?;
+            let _ = node::chmod(&archive, 0o600);
+            archive
+        } else {
+            String::new()
+        };
+        self.set_metadata("initialized", "1")?;
+        self.set_metadata("migration_source", source.as_deref().unwrap_or("empty"))?;
+        self.set_metadata("migration_archive", &archive)?;
+        self.set_metadata("migration_counts", &written.get("counts").map(json::stringify).unwrap_or_default())
     }
 
-    fn write_storage_marker(&self) -> Result<()> {
+    pub(crate) fn write_storage_marker(&self) -> Result<()> {
         let mut database_id = self.metadata("database_id")?;
         if database_id.is_empty() {
             database_id = node::random_uuid();
@@ -316,9 +374,7 @@ impl Storage {
     fn set_failed_database_aside(&self, initialized: bool) {
         let file = &self.paths.database_file;
         if initialized {
-            let at = date::local_fields(date::now_ms());
-            let stamp = format!("{:04}{:02}{:02}-{:02}{:02}{:02}", at.year, at.month, at.day, at.hour, at.minute, at.second);
-            let _ = node::rename(file, &format!("{file}.failed-{stamp}"));
+            let _ = node::rename(file, &format!("{file}.failed-{}", backup_names::timestamp()));
             return;
         }
         for suffix in ["", "-wal", "-shm"] {
@@ -339,6 +395,11 @@ impl Storage {
         let integrity = Integrity { ok: message == "ok", message, checked_at: date::now_ms() };
         self.integrity = Some(integrity.clone());
         Ok(integrity)
+    }
+
+    pub(crate) fn require_integrity(&mut self) -> Result<()> {
+        let integrity = self.check_integrity()?;
+        if integrity.ok { Ok(()) } else { Err(Error::new(format!("SQLite integrity check failed: {}", integrity.message))) }
     }
 
     /// A full check reads every page of the database, so a health question takes a recent answer.
@@ -370,30 +431,6 @@ impl Storage {
         counts.set("customers", database.count("SELECT COUNT(*) AS count FROM customers")?);
         counts.set("trackingLookups", database.count("SELECT COUNT(*) AS count FROM tracking_lookups")?);
         Ok(counts)
-    }
-
-    pub fn backup_summary(&mut self) -> Result<Obj> {
-        self.ensure()?;
-        let mut backups: Vec<_> = node::read_dir(&self.backup_dir)?.iter().filter_map(|name| backup_names::parse(name)).collect();
-        backups.reverse();
-        let meta = read_json(&self.paths.backup_meta).unwrap_or(Value::Null);
-        let ending = |end: &str| backups.iter().filter(|backup| backup.name.ends_with(end)).count();
-        let at = Some(meta.get("lastBackupAt").number()).filter(|at| !at.is_nan()).unwrap_or(0.0);
-        let oldest = backups.iter().filter(|backup| backup.name.ends_with(".sqlite")).map(|backup| backup.at).min();
-        Ok(obj! {
-            "ok" => true,
-            "count" => backups.len(),
-            "sqliteCount" => ending(".sqlite"),
-            "jsonCount" => ending(".json"),
-            "latest" => backups.first().map(|backup| &backup.name),
-            "dir" => &self.backup_dir,
-            "defaultDir" => &self.paths.default_backup_dir,
-            "isDefault" => self.backup_dir == self.paths.default_backup_dir,
-            "dirError" => &self.backup_dir_error,
-            "lastBackupAt" => at,
-            "lastBackupFile" => meta.get("lastBackupFile").or_none().cloned().unwrap_or_else(|| "".into()),
-            "oldestBackupAt" => oldest.unwrap_or(0),
-        })
     }
 
     /// Everything in the WAL goes into the database file, then it is closed.

@@ -21,6 +21,7 @@ webpki-roots = "1"
 flate2 = "1"
 brotli-decompressor = "6.4.2"
 encoding_rs = "0.8.44"
+icu_normalizer = "2.4"
 
 [profile.release]
 opt-level = "s"

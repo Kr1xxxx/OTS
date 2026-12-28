@@ -4,7 +4,11 @@ const fs = require('node:fs');
 const Module = require('node:module');
 const os = require('node:os');
 const { posix, join } = require('node:path');
-const { parseBackupName } = require('../../mac-app/backup-names');
+const { parseBackupName, backupsToRotate } = require('../../mac-app/backup-names');
+const { fillCustomerIds, customerRenamesById } = require('../../mac-app/customer-ids');
+const { payloadCounts, diffStateData } = require('../../mac-app/state-diff');
+const { replacedOriginalUrls } = require('../../mac-app/attachment-cleanup');
+const { httpError } = require('../../mac-app/http-error');
 const { bounded, decimal, addMonths, validDate } = require('../../mac-app/store-fields');
 const { createAppSettings, aiSettingLimits, trackingSettingLimits, piSettingLimits, assertSettingFields, assertAutoRunTimes, maskSecret } = require('../../mac-app/app-settings');
 const { readFeishuSettings } = require('../../mac-app/feishu-settings');
@@ -26,6 +30,14 @@ function insides(name, names) {
 const { cleanTracking, detectCarrier, standardLogisticsStatus, logisticsStatusFromDhl, logisticsStatusFromFedEx, dhlTrackingEvents, fedexTrackingEvents, trackingFailure } = insides('carrier-tracking',
   ['cleanTracking', 'detectCarrier', 'standardLogisticsStatus', 'logisticsStatusFromDhl', 'logisticsStatusFromFedEx', 'dhlTrackingEvents', 'fedexTrackingEvents', 'trackingFailure']);
 const { escapeLarkMarkdown, orderNotificationAmount, parseLarkCliResult, classifyLarkFailure } = insides('feishu-notify', ['escapeLarkMarkdown', 'orderNotificationAmount', 'parseLarkCliResult', 'classifyLarkFailure']);
+
+// Functions of server.js, which starts a server when it is required.
+const { normalizeDataPayload, safeFilePart, attachmentTargetFromUrl, safeExportName } = (() => {
+  const source = fs.readFileSync(join(__dirname, '..', '..', 'mac-app', 'server.js'), 'utf8');
+  const names = ['stripUnsafeAttachmentLinks', 'normalizeDataPayload', 'safeFilePart', 'attachmentTargetFromUrl', 'safeExportName'];
+  const parts = [/^const unsafeAttachmentLinkPattern = .*$/m, ...names.map(name => new RegExp(`^function ${name}\\([\\s\\S]*?^}`, 'm'))].map(pattern => source.match(pattern)[0]);
+  return new Function('httpError', 'path', 'orderBuckets', 'attachmentsDir', 'port', `${parts.join('\n')}\nreturn { ${names.join(', ')} };`)(httpError, posix, ['orders', 'trashOrders', 'deletedOrders'], '/data/attachments', 1);
+})();
 
 function randomNumbers(seed) {
   let state = seed >>> 0 || 1;
@@ -136,6 +148,16 @@ const carrierTime = random => random.pick(['2026-11-01T08:00:00', '2026-11-01T08
 const place = random => having(random, { city:['MEMPHIS', '', ' x '], stateOrProvinceCode:['TN', ''], countryName:['United States', ''], countryCode:['US', ''], addressLocality:['LEIPZIG - DE', ''] });
 const larkWords = ['missing scope', 'permission denied', '权限', 'bot is not in the chat', 'chat not found', '群不存在', 'profile', ' "X" ', 'not found', 'unknown', '不存在', 'access_token', 'credential', 'token expired', 'unauthorized', 'rate limit', 'too many requests', '频率', 'dial tcp', 'network', 'i/o timeout', 'connection refused', 'boom', ' '];
 const orderText = random => random.pick(['x', ' 1 Road ', '', 'a\nb', '2026-11-05 x', '2026-1-5', null, 5, 0, 1.5, '12.5', 'x1', undefined, true]);
+// Orders and customers as the state holds them, with few ids and names, so that the same ones meet again.
+const customerNames = ['Alice', 'Bob', 'Zoë', '10', '2', '', 'null', 'undefined', '__proto__', 'constructor'];
+const customerId = random => random.pick(['cust-1', 'cust-2', 'cust-3', 'cust-alice', 'short', 'bad id!', '', 5, null, 'x'.repeat(64), 'x'.repeat(65)]);
+const profiles = random => Object.fromEntries(some(random, 6, () => [random.pick(customerNames), random.below(9) ? having(random, { id:[customerId(random)], phone:['1', '2'], note:['', 'n'] }) : random.pick([null, 5, 'x', [1]])]));
+const link = random => random.pick(['/attachments/o1/a.png', '/attachments/o1/b.png', '/attachments/o1/c.webp', 'https://example.com/a', 'javascript:alert(1)', ' \n JavaScript\t:x', 'java\nscript:x', 'data:text/html,x', 'data:image/png;base64,AA', 'DATA : image/jpeg,AA', 'data:image/svg+xml,x', 'file:///etc', 'vbscript:x', 'profile:x', '发票', '', 5, null]);
+const pictures = random => having(random, { id:['o1', 'o2', 1, '1', null], attachments:() => (random.below(9) ? some(random, 4, () => (random.below(9) ? having(random, {
+  name:['a', 'a', 'b', '', 5], time:['10:00', '10:00', '11:00', ''], fileUrl:[link(random)], thumbUrl:[link(random)], link:[link(random)], compressed:[true, true, false, 'true', 0], optimized:[true, false] }, ['name', 'time', 'fileUrl']) : random.pick([null, 'x', 5]))) : 'x') }, ['id', 'attachments']);
+const stateOrder = random => (random.below(12) ? { ...pictures(random), ...having(random, { num:['K1', 'K2', '', 7], client:[random.pick(customerNames), 0, null, ['Bob']], customerId:[customerId(random)], note:['x'], payments:[[], [{ legacy:true }], [{ amount:1 }], 'x'], feishuNotification:[{ status:'sent' }] }, ['client']) } : random.pick([null, 5, 'x', [1]]));
+const stateData = random => having(random, { orders:() => some(random, 5, () => stateOrder(random)), trashOrders:() => some(random, 3, () => stateOrder(random)), deletedOrders:() => some(random, 2, () => stateOrder(random)), customers:() => (random.below(9) ? profiles(random) : random.pick([null, [], 'x'])), trackingLookups:[[], [{ id:'l' }], 'x'], 5:['x'] }, ['orders', 'customers']);
+
 const cases = {
   ecbHistory:{ run:parseEcbHistoricalRates, make:random => [cube(random)] },
   bocUsd:{ run:parseBocUsdBuyRate, make:random => [bocPage(random)] },
@@ -174,7 +196,7 @@ const cases = {
   ] },
   // What goes out as bytes: half a surrogate pair becomes U+FFFD on the way, in Node as well.
   escapeMarkdown:{ run:item => escapeLarkMarkdown(item).toWellFormed(), make:random => [random.below(9) ? pieces(random, ['\n', '\n', '\r\n', '\r', '# ', '###', '- ', '+ ', '1. ', '12) ', '---', '= =', ' ', '\t', '*x*', '_', '`', '[a](b)', '<b>', '~', '|', '\\', '\u202e', '\u0007', '\u3000', '中', 'word'], 14) : value(random)] },
-  messageAmount:{ run:order => orderNotificationAmount(order).toWellFormed(), make:random => [having(random, { currency:['USD', ' eur ', '', 'cny'], amount:[number(random), random.below(1e9) / 1000, String(random.below(1e7) / 1000), 1.005, 999999.995, -0.004, '', 'x', 1e21] })], fixed:[[{ amount:0.005 }], [{ amount:-0 }], [{ amount:0.015 }], [{ amount:99.995 }], [{ amount:1e21 }], [{ amount:123456789012345680000 }]] },
+  messageAmount:{ run:order => orderNotificationAmount(order).toWellFormed(), make:random => [having(random, { currency:['USD', ' eur ', '', 'cny'], amount:[number(random), random.below(1e9) / 1000, String(random.below(1e7) / 1000), 1.005, 999999.995, -0.004, '', 'x', 1e21] })], fixed:[[{ amount:0.005 }], [{ amount:-0 }], [{ amount:0.015 }], [{ amount:99.995 }], [{ amount:1e21 }], [{ amount:123456789012345680000 }], [{ amount:'1399415312334895.2' }], [{ amount:'-2237723932341608.2' }]] },
   larkResult:{ run:parseLarkCliResult, make:random => [pieces(random, ['{"ok":true}', '{"ok":false,"error":{"code":1}}', '\n', '\n', 'log line', '[1]', '{', '}', ' ', '{"a":{\n"b":1}}'], 6).toWellFormed()] },
   larkFailure:{ run:(result, raw) => classifyLarkFailure(result, raw), make:random => [random.below(4) ? having(random, { code:[0, 230002, '99991672'], error:() => having(random, { code:[99991672, 230002, 99991663, 99991400, '10014', 5, 0], type:['permission', 'Authentication', 'network', 'rate_limit', 'x'], subtype:['missing_scope', ''], message:[pieces(random, larkWords, 3)], hint:[pieces(random, larkWords, 2)], missing_scopes:[['im:resource'], [], 'x'] }) }) : null, pieces(random, larkWords, 3)] },
   orderPayload:{ run:orderPayload, make:random => [having(random, {
@@ -185,6 +207,41 @@ const cases = {
     attachments:() => some(random, 3, () => (random.below(8) ? having(random, { name:['a.png', ''], fileUrl:['/attachments/o1/a.png', ''] }) : null))
   }), having(random, { client:['Alice'], company:['Example Co.', ''], contact:['A'], country:['US', ' '], email:[orderText(random)], phone:[orderText(random)], address:[orderText(random)], emails:[['a@example.com', ''], []], phones:[['1', 2], []], addresses:[['x']], id:['cust-1'] })] },
   isDemoOrder:{ run:isDemoOrder, make:random => [{ id:random.pick(['o1', 'o14', 'o144', 'demo-', 'demo-x', ' o2 ', 'xo1', 'o', 5, null, 'demo-\n']) }] },
+  fillIds:{ run:data => {
+    let number = 0;
+    const counts = fillCustomerIds(data, { newId:() => `cust-${number += 1}` });
+    return [counts.profiles, counts.orders, data];
+  }, make:random => [stateData(random)] },
+  renames:{ run:customerRenamesById, make:random => [profiles(random), profiles(random)] },
+  diffStates:{ run:(current, next) => [payloadCounts(current), diffStateData(current, next)], make:random => {
+    const state = () => normalizeDataPayload((data => ({ ...data, orders:Array.isArray(data.orders) ? data.orders : [] }))(stateData(random))).data;
+    const current = state();
+    // Mostly the same data with something changed: of two unrelated ones nothing is unchanged.
+    const next = random.below(4) ? structuredClone(current) : state();
+    for (let times = random.below(4); times > 0; times -= 1) {
+      const order = random.pick(next.orders.length ? next.orders : [{}]);
+      if (order && typeof order === 'object' && !Array.isArray(order)) order[random.pick(['note', 'customerId', 'feishuNotification', 'payments', 'num', 'id'])] = random.pick(['x', '', 5, [], [{ legacy:true }], [{ legacy:true }, { amount:1 }], [null]]);
+    }
+    return [current, next];
+  }, fixed:[[{ orders:Array.from({ length:10 }, (_, index) => ({ id:`o${index}`, num:index % 2 ? `K${index}` : '' })), trashOrders:[], deletedOrders:[], customers:Object.fromEntries(Array.from({ length:10 }, (_, index) => [`C${index}`, {}])), trackingLookups:[] }, { orders:[], trashOrders:[], deletedOrders:[], customers:{}, trackingLookups:[] }]] },
+  toRotate:{ run:(names, now, tag) => backupsToRotate(names, { now, tag }), make:random => {
+    const now = moment(random);
+    const step = random.pick([1, 5, 9, 12, 24, 60, 24 * 7]) * 3600000;
+    return [Array.from({ length:random.below(90) }, (_, index) => {
+      if (!random.below(12)) return backupName(random);
+      const at = new Date(now - index * step - random.below(3600000));
+      const two = number => String(number).padStart(2, '0');
+      return `trade-order-data-${at.getFullYear()}${two(at.getMonth() + 1)}${two(at.getDate())}-${two(at.getHours())}${two(at.getMinutes())}${two(at.getSeconds())}${random.pick(['', '', '-abcdef', '-123456'])}${random.pick(['', '', '', '-before-change', '-before-restore'])}${random.pick(['', '', '-2'])}.${random.pick(['sqlite', 'sqlite', 'sqlite', 'json'])}`;
+    }), now, random.pick(['', 'abcdef', '123456'])];
+  } },
+  replacedOriginals:{ run:(current, backup) => [...replacedOriginalUrls(current, backup)], make:random => [some(random, 4, () => pictures(random)), some(random, 4, () => pictures(random))] },
+  normalizeState:{ run:raw => normalizeDataPayload(raw).data, make:random => [random.below(9) ? random.pick([() => stateData(random), () => having(random, { data:() => stateData(random), app:['x', '', 5], version:[1], exportedAt:[''] }, ['data'])])() : value(random)] },
+  safeFilePart:{ run:item => safeFilePart(item), make:random => [random.below(4) ? pieces(random, ['图片', 'a', 'B', '.', '..', '-', '_', ' ', 'é', 'ﬁ', '①', '½', 'Ａ', '㎏', '한', 'x'.repeat(40), '😀', '\ud83d', '/', '…'], 8) : text(random)], fixed:[['.'], ['...'], ['-.-'], ['\u2026'], [`${'a'.repeat(79)}-b`]] },
+  attachmentTarget:{ run:url => { try { return attachmentTargetFromUrl(url); } catch (_) { return 'refused'; } }, make:random => [pieces(random, ['/attachments/', '/attachments/', 'o1/', 'a.png', '..', '/', '/', '%2e%2e', '%2F', '%5c', '\\', '%', '%zz', '%E4%B8%AD', '中', '?q=/attachments/x', '#h', ' ', '\t', '\n', 'http://example.com', 'https:', '//', '@', ':', 'javascript:', '😀', '\ud83d', '%00', '.', '[', ']', '|', '"', "'", '`', '{', '^'], 7)] },
+  safeExportName:{ run:name => safeExportName(name), make:random => [`${random.below(4) ? pieces(random, ['订单', 'a', '.', '..', '/', '\\', ' ', ':', '\u202e', '\u200f', '\u2066', '\0', '\n', '*', '|', '中'.repeat(60), '\ufeff', '\u3000'], 7) : text(random)}${random.pick(['.csv', '.JSON', '.txt', '.xlsx', '.xls', '', '.csv ', '.csv/', '.csv\n'])}`.toWellFormed()] },
+  // Nothing above U+00FF: there Node 22.23 takes the low byte for the character and 22.24 passes over it.
+  fromBase64:{ run:item => [...Buffer.from(item, 'base64')], make:random => [pieces(random, ['QUJD', 'QQ==', 'QUI=', 'Q', '=', '-_', '+/', ' ', '\n', '!', 'é', 'AAAA', 'ÿ'], 6).replace(/[^\0-\u00ff]/g, '')] },
+  relative:{ run:(a, b) => posix.relative(`/${a}`, `/${b}`), make:random => [pathText(random), pathText(random)] },
   json:{ run:source => JSON.stringify(parse(source)), make:random => [jsonText(random)],
     fixed:['', ' ', 'NaN', 'undefined', 'Infinity', '[object Object]', '-', '-x', '-1', '-0', '0', '00', '1.', '1.x', '1e', '1e+', '.5', '+1', '"', '"\\', '"\\u', '"\\u12G4"', '"\\ud83d"', '"\\ud83d\\ude00"', '"\\ude00\\ud83d"', '"\ud83d\\ude00"', 't', 'tru', 'trux', 'tru1', 'tru"', 'nulL', '{', '{a', '{"a"', '{"a":', '{"a":1', '{"a":1,', '{"a":1,}', '{"a" 1}', '{,}', '[', '[,', '[1', '[1,', '[1,]', '[1 2]', ']', '1 2', '1,', '{} x', '\ufeff{}', '\n\n  x', 'x'.repeat(30), `${'1,'.repeat(20)}`, `[${'1,'.repeat(20)}x${',1'.repeat(20)}]`, `["${'中'.repeat(15)}"x`, 'x😀'.repeat(8), '1e400', '-1e400', '1e-400', '123456789012345678901234567890', '0.1e1', '{"a":1,"a":2,"1":0,"a":3}', '"\x7f\x80\u2028"'].map(source => [source]) },
   jsonPretty:{ run:source => JSON.stringify(parse(source), null, 2), make:random => [jsonText(random)], fixed:[['[]'], ['{}'], ['{"a":[],"b":{},"c":[[1]]}']] },

@@ -6,6 +6,8 @@ use std::io;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
 use std::os::unix::process::CommandExt;
 use std::process::Command;
+use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 // ---- path ----
 
@@ -59,6 +61,21 @@ pub fn resolve(base: &str, path: &str) -> String {
     if out.len() > 1 { out.trim_end_matches('/').to_string() } else { out }
 }
 
+/// `path.relative(from, to)`
+pub fn relative(from: &str, to: &str) -> String {
+    let (from, to) = (resolve("", from), resolve("", to));
+    let parts = |path: &str| path.split('/').filter(|part| !part.is_empty()).map(String::from).collect::<Vec<_>>();
+    let (from, to) = (parts(&from), parts(&to));
+    let shared = from.iter().zip(&to).take_while(|(a, b)| a == b).count();
+    let up = from[shared..].iter().map(|_| "..");
+    up.chain(to[shared..].iter().map(String::as_str)).collect::<Vec<_>>().join("/")
+}
+
+/// Whether a path is the folder itself or lies in it.
+pub fn is_inside(path: &str, folder: &str) -> bool {
+    !relative(folder, path).starts_with("..")
+}
+
 /// `path.dirname`. Of several slashes in a row only the last goes.
 pub fn dirname(path: &str) -> &str {
     let trimmed = path.trim_end_matches('/');
@@ -75,6 +92,12 @@ pub fn dirname(path: &str) -> &str {
 pub fn basename(path: &str) -> &str {
     let trimmed = path.trim_end_matches('/');
     trimmed.rfind('/').map_or(trimmed, |at| &trimmed[at + 1..])
+}
+
+/// `path.parse(path).name`: the last part without its extension.
+pub fn stem(path: &str) -> &str {
+    let name = basename(path);
+    &name[..name.len() - extname(path).len()]
 }
 
 /// `path.extname`: `.b` of `a.b`, nothing for `.a`.
@@ -166,9 +189,20 @@ pub fn read(path: &str) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
+/// `fs.writeFileSync`
+pub fn write(path: &str, content: &[u8]) -> Result<()> {
+    let mut file = fs::File::create(path).named("open", path)?;
+    io::Write::write_all(&mut file, content).named("write", "")
+}
+
 /// `fs.mkdirSync(path, { recursive:true })`
 pub fn mkdir_all(path: &str) -> Result<()> {
     fs::DirBuilder::new().recursive(true).mode(0o777).create(path).named("mkdir", path)
+}
+
+/// The same, for this person only.
+pub fn mkdir_private(path: &str) -> Result<()> {
+    fs::DirBuilder::new().recursive(true).mode(0o700).create(path).named("mkdir", path)
 }
 
 /// `fs.chmodSync`
@@ -176,13 +210,77 @@ pub fn chmod(path: &str, mode: u32) -> Result<()> {
     fs::set_permissions(path, fs::Permissions::from_mode(mode)).named("chmod", path)
 }
 
+fn named_both(error: &io::Error, call: &str, from: &str, to: &str) -> Error {
+    let mut error = system_error(error, call, from);
+    error.message.push_str(&format!(" -> '{to}'"));
+    error
+}
+
 /// `fs.renameSync`
 pub fn rename(from: &str, to: &str) -> Result<()> {
-    fs::rename(from, to).map_err(|error| {
-        let mut error = system_error(&error, "rename", from);
-        error.message.push_str(&format!(" -> '{to}'"));
-        error
-    })
+    let fault = rename_fault(from, to);
+    if fault == Some("fail") {
+        return Err(Error::new("simulated staging rename failure"));
+    }
+    fs::rename(from, to).map_err(|error| named_both(&error, "rename", from, to))?;
+    if fault == Some("kill") {
+        // Safe: a signal to this process itself.
+        unsafe { libc::kill(libc::getpid(), libc::SIGKILL) };
+    }
+    Ok(())
+}
+
+/// For the tests, which have to see that a restore survives anything: OTS_TEST_RENAME_FAULT makes one rename of it fail, or
+/// ends the program right behind it (scripts/helpers/rename-fault.js does the same to the Node server).
+fn rename_fault(from: &str, to: &str) -> Option<&'static str> {
+    static FAULT: OnceLock<String> = OnceLock::new();
+    static USED: AtomicBool = AtomicBool::new(false);
+    let (action, point) = FAULT.get_or_init(|| std::env::var("OTS_TEST_RENAME_FAULT").unwrap_or_default()).split_once(':')?;
+    let database = "trade-order-system.sqlite";
+    let here = match point {
+        "displaced" => basename(from) == database && to.contains(".replaced-"),
+        "installed" => basename(from).starts_with(".restore-") && basename(to) == database,
+        "committed" => basename(to) == "restore-committed.json",
+        _ => false,
+    };
+    (here && !USED.swap(true, Ordering::SeqCst)).then_some(action)
+}
+
+/// `fs.copyFileSync`
+pub fn copy(from: &str, to: &str) -> Result<()> {
+    let copied = fs::copy(from, to).map(|_| ());
+    // Rust refuses a folder by itself, in its own words.
+    let copied = copied.map_err(|error| if error.raw_os_error().is_none() { io::Error::from_raw_os_error(libc::EISDIR) } else { error });
+    copied.map_err(|error| named_both(&error, "copyfile", from, to))
+}
+
+/// A copy that shares its blocks with the original until one of the two changes. An error where the disk cannot do that.
+#[cfg(target_os = "macos")]
+pub fn clone_file(from: &str, to: &str) -> Result<()> {
+    let named = |path: &str| CString::new(path).map_err(|_| Error::new("path contains a null byte"));
+    let (source, target) = (named(from)?, named(to)?);
+    // Safe: both names end in a zero byte and live until the call returns.
+    if unsafe { libc::clonefile(source.as_ptr(), target.as_ptr(), 0) } == 0 {
+        return Ok(());
+    }
+    Err(named_both(&io::Error::last_os_error(), "copyfile", from, to))
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn clone_file(from: &str, to: &str) -> Result<()> {
+    use std::os::fd::AsRawFd;
+    let source = fs::File::open(from).named("copyfile", from)?;
+    let target = fs::File::create(to).named("copyfile", to)?;
+    // Safe: both files are open until the call returns.
+    if unsafe { libc::ioctl(target.as_raw_fd(), libc::FICLONE, source.as_raw_fd()) } == 0 {
+        return Ok(());
+    }
+    Err(named_both(&io::Error::last_os_error(), "copyfile", from, to))
+}
+
+/// `fs.linkSync`
+pub fn link(from: &str, to: &str) -> Result<()> {
+    fs::hard_link(from, to).map_err(|error| named_both(&error, "link", from, to))
 }
 
 /// `fs.rmSync(path, { force:true })`
@@ -190,6 +288,14 @@ pub fn remove(path: &str) -> Result<()> {
     match fs::remove_file(path) {
         Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error).named("rm", path),
         _ => Ok(()),
+    }
+}
+
+/// `fs.rmSync(path, { recursive:true, force:true })`
+pub fn remove_all(path: &str) -> Result<()> {
+    match fs::symlink_metadata(path) {
+        Ok(meta) if meta.is_dir() => fs::remove_dir_all(path).named("rm", path),
+        _ => remove(path),
     }
 }
 
@@ -266,6 +372,29 @@ pub fn wait_until(child: &mut std::process::Child, until: std::time::Instant) ->
             _ => return None,
         }
     }
+}
+
+/// `Buffer.from(text, 'base64')`: both alphabets, what belongs to neither is passed over, and `=` is the end.
+pub fn from_base64(text: &str) -> Vec<u8> {
+    let sextet = |byte: u8| match byte {
+        b'A'..=b'Z' => Some(byte - b'A'),
+        b'a'..=b'z' => Some(byte - b'a' + 26),
+        b'0'..=b'9' => Some(byte - b'0' + 52),
+        b'+' | b'-' => Some(62),
+        b'/' | b'_' => Some(63),
+        _ => None,
+    };
+    let mut bytes = Vec::with_capacity(text.len() / 4 * 3);
+    let (mut bits, mut count) = (0u32, 0);
+    for value in text.bytes().take_while(|byte| *byte != b'=').filter_map(sextet) {
+        bits = bits << 6 | u32::from(value);
+        count += 6;
+        if count >= 8 {
+            count -= 8;
+            bytes.push((bits >> count) as u8);
+        }
+    }
+    bytes
 }
 
 /// Random bytes as `crypto.randomBytes`.

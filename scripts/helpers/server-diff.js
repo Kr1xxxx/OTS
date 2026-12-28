@@ -65,7 +65,8 @@ function createNormalizer(side) {
     ['\\b\\d{13}(?=\\.0\\b|\\b)', text => (during(Number(text)) ? '<now>' : text)],
     ['(?<=ots-feishu-)[A-Za-z0-9]{6,12}\\b', () => '<temp>'],
     // Node hands its own folder to lark-cli, for the lark-cli that npm installed. The Rust server has none to hand on.
-    [`PATH=${path.dirname(process.execPath).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:`, () => 'PATH='],
+    // Where Node's folder comes first in PATH already (GitHub's machines), it is there twice.
+    [`PATH=(?:${path.dirname(process.execPath).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:)+`, () => 'PATH='],
     // How long a call to the AI took, where there is somebody to call.
     ['(?<="durationMs":\\s?)\\d+', text => (side.values.ai ? '<ms>' : text)],
     ['(127\\.0\\.0\\.1|localhost):(\\d+)', (text, [host, port]) => (side.ports.has(Number(port)) ? `${host}:<${side.ports.get(Number(port))}>` : text)]

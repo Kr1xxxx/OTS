@@ -1,0 +1,19 @@
+# One run by hand of the pull request for step R5, removed before its review: the last point of R5 in server-rs/PORTING.md.
+name: Handshake once
+on:
+  push:
+    branches: [claude/project-thread-1cj77a]
+permissions:
+  contents: read
+jobs:
+  handshake:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo run --locked --release --example handshake
+        working-directory: server-rs

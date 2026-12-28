@@ -8,9 +8,9 @@ import Foundation
 public enum InstallerCleanup {
     public static let keepVersions = 3
 
-    /// TradeOrderSystem-<version>-mac-<arch>[-lite].<dmg|zip>[.sha256]
+    /// TradeOrderSystem-<version>-mac-<arch>[-small|-lite].<dmg|zip>[.sha256]
     public static func version(ofInstaller name: String) -> AppVersion? {
-        let pattern = #"^TradeOrderSystem-([0-9]+(?:\.[0-9]+){1,3})-mac-[A-Za-z0-9_]+(?:-lite)?(?: \([0-9]+\)|-[0-9]+)?\.(?:dmg|zip)(?:\.sha256)?$"#
+        let pattern = #"^TradeOrderSystem-([0-9]+(?:\.[0-9]+){1,3})-mac-[A-Za-z0-9_]+(?:-small|-lite)?(?: \([0-9]+\)|-[0-9]+)?\.(?:dmg|zip)(?:\.sha256)?$"#
         guard let regex = try? NSRegularExpression(pattern: pattern),
               let match = regex.firstMatch(in: name, range: NSRange(name.startIndex..., in: name)),
               let range = Range(match.range(at: 1), in: name) else { return nil }

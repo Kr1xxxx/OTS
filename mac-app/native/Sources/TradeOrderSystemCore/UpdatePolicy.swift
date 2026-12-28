@@ -50,6 +50,18 @@ public struct UpdateAsset: Equatable, Sendable {
     }
 }
 
+/// A file the small update archive leaves out; the updater takes it from the running app.
+public struct CarriedFile: Equatable, Sendable {
+    /// Relative to the bundle, e.g. Contents/Resources/node-runtime.
+    public let path: String
+    public let sha256: String
+
+    public init(path: String, sha256: String) {
+        self.path = path
+        self.sha256 = sha256
+    }
+}
+
 public struct UpdatePolicy: Sendable {
     public let owner: String
     public let repository: String
@@ -99,22 +111,25 @@ public struct UpdatePolicy: Sendable {
         "TradeOrderSystem-\(version)-mac-\(architecture).zip"
     }
 
-    /// Info.plist key holding the SHA-256 of Contents/Resources/node-runtime.
-    public static let nodeRuntimeDigestKey = "OTSNodeRuntimeSHA256"
+    /// Info.plist key: a dictionary of path inside the bundle → SHA-256, naming the files that the small
+    /// archive leaves out because they are the same in nearly every release (the Node runtime, the icon).
+    public static let carryOverKey = "OTSCarryOver"
 
-    /// The same app without Contents/Resources/node-runtime (~2 MB instead of ~39 MB).
-    /// The bundled Node rarely changes between releases, so the updater copies it from the
-    /// running app when its SHA-256 matches the new Info.plist; otherwise it takes the full zip.
-    public func liteAssetName(version: AppVersion, architecture: String) -> String {
-        "TradeOrderSystem-\(version)-mac-\(architecture)-lite.zip"
+    /// The same app without the files listed under `carryOverKey` (~1.6 MB instead of ~36 MB).
+    /// The updater copies each of them from the running app when its SHA-256 matches the new
+    /// Info.plist; otherwise it takes the full zip.
+    /// Up to V3.250 the small archive was called -lite.zip and left out the Node runtime only. Those
+    /// updaters would fail on this one, so it has a name they do not look for.
+    public func smallAssetName(version: AppVersion, architecture: String) -> String {
+        "TradeOrderSystem-\(version)-mac-\(architecture)-small.zip"
     }
 
-    /// Small archive when the release has one (API JSON). nil for releases made before V3.142.
-    public func selectLiteAsset(fromRelease release: [String: Any], architecture: String) -> UpdateAsset? {
+    /// Small archive when the release has one (API JSON).
+    public func selectSmallAsset(fromRelease release: [String: Any], architecture: String) -> UpdateAsset? {
         guard let tag = release["tag_name"] as? String,
               let version = AppVersion(tag),
               let assets = release["assets"] as? [[String: Any]] else { return nil }
-        let wanted = liteAssetName(version: version, architecture: architecture)
+        let wanted = smallAssetName(version: version, architecture: architecture)
         guard let entry = assets.first(where: { $0["name"] as? String == wanted }),
               let rawURL = entry["browser_download_url"] as? String,
               let url = URL(string: rawURL),
@@ -124,11 +139,44 @@ public struct UpdatePolicy: Sendable {
 
     /// Small archive next to a full one found through the release page (no API, so no digest:
     /// the installer reads the .sha256 sidecar; a release without it simply 404s and falls back).
-    public func liteAsset(besides full: UpdateAsset, version: AppVersion, architecture: String) -> UpdateAsset? {
-        let name = liteAssetName(version: version, architecture: architecture)
+    public func smallAsset(besides full: UpdateAsset, version: AppVersion, architecture: String) -> UpdateAsset? {
+        let name = smallAssetName(version: version, architecture: architecture)
         let url = full.downloadURL.deletingLastPathComponent().appendingPathComponent(name)
         guard isTrustedDownload(url) else { return nil }
         return UpdateAsset(name: name, downloadURL: url, sha256: nil)
+    }
+
+    /// The files the small archive leaves out, sorted by path. nil when the list is missing or empty, or
+    /// when a single entry is not acceptable: a list that is partly wrong is not used at all.
+    public static func carryOver(fromInfo info: [String: Any]?) -> [CarriedFile]? {
+        guard let list = info?[carryOverKey] as? [String: Any], !list.isEmpty else { return nil }
+        var files: [CarriedFile] = []
+        for (path, digest) in list {
+            guard isCarryOverPath(path), let sha256 = sha256(fromDigest: digest as? String) else { return nil }
+            files.append(CarriedFile(path: path, sha256: sha256))
+        }
+        return files.sorted { $0.path < $1.path }
+    }
+
+    /// Relative, below Contents/, every part a plain name: the path stays inside the bundle.
+    public static func isCarryOverPath(_ path: String) -> Bool {
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false)
+        return parts.count >= 2 && parts[0] == "Contents"
+            && parts.allSatisfy { !$0.isEmpty && $0 != "." && $0 != ".." && !$0.contains("\0") }
+    }
+
+    /// Where a carried file is in `bundle`; nil when the path is not acceptable or when the bundle, a
+    /// folder on the way or the file itself is a symbolic link, which could lead out of the bundle.
+    public static func carriedFileURL(_ path: String, in bundle: URL) -> URL? {
+        guard isCarryOverPath(path) else { return nil }
+        var url = bundle
+        for part in [""] + path.split(separator: "/").map(String.init) {
+            if !part.isEmpty { url.appendPathComponent(part) }
+            // attributesOfItem does not follow a link. Nothing there yet is fine: the caller checks the file.
+            let type = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.type] as? FileAttributeType
+            if type == .typeSymbolicLink { return nil }
+        }
+        return url
     }
 
     /// Only this repository's own release downloads are accepted; GitHub then

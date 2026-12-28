@@ -83,7 +83,7 @@ function checkReleaseWorkflow() {
   assert.ok(yml.indexOf('smoke-test-real-app') < yml.indexOf('gh release create'), 'real app check runs before publishing');
   assert.match(read('.github/workflows/ci.yml'), /node scripts\/smoke-test-real-app\.js --app mac-app\/TradeOrderSystem\.app/, 'CI opens the built app on macOS');
   assert.match(yml, /--target "\$\{\{ needs\.gate\.outputs\.sha \}\}"/, 'the release is tagged at the tested commit');
-  // V3.142: every release also carries the ~2 MB -lite.zip, proven to rebuild the same signed app.
+  // Every release also carries a small zip without the files that rarely change, proven to rebuild the same signed app.
   assert.match(yml, /scripts\/package-mac-release\.sh mac-app\/TradeOrderSystem\.app dist/, 'release packages the small update zip');
   // The pin lives in .node-version, read by both workflows, so CI tests the Node the release bundles.
   assert.match(yml, /node-version-file: \.node-version/, 'bundled Node is pinned so small updates keep matching');
@@ -94,14 +94,16 @@ function checkReleaseWorkflow() {
   assert.equal(ci.match(/node-version-file: \.node-version/g)?.length, ciJobs, 'every CI job uses the same Node');
   assert.doesNotMatch(read('.github/workflows/ci.yml') + yml, /^\s*node-version:/m, 'no second place to pin Node');
   const pkg = read('scripts/package-mac-release.sh');
-  assert.match(pkg, /-lite\.zip/);
+  assert.match(pkg, /-small\.zip/);
+  assert.doesNotMatch(pkg, /-lite\.zip/, 'updaters up to V3.250 take -lite.zip for the app without node-runtime only; the name is not used again');
+  assert.match(ci, /node scripts\/smoke-test-update\.js --app mac-app\/TradeOrderSystem\.app/, 'CI updates a real app through the small zip');
   // Run 77 (V3.155): hdiutil's own size estimate was too small for the app ("No space left on device").
   assert.match(pkg, /hdiutil create [^\n]*-srcfolder[\s\S]{0,80}-size "\$\{SIZE_MB\}m"/, 'the dmg gets an explicit size, not hdiutil\'s estimate');
   assert.match(ci, /package-mac-release\.sh [^\n]*--dmg/, 'CI builds the dmg too, so a broken dmg step shows up before the merge');
   // A failed release opens an issue for the owner instead of waiting for someone to look.
   assert.match(yml, /notify:\s*\n[\s\S]{0,400}needs: \[gate, mac\][\s\S]{0,300}needs\.mac\.result == 'failure'/, 'a failed release is reported');
   assert.match(yml, /gh issue create --title "\$TITLE"[^\n]*--assignee "\$GITHUB_REPOSITORY_OWNER"/, 'the issue is assigned to the owner');
-  assert.match(pkg, /codesign --verify --deep --strict "\$CHECK_APP"\s*\n\s*diff -r "\$APP" "\$CHECK_APP"/, 'small zip + runtime must equal the full app');
+  assert.match(pkg, /codesign --verify --deep --strict "\$CHECK_APP"\s*\n\s*diff -r "\$APP" "\$CHECK_APP"/, 'small zip + carried files must equal the full app');
 }
 
 function checkNativeSources() {
@@ -146,8 +148,8 @@ function checkNativeSources() {
     'interrupted download cleaned up': /func cleanupInterruptedDownload\(\)/,
     'new version reports in': /update-ok-\\\(current\)/,
     'rollback explained': /update-rolled-back/,
-    'small update package first': /if let lite \{ assembled = await prepareFromLite/,
-    'runtime digest checked before copying': /sha256\(of: nodeRuntime\) == wanted/,
+    'small update package first': /if let small \{ assembled = await prepareFromSmall/,
+    'digest of each carried file checked before copying': /guard try sha256\(of: source\) == file\.sha256 else \{\s*throw[\s\S]{0,120}\}\s*try run\("\/usr\/bin\/ditto"/,
     'stalled download resumes': /NSURLSessionDownloadTaskResumeData/,
     'download speed reported': /payload\["speed"\]/,
     // The installer only exits while this app runs when it gave up waiting for it: say so, 更新 again.

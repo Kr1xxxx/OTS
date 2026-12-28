@@ -88,6 +88,12 @@ jobs:
       - run: python3 -m pip install --break-system-packages Pillow
       - name: Build app (ad-hoc signed, not installed)
         run: ./mac-app/build-native-mac-app.sh
+      # A runtime that comes out different each time would make every in-app update a full download.
+      - name: The bundled Node comes out the same twice
+        if: matrix.shard == 2
+        run: |
+          ./mac-app/prepare-node-runtime.sh "$(command -v node)" "$RUNNER_TEMP/node-again"
+          cmp "$RUNNER_TEMP/node-again" mac-app/TradeOrderSystem.app/Contents/Resources/node-runtime
       - name: Native core tests (version compare, update policy, old installers)
         if: matrix.shard == 1
         run: npm run test:native
@@ -121,6 +127,26 @@ jobs:
         env:
           OTS_TEST_CONCURRENCY: 2
           OTS_TEST_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+      # The app of the latest release updates to this build, and this build to a newer one through the small package
+      # and, when a carried file differs, through the full one.
+      - name: The app updates itself (real window, small and full package)
+        if: matrix.shard == 2
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/released"
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern "*-mac-$(uname -m).zip" --dir "$RUNNER_TEMP/released"
+          ditto -x -k "$RUNNER_TEMP"/released/*.zip "$RUNNER_TEMP/released"
+          node scripts/smoke-test-update.js --app mac-app/TradeOrderSystem.app --from "$RUNNER_TEMP/released/TradeOrderSystem.app" --shots "$RUNNER_TEMP/update"
+      - name: Pictures of the update check
+        if: always() && matrix.shard == 2
+        uses: actions/upload-artifact@v4
+        with:
+          name: update
+          path: ${{ runner.temp }}/update
+          if-no-files-found: ignore
+          retention-days: 7
       - run: node scripts/check-release.js --app mac-app/TradeOrderSystem.app
         if: matrix.shard == 1
       # --dmg as well: the dmg step only ran in the release, so a dmg that does not fit (run 77, V3.155) showed up after the merge.

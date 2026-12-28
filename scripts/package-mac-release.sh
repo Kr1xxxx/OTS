@@ -2,9 +2,9 @@
 # Packages a built app for GitHub Releases and proves the small update package works.
 # Usage: scripts/package-mac-release.sh <TradeOrderSystem.app> <out-dir> <version> [--dmg]
 #   TradeOrderSystem-<v>-mac-<arch>.zip        full app (first install fallback, older updaters)
-#   TradeOrderSystem-<v>-mac-<arch>-lite.zip   same app without Resources/node-runtime (~2 MB);
-#                                              V3.142+ updaters copy their own runtime in when
-#                                              Info.plist OTSNodeRuntimeSHA256 matches
+#   TradeOrderSystem-<v>-mac-<arch>-small.zip  same app without the files in Info.plist OTSCarryOver
+#                                              (node-runtime, AppIcon.icns; ~1.6 MB): the updater copies
+#                                              its own ones in when their digests match
 #   *.zip.sha256                               checksums for the release-page fallback
 #   TradeOrderSystem-<v>-mac-<arch>.dmg        with --dmg
 set -euo pipefail
@@ -12,32 +12,31 @@ set -euo pipefail
 APP="${1:?app path}"; OUT="${2:?output dir}"; VERSION="${3:?version}"; DMG="${4:-}"
 ARCH="$(uname -m)"
 ZIP="$OUT/TradeOrderSystem-$VERSION-mac-$ARCH.zip"
-LITE="$OUT/TradeOrderSystem-$VERSION-mac-$ARCH-lite.zip"
+SMALL="$OUT/TradeOrderSystem-$VERSION-mac-$ARCH-small.zip"
 WORK="$(mktemp -d "${TMPDIR:-/private/tmp}/ots-package.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$OUT"
 
 ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"
-mkdir -p "$WORK/lite"
-ditto "$APP" "$WORK/lite/TradeOrderSystem.app"
-rm "$WORK/lite/TradeOrderSystem.app/Contents/Resources/node-runtime"
-ditto -c -k --sequesterRsrc --keepParent "$WORK/lite/TradeOrderSystem.app" "$LITE"
-for file in "$ZIP" "$LITE"; do
+# "<sha256>  <path in the bundle>" for every carried file, the format `shasum -c` reads.
+CARRIED="$WORK/carried.sha256"
+plutil -extract OTSCarryOver json -o - "$APP/Contents/Info.plist" |
+  node -e 'const list = JSON.parse(require("node:fs").readFileSync(0, "utf8")); for (const [path, sha] of Object.entries(list)) console.log(`${sha}  ${path}`)' > "$CARRIED"
+[ -s "$CARRIED" ]
+mkdir -p "$WORK/small"
+ditto "$APP" "$WORK/small/TradeOrderSystem.app"
+while read -r _ file; do rm "$WORK/small/TradeOrderSystem.app/$file"; done < "$CARRIED"
+ditto -c -k --sequesterRsrc --keepParent "$WORK/small/TradeOrderSystem.app" "$SMALL"
+for file in "$ZIP" "$SMALL"; do
   (cd "$OUT" && shasum -a 256 "$(basename "$file")" > "$(basename "$file").sha256")
 done
 
 # Rebuild the app from the small zip exactly as AppUpdater does and require the same bundle.
 mkdir -p "$WORK/check"
-ditto -x -k "$LITE" "$WORK/check"
+ditto -x -k "$SMALL" "$WORK/check"
 CHECK_APP="$WORK/check/TradeOrderSystem.app"
-RUNTIME="$APP/Contents/Resources/node-runtime"
-EXPECTED="$(/usr/libexec/PlistBuddy -c 'Print :OTSNodeRuntimeSHA256' "$CHECK_APP/Contents/Info.plist")"
-ACTUAL="$(shasum -a 256 "$RUNTIME" | cut -d' ' -f1)"
-if [ "$EXPECTED" != "$ACTUAL" ]; then
-  echo "OTSNodeRuntimeSHA256 ($EXPECTED) does not match node-runtime ($ACTUAL)" >&2
-  exit 1
-fi
-ditto --noextattr --norsrc "$RUNTIME" "$CHECK_APP/Contents/Resources/node-runtime"
+(cd "$APP" && shasum -a 256 -c "$CARRIED")
+while read -r _ file; do ditto --noextattr --norsrc "$APP/$file" "$CHECK_APP/$file"; done < "$CARRIED"
 codesign --verify --deep --strict "$CHECK_APP"
 diff -r "$APP" "$CHECK_APP"
 echo "Small update package rebuilds the same signed app."

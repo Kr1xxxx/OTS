@@ -1570,6 +1570,9 @@ function finishRestoreJournal(file, committed) {
     throw new Error('备份恢复记录损坏');
   }
   if (!draining) {
+    // Cut off while the backup was being opened, SQLite may have left a rollback journal of it. Beside the original it
+    // would be played back into that one, so it goes before the original comes back.
+    if (!committed && (!originals[0] || fs.existsSync(databaseFile + '.replaced-' + id))) fs.rmSync(databaseFile + '-journal', { force:true });
     for (const [index, live] of restoreFiles.entries()) {
       const parked = live + '.replaced-' + id;
       if (committed) fs.rmSync(parked, { force:true });

@@ -109,8 +109,15 @@ impl Storage {
             return Err(Error::new("备份恢复记录损坏"));
         }
         if !draining {
-            for (live, was_there) in files.iter().zip(originals.unwrap_or_default()) {
-                let aside = format!("{live}.replaced-{id}");
+            let originals = originals.unwrap_or_default();
+            let aside = |live: &str| format!("{live}.replaced-{id}");
+            // Cut off while the backup was being opened, SQLite may have left a rollback journal of it. Beside the original
+            // it would be played back into that one, so it goes before the original comes back.
+            if !committed && (originals.first() == Some(&false) || node::exists(&aside(&files[0]))) {
+                node::remove(&format!("{}-journal", files[0]))?;
+            }
+            for (live, was_there) in files.iter().zip(originals) {
+                let aside = aside(live);
                 if committed {
                     node::remove(&aside)?;
                 } else if !was_there {

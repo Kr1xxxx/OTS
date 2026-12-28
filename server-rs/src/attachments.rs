@@ -5,6 +5,7 @@ use crate::tinify::{Image, Outcome, Tinify};
 use crate::{node, obj};
 use indexmap::IndexSet;
 use std::collections::HashSet;
+use std::sync::{Mutex, PoisonError};
 use url::Url;
 
 /// The files something refers to, in the order they were found.
@@ -84,8 +85,7 @@ impl Attachments {
         }
         let given = body.get("fileName").or_none().map_or(Ok("clipboard".into()), path_text)?;
         let base = safe_file_part(&node::stem(&given.to_utf8()).into());
-        let name = available_file_name(&dir, &base, extension_for(&image.mime));
-        node::write(&node::join(&dir, &name), &image.bytes)?;
+        let name = write_new(&dir, &base, extension_for(&image.mime), &image.bytes)?;
 
         let mut thumb_name = String::new();
         let mut thumb_size = 0;
@@ -93,9 +93,8 @@ impl Attachments {
             let thumb = parse_image(Some(data))?;
             if thumb.bytes.len() <= 512 * 1024 {
                 let mime = body.get("thumbMimeType").or_none().map_or(JsStr::from(&thumb.mime), Value::to_js_string);
-                thumb_name = available_file_name(&dir, &format!("{}-thumb", node::stem(&name)), extension_for(&mime.to_utf8()));
+                thumb_name = write_new(&dir, &format!("{}-thumb", node::stem(&name)), extension_for(&mime.to_utf8()), &thumb.bytes)?;
                 thumb_size = thumb.bytes.len();
-                node::write(&node::join(&dir, &thumb_name), &thumb.bytes)?;
             }
         }
         let public = |name: &str| format!("/attachments/{}/{}", uri::encode_component(&folder), uri::encode_component(name));
@@ -149,6 +148,16 @@ fn extension_for(mime: &str) -> &'static str {
     let mime = mime.to_ascii_lowercase();
     let kinds = [("avif", "avif"), ("webp", "webp"), ("png", "png"), ("jpg", "jpg"), ("jpeg", "jpg")];
     kinds.iter().find(|(name, _)| mime.contains(name)).map_or("bin", |(_, extension)| extension)
+}
+
+/// Writes a picture under the first name that is free. Two uploads at the same moment take turns, or both would find the
+/// same one free.
+fn write_new(dir: &str, base: &str, extension: &str, bytes: &[u8]) -> Result<String> {
+    static TURN: Mutex<()> = Mutex::new(());
+    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+    let name = available_file_name(dir, base, extension);
+    node::write(&node::join(dir, &name), bytes)?;
+    Ok(name)
 }
 
 /// `name.png`, or `name-2.png` when that one is there already.

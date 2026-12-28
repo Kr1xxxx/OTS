@@ -125,6 +125,6 @@
   },
   "server.js": {
     "rust": "app.rs, state.rs, data.rs, storage.rs, backups.rs, restore.rs, attachments.rs, export.rs, online.rs, rates.rs",
-    "sha256": "a5077c93ad89d9cd661090fb1142aa095f62f73938c4898984da7acf843980ec"
+    "sha256": "c3d9b569bce9fd59bc6310cec9b8847d15570829e0bc9b15564290b35959be48"
   }
 }

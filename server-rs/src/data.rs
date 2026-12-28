@@ -132,7 +132,8 @@ impl Data {
     }
 
     fn save(&self, mut body: Obj) -> Result<Obj> {
-        let own_revision = |state: &Value| state.get("baseRevision").filter(|revision| **revision != Value::Null).cloned();
+        // There, unlike in the request around it, `null` counts: as revision 0.
+        let own_revision = |state: &Value| state.get("baseRevision").cloned();
         let asked = body.get("baseRevision").filter(|revision| **revision != Value::Null).cloned();
         let (body, state) = if matches!(body.get("state"), Some(Value::Obj(_) | Value::Arr(_))) {
             let state = body.remove("state").unwrap_or(Value::Null);

@@ -163,6 +163,8 @@ scenario('save', 'the state: first import, saving, conflicts, wrong data, rename
     await pair.post('/api/save', side => ({ state:{ data:side.last?.data || { orders:[] } } }));
     for (const baseRevision of [0, '2', 99, -1, 1.5, 'x', null, true, [2], 1e21]) await pair.post('/api/save', { state:{ data:{ orders:[] } }, baseRevision }, { label:`save on revision ${baseRevision}` });
     // The same save sent twice, and once more after another one.
+    for (const baseRevision of [0, 99, null]) for (const outer of [{}, { baseRevision:null }]) await pair.post('/api/save', { state:{ data:{ orders:[] }, baseRevision }, ...outer }, { label:`save on revision ${baseRevision} of the state itself${'baseRevision' in outer ? ', null around it' : ''}` });
+    await pair.post('/api/save', { data:{ orders:[] }, baseRevision:null }, { label:'save on revision null, nothing around it' });
     const twice = side => ({ state:{ data:side.values.data }, baseRevision:side.values.revision, saveId:'save-0001-abc' });
     await pair.get('/api/data');
     pair.sides.forEach(side => { side.values.data = side.last.data; side.values.revision = side.last.revision; });

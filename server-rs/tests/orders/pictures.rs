@@ -1,9 +1,12 @@
 //! scripts/test-backup-attachments.js, and the rule of scripts/test-attachment-cleanup-after-save.js.
 use crate::common::*;
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
 use ots_server::attachment_cleanup::{compressed_successors, replaced_originals};
 use ots_server::attachments::{Attachments, available_file_name, safe_file_part};
 use ots_server::backup_attachments::Copier;
-use ots_server::node;
+use ots_server::tinify::Tinify;
+use ots_server::{node, obj};
 use std::fs;
 use std::os::unix::fs::MetadataExt;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -147,4 +150,26 @@ fn names_of_pictures() {
         fs::write(folder.path(name), "x").unwrap();
     }
     assert_eq!(available_file_name(&folder.path(""), "a", "png"), "a-3.png");
+}
+
+#[test]
+fn pictures_of_the_same_name_at_the_same_moment_keep_a_file_each() {
+    let folder = Folder::new();
+    let attachments = Attachments::new(&folder.path("attachments"));
+    let tinify = Tinify::new(folder.path("no-key"), "https://unused.example.com/shrink".into());
+    // Each stored file and what has to be in it.
+    let upload = &|content: String| {
+        let data = format!("data:image/png;base64,{}", STANDARD.encode(&content));
+        let body = obj! { "orderId" => "K1", "fileName" => "x.png", "data" => &data, "thumbData" => &data, "compressed" => true };
+        let answer = attachments.save(&body, &tinify).unwrap();
+        ["fileUrl", "thumbUrl"].map(|part| (folder.path(string(&answer, part).trim_start_matches('/')), content.clone()))
+    };
+    let stored: Vec<_> = std::thread::scope(|scope| {
+        let threads: Vec<_> = (0..8).map(|thread| scope.spawn(move || (0..40).flat_map(|turn| upload(format!("{thread} {turn} ").repeat(500))).collect::<Vec<_>>())).collect();
+        threads.into_iter().flat_map(|thread| thread.join().unwrap()).collect()
+    });
+    assert_eq!(fs::read_dir(folder.path("attachments/K1")).unwrap().count(), stored.len());
+    for (file, content) in stored {
+        assert_eq!(fs::read_to_string(&file).unwrap(), content, "{file}");
+    }
 }

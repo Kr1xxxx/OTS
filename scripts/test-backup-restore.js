@@ -281,7 +281,21 @@ async function newMacTests(sourceDir, backupName) {
   }
 }
 
-async function interruptedRestore(sourceDir, backupName, point) {
+// What a change that was cut off leaves beside `database`: the pages as they were before it. SQLite plays them back into
+// whatever database it finds next to them.
+function leaveJournal(database) {
+  const copy = `${database}.changing`;
+  fs.copyFileSync(database, copy);
+  const db = new DatabaseSync(copy);
+  try {
+    db.exec('PRAGMA journal_mode=DELETE; PRAGMA synchronous=OFF; BEGIN; UPDATE metadata SET value = value || value; UPDATE orders SET data_json = data_json || data_json;');
+    fs.copyFileSync(`${copy}-journal`, `${database}-journal`);
+    db.exec('ROLLBACK');
+  } finally { db.close(); }
+  fs.rmSync(copy);
+}
+
+async function interruptedRestore(sourceDir, backupName, point, { journal = false } = {}) {
   const dir = seedDir('ots-restore-crash-');
   const port = freePortSync();
   const request = client(port);
@@ -301,6 +315,7 @@ async function interruptedRestore(sourceDir, backupName, point) {
       method:'POST', headers:{ Authorization:`Bearer ${token}`, 'Content-Type':'application/json' }, body:JSON.stringify({ name:backupName })
     }));
     assert.equal((await exit).signal, 'SIGKILL');
+    if (journal) leaveJournal(path.join(dir, 'trade-order-system.sqlite'));
     child = startServer(dir, port);
     assert.equal((await waitForHealth(request)).data.storageMode, 'sqlite', point);
     const loaded = (await request('/api/data')).data;
@@ -313,7 +328,7 @@ async function interruptedRestore(sourceDir, backupName, point) {
       assert.equal(loaded.revision, saved.data.revision, point);
       assert.equal(JSON.parse(fs.readFileSync(marker)).databaseId, originalId, point);
     }
-    assert.ok(!fs.readdirSync(dir).some(file => /^(?:restore-(pending|committed)\.json|\.restore-)|\.replaced-/.test(file)));
+    assert.ok(!fs.readdirSync(dir).some(file => /^(?:restore-(pending|committed)\.json|\.restore-)|\.replaced-|-journal$/.test(file)));
   } finally {
     if (child.signalCode === null) await stopServer(child);
     fs.rmSync(dir, { recursive:true, force:true });
@@ -397,6 +412,7 @@ async function restoreWalBackup(dataDir, request, backupName) {
     await rotationTests(dataDir, request);
     const backupName = await restoreTests(dataDir, request);
     for (const point of ['displaced', 'installed', 'committed']) await interruptedRestore(dataDir, backupName, point);
+    await interruptedRestore(dataDir, backupName, 'installed', { journal:true });
     await partialAttachmentRestore();
     await restoreWalBackup(dataDir, request, backupName);
     await newMacTests(dataDir, backupName);

@@ -47,6 +47,11 @@ async function main() {
   };
   const port = run => JSON.parse(fs.readFileSync(run.lock, 'utf8')).port;
   const said = 'OTS: back on Node';
+  // The words are on the page; a moment for them to slide in, and for the page's own message on top of them to go.
+  const toast = async (run, ms = 1200) => {
+    assert.ok(await waitFor(() => run.output().includes('OTS: the page says that Node took over'), 30000), `the page does not say it\n${describe(run)}`);
+    await new Promise(done => setTimeout(done, ms));
+  };
   try {
     const kept = path.join(root, 'kept');
     const run = launch(app, version, 'fallback');
@@ -70,7 +75,7 @@ async function main() {
       assert.ok(await waitFor(() => fs.existsSync(path.join(run.dataDir, 'backend-switch.json')) && history(run).fallbacks.length === 1, 10000));
       assert.equal(history(run).failedVersion, version);
       assert.match(history(run).fallbacks[0].reason, /^ended with 6/);
-      await new Promise(done => setTimeout(done, 1200));
+      await toast(run, 9000);
       shot('after-a-crash');
       fs.cpSync(run.dataDir, kept, { recursive:true });
     } finally { await stop(run); }
@@ -102,7 +107,7 @@ async function main() {
       assert.ok(await waitFor(() => history(unreadable).fallbacks.length === 1, 10000));
       assert.equal(history(unreadable).failedVersion, version);
       assert.match(history(unreadable).fallbacks[0].reason, /^the page could not read the orders/);
-      await new Promise(done => setTimeout(done, 1200));
+      await toast(unreadable);
       shot('orders-unreadable');
     } finally { await stop(unreadable); }
 
@@ -112,7 +117,7 @@ async function main() {
       assert.equal((await started(broken)).name, 'node-runtime', `Node takes over\n${describe(broken)}`);
       assert.equal(history(broken).failedVersion, version);
       assert.match(history(broken).fallbacks[0].reason, /状态 3.*cannot run here/s);
-      await new Promise(done => setTimeout(done, 1200));
+      await toast(broken);
       shot('did-not-start');
     } finally { await stop(broken); }
   } finally { fs.rmSync(root, { recursive:true, force:true }); }

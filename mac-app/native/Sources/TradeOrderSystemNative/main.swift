@@ -1118,7 +1118,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     private func sayBackendFellBack() {
         guard backendFellBack, pageBooted, appHasLoaded else { return }
         backendFellBack = false
-        showPageToast("新后台出了点问题，已自动换回原来的后台，照常用就行")
+        // Long enough to outlast the page's own 「数据库已恢复保存」, which comes a moment later and lies on top.
+        webView?.evaluateJavaScript("""
+        window.uiToast?.('新后台出了点问题，已自动换回原来的后台，照常用就行', { tone:'info', ms:15000 });
+        document.querySelector('#toast .toast-item') !== null
+        """) { shown, _ in
+            guard shown as? Bool == true else { return }
+            FileHandle.standardError.write(Data("OTS: the page says that Node took over\n".utf8))
+        }
     }
 
     nonisolated private func configuredServerProcess(_ backend: Backend,

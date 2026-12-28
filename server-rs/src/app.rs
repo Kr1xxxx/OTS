@@ -108,7 +108,7 @@ impl App {
         let settings = AppSettings::new(&storage.paths);
         settings.move_old_ai_key()?;
         if let Err(error) = settings.move_old_tracking_secrets() {
-            eprintln!("Tracking credential migration skipped: {}", error.message);
+            crate::log!("Tracking credential migration skipped: {}", error.message);
         }
         Ok(())
     }
@@ -389,7 +389,7 @@ pub fn open_detached(args: &[&str]) {
         Ok(mut child) => {
             std::thread::spawn(move || child.wait());
         }
-        Err(error) => eprintln!("open failed: {}", node::system_error(&error, "spawn", "/usr/bin/open").code),
+        Err(error) => crate::log!("open failed: {}", node::system_error(&error, "spawn", "/usr/bin/open").code),
     }
 }
 

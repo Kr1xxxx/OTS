@@ -5,7 +5,7 @@ use crate::tinify::{Image, Outcome, Tinify};
 use crate::{node, obj};
 use indexmap::IndexSet;
 use std::collections::HashSet;
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// The files something refers to, in the order they were found.
 pub type Refs = IndexSet<String>;
@@ -149,11 +149,15 @@ fn extension_for(mime: &str) -> &'static str {
     kinds.iter().find(|(name, _)| mime.contains(name)).map_or("bin", |(_, extension)| extension)
 }
 
-/// Writes a picture under the first name that is free. Two uploads at the same moment take turns, or both would find the
-/// same one free.
-fn write_new(dir: &str, base: &str, extension: &str, bytes: &[u8]) -> Result<String> {
+/// Whoever looks whether a picture's name is free and then takes it holds this meanwhile, or two would find the same one free.
+pub fn naming() -> MutexGuard<'static, ()> {
     static TURN: Mutex<()> = Mutex::new(());
-    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+    TURN.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Writes a picture under the first name that is free.
+fn write_new(dir: &str, base: &str, extension: &str, bytes: &[u8]) -> Result<String> {
+    let _turn = naming();
     let name = available_file_name(dir, base, extension);
     node::write(&node::join(dir, &name), bytes)?;
     Ok(name)

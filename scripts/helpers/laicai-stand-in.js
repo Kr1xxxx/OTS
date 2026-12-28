@@ -1,6 +1,6 @@
 // A stand-in for 来财's device API on loopback, for the order-sync tests: the two routes OTS sends to, as far as the
 // tests need them. orders: what "来财" holds (by OTS order id); rule(order): what to answer instead of writing it;
-// reply(req): a whole response instead of the normal one ({ status, data }), 'hang' (never answers) or 'drop' (does
+// reply(req): a whole response instead of the normal one ({ status, data }), also as a promise, 'hang' (never answers) or 'drop' (does
 // the work, then cuts the connection, so the answer is lost).
 const crypto = require('node:crypto');
 const http = require('node:http');
@@ -31,7 +31,7 @@ async function startLaicai({ token = 'L'.repeat(43) } = {}) {
   const server = http.createServer((req, res) => {
     const chunks = [];
     req.on('data', chunk => chunks.push(chunk));
-    req.on('end', () => {
+    req.on('end', async () => {
       const url = new URL(req.url, 'http://127.0.0.1');
       const body = Buffer.concat(chunks);
       const kind = url.pathname.endsWith('/ots/orders') ? 'orders' : url.pathname.endsWith('/ots/files') ? 'files' : 'other';
@@ -39,7 +39,7 @@ async function startLaicai({ token = 'L'.repeat(43) } = {}) {
       if (kind === 'other') { res.writeHead(200, { 'Content-Type':'application/json' }); return res.end(JSON.stringify({ ok:true, token:laicai.token, device_id:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', user:{ name:'Kris' } })); }
       const call = { kind, body:kind === 'orders' ? JSON.parse(body) : null, headers:req.headers, name:url.searchParams.get('name') };
       laicai.calls.push(call);
-      const told = laicai.reply(call);
+      const told = await laicai.reply(call);
       if (told === 'hang') return undefined;
       const answer = told && told !== 'drop' ? told : handle(kind, url, req.headers, body);
       if (told === 'drop') return req.socket.destroy();

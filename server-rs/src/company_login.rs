@@ -194,7 +194,7 @@ impl CompanyLogin {
                     if login.read().token == record.token {
                         run.kept = Some(record);
                         if let Err(error) = login.forget() {
-                            eprintln!("Login check: {}", error.message);
+                            crate::log!("Login check: {}", error.message);
                         }
                     }
                 }

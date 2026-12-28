@@ -245,7 +245,7 @@ const cases = {
   json:{ run:source => JSON.stringify(parse(source)), make:random => [jsonText(random)],
     fixed:['', ' ', 'NaN', 'undefined', 'Infinity', '[object Object]', '-', '-x', '-1', '-0', '0', '00', '1.', '1.x', '1e', '1e+', '.5', '+1', '"', '"\\', '"\\u', '"\\u12G4"', '"\\ud83d"', '"\\ud83d\\ude00"', '"\\ude00\\ud83d"', '"\ud83d\\ude00"', 't', 'tru', 'trux', 'tru1', 'tru"', 'nulL', '{', '{a', '{"a"', '{"a":', '{"a":1', '{"a":1,', '{"a":1,}', '{"a" 1}', '{,}', '[', '[,', '[1', '[1,', '[1,]', '[1 2]', ']', '1 2', '1,', '{} x', '\ufeff{}', '\n\n  x', 'x'.repeat(30), `${'1,'.repeat(20)}`, `[${'1,'.repeat(20)}x${',1'.repeat(20)}]`, `["${'中'.repeat(15)}"x`, 'x😀'.repeat(8), '1e400', '-1e400', '1e-400', '123456789012345678901234567890', '0.1e1', '{"a":1,"a":2,"1":0,"a":3}', '"\x7f\x80\u2028"'].map(source => [source]) },
   jsonPretty:{ run:source => JSON.stringify(parse(source), null, 2), make:random => [jsonText(random)], fixed:[['[]'], ['{}'], ['{"a":[],"b":{},"c":[[1]]}']] },
-  jsonDepth:{ run:source => depthOf(parse(source)), make:random => [jsonText(random)], fixed:[['1'], ['[]'], ['[[],[[]]]'], ['{"a":[{}]}']] },
+  jsonDepth:{ run:source => depthOf(parse(source)), make:random => [jsonText(random)], fixed:[['1'], ['[]'], ['[[],[[]]]'], ['{"a":[{}]}'], ['{"a":[[[]]],"b":[],"a":1}']] },
   numberToString:{ run:String, make:random => [number(random)] },
   toFixed:{ run:(x, digits) => x.toFixed(digits), make:random => [number(random), random.below(7)], fixed:[[0.125, 2], [2.5, 0], [-2.5, 0], [1.005, 2], [-0.4, 0], [0.5, 0], [1.5, 0], [8.345, 2], [1e21, 2], [-1.45, 1], [10.235, 2]] },
   round:{ run:Math.round, make:random => [number(random)], fixed:[[-2.5], [2.5], [0.49999999999999994], [-0.2], [4503599627370495.5], [9007199254740991]] },

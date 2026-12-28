@@ -355,7 +355,7 @@ impl FeishuNotifier {
             let failure = match trouble {
                 Trouble::Lark(failure) => failure,
                 Trouble::Other(error) => {
-                    eprintln!("Order notification: {}", error.message);
+                    crate::log!("Order notification: {}", error.message);
                     Failure::new("generic")
                 }
             };

@@ -193,12 +193,14 @@ fn a_request_in_the_middle_does_not_hold_up_the_end() {
     assert!(left.is_empty(), "{left:?}");
 }
 
-/// A shell that starts the server in the background and stays until it is killed, as an app that is force-quit.
+/// A shell that starts the server in the background and stays until it is killed, as an app that is force-quit. As with the app,
+/// nobody reads any more what the server writes after that.
 fn start_under_an_app(folder: &Folder, port: u16, with_parent: bool) -> (Child, i32) {
     let mut app = command("/bin/sh", folder, port)
         .env("TRADE_APP_EXIT_WITH_PARENT", if with_parent { "1" } else { "0" })
         .args(["-c", "\"$0\" server.js >/dev/null & echo $!; exec sleep 60", env!("CARGO_BIN_EXE_ots-server")])
         .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
         .spawn()
         .unwrap();
     let mut pid = String::new();
@@ -211,6 +213,7 @@ fn start_under_an_app(folder: &Folder, port: u16, with_parent: bool) -> (Child, 
     wait_until("the server under the app answers", || is_up(port));
     app.kill().unwrap();
     app.wait().unwrap();
+    drop(app.stderr.take());
     (app, pid.trim().parse().unwrap())
 }
 

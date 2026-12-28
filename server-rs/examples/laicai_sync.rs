@@ -52,7 +52,7 @@ fn main() {
             "answer" => sync.answer(body),
             "retry" => sync.retry(body),
             "afterSave" => {
-                sync.after_save(body.get("replaced").truthy());
+                sync.after_save(&mut storage.lock(), body.get("replaced").truthy());
                 done()
             }
             "beforeRestore" => {

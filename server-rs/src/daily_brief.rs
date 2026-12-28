@@ -135,7 +135,7 @@ impl DailyBrief {
         let unsure = if unsure_before.is_empty() { date::iso_string(at).into() } else { unsure_before.clone() };
         // Written down first: when the server stops halfway, or cannot write at all, the group does not get it twice.
         if let Err(error) = self.write(&mut day, with("sending", obj! { "unsureSince" => &unsure })) {
-            return eprintln!("Daily brief: {}", error.message);
+            return crate::log!("Daily brief: {}", error.message);
         }
         day.sending = true;
         let (sent, failed) = (with("sent", Obj::new()), with("failed", Obj::new()));
@@ -155,7 +155,7 @@ impl DailyBrief {
             let mut day = this.day();
             day.sending = false;
             if let Err(error) = this.write(&mut day, result) {
-                eprintln!("Daily brief: {}", error.message);
+                crate::log!("Daily brief: {}", error.message);
             }
         });
     }

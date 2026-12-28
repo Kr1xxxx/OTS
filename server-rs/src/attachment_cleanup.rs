@@ -167,7 +167,7 @@ impl Storage {
         let Ok(state) = self.current_state() else { return Ok(()) };
         let Ok(refs) = self.retained_refs(&state) else { return Ok(()) };
         if let Err(error) = self.remove_replaced_originals(&state) {
-            eprintln!("Replaced originals kept: {}", error.message);
+            crate::log!("Replaced originals kept: {}", error.message);
         }
         let root = self.attachments().root;
         remove_unused(&root, &refs, date::now_ms())?;
@@ -237,7 +237,7 @@ impl CleanupAfterSave {
             std::thread::sleep(wait);
             *this.state() = Run { waiting: false, last_at: date::now_ms() };
             if let Err(error) = this.storage.lock().clean_up_replaced_originals() {
-                eprintln!("Attachment cleanup skipped: {}", error.message);
+                crate::log!("Attachment cleanup skipped: {}", error.message);
             }
         });
     }

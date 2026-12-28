@@ -23,7 +23,7 @@ const order = (id, more = {}) => ({ id, num:`K-${id}`, client:'Test Buyer', amou
   const port = freePortSync();
   const token = `laicai-sync-${process.pid}`;
   const start = () => spawnServer({
-    env:{ ...process.env, TRADE_APP_PORT:String(port), TRADE_APP_DATA_DIR:dataDir, TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1', TRADE_LOGIN_REQUIRED:'1', TRADE_LAICAI_URL:laicai.url, TRADE_LOGIN_ALLOWED_EMAILS:email, TRADE_LAICAI_SYNC_DELAY_MS:'20' },
+    env:{ ...process.env, TRADE_APP_PORT:String(port), TRADE_APP_DATA_DIR:dataDir, TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1', TRADE_LOGIN_REQUIRED:'1', TRADE_LAICAI_URL:laicai.url, TRADE_LOGIN_ALLOWED_EMAILS:email, TRADE_LAICAI_SYNC_DELAY_MS:'20', TRADE_ATTACHMENT_CLEANUP_DELAY_MS:'1', TRADE_ATTACHMENT_CLEANUP_GAP_MS:'0' },
     stdio:'ignore'
   });
   let child = start();
@@ -100,6 +100,28 @@ const order = (id, more = {}) => ({ id, num:`K-${id}`, client:'Test Buyer', amou
     await request('/api/laicai-sync/switch', { on:true });
     await waitFor(async () => (await status()).sent === 3, 'b2 arrives');
     assert.deepEqual(laicai.sent().slice(calls).map(item => item.id), ['b2']);
+
+    // 导入的时候来财正好回了前一批的话：导入进来的一张也不能跟着传出去。
+    const before = [order('a1'), order('a2', { note:'改了' }), order('a3'), order('b1'), order('b2')];
+    for (let round = 0; round < 8; round++) {
+      let answerNow;
+      const answered = new Promise(resolve => { answerNow = resolve; });
+      const asked = laicai.sent().length;
+      laicai.reply = () => answered;
+      await save([...before, order(`e${round}`)]);
+      await waitFor(() => laicai.sent().length > asked, 'the changed order is on its way');
+      laicai.reply = () => null;
+      const imported = save(Array.from({ length:40 }, (_, index) => order(`i${round}-${index}`, { note:'x'.repeat(300) })), { customerInference:false });
+      await new Promise(resolve => setTimeout(resolve, 2 + 3 * round));
+      answerNow(null);
+      await imported;
+      await new Promise(resolve => setTimeout(resolve, 60));
+      now = await status();
+      assert.deepEqual([now.mode, now.waiting], ['paused', 0], `import ${round}`);
+      await save(before);
+      await request('/api/laicai-sync/switch', { on:true });
+    }
+    assert.deepEqual(laicai.sent().filter(item => item.id.startsWith('i')), [], '导入的订单不传');
 
     // 没传完就关了 OTS：再打开自己接着传。登录失效：停下，重新登录就接着传。
     const kept = [order('a1'), order('a2', { note:'改了' }), order('a3'), order('b1'), order('b2')];

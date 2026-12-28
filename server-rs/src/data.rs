@@ -161,9 +161,10 @@ impl Data {
             answer.set("storageMode", storage.mode);
             written.iter().for_each(|(name, value)| answer.set(name, value));
             answer.set("backup", storage.automatic_backup());
+            // Under the same lock: orders that were imported must not be sent before the sync has stopped for them.
+            self.sync.after_save(&mut storage, replaced);
         }
         self.cleanup.schedule();
-        self.sync.after_save(replaced);
         Ok(answer)
     }
 }

@@ -96,8 +96,40 @@ impl Answer {
 
 // ---- the connection ----
 
-struct Wire {
+/// The connection as TLS reads and writes it: as often as one step needs, and all of them together have the time of that step.
+/// With a time for each, a far side that lets one byte through now and then would hold us for ever.
+struct Timed {
     tcp: TcpStream,
+    until: Instant,
+}
+
+impl Timed {
+    fn left(&self) -> std::io::Result<Option<Duration>> {
+        let left = self.until.saturating_duration_since(Instant::now());
+        if left.is_zero() { Err(ErrorKind::TimedOut.into()) } else { Ok(Some(left)) }
+    }
+}
+
+impl Read for Timed {
+    fn read(&mut self, into: &mut [u8]) -> std::io::Result<usize> {
+        self.tcp.set_read_timeout(self.left()?)?;
+        self.tcp.read(into)
+    }
+}
+
+impl Write for Timed {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.tcp.set_write_timeout(self.left()?)?;
+        self.tcp.write(bytes)
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.tcp.flush()
+    }
+}
+
+struct Wire {
+    tcp: Timed,
     tls: Option<ClientConnection>,
     idle: Duration,
     until: Instant,
@@ -207,9 +239,10 @@ impl Wire {
         } else {
             None
         };
-        let mut wire = Wire { tcp, tls, idle: options.timeout, until, buffer: Vec::new(), at: 0 };
+        let mut wire = Wire { tcp: Timed { tcp, until }, tls, idle: options.timeout, until, buffer: Vec::new(), at: 0 };
+        // The handshake is one step. Node starts its clock a second time in the middle of it.
+        wire.tcp.until = Instant::now() + time_left(options.timeout * 2, until)?;
         while wire.tls.as_ref().is_some_and(|tls| tls.is_handshaking()) {
-            wire.set_times()?;
             let Wire { tcp, tls: Some(tls), .. } = &mut wire else { break };
             tls.complete_io(tcp).map_err(|error| match error.kind() {
                 ErrorKind::UnexpectedEof => Failure::new("Client network socket disconnected before secure TLS connection was established"),
@@ -219,16 +252,15 @@ impl Wire {
         Ok(wire)
     }
 
-    fn set_times(&self) -> Result<(), Failure> {
-        let left = Some(time_left(self.idle, self.until)?);
-        let _ = self.tcp.set_read_timeout(left);
-        let _ = self.tcp.set_write_timeout(left);
+    /// Until something has been sent or has come in, there is the time for standing still, and never more than the whole has left.
+    fn start_step(&mut self) -> Result<(), Failure> {
+        self.tcp.until = Instant::now() + time_left(self.idle, self.until)?;
         Ok(())
     }
 
     fn send(&mut self, mut bytes: &[u8]) -> Result<(), Failure> {
         while !bytes.is_empty() {
-            self.set_times()?;
+            self.start_step()?;
             // In pieces, so that a slow line that does move is not taken for a dead one.
             let piece = &bytes[..bytes.len().min(64 * 1024)];
             let sent = match &mut self.tls {
@@ -241,7 +273,7 @@ impl Wire {
                 Err(error) => return Err(failed(&error, "write")),
             }
         }
-        self.set_times()?;
+        self.start_step()?;
         match &mut self.tls {
             Some(tls) => Stream::new(tls, &mut self.tcp).flush().map_err(|error| failed(&error, "write")),
             None => Ok(()),
@@ -256,7 +288,7 @@ impl Wire {
         }
         let mut piece = [0; 16 * 1024];
         loop {
-            self.set_times()?;
+            self.start_step()?;
             let read = match &mut self.tls {
                 Some(tls) => Stream::new(tls, &mut self.tcp).read(&mut piece),
                 None => self.tcp.read(&mut piece),

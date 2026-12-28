@@ -159,6 +159,18 @@ fn waiting_ends() {
     let took = quick(&address, 200, 600);
     assert!(took >= Duration::from_millis(500) && took < Duration::from_secs(3), "{took:?}");
     assert!(quick(&silent().replace("http:", "https:"), 150, 5000) < Duration::from_secs(2), "nor does the handshake go on for ever");
+    // One byte after the other of a single TLS record: no step is ever done, though something keeps coming.
+    let dripping = || {
+        let (address, _) = serve(|mut stream| {
+            let _ = stream.write_all(b"\x16\x03\x03\x03\xe8\x02\x00\x03\xe4\x03\x03");
+            while stream.write_all(b"x").is_ok() {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        });
+        address.replace("http:", "https:")
+    };
+    assert!(quick(&dripping(), 200, 5000) < Duration::from_secs(1), "a handshake in drops");
+    assert!(quick(&dripping(), 5000, 200) < Duration::from_secs(1), "the whole takes too long in drops");
 }
 
 #[test]

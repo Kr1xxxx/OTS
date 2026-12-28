@@ -40,7 +40,7 @@ fn candidates(settings: &FeishuSettings) -> Vec<String> {
     }
     // A path in the settings is the only one that counts: not there means not found, never another lark-cli from elsewhere.
     if !settings.cli_path.is_empty() {
-        return vec![settings.cli_path.clone()];
+        return vec![settings.cli_path.to_string()];
     }
     program_folders().iter().map(|dir| node::join(dir, "lark-cli")).collect()
 }

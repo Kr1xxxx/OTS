@@ -58,6 +58,8 @@ request that ports a line ticks it, and the file goes away together with the Nod
   `Origin` gets, what a request nobody finishes gets.
 - **Files.** Written next to the target, `fsync`, renamed; 0600; pictures in backups are clones on APFS, else links or copies.
 - **Outbound.** Same time limits, redirects, headers, decoding (gzip, deflate, br); Mozilla's roots; proxy variables ignored.
+- **Ciphers.** rustls has neither CBC nor a key exchange with RSA, Node has both. A host that offers nothing else is out of reach
+  from Rust, and for the banks that would only show as a dollar rate that no longer changes. See the last point of R5.
 - **Requests with work in between.** Node answers other requests while one waits for a carrier or a picture upload.
   Whatever holds the database must not wait for the network.
 
@@ -82,6 +84,13 @@ call to 来财, because rows of one batch differ by a millisecond or not at all.
 and checks it; with `OTS_RUST_EXAMPLES=<folder>` that test drives the Rust sync (`examples/laicai_sync.rs`).
 
 While saving is not ported, scenarios marked `nodeSaves` let Node do the saves in both folders; side B then starts again as Rust.
+
+## Before the first release with Rust (R5)
+
+- [ ] Every server test and the comparison run against this program in CI.
+- [ ] Databases go from Node to Rust and back.
+- [ ] The macOS smoke tests pass with the app built around it.
+- [ ] The built program shakes hands once with every host under "Hosts it talks to", without a key and without data.
 
 ## How the program is built
 

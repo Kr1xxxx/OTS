@@ -110,16 +110,20 @@ impl Timed {
     }
 }
 
+// macOS refuses to set a limit on a connection the other side has reset (EINVAL), though its answer may still be waiting to be
+// read. Such a connection never blocks, so it needs none.
 impl Read for Timed {
     fn read(&mut self, into: &mut [u8]) -> std::io::Result<usize> {
-        self.tcp.set_read_timeout(self.left()?)?;
+        let left = self.left()?;
+        let _ = self.tcp.set_read_timeout(left);
         self.tcp.read(into)
     }
 }
 
 impl Write for Timed {
     fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-        self.tcp.set_write_timeout(self.left()?)?;
+        let left = self.left()?;
+        let _ = self.tcp.set_write_timeout(left);
         self.tcp.write(bytes)
     }
 

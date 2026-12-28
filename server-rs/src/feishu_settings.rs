@@ -16,7 +16,7 @@ pub struct FeishuSettings {
     pub profile: String,
     pub chat_name: JsStr,
     pub chat_id: String,
-    pub cli_path: String,
+    pub cli_path: JsStr,
     pub configured: bool,
     /// `missing`, `invalid` or `configured`
     pub state: &'static str,
@@ -75,7 +75,7 @@ fn validate(raw: &Value) -> std::result::Result<FeishuSettings, &'static str> {
         profile: profile.into(),
         chat_name,
         chat_id: chat_id.into(),
-        cli_path: cli_path.to_string(),
+        cli_path,
         configured: true,
         state: "configured",
         reason: String::new(),
@@ -135,7 +135,7 @@ pub fn write(file: &str, input: &Obj) -> Result<()> {
         "chatId" => given("chatId", (&current.chat_id).into()),
         "cliPath" => match input.get("cliPath") {
             Some(Value::Str(path)) => path.trim(),
-            _ => (&current.cli_path).into(),
+            _ => current.cli_path.clone(),
         },
     };
     let checked = validate(&next.into()).map_err(|reason| http_error(400, reason))?;

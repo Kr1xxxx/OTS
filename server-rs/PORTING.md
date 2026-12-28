@@ -31,8 +31,8 @@ request that ports a line ticks it, and the file goes away together with the Nod
 - `server-rs/ported.json` lists the files of `mac-app/` that are ported in full. `npm run check` fails when one of them
   changes: the Rust twin changes in the same pull request, then `node scripts/rust-ported.js --write`.
 - `OTS_SERVER_BIN=<program> npm test` runs the server tests against the program (`scripts/helpers/start-server.js`).
-- `ported.json` has no entry for a file that is ported in part (`server.js`, `company-login.js`): a change to what is ported
-  there raises nothing but the comparison.
+- `ported.json` has no entry for a file that is ported in part (`server.js`): a change to what is ported there raises nothing
+  but the comparison.
 - R6: the program goes into `Contents/Resources` of the app or below. From `Contents/MacOS` it does not find the page, takes
   itself for a server started by hand and asks for no login.
 - The program is started with the word `server.js` as an argument it ignores. The instance lock takes a process for a
@@ -58,6 +58,8 @@ request that ports a line ticks it, and the file goes away together with the Nod
   `Origin` gets, what a request nobody finishes gets.
 - **Files.** Written next to the target, `fsync`, renamed; 0600; pictures in backups are clones on APFS, else links or copies.
 - **Outbound.** Same time limits, redirects, headers, decoding (gzip, deflate, br); Mozilla's roots; proxy variables ignored.
+- **Ciphers.** rustls has neither CBC nor a key exchange with RSA, Node has both. A host that offers nothing else is out of reach
+  from Rust, and for the banks that would only show as a dollar rate that no longer changes. See the last point of R5.
 - **Requests with work in between.** Node answers other requests while one waits for a carrier or a picture upload.
   Whatever holds the database must not wait for the network.
 
@@ -68,10 +70,27 @@ Also different, and nothing the page or the Mac app sends: a request line that n
 out with a `Content-Length` and not in chunks, which no client can tell apart. A task whose `dueTime`, `repeat` or `repeatOn` is
 `false` or 0 instead of a text: Node fails while writing (500) or keeps the text "0.0", Rust takes the field for blank.
 
-Not covered by the comparison yet: a chat with an AI provider (the address has to be https, so a stand-in needs a
-certificate both programs accept; decided in R3).
-Nor the order of the orders in `GET /api/laicai-sync` (newest change first, then by id) and in one call to 来财: rows of
-one batch differ by a millisecond or not at all, so the comparison sorts them. It needs a test of its own in R3.
+In R3, for things no service has been seen to send: what the page or a carrier passes as the wrong type (a message to the AI
+that is a text or a list, a list of events with holes, a time given as `true`) is read as if it were not there, where Node
+spreads it or fails. A login answer that is `null` gives the sentence for a wrong answer, not a 500. Dates in words
+("Nov 1, 2026 8:00 PM", "1/2/2026") from a carrier are shown as they come; V8 guesses at them. A page in Big5 is read by the
+WHATWG table. Half a surrogate pair becomes U+FFFD on its way out, as in Node, and in error messages too. When several banks
+fail, their reasons come in the order of the list and not in the order in which they failed. A certificate for another host is
+refused with OpenSSL's first words, without the list of names. lark-cli gets the PATH of this server without Node's own folder
+in front. The order sync settles an order without a usable id in the background and not before the answer to the switch.
+
+Not covered by the comparison: the order of the orders in `GET /api/laicai-sync` (newest change first, then by id) and in one
+call to 来财, because rows of one batch differ by a millisecond or not at all. `scripts/test-laicai-sync.js` holds the clock
+and checks it; with `OTS_RUST_EXAMPLES=<folder>` that test drives the Rust sync (`examples/laicai_sync.rs`).
+
+While saving is not ported, scenarios marked `nodeSaves` let Node do the saves in both folders; side B then starts again as Rust.
+
+## Before the first release with Rust (R5)
+
+- [ ] Every server test and the comparison run against this program in CI.
+- [ ] Databases go from Node to Rust and back.
+- [ ] The macOS smoke tests pass with the app built around it.
+- [ ] The built program shakes hands once with every host under "Hosts it talks to", without a key and without data.
 
 ## How the program is built
 
@@ -83,6 +102,9 @@ one batch differ by a millisecond or not at all, so the comparison sorts them. I
 - The database sits behind one mutex. A route takes it for the synchronous part of its work and lets go before a request
   to another host, which is what Node's single thread amounts to.
 - A number is bound to SQLite as REAL, always: `db::Bound` has no integer.
+- Requests to others are written by hand too (`src/outbound.rs`): the bytes are the ones Node sends, one connection each. TLS is
+  rustls with `ring`; the roots are Mozilla's, plus the file in `NODE_EXTRA_CA_CERTS`.
+- The order sync and the daily brief are one background thread each. Neither holds the database during a request.
 - A panic ends one request with 500, not the program, and leaves no open transaction behind.
 
 ## Routes
@@ -127,23 +149,23 @@ one batch differ by a millisecond or not at all, so the comparison sorts them. I
 
 ### R3
 
-- [ ] `POST /api/login/code`
-- [ ] `POST /api/login/logout`
-- [ ] `POST /api/login/verify`
-- [ ] `POST /api/ai-chat`
-- [ ] `POST /api/api-status`
-- [ ] `GET/POST /api/daily-brief`
-- [ ] `GET /api/ecb-rates`
-- [ ] `POST /api/feishu-test`
-- [ ] `GET /api/laicai-sync`
-- [ ] `POST /api/laicai-sync/answer`
-- [ ] `POST /api/laicai-sync/retry`
-- [ ] `POST /api/laicai-sync/switch`
-- [ ] `POST /api/laicai-sync/trial`
-- [ ] `GET/POST /api/order-notification`
-- [ ] `GET /api/track`
-- [ ] `GET /api/try-cny-rate`
-- [ ] `GET /api/usd-cny-rate`
+- [x] `POST /api/login/code`
+- [x] `POST /api/login/logout`
+- [x] `POST /api/login/verify`
+- [x] `POST /api/ai-chat`
+- [x] `POST /api/api-status`
+- [x] `GET/POST /api/daily-brief`
+- [x] `GET /api/ecb-rates`
+- [x] `POST /api/feishu-test`
+- [x] `GET /api/laicai-sync`
+- [x] `POST /api/laicai-sync/answer`
+- [x] `POST /api/laicai-sync/retry`
+- [x] `POST /api/laicai-sync/switch`
+- [x] `POST /api/laicai-sync/trial`
+- [x] `GET/POST /api/order-notification`
+- [x] `GET /api/track`
+- [x] `GET /api/try-cny-rate`
+- [x] `GET /api/usd-cny-rate`
 
 ### R4
 
@@ -172,14 +194,14 @@ to be emptied there, or an old backup is used without them.
 ## Environment variables
 
 - [x] `AI_API_KEY` (app-settings.js, server.js)
-- [ ] `DHL_API_KEY` (carrier-tracking.js)
-- [ ] `FEDEX_CLIENT_ID` (carrier-tracking.js)
-- [ ] `FEDEX_CLIENT_SECRET` (carrier-tracking.js)
+- [x] `DHL_API_KEY` (carrier-tracking.js)
+- [x] `FEDEX_CLIENT_ID` (carrier-tracking.js)
+- [x] `FEDEX_CLIENT_SECRET` (carrier-tracking.js)
 - [x] `NVM_DIR` (feishu-notify.js)
-- [ ] `OTS_DHL_TRACKING_ENDPOINT` (carrier-tracking.js)
-- [ ] `OTS_FEDEX_API_HOST` (carrier-tracking.js)
-- [ ] `OTS_LARK_TIMEOUT_MS` (feishu-notify.js)
-- [ ] `TINIFY_API_KEY` (tinify.js)
+- [x] `OTS_DHL_TRACKING_ENDPOINT` (carrier-tracking.js)
+- [x] `OTS_FEDEX_API_HOST` (carrier-tracking.js)
+- [x] `OTS_LARK_TIMEOUT_MS` (feishu-notify.js)
+- [x] `TINIFY_API_KEY` (tinify.js)
 - [x] `TRADE_ALLOW_SHARED_DATA_DIR` (server.js)
 - [x] `TRADE_API_TOKEN` (server.js)
 - [x] `TRADE_APP_DATA_DIR` (server.js, whatsapp-native-host.js)
@@ -191,29 +213,29 @@ to be emptied there, or an old backup is used without them.
 - [ ] `TRADE_EXPORT_DIR` (server.js)
 - [ ] `TRADE_EXPORT_NO_REVEAL` (server.js)
 - [x] `TRADE_INSTANCE_NONCE` (server.js)
-- [ ] `TRADE_LAICAI_SYNC_DELAY_MS` (server.js)
-- [ ] `TRADE_LAICAI_URL` (server.js)
+- [x] `TRADE_LAICAI_SYNC_DELAY_MS` (server.js)
+- [x] `TRADE_LAICAI_URL` (server.js)
 - [x] `TRADE_LARK_CLI` (feishu-notify.js)
 - [x] `TRADE_LOGIN_ALLOWED_EMAILS` (server.js)
 - [x] `TRADE_LOGIN_REQUIRED` (server.js)
-- [ ] `TRADE_RATES_OFFLINE` (server.js)
-- [ ] `TRADE_TINIFY_ENDPOINT` (server.js)
+- [x] `TRADE_RATES_OFFLINE` (server.js)
+- [x] `TRADE_TINIFY_ENDPOINT` (server.js)
 - [ ] `OTS_TEST_RENAME_FAULT`, `OTS_TEST_CLOCK_OFFSET` (tests only: `scripts/helpers/rename-fault.js`, `scripts/helpers/shift-clock.js`)
 
 ## Tables
 
 - [x] `cost_items` (cost-store.js)
 - [x] `cost_months` (cost-store.js)
-- [ ] `laicai_sync_meta` (laicai-sync.js)
-- [ ] `laicai_sync_orders` (laicai-sync.js)
+- [x] `laicai_sync_meta` (laicai-sync.js)
+- [x] `laicai_sync_orders` (laicai-sync.js)
 - [x] `my_tasks` (my-task-store.js)
 - [x] `my_task_columns` (my-task-store.js)
 - [ ] `metadata` (server.js)
 - [ ] `orders` (server.js)
 - [ ] `customers` (server.js)
-- [ ] `tracking_lookups` (server.js)
+- [x] `tracking_lookups` (server.js)
 - [ ] `app_state` (server.js)
-- [ ] `notification_deliveries` (server.js)
+- [x] `notification_deliveries` (server.js)
 - [x] `subscriptions` (subscription-store.js)
 - [x] `subscription_deletions` (subscription-store.js)
 - [x] `subscription_settings` (subscription-store.js)
@@ -229,12 +251,12 @@ to be emptied there, or an old backup is used without them.
 - [ ] `backups/` or the chosen folder: `trade-order-data-<stamp>[-<database>][-before-<reason>][-<n>].sqlite`, `.sqlite.partial`,
       `.sqlite.attachments/`, `.sqlite.missing.json`; `backup-settings.json`, `backup-meta.json`
 - [ ] `restore-pending.json`, `restore-committed.json` and the files they name
-- [ ] `ai-settings.json`, `tracking-settings.json`, `pi-settings.json`, `feishu-settings.json`, `ui-prefs.json`, `ai-usage.json`,
+- [x] `ai-settings.json`, `tracking-settings.json`, `pi-settings.json`, `feishu-settings.json`, `ui-prefs.json`, `ai-usage.json`,
       `daily-brief.json`
-- [ ] `exchange-rates-cache.json`, `usd-cny-rate-cache.json`, `try-cny-rate-cache.json`
-- [ ] `secrets/`: `ai-api-key`, `tinypng-api-key`, `tracking-credentials.json`, `company-login.json`
+- [x] `exchange-rates-cache.json`, `usd-cny-rate-cache.json`, `try-cny-rate-cache.json`
+- [x] `secrets/`: `ai-api-key`, `tinypng-api-key`, `tracking-credentials.json`, `company-login.json`
 - [ ] Exports go to the Downloads folder or `TRADE_EXPORT_DIR`
-- [ ] `ots-feishu-*`, a folder in the system's temporary one, for what lark-cli reads
+- [x] `ots-feishu-*`, a folder in the system's temporary one, for what lark-cli reads
 
 ## Timers
 
@@ -242,26 +264,26 @@ to be emptied there, or an old backup is used without them.
 - [x] Stopping: connections closed after 1 s, forced exit after 5 s (`server.js`)
 - [ ] Pictures nobody uses: after a delay, then one backup at a time (`server.js`, `attachment-cleanup.js`)
 - [ ] Choosing a folder: 180 s (`server.js`)
-- [ ] The daily brief: looked at every 20 s (`daily-brief.js`)
-- [ ] The order sync: after a save, after a failure, every 5 minutes (`laicai-sync.js`)
-- [ ] lark-cli: `OTS_LARK_TIMEOUT_MS` (`feishu-notify.js`)
-- [ ] Outbound requests: idle and total time (`outbound-http.js`), 60 s for TinyPNG (`tinify.js`)
+- [x] The daily brief: looked at every 20 s (`daily-brief.js`)
+- [x] The order sync: after a save, after a failure, every 5 minutes (`laicai-sync.js`)
+- [x] lark-cli: `OTS_LARK_TIMEOUT_MS` (`feishu-notify.js`)
+- [x] Outbound requests: idle and total time (`outbound-http.js`), 60 s for TinyPNG (`tinify.js`)
 
 ## Programs it starts
 
 - [ ] `/usr/bin/osascript` (choose a folder), `/usr/bin/open` (folders, links)
 - [x] `ps` (who holds the lock)
-- [ ] `lark-cli`: today found by path or through npm, where it is a script that runs on this very Node; needs its own answer (R3)
-- [ ] `sips` (a picture Feishu does not take)
+- [x] `lark-cli`, and Node when lark-cli came through npm and is a script: the Node beside it, else one of the PATH or the usual folders
+- [x] `sips` (a picture Feishu does not take)
 - [x] Started by others: Chrome starts the WhatsApp host (`whatsapp-native-host.js`, becomes `ots-server whatsapp-host`)
 
 ## Hosts it talks to
 
-- [ ] `api-eu.dhl.com`, `apis.fedex.com`, `apis-sandbox.fedex.com` (`carrier-tracking.js`)
-- [ ] `www.boc.cn`, `papi.icbc.com.cn`, `www.ecb.europa.eu` (exchange rates)
-- [ ] `laicrm.com` (`company-login.js`, `laicai-sync.js`)
-- [ ] `api.tinify.com` (`tinify.js`)
-- [ ] The AI provider in the settings (`ai-chat.js`)
+- [x] `api-eu.dhl.com`, `apis.fedex.com`, `apis-sandbox.fedex.com` (`carrier-tracking.js`)
+- [x] `www.boc.cn`, `papi.icbc.com.cn`, `www.ecb.europa.eu` (exchange rates)
+- [x] `laicrm.com` (`company-login.js`, `laicai-sync.js`)
+- [x] `api.tinify.com` (`tinify.js`)
+- [x] The AI provider in the settings (`ai-chat.js`)
 
 ## Functions
 
@@ -319,28 +341,28 @@ The words after a name say what it does that JavaScript and Rust do differently 
 - [x] `atomicWrite`: file
 - [x] `verifyStorageMarker`: file
 
-**`company-login.js`** (250 lines); what talks to 来财 comes in R3
+**`company-login.js`** (250 lines)
 
 - [x] `normEmail`: trim, case
-- [ ] `loginError`
+- [x] `loginError`
 - [x] `emailHash`
 - [x] `emailProblem`: slice, regex
-- [ ] `laicaiFailure`: number
-- [ ] `readAppVersion`: regex, file
+- [x] `laicaiFailure`: number
+- [x] `readAppVersion`: regex, file
 - [x] `createCompanyLogin`
-- [ ] `problemOf`
+- [x] `problemOf`
 - [x] `read`: slice, regex, json, file
-- [ ] `write`: json, file
+- [x] `write`: json, file
 - [x] `current`
 - [x] `isOpen`
-- [ ] `forget`
-- [ ] `post`: json
-- [ ] `stillValid`
+- [x] `forget`
+- [x] `post`: json
+- [x] `stillValid`
 - [x] `status`
-- [ ] `requestCode`: number
-- [ ] `verify`: date, slice, regex
-- [ ] `logout`
-- [ ] `authorized`
+- [x] `requestCode`: number
+- [x] `verify`: date, slice, regex
+- [x] `logout`
+- [x] `authorized`
 
 ### R2
 
@@ -509,191 +531,191 @@ The words after a name say what it does that JavaScript and Rust do differently 
 
 **`outbound-http.js`** (110 lines)
 
-- [ ] `settleWithin`
-- [ ] `collectBody`
-- [ ] `decodeBody`
-- [ ] `requestText`: number, slice
-- [ ] `requestJsonResponse`: json
+- [x] `settleWithin`
+- [x] `collectBody`
+- [x] `decodeBody`
+- [x] `requestText`: number, slice
+- [x] `requestJsonResponse`: json
 
 **`ecb-rates.js`** (61 lines)
 
-- [ ] `parseEcbHistoricalRates`: number, sort, regex
-- [ ] `createEcbRates`
-- [ ] `refreshEcbHistoricalRates`: date, json
-- [ ] `queryEcbHistoricalRates`: date, file
+- [x] `parseEcbHistoricalRates`: number, sort, regex
+- [x] `createEcbRates`
+- [x] `refreshEcbHistoricalRates`: date, json
+- [x] `queryEcbHistoricalRates`: date, file
 
 **`usd-cny-rate.js`** (179 lines)
 
-- [ ] `htmlCellText`: trim, regex
-- [ ] `htmlTableRows`: regex
-- [ ] `normalizePublishedAt`: slice, regex
-- [ ] `plausibleRate`
-- [ ] `parseBocBuyRate`: number, slice
-- [ ] `parseBocUsdBuyRate`
-- [ ] `parseJson`: json
-- [ ] `parseIcbcUsdBuyRate`: number, case
-- [ ] `beijingDay`: date, slice
-- [ ] `decodeHtml`: case, regex
-- [ ] `createBankRate`: date
-- [ ] `refresh`: date, slice, json
-- [ ] `query`: number, date, slice, file
-- [ ] `createUsdCnyRate`
+- [x] `htmlCellText`: trim, regex
+- [x] `htmlTableRows`: regex
+- [x] `normalizePublishedAt`: slice, regex
+- [x] `plausibleRate`
+- [x] `parseBocBuyRate`: number, slice
+- [x] `parseBocUsdBuyRate`
+- [x] `parseJson`: json
+- [x] `parseIcbcUsdBuyRate`: number, case
+- [x] `beijingDay`: date, slice
+- [x] `decodeHtml`: case, regex
+- [x] `createBankRate`: date
+- [x] `refresh`: date, slice, json
+- [x] `query`: number, date, slice, file
+- [x] `createUsdCnyRate`
 
 **`try-cny-rate.js`** (43 lines)
 
-- [ ] `plausibleTryRate`
-- [ ] `parseBocTryBuyRate`
-- [ ] `parseEcbTryCnyRate`: regex
-- [ ] `perEuro`: number, regex
-- [ ] `createTryCnyRate`
+- [x] `plausibleTryRate`
+- [x] `parseBocTryBuyRate`
+- [x] `parseEcbTryCnyRate`: regex
+- [x] `perEuro`: number, regex
+- [x] `createTryCnyRate`
 
 **`carrier-tracking.js`** (381 lines)
 
-- [ ] `loopbackOverride`: trim, regex
-- [ ] `cleanTracking`: trim, case, regex
-- [ ] `detectCarrier`: regex
-- [ ] `standardLogisticsStatus`: trim, case, regex
-- [ ] `logisticsStatusFromDhl`: case
-- [ ] `formatApiTime`: date, slice
-- [ ] `pad`: slice
-- [ ] `normalizeTrackingEvents`
-- [ ] `dhlTrackingEvents`
-- [ ] `trackingFailure`: number, slice, regex
-- [ ] `logisticsStatusFromFedEx`: case
-- [ ] `fedexLocation`
-- [ ] `fedexDateTypeLabel`: case, regex
-- [ ] `uniqueTrackingEvents`
-- [ ] `fedexTrackingEvents`
-- [ ] `trackingCarrierStatusPatch`: date
-- [ ] `fedexApiHost`
-- [ ] `fedexCredentials`: trim
-- [ ] `createCarrierTracking`
-- [ ] `checkDhlApiStatus`: date, regex
-- [ ] `checkFedExApiStatus`: date
-- [ ] `queryDhlTracking`: date, trim, json
-- [ ] `fedexToken`: number, date, json
-- [ ] `queryFedExTracking`: date, trim, regex, json
+- [x] `loopbackOverride`: trim, regex
+- [x] `cleanTracking`: trim, case, regex
+- [x] `detectCarrier`: regex
+- [x] `standardLogisticsStatus`: trim, case, regex
+- [x] `logisticsStatusFromDhl`: case
+- [x] `formatApiTime`: date, slice
+- [x] `pad`: slice
+- [x] `normalizeTrackingEvents`
+- [x] `dhlTrackingEvents`
+- [x] `trackingFailure`: number, slice, regex
+- [x] `logisticsStatusFromFedEx`: case
+- [x] `fedexLocation`
+- [x] `fedexDateTypeLabel`: case, regex
+- [x] `uniqueTrackingEvents`
+- [x] `fedexTrackingEvents`
+- [x] `trackingCarrierStatusPatch`: date
+- [x] `fedexApiHost`
+- [x] `fedexCredentials`: trim
+- [x] `createCarrierTracking`
+- [x] `checkDhlApiStatus`: date, regex
+- [x] `checkFedExApiStatus`: date
+- [x] `queryDhlTracking`: date, trim, json
+- [x] `fedexToken`: number, date, json
+- [x] `queryFedExTracking`: date, trim, regex, json
 
 **`feishu-notify.js`** (542 lines)
 
-- [ ] `localDateTime`: date
-- [ ] `pad`: slice
-- [ ] `notificationIdempotencyKey`: slice
-- [ ] `escapeLarkMarkdown`: trim, slice, regex
-- [ ] `orderNotificationAmount`: number, trim, case
-- [ ] `orderNotificationDetail`
-- [ ] `orderNotificationFields`
-- [ ] `text`: trim
-- [ ] `buildOrderNotificationMarkdown`
-- [ ] `dailyBriefSections`
-- [ ] `buildDailyBriefCard`: number
-- [ ] `larkFailure`
-- [ ] `larkCliCandidates`: number, sort, trim, slice, regex, file
-- [ ] `resolveLarkCli`: slice, regex, file
-- [ ] `larkCliEnv`: regex
-- [ ] `parseLarkCliResult`: trim, slice, json
-- [ ] `classifyLarkFailure`: number, slice, case, regex
-- [ ] `killLarkProcessTree`
-- [ ] `convertImageForLark`: file
-- [ ] `deliveryPublicFields`: date, json
-- [ ] `createFeishuNotifier`
-- [ ] `runLarkCli`: slice
-- [ ] `prepareNotificationImages`: regex, file
-- [ ] `readOrderNotificationContext`: trim, json, sql
-- [ ] `uploadLarkImage`
-- [ ] `deliveryPublicResult`
-- [ ] `orderNotificationStatus`: trim, sql
-- [ ] `sendOrderNotification`: date, sort, json, sql, file
-- [ ] `publicFeishuStatus`: sort, sql
-- [ ] `sendFeishuTestMessage`: date
-- [ ] `sendDailyBrief`: json
+- [x] `localDateTime`: date
+- [x] `pad`: slice
+- [x] `notificationIdempotencyKey`: slice
+- [x] `escapeLarkMarkdown`: trim, slice, regex
+- [x] `orderNotificationAmount`: number, trim, case
+- [x] `orderNotificationDetail`
+- [x] `orderNotificationFields`
+- [x] `text`: trim
+- [x] `buildOrderNotificationMarkdown`
+- [x] `dailyBriefSections`
+- [x] `buildDailyBriefCard`: number
+- [x] `larkFailure`
+- [x] `larkCliCandidates`: number, sort, trim, slice, regex, file
+- [x] `resolveLarkCli`: slice, regex, file
+- [x] `larkCliEnv`: regex
+- [x] `parseLarkCliResult`: trim, slice, json
+- [x] `classifyLarkFailure`: number, slice, case, regex
+- [x] `killLarkProcessTree`
+- [x] `convertImageForLark`: file
+- [x] `deliveryPublicFields`: date, json
+- [x] `createFeishuNotifier`
+- [x] `runLarkCli`: slice
+- [x] `prepareNotificationImages`: regex, file
+- [x] `readOrderNotificationContext`: trim, json, sql
+- [x] `uploadLarkImage`
+- [x] `deliveryPublicResult`
+- [x] `orderNotificationStatus`: trim, sql
+- [x] `sendOrderNotification`: date, sort, json, sql, file
+- [x] `publicFeishuStatus`: sort, sql
+- [x] `sendFeishuTestMessage`: date
+- [x] `sendDailyBrief`: json
 
 **`daily-brief.js`** (117 lines)
 
-- [ ] `localDay`: slice
-- [ ] `localTime`: slice
-- [ ] `text`: slice
-- [ ] `list`: slice
-- [ ] `normalizePlan`: regex
-- [ ] `createDailyBrief`: date
-- [ ] `write`: json
-- [ ] `ofToday`
-- [ ] `due`: date, file
-- [ ] `check`: date
-- [ ] `run`: date
+- [x] `localDay`: slice
+- [x] `localTime`: slice
+- [x] `text`: slice
+- [x] `list`: slice
+- [x] `normalizePlan`: regex
+- [x] `createDailyBrief`: date
+- [x] `write`: json
+- [x] `ofToday`
+- [x] `due`: date, file
+- [x] `check`: date
+- [x] `run`: date
 
 **`ai-chat.js`** (113 lines)
 
-- [ ] `aiChatEndpoint`: trim, regex
-- [ ] `boundedAiMessages`: slice
-- [ ] `createAiChat`
-- [ ] `queryAiChat`: number, date, trim, regex, json
-- [ ] `checkAiApiStatus`: date
+- [x] `aiChatEndpoint`: trim, regex
+- [x] `boundedAiMessages`: slice
+- [x] `createAiChat`
+- [x] `queryAiChat`: number, date, trim, regex, json
+- [x] `checkAiApiStatus`: date
 
 **`tinify.js`** (109 lines)
 
-- [ ] `createTinify`
-- [ ] `readTinifyApiKey`: trim, file
-- [ ] `tinifyUrlAllowed`
-- [ ] `requestBinaryResponse`: number
-- [ ] `optimizeAttachmentWithTinify`: number, slice, case, regex, json
+- [x] `createTinify`
+- [x] `readTinifyApiKey`: trim, file
+- [x] `tinifyUrlAllowed`
+- [x] `requestBinaryResponse`: number
+- [x] `optimizeAttachmentWithTinify`: number, slice, case, regex, json
 
 **`laicai-sync.js`** (485 lines)
 
-- [ ] `(top of the file)`: date
-- [ ] `minutes`
-- [ ] `text`: trim
-- [ ] `isDraft`
-- [ ] `isDemoOrder`: regex
-- [ ] `isFormal`
-- [ ] `isQuote`
-- [ ] `day`: regex
-- [ ] `money`: number
-- [ ] `list`
-- [ ] `orderDetail`
-- [ ] `customerPayload`
-- [ ] `orderPayload`: slice, regex
-- [ ] `fingerprint`: json
-- [ ] `pictureUrls`
-- [ ] `pictureName`: slice
-- [ ] `parse`: json
-- [ ] `openStore`: regex, sql
-- [ ] `fromRow`
-- [ ] `orderFrom`: sort, json, sql
-- [ ] `createLaicaiSync`: date
-- [ ] `store`
-- [ ] `needStore`
-- [ ] `wait`
-- [ ] `quietly`
-- [ ] `fresh`
-- [ ] `markOld`
-- [ ] `mark`: slice, sql
-- [ ] `isOn`
-- [ ] `holdUntil`
-- [ ] `ready`
-- [ ] `ask`: number
-- [ ] `askOrders`: json
-- [ ] `takeBatch`: slice, json
-- [ ] `settle`
-- [ ] `sendOrders`: regex
-- [ ] `hasPicture`
-- [ ] `sendPicture`: sort, slice, file
-- [ ] `loop`
-- [ ] `run`
-- [ ] `runIn`
-- [ ] `plan`
-- [ ] `afterSave`: sql
-- [ ] `beforeRestore`
-- [ ] `afterRestore`: sql
-- [ ] `setOn`: sql
-- [ ] `sameNumber`
-- [ ] `view`: number
-- [ ] `waitingFor`
-- [ ] `status`
-- [ ] `answer`: number
-- [ ] `retry`
-- [ ] `trial`: number, date, slice, regex
-- [ ] `resume`
+- [x] `(top of the file)`: date
+- [x] `minutes`
+- [x] `text`: trim
+- [x] `isDraft`
+- [x] `isDemoOrder`: regex
+- [x] `isFormal`
+- [x] `isQuote`
+- [x] `day`: regex
+- [x] `money`: number
+- [x] `list`
+- [x] `orderDetail`
+- [x] `customerPayload`
+- [x] `orderPayload`: slice, regex
+- [x] `fingerprint`: json
+- [x] `pictureUrls`
+- [x] `pictureName`: slice
+- [x] `parse`: json
+- [x] `openStore`: regex, sql
+- [x] `fromRow`
+- [x] `orderFrom`: sort, json, sql
+- [x] `createLaicaiSync`: date
+- [x] `store`
+- [x] `needStore`
+- [x] `wait`
+- [x] `quietly`
+- [x] `fresh`
+- [x] `markOld`
+- [x] `mark`: slice, sql
+- [x] `isOn`
+- [x] `holdUntil`
+- [x] `ready`
+- [x] `ask`: number
+- [x] `askOrders`: json
+- [x] `takeBatch`: slice, json
+- [x] `settle`
+- [x] `sendOrders`: regex
+- [x] `hasPicture`
+- [x] `sendPicture`: sort, slice, file
+- [x] `loop`
+- [x] `run`
+- [x] `runIn`
+- [x] `plan`
+- [x] `afterSave`: sql
+- [x] `beforeRestore`
+- [x] `afterRestore`: sql
+- [x] `setOn`: sql
+- [x] `sameNumber`
+- [x] `view`: number
+- [x] `waitingFor`
+- [x] `status`
+- [x] `answer`: number
+- [x] `retry`
+- [x] `trial`: number, date, slice, regex
+- [x] `resume`
 
 ### R4
 
@@ -839,5 +861,5 @@ The words after a name say what it does that JavaScript and Rust do differently 
 - [ ] `restoreFromBackup`: number, date, json, sql, file
 - [ ] `checkAttachmentUrls`: slice, file
 - [ ] `isAllowedTrackingHost`: case
-- [ ] `checkApiStatus`: date, trim, slice, case, regex, json, file
+- [x] `checkApiStatus`: date, trim, slice, case, regex, json, file
 - [ ] `shutdown`: regex, sql

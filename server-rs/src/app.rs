@@ -1,7 +1,7 @@
 //! The server: its settings from the environment, and the routes (server.js).
 use crate::ai_usage::AiUsage;
 use crate::app_settings::{self, AppSettings};
-use crate::company_login::CompanyLogin;
+use crate::company_login::{self, CompanyLogin};
 use crate::costs::Costs;
 use crate::db::Db;
 use crate::error::{Error, Result, friendly_save_error, http_error};
@@ -9,12 +9,13 @@ use crate::guard::{Guard, check_fetch_site, check_json_content_type, read_body, 
 use crate::http::{Body, Request, Response};
 use crate::js::{JsStr, Maybe, Obj, Value, date, number, uri};
 use crate::my_tasks::MyTasks;
-use crate::storage::{Paths, Storage, support_dir};
+use crate::online::Online;
+use crate::storage::{Paths, SharedStorage, Storage, support_dir};
 use crate::subscriptions::Subscriptions;
 use crate::whatsapp::WhatsApp;
-use crate::{feishu_settings, lark_cli, node, obj, ui_prefs};
+use crate::{feishu_notify, feishu_settings, node, obj, regex, ui_prefs};
 use std::process::Stdio;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, MutexGuard};
 use url::Url;
 
 const PAGE: &str = "/trade-order-system.html";
@@ -40,12 +41,13 @@ pub struct App {
     instance_nonce: String,
     html_file: String,
     app_updated_at: Option<String>,
-    login: CompanyLogin,
-    storage: Mutex<Storage>,
+    login: Arc<CompanyLogin>,
+    storage: SharedStorage,
+    online: Online,
 }
 
 /// A query parameter, `""` when it is missing.
-fn query(url: &Url, name: &str) -> String {
+pub fn query(url: &Url, name: &str) -> String {
     url.query_pairs().find(|(key, _)| key == name).map(|(_, value)| value.into_owned()).unwrap_or_default()
 }
 
@@ -65,27 +67,34 @@ impl App {
             "0" => false,
             _ => in_app,
         };
+        let port = if (0.0..65536.0).contains(&port) { port as u16 } else { 0 };
+        let login = Arc::new(CompanyLogin::new(company_login::Setup {
+            file: node::join(&paths.secrets_dir, "company-login.json"),
+            required,
+            allowed,
+            laicai: Some(env("TRADE_LAICAI_URL")).filter(|url| regex!(r"^(https:\/\/|http:\/\/127\.0\.0\.1:\d+\/)").find(url).is_some()),
+            app_version: company_login::app_version(&resources_dir),
+        }));
+        let storage = SharedStorage::new(Storage::new(paths));
         App {
-            port: if (0.0..65536.0).contains(&port) { port as u16 } else { 0 },
-            guard: Guard::new(port as u16, &random_unless(env("TRADE_API_TOKEN"), &node::random_bytes::<32>())),
+            port,
+            guard: Guard::new(port, &random_unless(env("TRADE_API_TOKEN"), &node::random_bytes::<32>())),
             instance_nonce: random_unless(env("TRADE_INSTANCE_NONCE"), &node::random_bytes::<24>()),
             app_updated_at: node::mtime_ms(&html_file).map(date::iso_string),
             html_file,
-            login: CompanyLogin::new(node::join(&paths.secrets_dir, "company-login.json"), required, allowed),
-            storage: Mutex::new(Storage::new(paths)),
+            online: Online::from_env(&storage, &login, port, resources_dir),
+            login,
+            storage,
         }
     }
 
+    /// What goes on by itself once the server listens.
+    pub fn start_background(&self) {
+        self.online.start();
+    }
+
     pub fn storage(&self) -> MutexGuard<'_, Storage> {
-        self.storage.lock().unwrap_or_else(|poisoned: PoisonError<_>| {
-            // A request ended in the middle of something. What it had not committed is taken back.
-            self.storage.clear_poison();
-            let storage = poisoned.into_inner();
-            if let Some(database) = &storage.database {
-                database.leave_transaction();
-            }
-            storage
-        })
+        self.storage.lock()
     }
 
     /// Keys that older versions wrote into the settings files go into secrets/.
@@ -150,14 +159,28 @@ impl App {
         if let Some(answer) = self.settings(&request.method, path, &url, body)? {
             return Ok(respond_json(200, &answer));
         }
+        if let Some(answer) = self.online.route(&request.method, path, &url, body)? {
+            return Ok(respond_json(200, &answer));
+        }
         match (request.method.as_str(), path) {
             ("GET", "/api/login") => {
                 let mut answer = obj! { "ok" => true };
-                for (key, value) in self.login.status().iter() {
+                for (key, value) in self.login.status(query(&url, "check") == "1").iter() {
                     answer.set(key, value);
                 }
                 Ok(respond_json(200, &answer))
             }
+            ("POST", "/api/login/code") => {
+                let body = read_json_body(body, path, false)?;
+                Ok(respond_json(200, &self.login.request_code(body.get("email"))?))
+            }
+            ("POST", "/api/login/verify") => {
+                let body = read_json_body(body, path, false)?;
+                let verified = self.login.verify(body.get("email"), body.get("code"))?;
+                self.online.sync.resume();
+                Ok(respond_json(200, &verified))
+            }
+            ("POST", "/api/login/logout") => Ok(respond_json(200, &self.login.log_out()?)),
             ("POST", "/api/ui-prefs") => {
                 let changes = read_json_body(body, path, false)?;
                 ui_prefs::write(&self.storage().paths.ui_prefs, changes.get("set"))?;
@@ -258,9 +281,9 @@ impl App {
             ("POST", "/api/pi-settings") => pi(settings.write_pi(&body)?),
             ("POST", "/api/feishu-settings") => {
                 feishu_settings::write(&storage.paths.feishu_settings, &body)?;
-                feishu_status(&storage)
+                feishu_notify::status(&storage)
             }
-            ("GET", "/api/feishu-settings") => feishu_status(&storage),
+            ("GET", "/api/feishu-settings") => feishu_notify::status(&storage),
             _ => {
                 let used = AiUsage::new(&settings.ai_usage_file()).read(&query(url, "page"), &query(url, "model"), &query(url, "host"));
                 let mut answer = obj! { "ok" => used.is_ok() };
@@ -358,33 +381,6 @@ impl App {
     }
 }
 
-/// What the settings page may know about Feishu.
-fn feishu_status(storage: &Storage) -> Obj {
-    let settings = feishu_settings::read(&storage.paths.feishu_settings);
-    let cli = lark_cli::find(&settings);
-    let last = |column: &str, status: &str| {
-        let sql = format!("SELECT {column} FROM notification_deliveries WHERE status = '{status}' ORDER BY updated_at DESC LIMIT 1");
-        let row = storage.database.as_ref().and_then(|db| db.get(&sql, &[]).ok().flatten());
-        row.and_then(|row| row.get(column).or_none().cloned()).unwrap_or_else(|| "".into())
-    };
-    obj! {
-        "ok" => true,
-        "configured" => settings.configured,
-        "state" => settings.state,
-        "reason" => &settings.reason,
-        "chatName" => if settings.configured { settings.chat_name.clone() } else { JsStr::new() },
-        "profileSaved" => !settings.profile.is_empty(),
-        "chatIdSaved" => !settings.chat_id.is_empty(),
-        "cliPath" => &settings.cli_path,
-        "cli" => obj! {
-            "found" => cli.is_some(),
-            "kind" => cli.as_ref().map_or("", |cli| if cli.is_script { "node" } else { "native" }),
-        },
-        "lastSentAt" => last("sent_at", "sent"),
-        "lastError" => last("last_error", "failed"),
-    }
-}
-
 /// Opens a folder, a file or an address with /usr/bin/open and does not wait for it.
 pub fn open_detached(args: &[&str]) {
     let started = node::command("/usr/bin/open").args(args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
@@ -422,39 +418,20 @@ fn failure(error: &Error) -> Response {
 const NOT_PORTED: &[&str] = &[
     "GET /api/backup-settings",
     "GET /api/backups",
-    "GET /api/daily-brief",
     "GET /api/data",
-    "GET /api/ecb-rates",
-    "GET /api/laicai-sync",
-    "GET /api/order-notification",
     "GET /api/storage-usage",
-    "GET /api/track",
-    "GET /api/try-cny-rate",
-    "GET /api/usd-cny-rate",
-    "POST /api/ai-chat",
-    "POST /api/api-status",
     "POST /api/attachments",
     "POST /api/backup-before-change",
     "POST /api/backup-preview",
     "POST /api/backup-settings",
     "POST /api/check-attachments",
     "POST /api/choose-backup-folder",
-    "POST /api/daily-brief",
     "POST /api/delete-attachments",
     "POST /api/export-file",
-    "POST /api/feishu-test",
-    "POST /api/laicai-sync/answer",
-    "POST /api/laicai-sync/retry",
-    "POST /api/laicai-sync/switch",
-    "POST /api/laicai-sync/trial",
-    "POST /api/login/code",
-    "POST /api/login/logout",
-    "POST /api/login/verify",
     "POST /api/manual-backup",
     "POST /api/open-attachment-folder",
     "POST /api/open-data-folder",
     "POST /api/open-url",
-    "POST /api/order-notification",
     "POST /api/restore-backup",
     "POST /api/save",
 ];

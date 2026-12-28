@@ -26,7 +26,7 @@ fn feishu_settings_are_read_or_say_why_not() {
     assert_eq!((read().configured, read().state), (false, "missing"), "a missing file is not an invalid one");
     fs::write(&file, FEISHU).unwrap();
     let FeishuSettings { profile, chat_name, chat_id, cli_path, configured, state, reason } = read();
-    assert_eq!((profile.as_str(), chat_name.to_string().as_str(), chat_id.as_str(), cli_path.as_str()), ("OTS_TEST_BOT", "Synthetic order notifications", "oc_synthetic123", ""));
+    assert_eq!((profile.as_str(), chat_name.to_string().as_str(), chat_id.as_str(), cli_path.to_string().as_str()), ("OTS_TEST_BOT", "Synthetic order notifications", "oc_synthetic123", ""));
     assert_eq!((configured, state, reason.as_str()), (true, "configured", ""));
     assert_eq!(fs::read_to_string(&file).unwrap(), FEISHU, "reading does not write");
 

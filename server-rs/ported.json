@@ -54,5 +54,49 @@
   "whatsapp-native-host.js": {
     "rust": "whatsapp_host.rs",
     "sha256": "b4864c50a74ddcea99374c921580b8636e496fbbf06ee83e72c5d731fa714c99"
+  },
+  "company-login.js": {
+    "rust": "company_login.rs",
+    "sha256": "5dc25100f7c2cbb3b4679e64065f743ca68c7b2c3568267082a0f6c923fadee8"
+  },
+  "outbound-http.js": {
+    "rust": "outbound.rs",
+    "sha256": "10e658970062b86ed67893cdcc02b72f1ef62aa744d521be6fe1ecaeb3800a40"
+  },
+  "ecb-rates.js": {
+    "rust": "rates.rs",
+    "sha256": "1cd1a01472de9f60257964747753581ee385871f323b92a855f5974ec2a61c48"
+  },
+  "usd-cny-rate.js": {
+    "rust": "rates.rs",
+    "sha256": "7639be2d759b27cc46a463b1f30380cce70e66d3ceb4439b170fc6d3ab71365c"
+  },
+  "try-cny-rate.js": {
+    "rust": "rates.rs",
+    "sha256": "510f5c92bf68101c298b94dcfdb7a0c3080450d19c5d89df5f489a062d68e412"
+  },
+  "carrier-tracking.js": {
+    "rust": "carriers.rs",
+    "sha256": "d63c96274694b365830c99debaa4816ccb8c33dfe3e87f5205149ad3fcbfc387"
+  },
+  "feishu-notify.js": {
+    "rust": "feishu_notify.rs, lark_cli.rs",
+    "sha256": "340ab2d9fc25ffd5eaae08fa2794751ca71a9b1ca37d08e260d7b79f6723216e"
+  },
+  "daily-brief.js": {
+    "rust": "daily_brief.rs",
+    "sha256": "e4bcd61040bbdead2ec593e5249aac5819a43d05602f87b9158fe67e20bb53cf"
+  },
+  "ai-chat.js": {
+    "rust": "ai_chat.rs",
+    "sha256": "435b11fe72acbb17699dddd25c99ec1b3d747326c5ccc479b351ff7d44905e91"
+  },
+  "tinify.js": {
+    "rust": "tinify.rs",
+    "sha256": "94e696a12106386bcc25f5d235343f9a15eabcc409249c21d3c927763df90ccf"
+  },
+  "laicai-sync.js": {
+    "rust": "laicai_sync.rs",
+    "sha256": "b6044b7becb90843b02615ca2311ef922eafcb0a1a3867c63b9f211f26cc6b73"
   }
 }

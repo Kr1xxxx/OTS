@@ -14,9 +14,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
-const { spawn } = require('node:child_process');
 const { freePortSync } = require('./helpers/free-port');
 const { h, launchBrowser } = require('./helpers/board-page');
+const { spawnServer } = require('./helpers/start-server');
 
 const root = path.resolve(__dirname, '..');
 const token = 'audit27-token';
@@ -28,7 +28,7 @@ const seedOrders = [1, 2, 3, 4].map(n => ({ ...base, id:`o${n}`, num:`K${n}`, cl
 const seedCustomers = Object.fromEntries([1, 2, 3, 4].map(n => [`Buyer ${n}`, { client:`Buyer ${n}`, note:'' }]));
 
 function startServer(dataDir, port, extraEnv = {}) {
-  const child = spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], {
+  const child = spawnServer({
     env:{ ...process.env, ...extraEnv, TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1', TRADE_APP_DATA_DIR:dataDir, TRADE_APP_PORT:String(port), TRADE_EXPORT_NO_REVEAL:'1', TRADE_EXPORT_DIR:path.join(dataDir, '__downloads') },
     stdio:['ignore', 'pipe', 'pipe']
   });

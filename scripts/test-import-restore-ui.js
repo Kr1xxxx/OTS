@@ -11,13 +11,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn, spawnSync } = require('node:child_process');
 const { launchBrowser, h } = require('./helpers/board-page');
 const { freePortSync } = require('./helpers/free-port');
 const { confirmText } = require('./helpers/confirm-dialog');
 const { readXlsx } = require('./helpers/read-xlsx');
+const { spawnServer, askWhatsAppHost } = require('./helpers/start-server');
 
-const root = path.resolve(__dirname, '..');
 const token = 'import-restore-ui-test-token';
 const base = { currency:'USD', country:'🇺🇸 美国 United States', stage:'production', orderType:'定金订单', amount:1000, paidAmount:300, depositAmount:300, depositPercent:30, logs:[], attachments:[], shipments:[], productType:'假发', paymentChannel:'PayPal', owner:'未分配', logisticsStatus:'未发货', updated:'2026-11-01 09:00' };
 const order = (id, num, client, month) => ({ ...base, id, num, client, orderMonth:month, createdAt:`${month}-05` });
@@ -52,7 +51,7 @@ const fixture = {
   const url = `http://127.0.0.1:${port}`;
   let server = null;
   const startServer = async () => {
-    server = spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], { env, stdio:'ignore' });
+    server = spawnServer({ env, stdio:'ignore' });
     for (let i = 0; i < 200; i++) {
       try { const res = await fetch(`${url}/api/health`); if (res.status === 200 || res.status === 500) return; } catch (_) {}
       await new Promise(resolve => setTimeout(resolve, 50));
@@ -68,12 +67,7 @@ const fixture = {
     await startServer();
     const api = async (route, body) => (await fetch(url + route, { method:body ? 'POST' : 'GET', headers:{ Authorization:`Bearer ${token}`, 'Content-Type':'application/json' }, ...(body ? { body:JSON.stringify(body) } : {}) })).json();
     const db = async () => (await api('/api/data')).data;
-    const native = (action, payload = {}) => {
-      const bytes = Buffer.from(JSON.stringify({ action, payload }));
-      const length = Buffer.alloc(4); length.writeUInt32LE(bytes.length);
-      const result = spawnSync(process.execPath, [path.join(root, 'mac-app/whatsapp-native-host.js')], { env, input:Buffer.concat([length, bytes]), timeout:10000 });
-      return JSON.parse(result.stdout.subarray(4));
-    };
+    const native = (action, payload) => askWhatsAppHost(action, payload, { env });
     const chatCount = async name => (await api(`/api/whatsapp/messages?customer=${encodeURIComponent(name)}`)).total;
     const backups = reason => { try { return fs.readdirSync(backupsDir).filter(name => (reason ? name.includes(`-before-${reason}`) : true) && name.endsWith('.sqlite')).sort(); } catch (_) { return []; } };
     // 0 单的潜在客户有一段 WhatsApp 聊天。

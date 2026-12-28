@@ -9,11 +9,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 const { launchBrowser, h } = require('./helpers/board-page');
 const { freePortSync } = require('./helpers/free-port');
+const { spawnServer } = require('./helpers/start-server');
 
-const root = path.resolve(__dirname, '..');
 const pad = n => String(n).padStart(2, '0');
 const now = new Date();
 const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
@@ -66,7 +65,7 @@ if (args.includes('+messages-send') && ctl.delayMs) setTimeout(finish, ctl.delay
   const port = freePortSync();
   const token = `feishu-ui-${process.pid}`;
   const env = { ...process.env, TRADE_APP_PORT:String(port), TRADE_APP_DATA_DIR:dataDir, TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1', TRADE_LARK_CLI:fakeCli, DHL_API_KEY:'', FEDEX_CLIENT_ID:'', FEDEX_CLIENT_SECRET:'' };
-  const server = spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], { env, stdio:'ignore' });
+  const server = spawnServer({ env, stdio:'ignore' });
   let browser;
   try {
     const url = `http://127.0.0.1:${port}`;

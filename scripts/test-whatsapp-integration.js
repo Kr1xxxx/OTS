@@ -3,9 +3,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const { DatabaseSync } = require('node:sqlite');
 const path = require('node:path');
-const { spawn, spawnSync } = require('node:child_process');
 const { chromium } = require('playwright');
 const { installWhatsAppFixture } = require('./helpers/whatsapp-fixture');
+const { spawnServer, askWhatsAppHost } = require('./helpers/start-server');
 const root = path.resolve(__dirname, '..');
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'trade-whatsapp-test-'));
 const port = require('./helpers/free-port').freePortSync();
@@ -13,21 +13,14 @@ const base = `http://127.0.0.1:${port}`;
 const token = 'isolated-whatsapp-test';
 let child, browser;
 const env = { ...process.env, TRADE_APP_DATA_DIR:directory, TRADE_APP_PORT:String(port), TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1' };
-function native(action, payload = {}) {
-  const bytes = Buffer.from(JSON.stringify({ action, payload }));
-  const length = Buffer.alloc(4); length.writeUInt32LE(bytes.length);
-  const result = spawnSync(process.execPath, [path.join(root, 'mac-app/whatsapp-native-host.js')], { env, input:Buffer.concat([length, bytes]), timeout:10000 });
-  assert.equal(result.status, 0, String(result.stderr));
-  assert.equal(result.stdout.readUInt32LE(0), result.stdout.length - 4, 'native response framing');
-  return JSON.parse(result.stdout.subarray(4));
-}
+const native = (action, payload) => askWhatsAppHost(action, payload, { env });
 async function request(route, body) {
   const response = await fetch(base + route, { method:body ? 'POST' : 'GET', headers:{ Authorization:`Bearer ${token}`, 'Content-Type':'application/json', Connection:'close' }, ...(body ? { body:JSON.stringify(body) } : {}) });
   assert.equal(response.status, 200);
   return response.json();
 }
 (async () => {
-  child = spawn(process.execPath, [path.join(root, 'mac-app/server.js')], { env, stdio:'ignore' });
+  child = spawnServer({ env, stdio:'ignore' });
   let ready = false;
   for (let i = 0; i < 80; i++) { try { const r = await fetch(base + '/api/health', { headers:{ Connection:'close' } }); if (r.ok) { ready = true; break; } } catch {} await new Promise(r => setTimeout(r, 50)); }
   assert.ok(ready, 'isolated server starts');

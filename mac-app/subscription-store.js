@@ -111,7 +111,7 @@ function cleanPriceChanges(value, startDate, cycle, anchorDay) {
     byKey.set(`${from}:${once}`, { from, amount:Math.round(amount * 100) / 100, once });
   });
   const list = [...byKey.values()];
-  return list.sort((a, b) => a.from.localeCompare(b.from) || Number(a.once) - Number(b.once));
+  return list.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0) || Number(a.once) - Number(b.once));
 }
 const maxTerms = 60;
 function cleanTerms(value, startDate) {

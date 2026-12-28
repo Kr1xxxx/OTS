@@ -8,12 +8,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 const { launchBrowser, h } = require('./helpers/board-page');
 const { freePortSync } = require('./helpers/free-port');
 const { confirmText } = require('./helpers/confirm-dialog');
+const { spawnServer } = require('./helpers/start-server');
 
-const root = path.resolve(__dirname, '..');
 const token = 'order-payments-upgrade-ui-test-token';
 const order = (id, amount, paidAmount, extra = {}) => ({
   id, num:`K${id.toUpperCase()}`, client:`Client ${id[0]}`, amount, paidAmount, orderType:'定金订单', depositAmount:300, depositPercent:30, stage:'production',
@@ -49,7 +48,7 @@ const recorded = [{ id:'p1', amount:300, date:'2020-03-05', channel:'PayPal', no
   const port = freePortSync();
   const url = `http://127.0.0.1:${port}`;
   const env = { ...process.env, TRADE_APP_PORT:String(port), TRADE_APP_DATA_DIR:dataDir, TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1', DHL_API_KEY:'', FEDEX_CLIENT_ID:'', FEDEX_CLIENT_SECRET:'' };
-  const server = spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], { env, stdio:'ignore' });
+  const server = spawnServer({ env, stdio:'ignore' });
   let browser;
   try {
     let ready = false;

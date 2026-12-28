@@ -2,15 +2,14 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { spawn } = require('child_process');
 const { DatabaseSync } = require('node:sqlite');
 const { createWhatsAppStore } = require('../mac-app/whatsapp-store');
 
 const root = path.resolve(__dirname, '..');
-const serverFile = path.join(root, 'mac-app', 'server.js');
 const seedFile = path.join(root, 'trade-order-data.json');
 const testDir = fs.mkdtempSync(path.join(os.tmpdir(), 'trade-order-sqlite-test-'));
 const port = require('./helpers/free-port').freePortSync();
+const { spawnServer } = require('./helpers/start-server');
 const baseUrl = `http://127.0.0.1:${port}`;
 const apiToken = `sqlite-test-${process.pid}`;
 const instanceNonce = `sqlite-instance-${process.pid}`;
@@ -206,7 +205,7 @@ function normalizePayload(raw) {
 }
 
 function startServer() {
-  child = spawn(process.execPath, [serverFile], {
+  child = spawnServer({
     env: {
       ...process.env,
       TRADE_APP_DATA_DIR: testDir,

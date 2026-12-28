@@ -7,12 +7,11 @@ const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
 const { freePortSync } = require('./helpers/free-port');
 const { h } = require('./helpers/board-page');
+const { spawnServer } = require('./helpers/start-server');
 
-const root = path.resolve(__dirname, '..');
 const allowed = 'info@example.com';
 const goodCode = '246802';
 
@@ -42,7 +41,7 @@ function startLaicai() {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ots-login-ui-'));
   const port = freePortSync();
   const token = `login-ui-${process.pid}`;
-  const server = spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], {
+  const server = spawnServer({
     env:{ ...process.env, TRADE_APP_PORT:String(port), TRADE_APP_DATA_DIR:dataDir, TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1', TRADE_LOGIN_REQUIRED:'1', TRADE_LAICAI_URL:laicai.url, TRADE_LOGIN_ALLOWED_EMAILS:allowed },
     stdio:'ignore'
   });

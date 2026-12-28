@@ -13,10 +13,9 @@ const fs = require('node:fs');
 const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 const { launchBrowser, h } = require('./helpers/board-page');
+const { spawnServer } = require('./helpers/start-server');
 
-const root = path.resolve(__dirname, '..');
 const TZ = 'Asia/Shanghai';
 const at = (date, time = '10:00') => new Date(`${date}T${time}:00+08:00`).getTime();
 const base = { currency:'USD', logisticsStatus:'未发货', orderMonth:'2026-11', logs:[], productType:'假发', paymentChannel:'PayPal', owner:'未分配', country:'🇺🇸 美国 United States', shipments:[], attachments:[], orderType:'定金订单', depositAmount:300 };
@@ -50,7 +49,7 @@ const freePort = () => new Promise((resolve, reject) => {
   const port = await freePort();
   const token = 'stats-targets-calendar-test-token';
   const env = { ...process.env, TRADE_APP_PORT:String(port), TRADE_APP_DATA_DIR:dataDir, TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1', DHL_API_KEY:'', FEDEX_CLIENT_ID:'', FEDEX_CLIENT_SECRET:'' };
-  const server = spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], { env, stdio:'ignore' });
+  const server = spawnServer({ env, stdio:'ignore' });
   let browser;
   try {
     const url = `http://127.0.0.1:${port}`;

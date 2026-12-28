@@ -20,16 +20,17 @@ const { spawn, spawnSync, execFileSync } = require('node:child_process');
 const { launchBrowser, h } = require('./helpers/board-page');
 const { freePortSync } = require('./helpers/free-port');
 const { copyServerFiles } = require('./helpers/server-files');
+const { serverCommand } = require('./helpers/start-server');
 
 const root = path.resolve(__dirname, '..');
-const serverFile = path.join(root, 'mac-app', 'server.js');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ots-v3136-'));
 const children = new Set();
 const grandchildPids = [];   // servers started by a fake host app; killed at the end if a check failed midway
 
-function startServer(dataDir, { port = freePortSync(), env = {}, command = process.execPath, args = [serverFile] } = {}) {
+function startServer(dataDir, { port = freePortSync(), env = {}, command = '', args = [] } = {}) {
+  if (!command) ({ command, args } = serverCommand());
   const apiToken = crypto.randomBytes(16).toString('hex');
   const instanceNonce = crypto.randomBytes(8).toString('hex');
   const child = spawn(command, args, {
@@ -314,12 +315,14 @@ async function checkServerProcesses() {
   // An app that is force-quit: its server (launched with TRADE_APP_EXIT_WITH_PARENT) leaves on its own.
   const hostScript = path.join(tmpRoot, 'host.js');
   fs.writeFileSync(hostScript, `const { spawn } = require('node:child_process');
-const child = spawn(process.execPath, [process.argv[2]], { stdio:['ignore', 'inherit', 'inherit'] });
+const child = spawn(process.argv[2], process.argv.slice(3), { stdio:['ignore', 'inherit', 'inherit'] });
 console.log('SERVER_PID ' + child.pid);
 setInterval(() => {}, 1000);
 `);
+  const server = serverCommand();
+  const hosted = { command:process.execPath, args:[hostScript, server.command, ...server.args] };
   const exitDir = fs.mkdtempSync(path.join(tmpRoot, 'parent-'));
-  const host = startServer(exitDir, { env:{ TRADE_APP_EXIT_WITH_PARENT:'1' }, args:[hostScript, serverFile] });
+  const host = startServer(exitDir, { env:{ TRADE_APP_EXIT_WITH_PARENT:'1' }, ...hosted });
   await waitHealthy(host);
   const serverPid = Number(/SERVER_PID (\d+)/.exec(host.output())[1]);
   grandchildPids.push(serverPid);
@@ -330,7 +333,7 @@ setInterval(() => {}, 1000);
 
   // An orphan from an older version (no parent watch) is stopped by the next launch, which then starts normally.
   const orphanDir = fs.mkdtempSync(path.join(tmpRoot, 'orphan-'));
-  const oldHost = startServer(orphanDir, { args:[hostScript, serverFile] });
+  const oldHost = startServer(orphanDir, hosted);
   await waitHealthy(oldHost);
   const orphanPid = Number(/SERVER_PID (\d+)/.exec(oldHost.output())[1]);
   grandchildPids.push(orphanPid);

@@ -4,8 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 const { freePortSync } = require('./helpers/free-port');
+const { spawnServer } = require('./helpers/start-server');
 
 const root = path.resolve(__dirname, '..');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ots-pi-settings-'));
@@ -14,7 +14,7 @@ const file = path.join(dir, 'pi-settings.json');
 async function main() {
   const port = freePortSync();
   const token = 'pi-settings-test';
-  const child = spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], {
+  const child = spawnServer({
     cwd:root, stdio:'ignore',
     env:{ ...process.env, TRADE_APP_PORT:String(port), TRADE_APP_DATA_DIR:dir, TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1', TRADE_RATES_OFFLINE:'1' }
   });

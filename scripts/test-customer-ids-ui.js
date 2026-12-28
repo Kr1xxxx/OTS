@@ -10,14 +10,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn, spawnSync } = require('node:child_process');
 const { DatabaseSync } = require('node:sqlite');
 const { launchBrowser, h } = require('./helpers/board-page');
 const { freePortSync } = require('./helpers/free-port');
 const { confirmText } = require('./helpers/confirm-dialog');
+const { spawnServer, askWhatsAppHost } = require('./helpers/start-server');
 const { validCustomerId } = require('../mac-app/customer-ids');
 
-const root = path.resolve(__dirname, '..');
 const base = { currency:'USD', logisticsStatus:'未发货', createdAt:'2020-03-02', orderMonth:'2020-03', logs:[], productType:'假发', paymentChannel:'PayPal', owner:'未分配', country:'🇺🇸 美国 United States', updated:'2020-03-02 09:00', amount:1000, paidAmount:300, depositAmount:300, depositPercent:30, orderType:'定金订单', stage:'production', shipments:[], attachments:[] };
 const order = (id, client, extra = {}) => ({ ...base, id, num:`K7${id.toUpperCase()}`, client, ...extra });
 const fixture = {
@@ -41,7 +40,7 @@ const fixture = {
   const url = `http://127.0.0.1:${port}`;
   let server = null;
   const startServer = async () => {
-    server = spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], { env, stdio:'ignore' });
+    server = spawnServer({ env, stdio:'ignore' });
     let ready = false;
     for (let i = 0; i < 200 && !ready; i++) {
       try { ready = (await fetch(`${url}/api/health`)).ok; } catch (_) { await new Promise(r => setTimeout(r, 50)); }
@@ -56,12 +55,7 @@ const fixture = {
     server = null;
   };
   const api = async (route, body) => (await fetch(url + route, { method:body ? 'POST' : 'GET', headers:{ Authorization:`Bearer ${token}`, 'Content-Type':'application/json' }, ...(body ? { body:JSON.stringify(body) } : {}) })).json();
-  const native = (action, payload = {}) => {
-    const bytes = Buffer.from(JSON.stringify({ action, payload }));
-    const length = Buffer.alloc(4); length.writeUInt32LE(bytes.length);
-    const result = spawnSync(process.execPath, [path.join(root, 'mac-app/whatsapp-native-host.js')], { env, input:Buffer.concat([length, bytes]), timeout:10000 });
-    return JSON.parse(result.stdout.subarray(4));
-  };
+  const native = (action, payload) => askWhatsAppHost(action, payload, { env });
   let browser;
   try {
     // The server turns the JSON file into a database; the two id fields are then taken out again, which leaves

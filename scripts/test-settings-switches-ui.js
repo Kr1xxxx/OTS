@@ -10,11 +10,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 const { launchBrowser, h } = require('./helpers/board-page');
 const { freePortSync } = require('./helpers/free-port');
+const { spawnServer } = require('./helpers/start-server');
 
-const root = path.resolve(__dirname, '..');
 
 (async () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ots-settings-switches-'));
@@ -23,7 +22,7 @@ const root = path.resolve(__dirname, '..');
   // 本机环境里的 Key 不能带进来：服务端会把它们当成「已保存」。
   const env = { ...process.env, TRADE_APP_PORT:String(port), TRADE_APP_DATA_DIR:dataDir, TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1' };
   ['AI_API_KEY', 'DHL_API_KEY', 'FEDEX_CLIENT_ID', 'FEDEX_CLIENT_SECRET'].forEach(key => delete env[key]);
-  const server = spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], { env, stdio:'ignore' });
+  const server = spawnServer({ env, stdio:'ignore' });
   let browser;
   try {
     const url = `http://127.0.0.1:${port}`;

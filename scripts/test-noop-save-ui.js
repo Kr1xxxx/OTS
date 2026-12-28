@@ -11,11 +11,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 const { launchBrowser, h } = require('./helpers/board-page');
 const { freePortSync } = require('./helpers/free-port');
+const { spawnServer } = require('./helpers/start-server');
 
-const root = path.resolve(__dirname, '..');
 const TODAY = '2026-11-16';
 const NOW = new Date(`${TODAY}T10:00:00+08:00`);
 
@@ -79,7 +78,7 @@ function diffSettings(before, after) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ots-noop-save-'));
   const port = freePortSync();
   const token = `noop-save-${process.pid}`;
-  const server = spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], { env:{ ...process.env, TRADE_APP_PORT:String(port), TRADE_APP_DATA_DIR:dataDir, TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1' }, stdio:'ignore' });
+  const server = spawnServer({ env:{ ...process.env, TRADE_APP_PORT:String(port), TRADE_APP_DATA_DIR:dataDir, TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1' }, stdio:'ignore' });
   let browser;
   try {
     const url = `http://127.0.0.1:${port}`;

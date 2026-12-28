@@ -9,11 +9,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 const { freePortSync } = require('./helpers/free-port');
+const { spawnServer } = require('./helpers/start-server');
 const { replacedOriginalUrls, ordersOf } = require('../mac-app/attachment-cleanup');
 
-const root = path.resolve(__dirname, '..');
 const token = 'attachment-cleanup-test-token';
 
 // 规则本身（不起服务）。
@@ -35,7 +34,7 @@ const token = 'attachment-cleanup-test-token';
 async function withServer(run) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ots-attachment-cleanup-'));
   const port = freePortSync();
-  const child = spawn(process.execPath, [path.join(root, 'mac-app', 'server.js')], {
+  const child = spawnServer({
     env:{ ...process.env, TRADE_APP_PORT:String(port), TRADE_APP_DATA_DIR:dataDir, TRADE_API_TOKEN:token, TRADE_APP_NO_OPEN:'1', TRADE_EXPORT_DIR:path.join(dataDir, '__downloads'), TRADE_EXPORT_NO_REVEAL:'1', TRADE_ATTACHMENT_CLEANUP_DELAY_MS:'0', TRADE_ATTACHMENT_CLEANUP_GAP_MS:'0' },
     stdio:'ignore'
   });

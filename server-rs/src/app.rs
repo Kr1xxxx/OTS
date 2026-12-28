@@ -1,11 +1,18 @@
 //! The server: its settings from the environment, and the routes (server.js).
+use crate::ai_usage::AiUsage;
+use crate::app_settings::{self, AppSettings};
 use crate::company_login::CompanyLogin;
+use crate::costs::Costs;
+use crate::db::Db;
 use crate::error::{Error, Result, friendly_save_error, http_error};
 use crate::guard::{Guard, check_fetch_site, check_json_content_type, read_body, read_json_body, respond, respond_json};
 use crate::http::{Body, Request, Response};
-use crate::js::{JsStr, Value, date, number, uri};
-use crate::storage::{Paths, Storage};
-use crate::{node, obj, ui_prefs};
+use crate::js::{JsStr, Maybe, Obj, Value, date, number, uri};
+use crate::my_tasks::MyTasks;
+use crate::storage::{Paths, Storage, support_dir};
+use crate::subscriptions::Subscriptions;
+use crate::whatsapp::WhatsApp;
+use crate::{feishu_settings, lark_cli, node, obj, ui_prefs};
 use std::process::Stdio;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use url::Url;
@@ -48,11 +55,7 @@ impl App {
         let port = if set_port.is_empty() { 47828.0 } else { number::string_to_number(&set_port) };
         let resources_dir = find_resources();
         let html_file = node::join(&resources_dir, "trade-order-system.html");
-        let support_dir = match env("TRADE_APP_DATA_DIR") {
-            dir if dir.is_empty() => node::join(&node::home_dir(), "Library/Application Support/TradeOrderSystem"),
-            dir => dir,
-        };
-        let paths = Paths::new(&support_dir, &resources_dir);
+        let paths = Paths::new(&support_dir(), &resources_dir);
         let random_unless = |value: String, bytes: &[u8]| if value.is_empty() { node::base64url(bytes) } else { value };
         let in_app = resources_dir.ends_with(".app/Contents/Resources");
         let allowed = (!in_app && !env("TRADE_LOGIN_ALLOWED_EMAILS").is_empty())
@@ -83,6 +86,18 @@ impl App {
             }
             storage
         })
+    }
+
+    /// Keys that older versions wrote into the settings files go into secrets/.
+    pub fn move_old_keys(&self) -> Result<()> {
+        let mut storage = self.storage();
+        storage.ensure()?;
+        let settings = AppSettings::new(&storage.paths);
+        settings.move_old_ai_key()?;
+        if let Err(error) = settings.move_old_tracking_secrets() {
+            eprintln!("Tracking credential migration skipped: {}", error.message);
+        }
+        Ok(())
     }
 
     /// Opens the page in the default browser, unless the Mac app shows it.
@@ -129,6 +144,12 @@ impl App {
         if get && path.starts_with("/attachments/") {
             return self.attachment(&path["/attachments/".len()..]);
         }
+        if let Some(answer) = self.stores(&request.method, path, &url, body)? {
+            return Ok(respond_json(200, &answer));
+        }
+        if let Some(answer) = self.settings(&request.method, path, &url, body)? {
+            return Ok(respond_json(200, &answer));
+        }
         match (request.method.as_str(), path) {
             ("GET", "/api/login") => {
                 let mut answer = obj! { "ok" => true };
@@ -154,6 +175,102 @@ impl App {
             }
             _ => Ok(respond_json(404, &obj! { "ok" => false, "message" => "not found" })),
         }
+    }
+
+    /// Renewals, costs, tasks and the WhatsApp chats: what is kept in tables of its own.
+    fn stores(&self, method: &str, path: &str, url: &Url, body: &mut Body) -> Result<Option<Obj>> {
+        type Prepare = fn(&Db) -> Result<()>;
+        const SUBSCRIPTIONS: (&str, Prepare) = ("续费", Subscriptions::prepare);
+        const COSTS: (&str, Prepare) = ("费用", Costs::prepare);
+        const MY_TASKS: (&str, Prepare) = ("任务", MyTasks::prepare);
+        const WHATSAPP: (&str, Prepare) = ("聊天", WhatsApp::prepare);
+        type Write = fn(&Db, &Obj) -> Result<Obj>;
+        let ((name, prepare), write): (_, Write) = match (method, path) {
+            ("GET", "/api/subscriptions") => return self.storage().store(SUBSCRIPTIONS.0, SUBSCRIPTIONS.1).and_then(|db| Subscriptions::new(db).list()).map(Some),
+            ("GET", "/api/costs") => return self.storage().store(COSTS.0, COSTS.1).and_then(|db| Costs::new(db).list()).map(Some),
+            ("GET", "/api/my-tasks") => return self.storage().store(MY_TASKS.0, MY_TASKS.1).and_then(|db| MyTasks::new(db).list()).map(Some),
+            ("GET", "/api/whatsapp/messages") => {
+                let mut storage = self.storage();
+                let db = storage.store(WHATSAPP.0, WHATSAPP.1)?;
+                return WhatsApp::new(db).messages(&query(url, "customer"), &query(url, "before"), 50).map(Some);
+            }
+            ("POST", "/api/subscriptions/save") => (SUBSCRIPTIONS, |db, body| {
+                // baseUpdatedAt and restore travel next to the item.
+                let item = body.get("item");
+                let version_of_item = || item.filter(|item| item.get("id").truthy()).and_then(|item| item.get("updatedAt")).and_then(Value::as_str);
+                let base = body.get("baseUpdatedAt").and_then(Value::as_str).or_else(version_of_item);
+                Subscriptions::new(db).save(item, base, body.get("restore") == Some(&Value::Bool(true)))
+            }),
+            ("POST", "/api/subscriptions/delete") => (SUBSCRIPTIONS, |db, body| Subscriptions::new(db).remove(body)),
+            ("POST", "/api/subscriptions/rate") => (SUBSCRIPTIONS, |db, body| Subscriptions::new(db).set_rate(body)),
+            ("POST", "/api/subscriptions/wallet") => (SUBSCRIPTIONS, |db, body| Subscriptions::new(db).set_wallet(body)),
+            ("POST", "/api/subscriptions/options") => (SUBSCRIPTIONS, |db, body| Subscriptions::new(db).set_options(body)),
+            ("POST", "/api/costs/save") => (COSTS, |db, body| Costs::new(db).save(body)),
+            ("POST", "/api/costs/save-many") => (COSTS, |db, body| Costs::new(db).save_many(body)),
+            ("POST", "/api/costs/delete") => (COSTS, |db, body| Costs::new(db).remove(body)),
+            ("POST", "/api/costs/month") => (COSTS, |db, body| Costs::new(db).set_month(body)),
+            ("POST", "/api/my-tasks/save") => (MY_TASKS, |db, body| MyTasks::new(db).save(body)),
+            ("POST", "/api/my-tasks/move") => (MY_TASKS, |db, body| MyTasks::new(db).move_task(body)),
+            ("POST", "/api/my-tasks/delete") => (MY_TASKS, |db, body| MyTasks::new(db).remove(body)),
+            ("POST", "/api/my-tasks/reschedule") => (MY_TASKS, |db, body| MyTasks::new(db).reschedule(body)),
+            ("POST", "/api/my-tasks/columns/save") => (MY_TASKS, |db, body| MyTasks::new(db).save_column(body)),
+            ("POST", "/api/my-tasks/columns/delete") => (MY_TASKS, |db, body| MyTasks::new(db).remove_column(body)),
+            ("POST", "/api/my-tasks/categories/rename") => (MY_TASKS, |db, body| MyTasks::new(db).rename_category(body)),
+            _ => return Ok(None),
+        };
+        let body = read_json_body(body, path, false)?;
+        let mut storage = self.storage();
+        let mut answer = write(storage.store(name, prepare)?, &body)?;
+        // R4: storage.automatic_backup()
+        answer.set("backup", obj! { "ok" => false, "message" => "not ported yet" });
+        Ok(Some(answer))
+    }
+
+    /// The settings that lie in files of their own, and the ledger of the AI.
+    fn settings(&self, method: &str, path: &str, url: &Url, body: &mut Body) -> Result<Option<Obj>> {
+        let known = matches!(path, "/api/ai-settings" | "/api/tracking-settings" | "/api/pi-settings" | "/api/feishu-settings");
+        let body = match method {
+            "POST" if known => read_json_body(body, path, false)?,
+            "GET" if known || path == "/api/ai-usage" => Obj::new(),
+            _ => return Ok(None),
+        };
+        match (method, path) {
+            ("POST", "/api/ai-settings") => app_settings::check_fields(&body, app_settings::AI_LIMITS)?,
+            ("POST", "/api/tracking-settings") => {
+                app_settings::check_fields(&body, app_settings::TRACKING_LIMITS)?;
+                app_settings::check_run_times(body.get("autoRunTimes"))?;
+            }
+            ("POST", "/api/pi-settings") => app_settings::check_fields(&body, app_settings::PI_LIMITS)?,
+            _ => {}
+        }
+        let mut storage = self.storage();
+        if !matches!(path, "/api/feishu-settings" | "/api/ai-usage") {
+            storage.ensure()?;
+        }
+        let settings = AppSettings::new(&storage.paths);
+        let pi = |settings: Obj| obj! { "ok" => true, "settings" => settings };
+        Ok(Some(match (method, path) {
+            ("GET", "/api/ai-settings") => settings.public_ai(&settings.ai()),
+            ("POST", "/api/ai-settings") => settings.write_ai(&body)?,
+            ("GET", "/api/tracking-settings") => AppSettings::public_tracking(&settings.tracking()),
+            ("POST", "/api/tracking-settings") => settings.write_tracking_from_page(&body)?,
+            ("GET", "/api/pi-settings") => pi(settings.pi()?),
+            ("POST", "/api/pi-settings") => pi(settings.write_pi(&body)?),
+            ("POST", "/api/feishu-settings") => {
+                feishu_settings::write(&storage.paths.feishu_settings, &body)?;
+                feishu_status(&storage)
+            }
+            ("GET", "/api/feishu-settings") => feishu_status(&storage),
+            _ => {
+                let used = AiUsage::new(&settings.ai_usage_file()).read(&query(url, "page"), &query(url, "model"), &query(url, "host"));
+                let mut answer = obj! { "ok" => used.is_ok() };
+                match &used {
+                    Ok(used) => used.iter().for_each(|(name, value)| answer.set(name, value)),
+                    Err(_) => answer.set("message", "AI 费用记录无法读取，原始记录已保留。"),
+                }
+                answer
+            }
+        }))
     }
 
     /// The Mac app opens the page with the token in its address. The page gets it back behind the `#`, which is never sent
@@ -241,6 +358,33 @@ impl App {
     }
 }
 
+/// What the settings page may know about Feishu.
+fn feishu_status(storage: &Storage) -> Obj {
+    let settings = feishu_settings::read(&storage.paths.feishu_settings);
+    let cli = lark_cli::find(&settings);
+    let last = |column: &str, status: &str| {
+        let sql = format!("SELECT {column} FROM notification_deliveries WHERE status = '{status}' ORDER BY updated_at DESC LIMIT 1");
+        let row = storage.database.as_ref().and_then(|db| db.get(&sql, &[]).ok().flatten());
+        row.and_then(|row| row.get(column).or_none().cloned()).unwrap_or_else(|| "".into())
+    };
+    obj! {
+        "ok" => true,
+        "configured" => settings.configured,
+        "state" => settings.state,
+        "reason" => &settings.reason,
+        "chatName" => if settings.configured { settings.chat_name.clone() } else { JsStr::new() },
+        "profileSaved" => !settings.profile.is_empty(),
+        "chatIdSaved" => !settings.chat_id.is_empty(),
+        "cliPath" => &settings.cli_path,
+        "cli" => obj! {
+            "found" => cli.is_some(),
+            "kind" => cli.as_ref().map_or("", |cli| if cli.is_script { "node" } else { "native" }),
+        },
+        "lastSentAt" => last("sent_at", "sent"),
+        "lastError" => last("last_error", "failed"),
+    }
+}
+
 /// Opens a folder, a file or an address with /usr/bin/open and does not wait for it.
 pub fn open_detached(args: &[&str]) {
     let started = node::command("/usr/bin/open").args(args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
@@ -276,28 +420,18 @@ fn failure(error: &Error) -> Response {
 
 /// Routes the Node server has and this one does not yet. scripts/server-diff.js counts them and compares the rest.
 const NOT_PORTED: &[&str] = &[
-    "GET /api/ai-settings",
-    "GET /api/ai-usage",
     "GET /api/backup-settings",
     "GET /api/backups",
-    "GET /api/costs",
     "GET /api/daily-brief",
     "GET /api/data",
     "GET /api/ecb-rates",
-    "GET /api/feishu-settings",
     "GET /api/laicai-sync",
-    "GET /api/my-tasks",
     "GET /api/order-notification",
-    "GET /api/pi-settings",
     "GET /api/storage-usage",
-    "GET /api/subscriptions",
     "GET /api/track",
-    "GET /api/tracking-settings",
     "GET /api/try-cny-rate",
     "GET /api/usd-cny-rate",
-    "GET /api/whatsapp/messages",
     "POST /api/ai-chat",
-    "POST /api/ai-settings",
     "POST /api/api-status",
     "POST /api/attachments",
     "POST /api/backup-before-change",
@@ -305,14 +439,9 @@ const NOT_PORTED: &[&str] = &[
     "POST /api/backup-settings",
     "POST /api/check-attachments",
     "POST /api/choose-backup-folder",
-    "POST /api/costs/delete",
-    "POST /api/costs/month",
-    "POST /api/costs/save",
-    "POST /api/costs/save-many",
     "POST /api/daily-brief",
     "POST /api/delete-attachments",
     "POST /api/export-file",
-    "POST /api/feishu-settings",
     "POST /api/feishu-test",
     "POST /api/laicai-sync/answer",
     "POST /api/laicai-sync/retry",
@@ -322,24 +451,10 @@ const NOT_PORTED: &[&str] = &[
     "POST /api/login/logout",
     "POST /api/login/verify",
     "POST /api/manual-backup",
-    "POST /api/my-tasks/categories/rename",
-    "POST /api/my-tasks/columns/delete",
-    "POST /api/my-tasks/columns/save",
-    "POST /api/my-tasks/delete",
-    "POST /api/my-tasks/move",
-    "POST /api/my-tasks/reschedule",
-    "POST /api/my-tasks/save",
     "POST /api/open-attachment-folder",
     "POST /api/open-data-folder",
     "POST /api/open-url",
     "POST /api/order-notification",
-    "POST /api/pi-settings",
     "POST /api/restore-backup",
     "POST /api/save",
-    "POST /api/subscriptions/delete",
-    "POST /api/subscriptions/options",
-    "POST /api/subscriptions/rate",
-    "POST /api/subscriptions/save",
-    "POST /api/subscriptions/wallet",
-    "POST /api/tracking-settings",
 ];

@@ -8,7 +8,7 @@ request that ports a line ticks it, and the file goes away together with the Nod
 |---|---|---|
 | R0 | Tests can run against either program; `scripts/server-diff.js`; this list | done |
 | R1 | The program: HTTP, request guard, login gate, page, attachments, lock, start and stop, database open | done |
-| R2 | The stores, the settings, the WhatsApp host | |
+| R2 | The stores, the settings, the WhatsApp host | done |
 | R3 | Everything that goes out: carriers, exchange rates, Feishu, AI, TinyPNG, 来财 | |
 | R4 | State: read, save, attachments, backups, restore, export, migrations | |
 | R5 | Gate: every server test and the comparison run against the Rust program in CI | |
@@ -52,6 +52,7 @@ request that ports a line ticks it, and the file goes away together with the Nod
 - **Regular expressions.** Without the `u` flag `\d`, `\w`, `\b` are ASCII, `\s` is JavaScript's own list, `$` is the very end.
   The `regex` crate has no lookahead.
 - **Dates.** `'2026-12-28 10:00'` is local, `'2026-12-28'` is UTC, `'2026-02-30'` rolls over or is invalid by form.
+- **`__proto__`.** `object['__proto__'] = x` makes no key; `JSON.parse` does, and so does `{ ...object }`.
 - **Order.** Objects, `Map` and `Set` keep insertion order; `sort` is stable.
 - **HTTP.** Same headers in every answer, keep-alive, limits of 1, 16, 64 and 96 MB by route, what a wrong `Host` or
   `Origin` gets, what a request nobody finishes gets.
@@ -64,7 +65,8 @@ Known difference that stays: `fs.mkdirSync(dir, { recursive:true })` never retur
 file" to `mkdir` although its parent exists (`/proc/x/y` on Linux). The Rust program answers with the error.
 
 Also different, and nothing the page or the Mac app sends: a request line that names RTSP gets 400 instead of 404. Bodies go
-out with a `Content-Length` and not in chunks, which no client can tell apart.
+out with a `Content-Length` and not in chunks, which no client can tell apart. A task whose `dueTime`, `repeat` or `repeatOn` is
+`false` or 0 instead of a text: Node fails while writing (500) or keeps the text "0.0", Rust takes the field for blank.
 
 Not covered by the comparison yet: a chat with an AI provider (the address has to be https, so a stand-in needs a
 certificate both programs accept; decided in R3).
@@ -97,31 +99,31 @@ one batch differ by a millisecond or not at all, so the comparison sorts them. I
 
 ### R2
 
-- [ ] `GET/POST /api/ai-settings`
-- [ ] `GET /api/ai-usage`
-- [ ] `GET /api/costs`
-- [ ] `POST /api/costs/delete`
-- [ ] `POST /api/costs/month`
-- [ ] `POST /api/costs/save`
-- [ ] `POST /api/costs/save-many`
-- [ ] `GET/POST /api/feishu-settings`
-- [ ] `GET /api/my-tasks`
-- [ ] `POST /api/my-tasks/categories/rename`
-- [ ] `POST /api/my-tasks/columns/delete`
-- [ ] `POST /api/my-tasks/columns/save`
-- [ ] `POST /api/my-tasks/delete`
-- [ ] `POST /api/my-tasks/move`
-- [ ] `POST /api/my-tasks/reschedule`
-- [ ] `POST /api/my-tasks/save`
-- [ ] `GET/POST /api/pi-settings`
-- [ ] `GET /api/subscriptions`
-- [ ] `POST /api/subscriptions/delete`
-- [ ] `POST /api/subscriptions/options`
-- [ ] `POST /api/subscriptions/rate`
-- [ ] `POST /api/subscriptions/save`
-- [ ] `POST /api/subscriptions/wallet`
-- [ ] `GET/POST /api/tracking-settings`
-- [ ] `GET /api/whatsapp/messages`
+- [x] `GET/POST /api/ai-settings`
+- [x] `GET /api/ai-usage`
+- [x] `GET /api/costs`
+- [x] `POST /api/costs/delete`
+- [x] `POST /api/costs/month`
+- [x] `POST /api/costs/save`
+- [x] `POST /api/costs/save-many`
+- [x] `GET/POST /api/feishu-settings`
+- [x] `GET /api/my-tasks`
+- [x] `POST /api/my-tasks/categories/rename`
+- [x] `POST /api/my-tasks/columns/delete`
+- [x] `POST /api/my-tasks/columns/save`
+- [x] `POST /api/my-tasks/delete`
+- [x] `POST /api/my-tasks/move`
+- [x] `POST /api/my-tasks/reschedule`
+- [x] `POST /api/my-tasks/save`
+- [x] `GET/POST /api/pi-settings`
+- [x] `GET /api/subscriptions`
+- [x] `POST /api/subscriptions/delete`
+- [x] `POST /api/subscriptions/options`
+- [x] `POST /api/subscriptions/rate`
+- [x] `POST /api/subscriptions/save`
+- [x] `POST /api/subscriptions/wallet`
+- [x] `GET/POST /api/tracking-settings`
+- [x] `GET /api/whatsapp/messages`
 
 ### R3
 
@@ -145,6 +147,9 @@ one batch differ by a millisecond or not at all, so the comparison sorts them. I
 
 ### R4
 
+A restore puts another database in place: `Storage.prepared` remembers by name which stores have had their upgrades, so it has
+to be emptied there, or an old backup is used without them.
+
 - [ ] `POST /api/attachments`
 - [ ] `POST /api/backup-before-change`
 - [ ] `POST /api/backup-preview`
@@ -166,18 +171,18 @@ one batch differ by a millisecond or not at all, so the comparison sorts them. I
 
 ## Environment variables
 
-- [ ] `AI_API_KEY` (app-settings.js, server.js)
+- [x] `AI_API_KEY` (app-settings.js, server.js)
 - [ ] `DHL_API_KEY` (carrier-tracking.js)
 - [ ] `FEDEX_CLIENT_ID` (carrier-tracking.js)
 - [ ] `FEDEX_CLIENT_SECRET` (carrier-tracking.js)
-- [ ] `NVM_DIR` (feishu-notify.js)
+- [x] `NVM_DIR` (feishu-notify.js)
 - [ ] `OTS_DHL_TRACKING_ENDPOINT` (carrier-tracking.js)
 - [ ] `OTS_FEDEX_API_HOST` (carrier-tracking.js)
 - [ ] `OTS_LARK_TIMEOUT_MS` (feishu-notify.js)
 - [ ] `TINIFY_API_KEY` (tinify.js)
 - [x] `TRADE_ALLOW_SHARED_DATA_DIR` (server.js)
 - [x] `TRADE_API_TOKEN` (server.js)
-- [ ] `TRADE_APP_DATA_DIR` (server.js, whatsapp-native-host.js)
+- [x] `TRADE_APP_DATA_DIR` (server.js, whatsapp-native-host.js)
 - [x] `TRADE_APP_EXIT_WITH_PARENT` (server.js)
 - [x] `TRADE_APP_NO_OPEN` (server.js)
 - [x] `TRADE_APP_PORT` (server.js)
@@ -188,7 +193,7 @@ one batch differ by a millisecond or not at all, so the comparison sorts them. I
 - [x] `TRADE_INSTANCE_NONCE` (server.js)
 - [ ] `TRADE_LAICAI_SYNC_DELAY_MS` (server.js)
 - [ ] `TRADE_LAICAI_URL` (server.js)
-- [ ] `TRADE_LARK_CLI` (feishu-notify.js)
+- [x] `TRADE_LARK_CLI` (feishu-notify.js)
 - [x] `TRADE_LOGIN_ALLOWED_EMAILS` (server.js)
 - [x] `TRADE_LOGIN_REQUIRED` (server.js)
 - [ ] `TRADE_RATES_OFFLINE` (server.js)
@@ -197,23 +202,23 @@ one batch differ by a millisecond or not at all, so the comparison sorts them. I
 
 ## Tables
 
-- [ ] `cost_items` (cost-store.js)
-- [ ] `cost_months` (cost-store.js)
+- [x] `cost_items` (cost-store.js)
+- [x] `cost_months` (cost-store.js)
 - [ ] `laicai_sync_meta` (laicai-sync.js)
 - [ ] `laicai_sync_orders` (laicai-sync.js)
-- [ ] `my_tasks` (my-task-store.js)
-- [ ] `my_task_columns` (my-task-store.js)
+- [x] `my_tasks` (my-task-store.js)
+- [x] `my_task_columns` (my-task-store.js)
 - [ ] `metadata` (server.js)
 - [ ] `orders` (server.js)
 - [ ] `customers` (server.js)
 - [ ] `tracking_lookups` (server.js)
 - [ ] `app_state` (server.js)
 - [ ] `notification_deliveries` (server.js)
-- [ ] `subscriptions` (subscription-store.js)
-- [ ] `subscription_deletions` (subscription-store.js)
-- [ ] `subscription_settings` (subscription-store.js)
-- [ ] `whatsapp_conversations` (whatsapp-store.js)
-- [ ] `whatsapp_messages` (whatsapp-store.js)
+- [x] `subscriptions` (subscription-store.js)
+- [x] `subscription_deletions` (subscription-store.js)
+- [x] `subscription_settings` (subscription-store.js)
+- [x] `whatsapp_conversations` (whatsapp-store.js)
+- [x] `whatsapp_messages` (whatsapp-store.js)
 
 ## Files in the data folder
 
@@ -248,7 +253,7 @@ one batch differ by a millisecond or not at all, so the comparison sorts them. I
 - [x] `ps` (who holds the lock)
 - [ ] `lark-cli`: today found by path or through npm, where it is a script that runs on this very Node; needs its own answer (R3)
 - [ ] `sips` (a picture Feishu does not take)
-- [ ] Started by others: Chrome starts the WhatsApp host (`whatsapp-native-host.js`, becomes `ots-server whatsapp-host`)
+- [x] Started by others: Chrome starts the WhatsApp host (`whatsapp-native-host.js`, becomes `ots-server whatsapp-host`)
 
 ## Hosts it talks to
 
@@ -341,164 +346,164 @@ The words after a name say what it does that JavaScript and Rust do differently 
 
 **`store-fields.js`** (61 lines)
 
-- [ ] `fail`
-- [ ] `stripControls`: regex
-- [ ] `bounded`: trim, slice
-- [ ] `decimal`: number, regex
-- [ ] `localDate`: date, slice
-- [ ] `addMonths`: number, date, slice
-- [ ] `validDate`: number, date, slice, regex
-- [ ] `isoDate`: date
-- [ ] `transaction`: date, regex, sql
+- [x] `fail`
+- [x] `stripControls`: regex
+- [x] `bounded`: trim, slice
+- [x] `decimal`: number, regex
+- [x] `localDate`: date, slice
+- [x] `addMonths`: number, date, slice
+- [x] `validDate`: number, date, slice, regex
+- [x] `isoDate`: date
+- [x] `transaction`: date, regex, sql
 
 **`subscription-store.js`** (444 lines)
 
-- [ ] `(top of the file)`: date, case
-- [ ] `isBuiltInMethod`: trim, case
-- [ ] `storedIconImage`: slice, regex
-- [ ] `cleanWallet`: number, date
-- [ ] `walletKeys`: slice
-- [ ] `validWalletKey`: regex
-- [ ] `storedWallets`: slice, json
-- [ ] `oneOf`
-- [ ] `cleanCycle`: number
-- [ ] `dayNumber`: number, date, slice
-- [ ] `cleanAnchorDay`
-- [ ] `isChargeDate`: number, slice
-- [ ] `cleanPriceChanges`: number, date, sort, slice
-- [ ] `cleanTerms`: number, date, slice
-- [ ] `cleanItem`: number, date, slice, case, regex, json
-- [ ] `parseJsonList`: json
-- [ ] `storedDate`: regex
-- [ ] `storedPriceChanges`
-- [ ] `fromRow`: regex, json
-- [ ] `currencyCheck`
-- [ ] `widenCurrencyCheck`: regex, sql
-- [ ] `createSubscriptionStore`: date, regex, sql
-- [ ] `setting`: sql
-- [ ] `writeSetting`: sql
-- [ ] `options`: json
-- [ ] `usdCnyRate`: number
-- [ ] `write`: sql
-- [ ] `conflict`: number, date, sort, slice, regex, json, sql
+- [x] `(top of the file)`: date, case
+- [x] `isBuiltInMethod`: trim, case
+- [x] `storedIconImage`: slice, regex
+- [x] `cleanWallet`: number, date
+- [x] `walletKeys`: slice
+- [x] `validWalletKey`: regex
+- [x] `storedWallets`: slice, json
+- [x] `oneOf`
+- [x] `cleanCycle`: number
+- [x] `dayNumber`: number, date, slice
+- [x] `cleanAnchorDay`
+- [x] `isChargeDate`: number, slice
+- [x] `cleanPriceChanges`: number, date, sort, slice
+- [x] `cleanTerms`: number, date, slice
+- [x] `cleanItem`: number, date, slice, case, regex, json
+- [x] `parseJsonList`: json
+- [x] `storedDate`: regex
+- [x] `storedPriceChanges`
+- [x] `fromRow`: regex, json
+- [x] `currencyCheck`
+- [x] `widenCurrencyCheck`: regex, sql
+- [x] `createSubscriptionStore`: date, regex, sql
+- [x] `setting`: sql
+- [x] `writeSetting`: sql
+- [x] `options`: json
+- [x] `usdCnyRate`: number
+- [x] `write`: sql
+- [x] `conflict`: number, date, sort, slice, regex, json, sql
 
 **`cost-store.js`** (240 lines)
 
-- [ ] `(top of the file)`: date
-- [ ] `addYears`: date, slice
-- [ ] `money`: number
-- [ ] `monthKey`: slice, regex
-- [ ] `bookOf`
-- [ ] `clickCount`: number, trim, regex
-- [ ] `cleanItem`: date, regex
-- [ ] `fromRow`
-- [ ] `createCostStore`: regex, sql
-- [ ] `write`: sql
-- [ ] `hasTable`: regex, sql
-- [ ] `nextStamp`: date, sql
-- [ ] `upsert`: sql
-- [ ] `conflict`
-- [ ] `months`: number, date, sort, slice, regex, sql
+- [x] `(top of the file)`: date
+- [x] `addYears`: date, slice
+- [x] `money`: number
+- [x] `monthKey`: slice, regex
+- [x] `bookOf`
+- [x] `clickCount`: number, trim, regex
+- [x] `cleanItem`: date, regex
+- [x] `fromRow`
+- [x] `createCostStore`: regex, sql
+- [x] `write`: sql
+- [x] `hasTable`: regex, sql
+- [x] `nextStamp`: date, sql
+- [x] `upsert`: sql
+- [x] `conflict`
+- [x] `months`: number, date, sort, slice, regex, sql
 
 **`my-task-store.js`** (348 lines)
 
-- [ ] `(top of the file)`: date
-- [ ] `addDays`: date, slice
-- [ ] `isWeekend`: date
-- [ ] `validTurn`: slice, regex
-- [ ] `nextTurn`: slice
-- [ ] `blank`
-- [ ] `label`: trim
-- [ ] `cleanId`: regex
-- [ ] `noteText`: trim, slice, regex
-- [ ] `cleanSubtasks`: slice
-- [ ] `validPriority`
-- [ ] `cleanTask`: date, regex
-- [ ] `validTime`: date
-- [ ] `storedSubtasks`: json
-- [ ] `fromRow`: trim, regex
-- [ ] `compareText`
-- [ ] `inColumn`
-- [ ] `createMyTaskStore`: date, regex, sql
-- [ ] `write`: sql
-- [ ] `columns`: sort, trim, regex, sql
-- [ ] `writeColumns`: regex, sql
-- [ ] `all`: sort, slice, sql
-- [ ] `isColumn`
-- [ ] `statusOf`
-- [ ] `taskIn`
-- [ ] `checkRoom`: slice
-- [ ] `nextStamp`: date
-- [ ] `put`: json, sql
-- [ ] `drop`: sql
-- [ ] `renumber`: sql
-- [ ] `settle`
-- [ ] `settleStatus`: date
-- [ ] `withSpawned`
-- [ ] `conflict`: date, slice, sql
+- [x] `(top of the file)`: date
+- [x] `addDays`: date, slice
+- [x] `isWeekend`: date
+- [x] `validTurn`: slice, regex
+- [x] `nextTurn`: slice
+- [x] `blank`
+- [x] `label`: trim
+- [x] `cleanId`: regex
+- [x] `noteText`: trim, slice, regex
+- [x] `cleanSubtasks`: slice
+- [x] `validPriority`
+- [x] `cleanTask`: date, regex
+- [x] `validTime`: date
+- [x] `storedSubtasks`: json
+- [x] `fromRow`: trim, regex
+- [x] `compareText`
+- [x] `inColumn`
+- [x] `createMyTaskStore`: date, regex, sql
+- [x] `write`: sql
+- [x] `columns`: sort, trim, regex, sql
+- [x] `writeColumns`: regex, sql
+- [x] `all`: sort, slice, sql
+- [x] `isColumn`
+- [x] `statusOf`
+- [x] `taskIn`
+- [x] `checkRoom`: slice
+- [x] `nextStamp`: date
+- [x] `put`: json, sql
+- [x] `drop`: sql
+- [x] `renumber`: sql
+- [x] `settle`
+- [x] `settleStatus`: date
+- [x] `withSpawned`
+- [x] `conflict`: date, slice, sql
 
 **`ai-usage-store.js`** (65 lines)
 
-- [ ] `createAiUsageStore`
-- [ ] `finiteCost`
-- [ ] `tokens`
-- [ ] `load`: json, file
-- [ ] `record`: number, date, slice, json
-- [ ] `read`: number, date, slice, json
+- [x] `createAiUsageStore`
+- [x] `finiteCost`
+- [x] `tokens`
+- [x] `load`: json, file
+- [x] `record`: number, date, slice, json
+- [x] `read`: number, date, slice, json
 
 **`app-settings.js`** (310 lines)
 
-- [ ] `settingText`: trim, slice
-- [ ] `assertSettingFields`: slice
-- [ ] `assertAutoRunTimes`: number, trim, slice, regex
-- [ ] `normalizeAiSettings`: regex
-- [ ] `aiEndpointIdentity`: case, regex
-- [ ] `assertSafeAiBaseUrl`: case
-- [ ] `normalizeTrackingSettings`: number, trim
-- [ ] `normalizePiSettings`
-- [ ] `text`: number, slice, regex
-- [ ] `maskSecret`: trim, slice
-- [ ] `withoutTrackingSecrets`
-- [ ] `createAppSettings`
-- [ ] `readAiApiKey`: trim, file
-- [ ] `writeAiApiKey`: trim, file
-- [ ] `migrateLegacyAiApiKey`: trim, json, file
-- [ ] `publicAiSettings`
-- [ ] `readAiSettings`: file
-- [ ] `writeAiSettings`: trim, json
-- [ ] `readTrackingSecrets`: trim, file
-- [ ] `migrateLegacyTrackingSecrets`: trim, json, file
-- [ ] `readTrackingSettings`: file
-- [ ] `writeTrackingSettings`: json
-- [ ] `readPiSettings`: file
-- [ ] `writePiSettings`: regex, json
+- [x] `settingText`: trim, slice
+- [x] `assertSettingFields`: slice
+- [x] `assertAutoRunTimes`: number, trim, slice, regex
+- [x] `normalizeAiSettings`: regex
+- [x] `aiEndpointIdentity`: case, regex
+- [x] `assertSafeAiBaseUrl`: case
+- [x] `normalizeTrackingSettings`: number, trim
+- [x] `normalizePiSettings`
+- [x] `text`: number, slice, regex
+- [x] `maskSecret`: trim, slice
+- [x] `withoutTrackingSecrets`
+- [x] `createAppSettings`
+- [x] `readAiApiKey`: trim, file
+- [x] `writeAiApiKey`: trim, file
+- [x] `migrateLegacyAiApiKey`: trim, json, file
+- [x] `publicAiSettings`
+- [x] `readAiSettings`: file
+- [x] `writeAiSettings`: trim, json
+- [x] `readTrackingSecrets`: trim, file
+- [x] `migrateLegacyTrackingSecrets`: trim, json, file
+- [x] `readTrackingSettings`: file
+- [x] `writeTrackingSettings`: json
+- [x] `readPiSettings`: file
+- [x] `writePiSettings`: regex, json
 
 **`feishu-settings.js`** (107 lines)
 
-- [ ] `unavailable`
-- [ ] `validateFeishuSettings`: trim, slice, regex
-- [ ] `readFeishuSettings`: number, regex, json, file
-- [ ] `writeFeishuSettings`
-- [ ] `text`: trim, json, file
+- [x] `unavailable`
+- [x] `validateFeishuSettings`: trim, slice, regex
+- [x] `readFeishuSettings`: number, regex, json, file
+- [x] `writeFeishuSettings`
+- [x] `text`: trim, json, file
 
 **`whatsapp-store.js`** (152 lines)
 
-- [ ] `fail`
-- [ ] `bounded`: trim, slice
-- [ ] `phoneKey`: trim, slice, regex
-- [ ] `conversationKey`: regex
-- [ ] `createWhatsAppStore`: regex, sql
-- [ ] `write`: sql
-- [ ] `exists`: sql
-- [ ] `findConversation`: number, date, sort, trim, slice, case, json, sql
-- [ ] `moveWhatsAppChats`: sql
-- [ ] `renameWhatsAppCustomer`
-- [ ] `renameWhatsAppCustomers`
+- [x] `fail`
+- [x] `bounded`: trim, slice
+- [x] `phoneKey`: trim, slice, regex
+- [x] `conversationKey`: regex
+- [x] `createWhatsAppStore`: regex, sql
+- [x] `write`: sql
+- [x] `exists`: sql
+- [x] `findConversation`: number, date, sort, trim, slice, case, json, sql
+- [x] `moveWhatsAppChats`: sql
+- [x] `renameWhatsAppCustomer`
+- [x] `renameWhatsAppCustomers`
 
 **`whatsapp-native-host.js`** (61 lines)
 
-- [ ] `reply`: slice, json
-- [ ] `requireStableDatabase`: slice, regex, sql, file
+- [x] `reply`: slice, json
+- [x] `requireStableDatabase`: slice, regex, sql, file
 
 ### R3
 

@@ -18,5 +18,41 @@
   "file-store.js": {
     "rust": "file_store.rs",
     "sha256": "980c4b2f3d5ecb924883d816dd9bc983178457f6bff1092da62e33c037653e15"
+  },
+  "store-fields.js": {
+    "rust": "store_fields.rs",
+    "sha256": "80fef2735c7075f113f23783c10fc4421b8b5df7b8482099082c15062d2b23ac"
+  },
+  "subscription-store.js": {
+    "rust": "subscriptions.rs",
+    "sha256": "14072f9dff84525771559f6f6776ee81dea5ca16e32001dd0e288f92c8d918c1"
+  },
+  "cost-store.js": {
+    "rust": "costs.rs",
+    "sha256": "22d61e25ce75054879947c7fff042767bbd1cad5b562a6f38cc42380d12549f6"
+  },
+  "my-task-store.js": {
+    "rust": "my_tasks.rs",
+    "sha256": "297c072ce6e9bbc88cf90c12c9e7051a61dc131fa39a09844cf473feb2eac490"
+  },
+  "ai-usage-store.js": {
+    "rust": "ai_usage.rs",
+    "sha256": "24b13e62b41e7876907e3c98169d3e2fbeeed0d7104c49a13b186a1abb2b97e8"
+  },
+  "app-settings.js": {
+    "rust": "app_settings.rs",
+    "sha256": "3593ac4d99495192da4946b0bf954c804bbe1cece9b74904c9c1f14e571df896"
+  },
+  "feishu-settings.js": {
+    "rust": "feishu_settings.rs",
+    "sha256": "2ebd36264e1b39666d70e26871fd29e17e9f10a5ae40dbd54cca13ae68550ffa"
+  },
+  "whatsapp-store.js": {
+    "rust": "whatsapp.rs",
+    "sha256": "ef7e60b76fc8a045b5bb1b261cdaedd01b61b3556d368c6371edeb763a14257c"
+  },
+  "whatsapp-native-host.js": {
+    "rust": "whatsapp_host.rs",
+    "sha256": "b4864c50a74ddcea99374c921580b8636e496fbbf06ee83e72c5d731fa714c99"
   }
 }

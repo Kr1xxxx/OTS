@@ -1,14 +1,24 @@
 //! The local server of the OTS app. PORTING.md lists what has come over from mac-app/*.js so far.
+pub mod ai_usage;
 pub mod app;
+pub mod app_settings;
 pub mod backup_names;
 pub mod company_login;
+pub mod costs;
 pub mod db;
 pub mod error;
+pub mod feishu_settings;
 pub mod file_store;
 pub mod guard;
 pub mod http;
 pub mod js;
+pub mod lark_cli;
 pub mod lock;
+pub mod my_tasks;
 pub mod node;
 pub mod storage;
+pub mod store_fields;
+pub mod subscriptions;
 pub mod ui_prefs;
+pub mod whatsapp;
+pub mod whatsapp_host;

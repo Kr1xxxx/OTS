@@ -1,15 +1,11 @@
 //! The page's preferences (scripts/test-ui-prefs.js), how small files are written, the names of backups
 //! (scripts/test-backup-names.js).
-use ots_server::js::{Obj, Value, date, json};
+use ots_server::js::{Obj, date, json};
 use ots_server::{backup_names, file_store, ui_prefs};
 use std::os::unix::fs::PermissionsExt;
 
 mod common;
-use common::Folder;
-
-fn value(text: &str) -> Value {
-    json::parse(&text.into()).unwrap()
-}
+use common::{Folder, value};
 
 fn stored(prefs: &Obj) -> String {
     json::stringify_obj(prefs)

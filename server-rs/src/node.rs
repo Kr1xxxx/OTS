@@ -189,14 +189,22 @@ pub fn read_dir(path: &str) -> Result<Vec<String>> {
     Ok(names)
 }
 
-/// Whether `fs.accessSync(path, W_OK)` lets it through.
-pub fn check_writable(path: &str) -> Result<()> {
+fn check_access(path: &str, mode: i32) -> Result<()> {
     let name = CString::new(path).map_err(|_| Error::new("path contains a null byte"))?;
     // Safe: the name ends in a zero byte and lives until the call returns.
-    if unsafe { libc::access(name.as_ptr(), libc::W_OK) } == 0 {
+    if unsafe { libc::access(name.as_ptr(), mode) } == 0 {
         return Ok(());
     }
     Err(io::Error::last_os_error()).named("access", path)
+}
+
+/// `fs.accessSync(path, W_OK)`
+pub fn check_writable(path: &str) -> Result<()> {
+    check_access(path, libc::W_OK)
+}
+
+pub fn is_executable(path: &str) -> bool {
+    check_access(path, libc::X_OK).is_ok()
 }
 
 /// `fs.statSync(path).mtime` in whole milliseconds, rounded as Node does it.

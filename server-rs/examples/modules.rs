@@ -2,8 +2,43 @@
 //! Not part of the app. One line of JSON per call on stdin, `["name", argument, …]`; one per answer on stdout,
 //! `{"value": …}` or `{"error": "message"}`.
 use ots_server::js::{JsStr, Maybe, Value, date, json, number, uri};
-use ots_server::{backup_names, node, obj};
+use ots_server::storage::Paths;
+use ots_server::{app_settings, backup_names, feishu_settings, node, obj, store_fields};
 use std::io::{Read, Write};
+use std::sync::LazyLock;
+
+static FOLDER: LazyLock<String> = LazyLock::new(|| {
+    let folder = node::join(std::env::temp_dir().to_str().expect("a folder with a readable name"), &format!("rust-modules-{}", node::random_uuid()));
+    node::mkdir_all(&node::join(&folder, "secrets")).expect("a temporary folder");
+    folder
+});
+
+/// One settings file with this text, read by the module that owns it.
+fn read_settings(file: &str, text: &JsStr) -> Result<Value, JsStr> {
+    let paths = Paths::new(&FOLDER, "/nowhere");
+    let settings = app_settings::AppSettings::new(&paths);
+    let path = node::join(&FOLDER, file);
+    std::fs::write(&path, text.to_utf8().as_bytes()).expect("a settings file");
+    let read = match file {
+        "ai-settings.json" => settings.ai(),
+        "tracking-settings.json" => settings.tracking(),
+        "pi-settings.json" => settings.pi().map_err(|error| error.message)?,
+        _ => {
+            let read = feishu_settings::read(&path);
+            obj! {
+                "profile" => read.profile, "chatName" => read.chat_name, "chatId" => read.chat_id, "cliPath" => read.cli_path,
+                "configured" => read.configured, "state" => read.state, "reason" => read.reason,
+            }
+        }
+    };
+    Ok(read.into())
+}
+
+fn checked(source: &JsStr, limits: &app_settings::Limits) -> Result<Value, JsStr> {
+    let body = json::parse(source).map_err(|error| error.0)?;
+    app_settings::check_fields(body.as_obj().expect("an object"), limits).map_err(|error| error.message)?;
+    Ok(true.into())
+}
 
 fn call(name: &str, args: &[Value]) -> Result<Value, JsStr> {
     let text = |index: usize| args[index].to_js_string();
@@ -54,6 +89,24 @@ fn call(name: &str, args: &[Value]) -> Result<Value, JsStr> {
             Some(found) => vec![found.at.into(), found.tag.into(), found.reason.into()].into(),
             None => Value::Null,
         },
+        "parseInt" => number::number_to_string(number::parse_int(&path(0))).into(),
+        "bounded" => {
+            let read = if args[2].truthy() { store_fields::bounded } else { store_fields::optional };
+            read(Some(&args[0]), "名称", num(1) as usize).map_err(|error| error.message)?.into()
+        }
+        "decimal" => number::number_to_string(store_fields::decimal(Some(&args[0]))).into(),
+        "addMonths" => store_fields::add_months(&path(0), int(1), int(2)).into(),
+        "validDate" => store_fields::valid_date(&path(0)).into(),
+        "storedTime" => date::parse(&path(0)).is_some_and(|at| path(0).len() == 24 && date::iso_string(at) == path(0)).into(),
+        "aiFields" => checked(&text(0), app_settings::AI_LIMITS)?,
+        "trackingFields" => checked(&text(0), app_settings::TRACKING_LIMITS)?,
+        "piFields" => checked(&text(0), app_settings::PI_LIMITS)?,
+        "runTimes" => app_settings::check_run_times(Some(&args[0])).map(|()| true.into()).map_err(|error| error.message)?,
+        "maskSecret" => app_settings::mask_secret(&Some(&args[0]).text_or_empty()).into(),
+        "aiSettings" => read_settings("ai-settings.json", &text(0))?,
+        "trackingSettings" => read_settings("tracking-settings.json", &text(0))?,
+        "piSettings" => read_settings("pi-settings.json", &text(0))?,
+        "feishuSettings" => read_settings("feishu-settings.json", &text(0))?,
         _ => return Err(format!("unknown function {name}").into()),
     })
 }
@@ -70,5 +123,8 @@ fn main() {
             Err(message) => obj! { "error" => message },
         };
         writeln!(out, "{}", json::stringify_obj(&answer)).expect("stdout");
+    }
+    if let Some(folder) = LazyLock::get(&FOLDER) {
+        let _ = std::fs::remove_dir_all(folder);
     }
 }

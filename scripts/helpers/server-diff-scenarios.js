@@ -368,6 +368,8 @@ scenario('renewals', 'the subscription tables', {
     for (const more of [{ method:'' }, { method:'__proto__' }, { balance:'x' }, { balance:1e9 }, { asOf:later(60) }, { settled:'x' }, { settled:['bad'] }, { currency:'EUR' }, { method:'微信支付', balance:null }]) await wallet(more);
     await wallet({ method:'10' });
     await wallet({ method:'2' });
+    await wallet({ method:'a\ud83d' });
+    await wallet({ method:'a\ud83d', balance:null });
     const options = more => pair.post('/api/subscriptions/options', { baseOptions:{ customCycles:[], customPaymentMethods:[], customCategories:[] }, ...more });
     await options({ customCycles:[{ unit:'day', count:10 }, { unit:'day', count:'10' }], customPaymentMethods:['stripe ', '现金', '现金'], customCategories:['工具效率', '保险', '保险', 'AI'] });
     await options({ customCycles:[] });
@@ -792,6 +794,25 @@ scenario('whatsapp', 'the program Chrome starts, on the same database', {
     await pair.host('status', {});
     pair.files(dir => fs.rmSync(path.join(dir, 'restore-pending.json')));
     await pair.host('status', {}, { env:{ TRADE_APP_DATA_DIR:'/none' } });
+    // Each text at its limit and one over, no more than 30 customers found, a request over 4 MB.
+    for (const [name, most] of [['account', 100], ['chatId', 160], ['customer', 300], ['title', 300]]) for (const length of [0, most, most + 1]) {
+      const end = name === 'chatId' ? '@lid' : '';
+      await pair.host('bind', { ...chat, customer:'Alice Baker', [name]:length ? 'x'.repeat(length - end.length) + end : '' });
+    }
+    for (const [name, most] of [['id', 400], ['text', 20000], ['timestamp', 200]]) for (const length of [most, most + 1]) await pair.host('sync', { ...chat, messages:[message('long', { [name]:'x'.repeat(length) })] });
+    pair.sql(`BEGIN; ${Array.from({ length:35 }, (_, index) => `INSERT INTO customers(name, data_json) VALUES('Many ${index}', '{}');`).join('')} COMMIT`);
+    await pair.host('search', { query:'many' });
+    await pair.host('sync', { ...chat, messages:[message('huge', { text:'x'.repeat(4 * 1024 * 1024) })] });
+    // A folder without the marker, with another database's, and a database nobody has filled yet.
+    const marker = dir => path.join(dir, 'sqlite-storage.json');
+    pair.files(dir => fs.renameSync(marker(dir), `${marker(dir)}.kept`));
+    await pair.host('status', {});
+    pair.files(dir => write(dir, 'sqlite-storage.json', { databaseId:'another-database', initializedAt:'2026-01-01T00:00:00.000Z' }));
+    await pair.host('status', {});
+    pair.files(dir => fs.renameSync(`${marker(dir)}.kept`, marker(dir)));
+    pair.sql("UPDATE metadata SET key = 'not yet' WHERE key = 'initialized'");
+    await pair.host('status', {});
+    pair.sql("UPDATE metadata SET key = 'initialized' WHERE key = 'not yet'; DELETE FROM customers WHERE name LIKE 'Many %'");
     await pair.get('/api/data');
   }
 });
@@ -935,15 +956,72 @@ function changeState(data, roll, count) {
     }
   }
 }
+// One write to the renewals, costs, tasks or settings: mostly right, often with one or two fields that are not.
+const days = ['2026-01-31', '2026-02-28', '2026-12-28', '2027-01-05', '2028-02-29', '2024-05-01', '2099-12-31', later(0), later(1), later(-1)];
+async function storeStep(pair, roll, label) {
+  const id = kind => `${kind}-random-${roll.below(6)}`;
+  const day = () => roll.pick(days);
+  const money = () => roll.pick([roll.below(100000) / 1000, roll.below(500), String(roll.below(9000) / 100), 0.005, 1.005]);
+  const some = (most, make) => Array.from({ length:roll.below(most + 1) }, make);
+  const spoil = object => {
+    for (let left = roll.pick([0, 0, 0, 1, 1, 2]); left; left--) {
+      const key = roll.pick(Object.keys(object));
+      const value = roll.pick(oddValues.concat(days, [undefined, `sub-random-1|${days[0]}`]));
+      if (value === undefined) delete object[key]; else object[key] = value;
+    }
+    return object;
+  };
+  const renewal = () => ({
+    id:id('sub'), name:roll.pick(names), amount:money(), currency:roll.pick(['CNY', 'USD', 'TRY', 'EUR']), cycleUnit:roll.pick(['day', 'month', 'month']), cycleCount:roll.pick([1, 2, 3, 12, 40]), startDate:day(),
+    category:roll.pick(['软件', 'AI', '域名', '工具效率', '其他']), status:roll.pick(['active', 'active', 'active', 'cancelled']), endsOn:roll.pick(['', '', day()]), stopOn:roll.pick(['', '', '', day()]), autoRenew:roll.pick([true, false]), color:roll.pick(['', '#12abEF']),
+    paymentMethod:roll.pick(['', '支付宝', ...names]), provider:roll.pick(names), note:roll.pick(['', 'n']), remindDays:roll.pick([0, 3, 7]), paidThrough:roll.pick(['', day()]), terms:some(3, () => spoil({ from:day(), amount:money(), currency:'USD', cycleUnit:'month', cycleCount:1 })), prices:some(3, () => spoil({ date:day(), from:day(), amount:money(), once:roll.pick([true, false]) })), extra:roll.pick(oddValues)
+  });
+  const cost = () => ({ id:id('cost'), kind:roll.pick(['base', 'top', 'rent', 'other', 'salary']), per:roll.pick(['total', 'month']), name:roll.pick(names), amount:money(), startsOn:day(), endsOn:day(), paidOn:roll.pick(['', day()]), auctionOn:roll.pick(['', day()]), clicks:roll.pick([0, 5, '7']), note:'' });
+  // Lines of one call that start on the same day are listed by their random ids: every line gets a day of its own.
+  const oneADay = lines => lines.filter((line, at) => lines.findIndex(other => String(other.startsOn) === String(line.startsOn)) === at);
+  const task = () => ({
+    id:id('task'), title:roll.pick(names), note:roll.pick(['', 'a\r\nb\rc\n']), dueOn:roll.pick(['', day(), day()]), dueTime:roll.pick(['', '', '09:30']), repeat:roll.pick(['', '', 'daily', 'weekdays', 'weekly', 'monthly', 'yearly']), repeatOn:roll.pick(['', '', '2027-02-31']),
+    status:roll.pick(['todo', 'doing', 'done', 'wait-0001']), position:roll.below(5), priority:roll.below(4), category:roll.pick(['', ' 采购 ', 'x']), subtasks:some(3, () => spoil({ id:id('step'), title:roll.pick(names), done:roll.pick([true, false]) }))
+  });
+  // `false` or 0 in these three: Node fails while writing or keeps "0.0", Rust takes it for blank (PORTING.md).
+  const spoiledTask = () => { const made = spoil(task()); ['dueTime', 'repeat', 'repeatOn'].forEach(key => { if (made[key] === false || made[key] === 0) made[key] = ''; }); return made; };
+  const book = () => roll.pick(['platform', 'company']);
+  const [list, route, make] = roll.pick([
+    ['items', '/api/subscriptions/save', () => ({ item:spoil(renewal()) })], ['items', '/api/subscriptions/save', () => ({ item:spoil(renewal()) })], ['items', '/api/subscriptions/delete', () => ({ id:id('sub') })],
+    ['items', '/api/subscriptions/rate', () => spoil({ usdCnyRate:money(), rate:money() })],
+    ['items', '/api/subscriptions/wallet', () => spoil({ method:roll.pick(['支付宝', ...names]), balance:roll.pick([null, money(), -5]), currency:roll.pick(['CNY', 'USD']), asOf:day(), settled:some(2, () => `${id('sub')}|${day()}`), owed:some(2, () => `${id('sub')}|${day()}`) })],
+    ['items', '/api/subscriptions/options', () => spoil({ customCycles:some(3, () => spoil({ unit:roll.pick(['day', 'month']), count:roll.below(40) })), customPaymentMethods:some(3, () => roll.pick(names)), customCategories:some(3, () => roll.pick(names)) })],
+    ['items', '/api/costs/save', () => ({ book:book(), item:spoil(cost()) })], ['items', '/api/costs/save', () => ({ book:book(), item:spoil(cost()) })], ['items', '/api/costs/delete', () => ({ book:book(), id:id('cost') })],
+    ['items', '/api/costs/save-many', () => ({ book:book(), items:oneADay(some(3, () => spoil(cost()))) })],
+    ['items', '/api/costs/month', () => spoil({ book:book(), kind:roll.pick(['ad', 'utility', 'office', 'travel', 'misc']), month:roll.pick(['2026-01', '2026-12', '2026-13']), amount:money() })],
+    ['tasks', '/api/my-tasks/save', () => ({ task:spoiledTask(), ...(roll.chance(0.2) ? { restore:true } : {}) })], ['tasks', '/api/my-tasks/save', () => ({ task:spoiledTask() })], ['tasks', '/api/my-tasks/delete', () => ({ id:id('task') })],
+    ['tasks', '/api/my-tasks/move', () => spoil({ id:id('task'), status:roll.pick(['todo', 'doing', 'done', 'done', 'wait-0001']), index:roll.below(5) })],
+    ['tasks', '/api/my-tasks/reschedule', () => ({ items:some(3, () => spoil({ id:id('task'), dueOn:day() })) })],
+    ['tasks', '/api/my-tasks/categories/rename', () => spoil({ from:roll.pick(['采购', 'x']), to:roll.pick(['', '采购', 'x']) })],
+    ['tasks', '/api/my-tasks/columns/save', () => spoil({ column:spoil({ id:roll.pick(['wait-0001', 'todo', 'doing']), name:roll.pick(names) }), index:roll.below(4) })],
+    ['tasks', '/api/my-tasks/columns/delete', () => spoil({ id:roll.pick(['wait-0001', 'todo', 'doing']), moveTo:roll.pick(['', 'todo', 'doing']) })],
+    [null, '/api/ai-settings', () => spoil({ enabled:'是', provider:roll.pick(['custom', 'zhipu']), baseUrl:roll.pick(['https://ai.example.com/v1//', 'https://open.bigmodel.cn/api', 'http://x']), model:'m', apiKey:roll.pick(['', 'sk-made-up', 'x']) })],
+    [null, '/api/tracking-settings', () => spoil({ dhlApiEnabled:'是', dhlApiKey:roll.pick(['', 'made-up-key']), fedexApiKey:'abc', fedexApiSecret:'', fedexEnv:roll.pick(['prod', 'x']), autoRunTimes:roll.pick(['9:00，18:05', '24:00', '']), lastAutoOkCount:3, lastStatus:'ok' })],
+    [null, '/api/pi-settings', () => spoil({ companyName:roll.pick(names), address:'a', phone:5, validDays:roll.pick(['', '7', 30.5]), terms:'t', logo:roll.pick(['', image]) })],
+    [null, '/api/feishu-settings', () => spoil({ profile:roll.pick(['', '机器人 1', '-x']), chatId:roll.pick(['', 'oc_made1up', 'x']), chatName:roll.pick(names), cliPath:roll.pick(['', '/none/lark-cli', 'x']) })]
+  ]);
+  const body = make();
+  if (!list) { await pair.post(route, body, label(`${route} ${JSON.stringify(body).slice(0, 300)}`)); await pair.get(route, label(route)); return; }
+  const wanted = (body.item || body.task || body).id;
+  const version = side => side.last?.[list]?.find(entry => entry.id === wanted)?.updatedAt;
+  await pair.get(route.split('/').slice(0, 3).join('/'), label(route));
+  const late = roll.chance(0.1);
+  await pair.post(route, side => ({ ...body, ...(late || !version(side) ? {} : { baseUpdatedAt:version(side) }) }), label(`${route} ${JSON.stringify(body).slice(0, 600)}`));
+}
+
 function randomScenario({ steps = 60, seed = 1 } = {}) {
   return {
     name:`random ${steps} steps, seed ${seed}`, about:'a seeded mix of saves, backups, restores, renewals, costs and tasks', seed:seedShop,
     async run(pair) {
       const roll = dice(seed);
-      const id = kind => `${kind}-random-${roll.below(6)}`;
-      const of = (list, wanted) => side => side.values[list]?.find(entry => entry.id === wanted);
       for (let count = 0; count < steps; count++) {
-        const kind = roll.below(20);
+        // While the second program cannot save orders yet (`partial`), only what has tables or files of its own.
+        const kind = pair.partial ? roll.pick([10, 14, 14, 14, 14, 14, 14, 14, 14, 14, ...(count % 40 ? [] : [13])]) : roll.below(20);
         const label = text => ({ label:`step ${count + 1}, ${text}` });
         if (kind < 10) {
           // Both sides must roll the same: the change is made once, on side A's data, when both hold the same data.
@@ -964,18 +1042,7 @@ function randomScenario({ steps = 60, seed = 1 } = {}) {
         } else if (kind === 13) {
           await pair.restart({ signal:roll.pick(['SIGTERM', 'SIGKILL']) });
         } else {
-          const [list, route, make] = roll.pick([
-            ['items', '/api/subscriptions', () => ({ item:{ id:id('sub'), name:roll.pick(names), amount:roll.chance(0.8) ? roll.below(100000) / 1000 : roll.pick(oddValues), currency:roll.pick(['CNY', 'USD', 'TRY', 'EUR']), cycleUnit:roll.pick(['day', 'month']), cycleCount:1 + roll.below(40), startDate:roll.pick(['2026-01-31', '2026-02-28', '2024-02-29', '2026-12-01']), category:roll.pick(['AI', '工具效率', 'x']), autoRenew:roll.chance(0.5), extra:{ v:roll.pick(oddValues) } } })],
-            ['items', '/api/costs', () => ({ book:roll.pick(['platform', 'company']), item:{ id:id('cost'), kind:roll.pick(['base', 'top', 'rent', 'other']), per:roll.pick(['total', 'month']), name:roll.pick(names), amount:roll.chance(0.8) ? roll.below(100000) / 1000 : roll.pick(oddValues), startsOn:'2026-01-01', endsOn:roll.pick(['2026-12-31', '', '2025-01-01']) } })],
-            ['tasks', '/api/my-tasks', () => ({ task:{ id:id('task'), title:roll.pick(names), dueOn:roll.pick(['', '2026-01-31', '2027-02-28']), repeat:roll.pick(['', '', 'daily', 'monthly', 'weekdays']), status:roll.pick(['todo', 'doing', 'done']), position:roll.below(5), priority:roll.below(4) } })]
-          ]);
-          const body = make();
-          const wanted = (body.item || body.task).id;
-          await pair.get(route, label(route));
-          pair.sides.forEach(side => { side.values[route] = side.last[list]; });
-          const version = side => of(route, wanted)(side)?.updatedAt;
-          if (roll.chance(0.7)) await pair.post(`${route}/save`, side => ({ ...body, ...(version(side) ? { baseUpdatedAt:version(side) } : {}) }), label(`${route}/save`));
-          else await pair.post(`${route}/delete`, side => ({ id:wanted, baseUpdatedAt:version(side) || '' }), label(`${route}/delete`));
+          await storeStep(pair, roll, label);
         }
         if (count % 25 === 24) await pair.snapshot(`step ${count + 1}`);
       }

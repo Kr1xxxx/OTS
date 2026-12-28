@@ -4,15 +4,17 @@
 //
 // Two runs of one server are never byte for byte the same (times, random ids, ports). What may differ is listed in
 // createNormalizer, FRAMING_HEADERS, rewrittenInBackground and settleOrder below and nowhere else: a value that is not in those lists is compared as it is.
+const { execFileSync } = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const http = require('node:http');
+const https = require('node:https');
 const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 const { freePortSync } = require('./free-port');
-const { spawnServer, serverCommand, askWhatsAppHost } = require('./start-server');
+const { spawnServer, askWhatsAppHost } = require('./start-server');
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const token = 'server-diff-token-0123456789abcdef';
@@ -61,16 +63,18 @@ function createNormalizer(side) {
     ['\\b\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d\\b', text => (during(new Date(text.replace(' ', 'T')).getTime()) ? '<now>' : text)],
     ['\\b\\d{8}-\\d{6}\\b', text => (stampDuring(text) ? '<now>' : text)],
     ['\\b\\d{13}(?=\\.0\\b|\\b)', text => (during(Number(text)) ? '<now>' : text)],
-    ['(?<=ots-feishu-)[A-Za-z0-9]{6}\\b', () => '<temp>'],
-    ['127\\.0\\.0\\.1:(\\d+)', (text, [port]) => (side.ports.has(Number(port)) ? `127.0.0.1:<${side.ports.get(Number(port))}>` : text)]
+    ['(?<=ots-feishu-)[A-Za-z0-9]{6,12}\\b', () => '<temp>'],
+    // Node hands its own folder to lark-cli, for the lark-cli that npm installed. The Rust server has none to hand on.
+    [`PATH=${path.dirname(process.execPath).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:`, () => 'PATH='],
+    // How long a call to the AI took, where there is somebody to call.
+    ['(?<="durationMs":\\s?)\\d+', text => (side.values.ai ? '<ms>' : text)],
+    ['(127\\.0\\.0\\.1|localhost):(\\d+)', (text, [host, port]) => (side.ports.has(Number(port)) ? `${host}:<${side.ports.get(Number(port))}>` : text)]
   ];
   // One pass over the text, so that what one rule wrote is not read by the next.
   const groups = rules.map(([pattern]) => new RegExp(`${pattern}|`).exec('').length - 1);
   const pattern = new RegExp(rules.map(([source]) => `(${source})`).join('|'), 'g');
   return text => {
-    let plain = String(text);
-    for (const [value, name] of side.places()) plain = plain.replaceAll(value, name);
-    return plain.replace(pattern, (match, ...found) => {
+    return String(text).replaceAll(side.home, '<home>').replace(pattern, (match, ...found) => {
       let at = 0;
       for (const [index, [, handle]] of rules.entries()) {
         if (found[at] !== undefined) return handle(match, found.slice(at + 1, at + 1 + groups[index]));
@@ -177,10 +181,6 @@ class Side {
     this.values = {};
     this.normalize = createNormalizer(this);
   }
-  places() {
-    // The program's folder shows up in the PATH handed to lark-cli.
-    return [[this.home, '<home>'], [path.dirname(serverCommand({ bin:this.bin }).command), '<program>']];
-  }
   // Halfway through a restore the file is not in its place: the last id seen counts then.
   databaseTag() {
     try { this.tag = JSON.parse(fs.readFileSync(path.join(this.dir, 'sqlite-storage.json'), 'utf8')).databaseId.replaceAll('-', '').slice(0, 6); } catch (_) { /* missing or cut off */ }
@@ -281,9 +281,21 @@ class Side {
 // Node says this about its SQLite module; it is about Node, not about the server.
 const withoutNodeWarning = output => output.split('\n').filter(line => line && !/ExperimentalWarning: SQLite|--trace-warnings/.test(line)).map(line => line.replace(/^\(node:\d+\) /, '')).join('\n');
 
-async function startStandIn(name, sides, handler) {
+// A key and a certificate for 127.0.0.1, and the authority that signed it for NODE_EXTRA_CA_CERTS. Made anew each time, good for two days.
+function certificates(dir) {
+  const file = name => path.join(dir, name);
+  const openssl = (...args) => execFileSync('openssl', args, { stdio:['ignore', 'pipe', 'pipe'] });
+  const key = name => ['-newkey', 'rsa:2048', '-nodes', '-keyout', file(`${name}.key`)];
+  fs.writeFileSync(file('leaf.cnf'), 'basicConstraints=CA:FALSE\nsubjectAltName=IP:127.0.0.1\n');
+  openssl('req', '-x509', ...key('ca'), '-subj', '/CN=OTS test', '-days', '2', '-out', file('ca.pem'));
+  openssl('req', ...key('leaf'), '-subj', '/CN=127.0.0.1', '-out', file('leaf.csr'));
+  openssl('x509', '-req', '-in', file('leaf.csr'), '-CA', file('ca.pem'), '-CAkey', file('ca.key'), '-set_serial', '2', '-days', '2', '-extfile', file('leaf.cnf'), '-out', file('leaf.pem'));
+  return { authority:file('ca.pem'), key:fs.readFileSync(file('leaf.key')), cert:fs.readFileSync(file('leaf.pem')) };
+}
+
+async function startStandIn(name, sides, handler, tls) {
   const servers = await Promise.all(sides.map(async side => {
-    const server = http.createServer({ keepAliveTimeout:0 }, (req, res) => {
+    const server = (tls ? https : http).createServer({ keepAliveTimeout:0, ...tls }, (req, res) => {
       const chunks = [];
       req.on('data', chunk => chunks.push(chunk));
       req.on('end', () => {
@@ -304,7 +316,7 @@ async function startStandIn(name, sides, handler) {
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     side.ports.set(server.address().port, name);
-    side.values[name] = `http://127.0.0.1:${server.address().port}`;
+    side.values[name] = `http${tls ? 's' : ''}://127.0.0.1:${server.address().port}`;
     return server;
   }));
   return () => servers.forEach(server => { server.closeAllConnections(); server.close(); });
@@ -348,6 +360,7 @@ function firstDifference(a, b) {
 // What the scripts in server-diff-scenarios.js are written with.
 class Pair {
   constructor({ scenario, bins, root, hit, show, partial = false }) {
+    this.root = root;
     this.sides = bins.map((bin, index) => new Side('ab'[index], bin, root, scenario.env || {}));
     this.hit = hit;
     this.show = show;
@@ -355,6 +368,7 @@ class Pair {
     this.steps = 0;
     this.standIns = [];
     this.partial = partial;
+    this.nodeSaves = scenario.nodeSaves;
     this.skipped = 0;
   }
   each(work) { return Promise.all(this.sides.map(work)); }
@@ -459,6 +473,17 @@ class Pair {
     if (second.lines?.[0].startsWith('501 ')) { this.skipped += 1; return null; }
     return [await work(a), second];
   }
+  // While the second program is not finished: what it cannot do yet, and the rest of a script needs, Node does in both folders.
+  // Only for scripts that say so (`nodeSaves`), because every change of program is a restart, and Node's makes a backup.
+  async withNode(work) {
+    const { sides:[, second], partial } = this;
+    if (!partial || !this.nodeSaves) return work();
+    this.noBackups = true;
+    const { bin } = second;
+    const change = async (program, still) => { await this.stop(); second.bin = program; this.partial = still; await this.start(); };
+    await change('', false);
+    try { return await work(); } finally { await change(bin, partial); }
+  }
   // Bytes as they are, for requests no client library would send.
   async raw(text, label) {
     const [a, b] = await this.each(side => new Promise(resolve => {
@@ -481,7 +506,7 @@ class Pair {
     this.compare(`whatsapp host ${action}`, ...this.sides.map((side, index) => side.normalize(JSON.stringify(answers[index]))));
     return answers;
   }
-  async standIn(name, handler) { this.standIns.push(await startStandIn(name, this.sides, handler)); }
+  async standIn(name, handler, tls) { this.standIns.push(await startStandIn(name, this.sides, handler, tls)); }
   // Changes both data folders in the same way, as another program or an older version would have left them.
   files(work) { this.sides.forEach(side => work(side.dir, side)); }
   sql(text) {
@@ -583,4 +608,4 @@ function serverRoutes() {
   return [...routes].sort();
 }
 
-module.exports = { runScenario, serverRoutes, createNormalizer, localStamp, token, nonce, sleep };
+module.exports = { runScenario, certificates, serverRoutes, createNormalizer, localStamp, token, nonce, sleep };

@@ -3,9 +3,12 @@
 //! `{"value": …}` or `{"error": "message"}`.
 use ots_server::js::{JsStr, Maybe, Value, date, json, number, uri};
 use ots_server::storage::Paths;
-use ots_server::{app_settings, backup_names, feishu_settings, node, obj, store_fields};
+use ots_server::outbound::Failure;
+use ots_server::rates::{self, Quote};
+use ots_server::{ai_chat, app_settings, backup_names, carriers, feishu_notify, feishu_settings, laicai_sync, lark_cli, node, obj, store_fields};
 use std::io::{Read, Write};
 use std::sync::LazyLock;
+use url::Url;
 
 static FOLDER: LazyLock<String> = LazyLock::new(|| {
     let folder = node::join(std::env::temp_dir().to_str().expect("a folder with a readable name"), &format!("rust-modules-{}", node::random_uuid()));
@@ -38,6 +41,11 @@ fn checked(source: &JsStr, limits: &app_settings::Limits) -> Result<Value, JsStr
     let body = json::parse(source).map_err(|error| error.0)?;
     app_settings::check_fields(body.as_obj().expect("an object"), limits).map_err(|error| error.message)?;
     Ok(true.into())
+}
+
+fn quote(read: fn(&str) -> Result<Quote, String>, text: &JsStr) -> Result<Value, JsStr> {
+    let quote = read(&text.to_utf8()).map_err(JsStr::from)?;
+    Ok(obj! { "rate" => quote.rate, "publishedAt" => quote.published_at }.into())
 }
 
 fn call(name: &str, args: &[Value]) -> Result<Value, JsStr> {
@@ -107,6 +115,44 @@ fn call(name: &str, args: &[Value]) -> Result<Value, JsStr> {
         "trackingSettings" => read_settings("tracking-settings.json", &text(0))?,
         "piSettings" => read_settings("pi-settings.json", &text(0))?,
         "feishuSettings" => read_settings("feishu-settings.json", &text(0))?,
+        "ecbHistory" => rates::parse_ecb_history(&path(0)).into(),
+        "bocUsd" => quote(rates::parse_boc_usd, &text(0))?,
+        "bocTry" => quote(rates::parse_boc_try, &text(0))?,
+        "icbcUsd" => quote(rates::parse_icbc_usd, &text(0))?,
+        "ecbTry" => quote(rates::parse_ecb_try, &text(0))?,
+        "publishedAt" => rates::normalize_published_at(&path(0)).into(),
+        "decodeHtml" => {
+            let bytes: Vec<u8> = args[0].as_arr().expect("bytes").iter().map(|byte| byte.to_number() as u8).collect();
+            rates::decode_html(&bytes).into()
+        }
+        "cleanTracking" => carriers::clean_tracking(&text(0)).into(),
+        "detectCarrier" => carriers::detect_carrier(&path(0)).into(),
+        "standardStatus" => carriers::standard_status(&text(0)).into(),
+        "dhl" => vec![carriers::status_from_dhl(Some(&args[0])).into(), carriers::dhl_events(Some(&args[0])).into()].into(),
+        "fedex" => vec![carriers::status_from_fedex(Some(&args[0])).into(), carriers::fedex_events(Some(&args[0])).into()].into(),
+        "carrierTrouble" => {
+            let failure = Failure {
+                message: text(1),
+                timeout: args[4].truthy(),
+                status: args[2].as_num().map(|status| status as u16),
+                retry_after: args[3].as_num(),
+            };
+            let trouble = carriers::trouble(&path(0), &failure);
+            vec![trouble.code.into(), trouble.message.into(), trouble.retry_after.map_or(Value::Null, Value::from)].into()
+        }
+        "aiEndpoint" => ai_chat::endpoint(&text(0)).into(),
+        "aiRequest" => {
+            let (settings, body) = (args[0].as_obj().expect("the settings"), args[1].as_obj().expect("a body"));
+            let messages = ai_chat::bounded(body.get("messages"))?;
+            let url = Url::parse(&settings.get("baseUrl").text_or_empty().to_utf8()).expect("an address");
+            ai_chat::request_body(settings, url.host_str().expect("a host"), messages, body.get("temperature"), body.get("testOnly").truthy()).into()
+        }
+        "escapeMarkdown" => feishu_notify::escape_markdown(Some(&args[0])).into(),
+        "messageAmount" => feishu_notify::amount(args[0].as_obj().expect("an order")).into(),
+        "larkResult" => lark_cli::parse_result(&text(0)).map_or(Value::Null, Value::from),
+        "larkFailure" => lark_cli::classify(args[0].as_obj(), &text(1)).into(),
+        "orderPayload" => laicai_sync::order_payload(args[0].as_obj().expect("an order"), args[1].as_obj().expect("a profile")).into(),
+        "isDemoOrder" => laicai_sync::is_demo_order(args[0].as_obj().expect("an order")).into(),
         _ => return Err(format!("unknown function {name}").into()),
     })
 }

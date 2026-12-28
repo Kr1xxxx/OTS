@@ -16,6 +16,11 @@ rusqlite = { version = "0.44", features = ["bundled"] }
 sha2 = "0.11"
 url = "2"
 getrandom = "0.4"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "1"
+flate2 = "1"
+brotli-decompressor = "6.4.2"
+encoding_rs = "0.8.44"
 
 [profile.release]
 opt-level = "s"

@@ -1,15 +1,15 @@
-//! Where lark-cli is looked for, and when it needs Node (resolveLarkCli in feishu-notify.js). One test in a program of its
+//! Where lark-cli is looked for, when it needs Node (resolveLarkCli in feishu-notify.js), and what runs of it. One test in a program of its
 //! own: it sets the home folder and other variables of the whole process.
 mod common;
-use common::Folder;
+use common::{Folder, picked};
 use ots_server::feishu_settings::FeishuSettings;
-use ots_server::lark_cli::find;
+use ots_server::lark_cli::{find, run};
 use std::fs;
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::Path;
 
 #[test]
-fn lark_cli_is_found_where_node_finds_it() {
+fn lark_cli_is_found_and_run_as_node_does() {
     let folder = Folder::new();
     let install = |name: &str, content: &[u8], mode: u32| {
         let file = folder.path(name);
@@ -77,9 +77,32 @@ fn lark_cli_is_found_where_node_finds_it() {
     for (content, expected) in cases {
         assert_eq!(script("a", content), expected, "{}", String::from_utf8_lossy(content));
     }
-    let run = install("lib/run.js", b"", 0o755);
-    symlink(&run, folder.path("link")).unwrap();
+    let target = install("lib/run.js", b"", 0o755);
+    symlink(&target, folder.path("link")).unwrap();
     let cli = find(&chosen(&folder.path("link"))).unwrap();
     assert_eq!((cli.path, cli.is_script), (folder.path("link"), true));
-    assert_eq!(cli.real, fs::canonicalize(&run).unwrap().to_str().unwrap());
+    assert_eq!(cli.real, fs::canonicalize(&target).unwrap().to_str().unwrap());
+
+    // Installed through npm it is a script that waits for the real program. Its Node is the one next to it. This Node only says
+    // how it was called.
+    install("npm/bin/node", b"#!/bin/sh\nprintf '{\"ok\":true,\"data\":{\"args\":\"%s\",\"secret\":\"%s\",\"lark\":\"%s\",\"in\":\"%s\"}}' \"$*\" \"$TRADE_API_TOKEN\" \"$LARK_X\" \"$PWD\"", 0o755);
+    let script = install("npm/bin/lark-cli", b"#!/usr/bin/env node\n", 0o755);
+    let settings = |path: &str| FeishuSettings { cli_path: path.into(), profile: "BOT".into(), configured: true, ..Default::default() };
+    set("TRADE_API_TOKEN", "made-up");
+    set("LARK_X", "kept");
+    set("OTS_LARK_TIMEOUT_MS", "400");
+    let here = fs::canonicalize(folder.path("own")).unwrap().to_str().unwrap().to_string();
+    let real = fs::canonicalize(&script).unwrap();
+    let said = run(&settings(&script), &["im", "a b"], &here).unwrap_or_else(|failure| panic!("{}", failure.kind));
+    let expected = format!(r#"["{} --profile BOT im a b --as bot","","kept","{here}"]"#, real.display());
+    assert_eq!(picked(&said, "args secret lark in"), expected, "the token of this server is not for it");
+
+    // Too slow: the program it started ends with it, so that the message is not sent after all.
+    let late = folder.path("late");
+    let slow = install("slow/lark-cli", format!("#!/bin/sh\n(sleep 1; echo sent > '{late}') &\nwait\n").as_bytes(), 0o755);
+    assert_eq!(run(&settings(&slow), &[], &here).unwrap_err().kind, "timeout");
+    std::thread::sleep(std::time::Duration::from_millis(1300));
+    assert!(!Path::new(&late).exists());
+    assert_eq!(run(&settings(&folder.path("none")), &[], &here).unwrap_err().kind, "cli-missing");
+    assert_eq!(run(&FeishuSettings::default(), &[], &here).unwrap_err().kind, "config");
 }

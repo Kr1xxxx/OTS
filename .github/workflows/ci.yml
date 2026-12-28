@@ -64,11 +64,15 @@ jobs:
           for zone in UTC America/New_York Asia/Shanghai Australia/Lord_Howe; do
             TZ=$zone node scripts/rust-modules-diff.js --seed "$GITHUB_RUN_NUMBER" --random 5000
           done
+      - name: The order sync, by the test Node's passes
+        run: node scripts/test-laicai-sync.js
+        env:
+          OTS_RUST_EXAMPLES: ${{ github.workspace }}/server-rs/target/release/examples
       # Not yet: "broken start" (imports the JSON file of older versions, R4).
       - name: The whole program against Node
         run: >-
           node scripts/server-diff.js --partial --random 400 guard settings carriers empty save renewals backups tasks costs
-          feishu laicai whatsapp upgrade "interrupted restore" "two servers"
+          feishu laicai ai whatsapp upgrade "interrupted restore" "two servers"
         env:
           OTS_SERVER_BIN: ${{ github.workspace }}/server-rs/target/release/ots-server
 

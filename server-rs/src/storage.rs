@@ -4,6 +4,7 @@ use crate::error::{Error, Result, http_error};
 use crate::file_store::{atomic_write, read_json, verify_storage_marker};
 use crate::js::{Maybe, Obj, Value, date, json, number};
 use crate::{backup_names, node, obj};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 const INTEGRITY_CACHE_MS: i64 = 5 * 60 * 1000;
 
@@ -16,6 +17,7 @@ pub fn support_dir() -> String {
 }
 
 /// Where everything lies.
+#[derive(Clone)]
 pub struct Paths {
     pub support_dir: String,
     pub default_backup_dir: String,
@@ -28,6 +30,7 @@ pub struct Paths {
     pub migration_archive_dir: String,
     pub secrets_dir: String,
     pub ui_prefs: String,
+    pub daily_brief: String,
     pub feishu_settings: String,
     pub storage_marker: String,
     pub migration_error: String,
@@ -51,6 +54,7 @@ impl Paths {
             migration_archive_dir: inside("migration-archive"),
             secrets_dir: inside("secrets"),
             ui_prefs: inside("ui-prefs.json"),
+            daily_brief: inside("daily-brief.json"),
             feishu_settings: inside("feishu-settings.json"),
             storage_marker: inside("sqlite-storage.json"),
             migration_error: inside("migration-error.json"),
@@ -89,6 +93,28 @@ pub struct Storage {
     backup_settings_loaded: bool,
     /// The stores that have made their tables in this database.
     prepared: Vec<&'static str>,
+}
+
+/// The storage as everything that runs at the same time shares it.
+#[derive(Clone)]
+pub struct SharedStorage(Arc<Mutex<Storage>>);
+
+impl SharedStorage {
+    pub fn new(storage: Storage) -> SharedStorage {
+        SharedStorage(Arc::new(Mutex::new(storage)))
+    }
+
+    pub fn lock(&self) -> MutexGuard<'_, Storage> {
+        self.0.lock().unwrap_or_else(|poisoned| {
+            // A request ended in the middle of something. What it had not committed is taken back.
+            self.0.clear_poison();
+            let storage = poisoned.into_inner();
+            if let Some(database) = &storage.database {
+                database.leave_transaction();
+            }
+            storage
+        })
+    }
 }
 
 impl Storage {

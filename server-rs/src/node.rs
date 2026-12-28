@@ -111,6 +111,16 @@ fn describe(errno: i32) -> (String, &'static str) {
         libc::ETIMEDOUT => ("ETIMEDOUT", "connection timed out"),
         libc::EXDEV => ("EXDEV", "cross-device link not permitted"),
         libc::EADDRINUSE => ("EADDRINUSE", "address already in use"),
+        libc::EADDRNOTAVAIL => ("EADDRNOTAVAIL", "address not available"),
+        libc::ECONNABORTED => ("ECONNABORTED", "software caused connection abort"),
+        libc::ECONNREFUSED => ("ECONNREFUSED", "connection refused"),
+        libc::ECONNRESET => ("ECONNRESET", "connection reset by peer"),
+        libc::EHOSTDOWN => ("EHOSTDOWN", "host is down"),
+        libc::EHOSTUNREACH => ("EHOSTUNREACH", "host is unreachable"),
+        libc::ENETDOWN => ("ENETDOWN", "network is down"),
+        libc::ENETUNREACH => ("ENETUNREACH", "network is unreachable"),
+        libc::ENOTCONN => ("ENOTCONN", "socket is not connected"),
+        libc::EPIPE => ("EPIPE", "broken pipe"),
         _ => return (format!("Unknown system error -{errno}"), "Unknown system error"),
     };
     (code.into(), text)
@@ -122,6 +132,11 @@ pub fn system_error(error: &io::Error, call: &str, path: &str) -> Error {
     let (code, text) = describe(errno);
     let place = if path.is_empty() { String::new() } else { format!(" '{path}'") };
     Error { message: format!("{code}: {text}, {call}{place}").into(), code, ..Error::default() }
+}
+
+/// Only the name of the error: `ECONNREFUSED`.
+pub fn error_code(error: &io::Error) -> String {
+    error.raw_os_error().map_or_else(|| "UNKNOWN".into(), |errno| describe(errno).0)
 }
 
 trait Named<T> {
@@ -218,6 +233,14 @@ pub fn home_dir() -> String {
     std::env::home_dir().map(|dir| dir.to_string_lossy().into_owned()).unwrap_or_default()
 }
 
+/// `os.hostname()`
+pub fn hostname() -> String {
+    let mut name = [0u8; 256];
+    // Safe: the length is the one of the buffer, and its last byte stays 0.
+    let known = unsafe { libc::gethostname(name.as_mut_ptr().cast(), name.len() - 1) } == 0;
+    if known { String::from_utf8_lossy(name.split(|b| *b == 0).next().unwrap_or_default()).into_owned() } else { String::new() }
+}
+
 /// A program to start. It gets none of the signals this one has set aside for its own end (see main.rs): what is asked to
 /// stop has to hear it.
 pub fn command(program: &str) -> Command {
@@ -232,6 +255,17 @@ pub fn command(program: &str) -> Command {
         });
     }
     command
+}
+
+/// Waits for a program to end, no longer than until then.
+pub fn wait_until(child: &mut std::process::Child, until: std::time::Instant) -> Option<std::process::ExitStatus> {
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => return Some(status),
+            Ok(None) if std::time::Instant::now() < until => std::thread::sleep(std::time::Duration::from_millis(5)),
+            _ => return None,
+        }
+    }
 }
 
 /// Random bytes as `crypto.randomBytes`.

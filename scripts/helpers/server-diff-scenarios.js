@@ -9,7 +9,7 @@ const net = require('node:net');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const { DatabaseSync } = require('node:sqlite');
-const { localStamp, sleep } = require('./server-diff');
+const { certificates, localStamp, sleep } = require('./server-diff');
 const { startLaicai } = require('./laicai-stand-in');
 const { requireJsonContentType } = require('../../mac-app/request-guard');
 
@@ -56,13 +56,15 @@ const seedShop = dir => {
 };
 
 // Saves what `change` makes of this side's current data.
-async function save(pair, change = data => data, more = {}, options = {}) {
-  await pair.get('/api/data', { quiet:true });
-  return pair.post('/api/save', side => {
-    const { revision, ...payload } = JSON.parse(JSON.stringify(side.last));
-    const changed = change(payload.data, side) ?? payload.data;
-    return { state:{ ...payload, data:changed }, baseRevision:revision, ...more };
-  }, options);
+function save(pair, change = data => data, more = {}, options = {}) {
+  return pair.withNode(async () => {
+    await pair.get('/api/data', { quiet:true });
+    return pair.post('/api/save', side => {
+      const { revision, ...payload } = JSON.parse(JSON.stringify(side.last));
+      const changed = change(payload.data, side) ?? payload.data;
+      return { state:{ ...payload, data:changed }, baseRevision:revision, ...more };
+    }, options);
+  });
 }
 const readAll = async pair => { for (const route of ['/api/data', '/api/revision', '/api/health']) await pair.get(route); };
 
@@ -543,7 +545,8 @@ const carrierTexts = ['Not yet delivered', 'not been delivered', 'Undeliverable'
   'In transit', 'Arrived', 'Departed facility', 'Processed', 'At local facility', 'At destination', '已发货', '已揽收', '信息已收到', 'Shipment information received', 'Info received', 'Label created', 'Picked up', 'Pre-transit', 'Something else', 'İN TRANSIT', '', 5, null];
 const dhlCodes = ['', 'transit', 'DELIVERED', 'failure', 'pre-transit', 'unknown'];
 const fedexCodes = 'OC PU PX IT AR DP IN AF CC CP EA ED EO EP FD LO OF PF PL PM SF TR OD HL HP DL DE SE CA RS DY CD od ZZ'.split(' ');
-const carrierTimes = ['2026-11-01T08:00:00', '2026-11-01T08:00:00Z', '2026-11-01T08:00:00+05:30', '2026-11-01T08:00:00.123-06:00', '2026-11-01', '2026-11-01 08:00', '2026-02-30T08:00:00', '2026-11-01T24:00:00', '2026-11-01T25:00:00', '20261101', 'Nov 1, 2026 8:00 PM', '1/2/2026', 'soon, and in more than sixteen letters', 1793520000000, 0, null];
+// Dates in words or as 1/2/2026 are left out: V8 reads them, the Rust server passes them on as they are (PORTING.md).
+const carrierTimes = ['2026-11-01T08:00:00', '2026-11-01T08:00:00Z', '2026-11-01T08:00:00+05:30', '2026-11-01T08:00:00.123-06:00', '2026-11-01', '2026-11-01 08:00', '2026-02-30T08:00:00', '2026-11-01T24:00:00', '2026-11-01T25:00:00', '20261101', 'soon, and in more than sixteen letters', 1793520000000, 0, null];
 const dhlAnswers = {
   1000000001:{ shipments:[{ status:{ statusCode:'transit', description:'Arrived at facility', timestamp:'2026-11-01T08:00:00+08:00' }, events:[{ timestamp:'2026-11-01T08:00:00', description:'Arrived', statusCode:'transit', location:{ address:{ addressLocality:'LEIPZIG - DE' } } }, { timestamp:'bad time', status:'x', location:{ address:{ countryCode:'US' } } }, { timestamp:'2026-11-01T00:00:00Z' }] }] },
   1000000002:{ shipments:[{ status:{ statusCode:'delivered', description:'Shipment could not be delivered' } }] },
@@ -612,11 +615,71 @@ scenario('carriers', 'DHL, FedEx and TinyPNG, answered by local stand-ins', {
     await track('200000000001');
     await pair.post('/api/tracking-settings', { dhlApiEnabled:'否', fedexApiEnabled:'否' });
     await track('200000000001');
+    await track('1000000001');
     for (let turn = 0; turn < 8; turn++) await pair.post('/api/attachments', { orderId:'o1', fileName:`t${turn}.png`, data:`data:image/png;base64,${Buffer.alloc(300, turn).toString('base64')}`, compressed:turn % 2 === 0 }, { label:`tinify ${turn}` });
   }
 });
 
+// What a provider answers to a message that says only the number of the answer.
+const aiAnswers = [
+  { body:{ id:'gen-made-up', choices:[{ message:{ role:'assistant', content:'{"num":"S1"}' } }], usage:{ prompt_tokens:12, completion_tokens:3, cost:0.00012 } } },
+  { body:{ choices:[{ text:' plain ' }], usage:{ prompt_tokens:'7' }, ok:false } },
+  { body:{ choices:[{ message:{ content:'  ' } }] } },
+  { body:{ choices:[] } },
+  { body:{ choices:{ 0:{ text:'x' } } } },
+  { body:{ error:{ message:'额度用完了' }, choices:[{ text:'x' }] } },
+  { body:{ error:'in words' } },
+  { body:{ errors:[{ message:'the first' }, { message:'the second' }] } },
+  { body:{ error:{ code:5 }, message:'outside' } },
+  { status:401, body:{ error:{ message:'bad key' } } },
+  { status:429, headers:{ 'Retry-After':'3' }, body:{ message:'slow down' } },
+  { status:500, body:'<html>' },
+  { status:503, body:'' },
+  { status:201, body:{ choices:[{ text:'x' }] } },
+  { status:302, headers:{ Location:'/elsewhere' }, body:{ choices:[{ text:'x' }] } },
+  { body:'not json' }, { body:'null' }, { body:'[1]' }, { body:'"text"' },
+  'drop'
+];
+scenario('ai', 'recognition through an https stand-in for the provider', {
+  seed:dir => seedShop(dir),
+  env:{ NODE_EXTRA_CA_CERTS:side => side.values.authority },
+  async prepare(pair) {
+    const { authority, ...tls } = certificates(pair.root);
+    pair.sides.forEach(side => { side.values.authority = authority; });
+    await pair.standIn('ai', ({ body }) => aiAnswers[JSON.parse(body).messages[0]?.content] || aiAnswers[0], tls);
+  },
+  async run(pair) {
+    const settings = more => pair.sides.map(side => ({ enabled:'是', provider:'custom', baseUrl:`${side.values.ai}/v1`, model:'made-up-model', apiKey:'sk-made-up-0001', ...(more ? more(side) : {}) }));
+    const save = more => { const bodies = settings(more); return pair.post('/api/ai-settings', side => bodies[pair.sides.indexOf(side)]); };
+    const ask = (content, more = {}, how = {}) => pair.post('/api/ai-chat', { purpose:'order', messages:[{ role:'user', content }], ...more }, { ...how, label:`AI ${content} ${JSON.stringify(more)}`.slice(0, 80) });
+    await save();
+    for (const at of aiAnswers.keys()) await ask(String(at));
+    for (const more of [{ testOnly:true }, { testOnly:'yes', purpose:'x' }, { temperature:0.7 }, { temperature:'0.5' }, { temperature:'x' }, { temperature:null }, { purpose:5 }, { purpose:null }]) await ask('0', more);
+    for (const messages of [undefined, [], [{ content:5 }, { role:0, content:null, name:'n' }], [{ role:'system', content:'中文😀\n"' }], Array.from({ length:65 }, () => ({ content:'x' })), [{ content:'x'.repeat(200001) }], [{ content:'😀'.repeat(100000) }]]) await pair.post('/api/ai-chat', { messages }, { label:`AI messages ${JSON.stringify(messages)}`.slice(0, 80) });
+    await pair.post('/api/api-status', { kind:'ai' });
+    await save(() => ({ provider:'zhipu' }));
+    await save(side => ({ baseUrl:`${side.values.ai}/v1/chat/completions//` }));
+    await ask('0');
+    // Nobody there, and somebody whose certificate says another name.
+    await save(() => ({ baseUrl:'https://127.0.0.1:9/v1' }));
+    await ask('0');
+    await save(side => ({ baseUrl:side.values.ai.replace('127.0.0.1', 'localhost') }));
+    // Node goes on and lists the names in the certificate.
+    const adjust = answer => { answer.message = answer.message.replace(/(certificate's altnames): .*/, '$1'); };
+    await ask('0', {}, { adjust });
+    await pair.post('/api/api-status', { kind:'ai' }, { adjust });
+    await save(() => ({ enabled:'否' }));
+    await ask('0');
+    await pair.post('/api/api-status', { kind:'ai' });
+    pair.files((dir, side) => write(dir, 'ai-settings.json', { enabled:'是', provider:'custom', baseUrl:`${side.values.ai}/v1`, model:'made-up-model' }));
+    await ask('0', {}, { label:'AI without a key' });
+    await pair.post('/api/api-status', { kind:'ai' }, { label:'AI test without a key' });
+    await pair.get('/api/ai-usage');
+  }
+});
+
 scenario('feishu', 'messages to the group through a stand-in for lark-cli', {
+  nodeSaves:true,
   seed:dir => { seedShop(dir); write(dir, 'feishu-settings.json', feishuFile, 0o600); },
   env:larkEnv,
   async prepare(pair) { pair.values = { reply:lark(pair) }; },
@@ -676,6 +739,7 @@ scenario('feishu', 'messages to the group through a stand-in for lark-cli', {
 });
 
 scenario('laicai', 'the company login and the order sync, answered by a stand-in for 来财', {
+  nodeSaves:true,
   seed:seedShop,
   env:{ TRADE_LOGIN_REQUIRED:'1', TRADE_LOGIN_ALLOWED_EMAILS:'boss@example.com, Second@Example.com', TRADE_LAICAI_URL:side => side.values.url, TRADE_LAICAI_SYNC_DELAY_MS:'100' },
   async prepare(pair) {
@@ -693,7 +757,7 @@ scenario('laicai', 'the company login and the order sync, answered by a stand-in
     for (const route of ['/api/save', '/api/none', '/api/costs/save', '/api/restore-backup']) await pair.post(route, {}, { refused:true });
     for (const [route, auth] of [['/api/login', true], ['/api/login', false], ['/', true], ['/api/health', true]]) await pair.get(route, { auth });
     await pair.post('/api/ui-prefs', { set:{ theme:'dark' } });
-    for (const email of ['', 'x', 'stranger@example.com', ' BOSS@example.com ', `${'x'.repeat(250)}@example.com`, 5]) await pair.post('/api/login/code', { email });
+    for (const email of ['', 'x', 'a@bc', 'a@b.', 'a@.b', 'a@b.c', 'stranger@example.com', ' BOSS@example.com ', `${'x'.repeat(250)}@example.com`, 5]) await pair.post('/api/login/code', { email });
     for (const [email, code] of [['stranger@example.com', '123456'], ['boss@example.com', '12345'], ['boss@example.com', ' 12 34 56 ']]) await pair.post('/api/login/verify', { email, code });
     await pair.get('/api/login?check=1');
     await pair.get('/api/laicai-sync');
@@ -748,8 +812,10 @@ scenario('laicai', 'the company login and the order sync, answered by a stand-in
     // The data is swapped for a file, then for a backup: the sync stops until someone turns it on again.
     await save(pair, () => undefined, { customerInference:false });
     await pair.get('/api/laicai-sync');
-    await pair.get('/api/backups', { quiet:true });
-    await pair.post('/api/restore-backup', side => ({ name:side.last.backups.at(-1).name }), { fresh:true });
+    await pair.withNode(async () => {
+      await pair.get('/api/backups', { quiet:true });
+      await pair.post('/api/restore-backup', side => ({ name:side.last.backups.at(-1).name }), { fresh:true });
+    });
     await pair.get('/api/laicai-sync');
     await pair.post('/api/laicai-sync/switch', { on:false });
     stand(laicai => { laicai.token = 'M'.repeat(43); });

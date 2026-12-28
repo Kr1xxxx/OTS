@@ -48,6 +48,7 @@ fn main() {
             server.serve(listener, handler);
         }
     });
+    app.start_background();
     app.open_page();
 
     if std::env::var("TRADE_APP_EXIT_WITH_PARENT").as_deref() == Ok("1") {

@@ -1,12 +1,31 @@
 // What scripts/rust-modules-diff.js asks: for each function of server-rs/examples/modules.rs the same function in Node
 // (`run`), arguments worth asking every time (`fixed`), and a maker of random ones.
 const fs = require('node:fs');
+const Module = require('node:module');
 const os = require('node:os');
 const { posix, join } = require('node:path');
 const { parseBackupName } = require('../../mac-app/backup-names');
 const { bounded, decimal, addMonths, validDate } = require('../../mac-app/store-fields');
 const { createAppSettings, aiSettingLimits, trackingSettingLimits, piSettingLimits, assertSettingFields, assertAutoRunTimes, maskSecret } = require('../../mac-app/app-settings');
 const { readFeishuSettings } = require('../../mac-app/feishu-settings');
+const { parseEcbHistoricalRates } = require('../../mac-app/ecb-rates');
+const { parseBocUsdBuyRate, parseIcbcUsdBuyRate, normalizePublishedAt, decodeHtml } = require('../../mac-app/usd-cny-rate');
+const { parseBocTryBuyRate, parseEcbTryCnyRate } = require('../../mac-app/try-cny-rate');
+const { aiChatEndpoint, createAiChat } = require('../../mac-app/ai-chat');
+const { orderPayload, isDemoOrder } = require('../../mac-app/laicai-sync');
+
+// A module with functions it keeps to itself.
+function insides(name, names) {
+  const file = join(__dirname, '..', '..', 'mac-app', `${name}.js`);
+  const inner = new Module(file, module);
+  inner.filename = file;
+  inner.paths = [];
+  inner._compile(`${fs.readFileSync(file, 'utf8')}\nmodule.exports = { ${names.join(', ')} };`, file);
+  return inner.exports;
+}
+const { cleanTracking, detectCarrier, standardLogisticsStatus, logisticsStatusFromDhl, logisticsStatusFromFedEx, dhlTrackingEvents, fedexTrackingEvents, trackingFailure } = insides('carrier-tracking',
+  ['cleanTracking', 'detectCarrier', 'standardLogisticsStatus', 'logisticsStatusFromDhl', 'logisticsStatusFromFedEx', 'dhlTrackingEvents', 'fedexTrackingEvents', 'trackingFailure']);
+const { escapeLarkMarkdown, orderNotificationAmount, parseLarkCliResult, classifyLarkFailure } = insides('feishu-notify', ['escapeLarkMarkdown', 'orderNotificationAmount', 'parseLarkCliResult', 'classifyLarkFailure']);
 
 function randomNumbers(seed) {
   let state = seed >>> 0 || 1;
@@ -88,7 +107,84 @@ const settingsText = fields => random => {
 };
 const limited = limits => ({ run:source => { assertSettingFields(parse(source), limits); return true; }, make:random => [JSON.stringify(Object.fromEntries(Object.entries(limits).filter(() => random.below(9) === 0).map(([name, most]) => [name, random.pick([value(random, 3), 'x'.repeat(Math.max(0, most - 1 + random.below(3))), number(random)])])))] });
 
+// Pieces in any order, now and then with one character changed.
+const pieces = (random, list, most = 8) => {
+  const joined = Array.from({ length:random.below(most + 1) }, () => random.pick(list)).join('');
+  if (random.below(5)) return joined;
+  const at = random.below(joined.length + 1);
+  return joined.slice(0, at) + random.pick(letters) + joined.slice(at + random.below(2));
+};
+const some = (random, most, make) => Array.from({ length:random.below(most + 1) }, () => make());
+// An object with some of these fields, each one of its values or anything at all, except for the `sure` ones: where Node
+// stumbles over a list that is none, or over a hole in it, the Rust server reads on.
+const having = (random, fields, sure = []) => Object.fromEntries(Object.entries(fields).filter(() => random.below(4)).map(([name, values]) => {
+  const own = typeof values === 'function' ? values() : random.pick(values);
+  return [name, random.below(12) || sure.includes(name) ? own : value(random, 2)];
+}));
+const price = random => random.pick(['710.23', '665.25', '7.1', '20.5', '0.5', '15.01', '', '--', '1,000', ' 700.005 ', String(number(random))]);
+const bocPage = random => {
+  const columns = ['货币名称', '现汇买入价', '现钞买入价', '现汇卖出价', '发布日期', '发布时间'].filter(() => random.below(9)).sort(() => random.next() - 0.5);
+  const cell = content => `<${random.pick(['td', 'TD class="x"', 'th'])}>${random.pick(['', ' ', '&nbsp;', '<b>', '&NBSP;\n', '&#160;'])}${content}${random.pick(['', ' ', '</b>'])}</${random.pick(['td', 'td', 'TD', 'th'])}>`;
+  const row = cells => `<tr${random.pick(['', ' class="odd"'])}>${cells.join(random.pick(['', '\n']))}</tr>`;
+  const line = name => row(columns.filter(() => random.below(30)).map(column => cell(column === '货币名称' ? name : column.startsWith('发布日') ? random.pick(['2026.11.16', '2026/1/5', '2026年1月5日', '2026-11-16 10:30:00', 'x']) : column === '发布时间' ? random.pick(['10:30:00', '9:05', '']) : price(random))));
+  return [row(['<th>x</th>']), row(columns.map(cell)), ...['美元', '土耳其里拉', '欧元', '美元'].filter(() => random.below(5)).map(line)].join('\n');
+};
+const cube = random => pieces(random, ["<Cube time='2026-11-16'>", '<Cube time="2026-11-17">', "<Cube  time='2026-1-1'>", "<Cube currency='USD' rate='1.0861'/>", "<Cube currency='CNY' rate='7.71'/>", '<Cube currency="CNY" rate="7.7100" />', "<Cube currency='TRY' rate='47.9'/>", "<Cube currency='TRY' rate='4..7'/>", "<Cube currency='TRY' rate='0'/>",
+  "<Cube currency='JPY' rate='160'/>", "<Cube currency='GBP' rate='.86'/>", '</Cube>', '</Cube>', '\n'], 16);
+const words = ['Delivered', 'delivered', ' to be ', 'not ', 'Delivery', ' failed', 'attempt', 'exception', 'Out for delivery', 'In transit', 'Arrived at ', 'facility', 'Held', 'Hold at location', 'customs', ' delay', '已签收', '未', '签收', '运输中', '派送', '失败', '退回', 'Returned', 'Picked up', 'Label created', 'ready for pickup', 'Info received', ' ', ' - ', '.', 'İ', '海关', '滞留'];
+const carrierTime = random => random.pick(['2026-11-01T08:00:00', '2026-11-01T08:00:00Z', '2026-11-01T08:00:00+05:30', '2026-11-01', '2026-11-01 08:00', '2026-02-30T08:00:00', '20261101', 'soon, and in more than sixteen letters', '', 0, null, 1793520000000]);
+const place = random => having(random, { city:['MEMPHIS', '', ' x '], stateOrProvinceCode:['TN', ''], countryName:['United States', ''], countryCode:['US', ''], addressLocality:['LEIPZIG - DE', ''] });
+const larkWords = ['missing scope', 'permission denied', '权限', 'bot is not in the chat', 'chat not found', '群不存在', 'profile', ' "X" ', 'not found', 'unknown', '不存在', 'access_token', 'credential', 'token expired', 'unauthorized', 'rate limit', 'too many requests', '频率', 'dial tcp', 'network', 'i/o timeout', 'connection refused', 'boom', ' '];
+const orderText = random => random.pick(['x', ' 1 Road ', '', 'a\nb', '2026-11-05 x', '2026-1-5', null, 5, 0, 1.5, '12.5', 'x1', undefined, true]);
 const cases = {
+  ecbHistory:{ run:parseEcbHistoricalRates, make:random => [cube(random)] },
+  bocUsd:{ run:parseBocUsdBuyRate, make:random => [bocPage(random)] },
+  bocTry:{ run:parseBocTryBuyRate, make:random => [bocPage(random)] },
+  icbcUsd:{ run:item => { try { return parseIcbcUsdBuyRate(item); } catch (error) { throw new Error(error.message.toWellFormed()); } }, make:random => [random.below(9) ? JSON.stringify(having(random, { data:() => some(random, 3, () => having(random, { currencyENName:['USD', 'usd', 'EUR'], foreignBuy:[price(random), number(random), 700.12], publishDate:['2026-11-16'], publishTime:['09:53:59', ''] })) })) : text(random)] },
+  ecbTry:{ run:parseEcbTryCnyRate, make:random => [cube(random)] },
+  publishedAt:{ run:normalizePublishedAt, make:random => [pieces(random, ['2026', '11', '1', '.', '-', '/', '年', '月', '日', ' ', '10:30', '9:05:01', ':', '3'], 10)] },
+  decodeHtml:{ run:bytes => decodeHtml(Buffer.from(bytes)), make:random => [[...Buffer.from(random.pick(['', '\ufeff', '<meta charset="gbk">', '<META CHARSET = GB2312>', "<meta charset='utf-8'>", '<meta charset=windows-1252>', '<meta charset=none>', '<meta charset=utf-16le>', '<meta charset=replacement>'])), ...some(random, 12, () => random.below(256))]],
+    fixed:[[[...Buffer.from('<meta charset=gb2312>'), 0xc3, 0xc0, 0xd4, 0xaa, 0x80, 0x81, 0x30, 0x81, 0x30]]] },
+  cleanTracking:{ run:cleanTracking, make:random => [pieces(random, ['DHL', 'dhl:', 'Fed Ex', '#', '单号', '1000000001', '1Z999AA1', ' ', '-', 'ups', 'x'], 5)] },
+  detectCarrier:{ run:number => detectCarrier(cleanTracking(number)), make:random => [`${random.pick(['', '1Z', 'JD', 'T', 'GM'])}${String(random.next()).slice(2, 2 + random.below(24))}`] },
+  standardStatus:{ run:standardLogisticsStatus, make:random => [pieces(random, words, 4)] },
+  dhl:{ run:shipment => [logisticsStatusFromDhl(shipment), dhlTrackingEvents(shipment)], make:random => [having(random, {
+    status:() => having(random, { statusCode:['transit', 'delivered', 'failure', 'pre-transit', 'unknown', ''], status:[pieces(random, words, 3)], description:[pieces(random, words, 3)] }),
+    events:() => some(random, 5, () => having(random, { timestamp:[carrierTime(random)], description:[pieces(random, words, 2)], status:['x', ''], statusCode:['transit'], location:() => ({ address:place(random) }) }, ['timestamp']))
+  }, ['events'])] },
+  fedex:{ run:track => [logisticsStatusFromFedEx(track), fedexTrackingEvents(track)], make:random => [having(random, {
+    latestStatusDetail:() => having(random, { code:['OD', 'DL', 'IT', 'PU', 'SE', 'ZZ', ''], derivedCode:['IT', 'DL'], statusByLocale:[pieces(random, words, 3)], description:[pieces(random, words, 3)], scanLocation:() => place(random) }),
+    dateAndTimes:() => some(random, 4, () => having(random, { type:['ACTUAL_PICKUP', 'ESTIMATED_DELIVERY', 'SHIP', 'ODD_type', ''], dateTime:[carrierTime(random)], description:['d', ''] }, ['type', 'dateTime'])),
+    scanEvents:() => some(random, 4, () => having(random, { date:[carrierTime(random)], eventDescription:[pieces(random, words, 2)], exceptionDescription:['late', ''], derivedStatus:['x', ''], scanLocation:() => place(random) }, ['date']))
+  }, ['dateAndTimes', 'scanEvents'])] },
+  carrierTrouble:{ run:(carrier, message, status, retryAfter, timeout) => {
+    const error = Object.assign(new Error(message), { ...(status === null ? {} : { statusCode:status }), ...(retryAfter === null ? {} : { retryAfter }), ...(timeout ? { code:'ETIMEDOUT' } : {}) });
+    const failure = trackingFailure(carrier, error);
+    return [failure.code, failure.message, failure.retryAfter ?? null];
+  }, make:random => [random.pick(['DHL', 'FedEx']), pieces(random, ['HTTP 404', 'HTTP 429: ', 'HTTP 500 ', 'HTTP 40', 'connect ECONNREFUSED 127.0.0.1', 'socket hang up', 'request timeout', ' {"a":1}', '[x', 'odd', 'x'.repeat(90)], 3).toWellFormed(), random.pick([null, null, 400, 401, 403, 404, 429, 500, 503]), random.pick([null, null, 0, 59, 130.5]), false] },
+  aiEndpoint:{ run:url => aiChatEndpoint(url).toWellFormed(), make:random => [pieces(random, ['https://ai.example.com', '/v1', '/', '/chat/completions', ' '], 5)] },
+  // The body of the request: what depends on the address of the provider cannot be asked through a stand-in.
+  aiRequest:{ run:(settings, body) => {
+    let sent;
+    createAiChat({ readAiSettings:() => ({ enabled:'是', ...settings }), readAiApiKey:() => 'made-up', requestJsonResponse:(url, options) => { sent = options.body; return new Promise(() => {}); } }).queryAiChat(body).catch(() => {});
+    return sent.toWellFormed();
+  }, make:random => [
+    { provider:random.pick(['zhipu', 'custom', 'openrouter']), baseUrl:random.pick(['https://api.deepseek.com', 'https://API.deepseek.com:443/v1', 'https://openrouter.ai/api/v1', 'https://ai.example.com/v1', 'https://api.deepseek.com.example.com']), model:random.pick(['deepseek/deepseek-v4.1-flash', 'deepseek-flash', ' m ']) },
+    having(random, { testOnly:[true, false, 'x', 0], temperature:[0.3, '0.5', 'x', '', null, [1]], messages:[some(random, 4, () => having(random, { role:['user', '', 5, null], content:[text(random), '', 5, null, ['a', null]], name:[text(random)], 7:['x'] })), 'x', { length:1 }] }, ['messages'])
+  ] },
+  // What goes out as bytes: half a surrogate pair becomes U+FFFD on the way, in Node as well.
+  escapeMarkdown:{ run:item => escapeLarkMarkdown(item).toWellFormed(), make:random => [random.below(9) ? pieces(random, ['\n', '\n', '\r\n', '\r', '# ', '###', '- ', '+ ', '1. ', '12) ', '---', '= =', ' ', '\t', '*x*', '_', '`', '[a](b)', '<b>', '~', '|', '\\', '\u202e', '\u0007', '\u3000', '中', 'word'], 14) : value(random)] },
+  messageAmount:{ run:order => orderNotificationAmount(order).toWellFormed(), make:random => [having(random, { currency:['USD', ' eur ', '', 'cny'], amount:[number(random), random.below(1e9) / 1000, String(random.below(1e7) / 1000), 1.005, 999999.995, -0.004, '', 'x', 1e21] })], fixed:[[{ amount:0.005 }], [{ amount:-0 }], [{ amount:0.015 }], [{ amount:99.995 }], [{ amount:1e21 }], [{ amount:123456789012345680000 }]] },
+  larkResult:{ run:parseLarkCliResult, make:random => [pieces(random, ['{"ok":true}', '{"ok":false,"error":{"code":1}}', '\n', '\n', 'log line', '[1]', '{', '}', ' ', '{"a":{\n"b":1}}'], 6).toWellFormed()] },
+  larkFailure:{ run:(result, raw) => classifyLarkFailure(result, raw), make:random => [random.below(4) ? having(random, { code:[0, 230002, '99991672'], error:() => having(random, { code:[99991672, 230002, 99991663, 99991400, '10014', 5, 0], type:['permission', 'Authentication', 'network', 'rate_limit', 'x'], subtype:['missing_scope', ''], message:[pieces(random, larkWords, 3)], hint:[pieces(random, larkWords, 2)], missing_scopes:[['im:resource'], [], 'x'] }) }) : null, pieces(random, larkWords, 3)] },
+  orderPayload:{ run:orderPayload, make:random => [having(random, {
+    id:['s1', 'o14'], num:[' S1 ', 5], client:['Alice', ''], stage:['quote', 'production', 'done', 'sample', ''], isDraft:[true, false, 'true'], currency:['USD', ''], amount:[orderText(random), number(random)], paidAmount:[orderText(random)], createdAt:[orderText(random), '2026-11-05'], date:['2026-11-05', ''], due:[orderText(random)], note:[orderText(random)], paymentChannel:[orderText(random)],
+    orderDetail:['a\nb', ['a', null, 5], ''], urgentOrder:[true, false], email:[orderText(random)], address:[orderText(random)], trackingNumber:[orderText(random)], carrier:['DHL'], tracking:['1000000001'],
+    items:() => some(random, 3, () => (random.below(8) ? having(random, { name:[orderText(random)], spec:[orderText(random)], qty:[orderText(random)], unit:['盒'], price:[orderText(random)] }) : null)),
+    shipments:() => some(random, 3, () => (random.below(8) ? having(random, { trackingNumber:[orderText(random)], carrier:['DHL', ''], shippedAt:[orderText(random), '2026-11-05'], date:['2026-11-05'] }) : null)),
+    attachments:() => some(random, 3, () => (random.below(8) ? having(random, { name:['a.png', ''], fileUrl:['/attachments/o1/a.png', ''] }) : null))
+  }), having(random, { client:['Alice'], company:['Example Co.', ''], contact:['A'], country:['US', ' '], email:[orderText(random)], phone:[orderText(random)], address:[orderText(random)], emails:[['a@example.com', ''], []], phones:[['1', 2], []], addresses:[['x']], id:['cust-1'] })] },
+  isDemoOrder:{ run:isDemoOrder, make:random => [{ id:random.pick(['o1', 'o14', 'o144', 'demo-', 'demo-x', ' o2 ', 'xo1', 'o', 5, null, 'demo-\n']) }] },
   json:{ run:source => JSON.stringify(parse(source)), make:random => [jsonText(random)],
     fixed:['', ' ', 'NaN', 'undefined', 'Infinity', '[object Object]', '-', '-x', '-1', '-0', '0', '00', '1.', '1.x', '1e', '1e+', '.5', '+1', '"', '"\\', '"\\u', '"\\u12G4"', '"\\ud83d"', '"\\ud83d\\ude00"', '"\\ude00\\ud83d"', '"\ud83d\\ude00"', 't', 'tru', 'trux', 'tru1', 'tru"', 'nulL', '{', '{a', '{"a"', '{"a":', '{"a":1', '{"a":1,', '{"a":1,}', '{"a" 1}', '{,}', '[', '[,', '[1', '[1,', '[1,]', '[1 2]', ']', '1 2', '1,', '{} x', '\ufeff{}', '\n\n  x', 'x'.repeat(30), `${'1,'.repeat(20)}`, `[${'1,'.repeat(20)}x${',1'.repeat(20)}]`, `["${'中'.repeat(15)}"x`, 'x😀'.repeat(8), '1e400', '-1e400', '1e-400', '123456789012345678901234567890', '0.1e1', '{"a":1,"a":2,"1":0,"a":3}', '"\x7f\x80\u2028"'].map(source => [source]) },
   jsonPretty:{ run:source => JSON.stringify(parse(source), null, 2), make:random => [jsonText(random)], fixed:[['[]'], ['{}'], ['{"a":[],"b":{},"c":[[1]]}']] },

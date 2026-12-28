@@ -1,14 +1,18 @@
 #!/usr/bin/env node
-// 同步到来财的模块（mac-app/laicai-sync.js），来财换成本机回环上的替身，数据库在内存里，时钟由测试拨。
+// 同步到来财的模块（mac-app/laicai-sync.js），来财换成本机回环上的替身，数据库是临时文件，时钟由测试拨。
+// 设了 OTS_RUST_EXAMPLES 就换成 Rust 后台里的那一份，跑同样的检查（见 helpers/rust-laicai-sync.js）。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
-const { createLaicaiSync, isDemoOrder } = require('../mac-app/laicai-sync');
+const { createLaicaiSync:createInNode, isDemoOrder } = require('../mac-app/laicai-sync');
 const { requestJsonResponse } = require('../mac-app/outbound-http');
 const { html } = require('./helpers/page-source');
 const { startLaicai, waitFor } = require('./helpers/laicai-stand-in');
+const { createRustLaicaiSync } = require('./helpers/rust-laicai-sync');
+
+const createLaicaiSync = process.env.OTS_RUST_EXAMPLES ? createRustLaicaiSync : createInNode;
 
 const minute = 60 * 1000;
 const iso = ms => new Date(ms).toISOString().slice(0, 10);
@@ -20,35 +24,44 @@ const order = (id, more = {}) => ({
 async function setup(run, { on = true, start = [] } = {}) {
   const laicai = await startLaicai();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ots-laicai-'));
-  let db = new DatabaseSync(':memory:');
-  const tables = target => target.exec('CREATE TABLE orders(id TEXT PRIMARY KEY, bucket TEXT, position INTEGER, data_json TEXT); CREATE TABLE customers(name TEXT PRIMARY KEY, data_json TEXT);');
-  tables(db);
+  let db, databaseFile;
+  const opened = [];
+  const open = () => {
+    databaseFile = path.join(dir, `orders-${opened.length}.sqlite`);
+    db = new DatabaseSync(databaseFile);
+    opened.push(db);
+    db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = OFF; PRAGMA busy_timeout = 5000; CREATE TABLE orders(id TEXT PRIMARY KEY, bucket TEXT, position INTEGER, data_json TEXT); CREATE TABLE customers(name TEXT PRIMARY KEY, data_json TEXT);');
+  };
+  open();
   const world = { laicai, dir, clock:Date.now(), buckets:{ orders:[...start], trashOrders:[], deletedOrders:[] }, customers:{} };
   world.write = () => {
-    db.exec('DELETE FROM orders; DELETE FROM customers;');
+    db.exec('BEGIN IMMEDIATE; DELETE FROM orders; DELETE FROM customers;');
     Object.entries(world.buckets).forEach(([bucket, items]) => items.forEach((item, i) => db.prepare('INSERT INTO orders VALUES(?, ?, ?, ?)').run(item.id, bucket, i, JSON.stringify(item))));
     Object.entries(world.customers).forEach(([name, profile]) => db.prepare('INSERT INTO customers VALUES(?, ?)').run(name, JSON.stringify(profile)));
+    db.exec('COMMIT');
   };
   world.write();
   const make = () => createLaicaiSync({
     currentDatabase:() => db, now:() => world.clock, delayMs:5,
     send:(name, options) => requestJsonResponse(laicai.url + name, { ...options, headers:{ ...options.headers, Authorization:`Bearer ${'L'.repeat(43)}` } }),
-    imagePath:url => { const file = path.resolve(dir, url.replace('/attachments/', '')); if (!file.startsWith(dir + path.sep)) throw new Error('outside'); return file; }
+    imagePath:url => { const file = path.resolve(dir, url.replace('/attachments/', '')); if (!file.startsWith(dir + path.sep)) throw new Error('outside'); return file; },
+    rust:{ databaseFile:() => databaseFile, folder:dir, url:laicai.url }
   });
   world.sync = make();
-  world.restart = () => { world.sync = make(); world.sync.resume(); };
+  world.restart = () => { world.sync.close?.(); world.sync = make(); world.sync.resume(); };
   // 保存一次：change 改数据，之后和 server.js 一样叫 afterSave。
   world.save = (change = () => {}, options) => { change(world.buckets); world.write(); world.sync.afterSave(options); };
   world.quiet = async () => { await new Promise(resolve => setTimeout(resolve, 60)); await world.sync.idle(); };
   world.settled = async () => { await waitFor(() => !world.sync.status().moving, 'everything sent'); await world.quiet(); };
   world.state = id => world.sync.status(id).order;
-  world.swapDatabase = () => { db = new DatabaseSync(':memory:'); tables(db); world.write(); };
+  world.swapDatabase = () => { open(); world.write(); };
   try {
     if (on) world.sync.setOn(true);
     await run(world);
   } finally {
+    world.sync.close?.();
     laicai.close();
-    db.close();
+    opened.forEach(database => database.close());
     fs.rmSync(dir, { recursive:true, force:true });
   }
 }
@@ -309,6 +322,11 @@ async function setup(run, { on = true, start = [] } = {}) {
     w.save(b => b.orders.push(order('q1'), order('q2')));
     await w.settled();
     assert.deepEqual(w.sync.status().asks.map(o => o.ask), ['customer_choice', 'customer_choice']);
+    assert.deepEqual(w.sync.status().asks.map(o => o.id), ['q1', 'q2']);
+    w.clock += 1000;
+    w.sync.answer({ id:'q2', choice:'customer', customerId:'9' });
+    await w.settled();
+    assert.deepEqual(w.sync.status().asks.map(o => o.id), ['q2', 'q1'], '刚变的在最前面');
     assert.equal(w.laicai.orders.size, 0);
     assert.throws(() => w.sync.answer({ id:'q1', choice:'create' }), /情况变了/, '问的是客户，不能答别的');
     assert.throws(() => w.sync.answer({ id:'q1', choice:'customer', customerId:'10' }), /情况变了/, '公海里的客户先要在来财领回来');
@@ -320,8 +338,6 @@ async function setup(run, { on = true, start = [] } = {}) {
     assert.deepEqual([w.laicai.sent().at(-1).pick, w.laicai.sent().at(-1).create_anyway], [{ customer_id:'9' }, true]);
     assert.equal(w.state('q1').state, 'sent');
     // 就是同一张单：以后都不传。
-    w.sync.answer({ id:'q2', choice:'customer', customerId:'9' });
-    await w.settled();
     w.sync.answer({ id:'q2', choice:'same' });
     const before = w.laicai.sent().length;
     w.save(b => { b.orders.find(o => o.id === 'q2').note = '再改'; });

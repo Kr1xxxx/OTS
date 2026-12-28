@@ -156,3 +156,44 @@ pub fn is_integer(x: f64) -> bool {
 pub fn is_safe_integer(x: f64) -> bool {
     is_integer(x) && x.abs() <= 9007199254740991.0
 }
+
+/// `x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })` for a finite number: rounded from its
+/// shortest decimal form, half away from zero, so 1.005 gives 1.01 where `toFixed` gives 1.00.
+pub fn with_cents(x: f64) -> String {
+    let shortest = format!("{:e}", x.abs());
+    let (digits, exponent) = shortest.split_once('e').unwrap_or((&shortest, "0"));
+    let digits = digits.replace('.', "");
+    // The digits up to the cents, as a whole number of them.
+    let whole = exponent.parse::<i32>().unwrap_or(0) + 1;
+    let kept = whole + 2;
+    let digit = |at: i32| digits.as_bytes().get(usize::try_from(at).unwrap_or(usize::MAX)).copied().unwrap_or(b'0');
+    let mut cents: Vec<u8> = (0..kept.max(0)).map(digit).collect();
+    if kept >= 0 && digit(kept) >= b'5' {
+        let mut at = cents.len();
+        loop {
+            if at == 0 {
+                cents.insert(0, b'1');
+                break;
+            }
+            at -= 1;
+            if cents[at] < b'9' {
+                cents[at] += 1;
+                break;
+            }
+            cents[at] = b'0';
+        }
+    }
+    while cents.len() < 3 {
+        cents.insert(0, b'0');
+    }
+    let text = String::from_utf8(cents).unwrap_or_default();
+    let (units, cents) = text.split_at(text.len() - 2);
+    let mut grouped = String::new();
+    for (index, digit) in units.chars().enumerate() {
+        if index > 0 && (units.len() - index) % 3 == 0 {
+            grouped.push(',');
+        }
+        grouped.push(digit);
+    }
+    format!("{}{grouped}.{cents}", if x.is_sign_negative() { "-" } else { "" })
+}

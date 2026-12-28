@@ -7,7 +7,7 @@ request that ports a line ticks it, and the file goes away together with the Nod
 | Step | What | State |
 |---|---|---|
 | R0 | Tests can run against either program; `scripts/server-diff.js`; this list | done |
-| R1 | The program: HTTP, request guard, login gate, page, attachments, lock, start and stop, database open | |
+| R1 | The program: HTTP, request guard, login gate, page, attachments, lock, start and stop, database open | done |
 | R2 | The stores, the settings, the WhatsApp host | |
 | R3 | Everything that goes out: carriers, exchange rates, Feishu, AI, TinyPNG, 来财 | |
 | R4 | State: read, save, attachments, backups, restore, export, migrations | |
@@ -23,6 +23,13 @@ request that ports a line ticks it, and the file goes away together with the Nod
   answer (status, headers, body), every cell of the database with its storage class, every file with its permissions,
   what each printed and what each sent out. With `OTS_SERVER_BIN=<program>` the second one is that program; a step is
   done when its scenarios report nothing. `scripts/test-server-diff.js` runs Node against Node in `npm test`.
+- Before the last step not every route is there: the program answers 501, and `--partial` leaves such a request out on both
+  sides. A fresh folder is prepared by the Node server first, because the first start imports a JSON file (R4).
+- `node scripts/rust-modules-diff.js` calls single functions in both programs with fixed and random arguments. It needs
+  `cargo build --release --examples`. A new function that imitates JavaScript gets its line in
+  `scripts/helpers/rust-modules-cases.js`.
+- `server-rs/ported.json` lists the files of `mac-app/` that are ported in full. `npm run check` fails when one of them
+  changes: the Rust twin changes in the same pull request, then `node scripts/rust-ported.js --write`.
 - `OTS_SERVER_BIN=<program> npm test` runs the server tests against the program (`scripts/helpers/start-server.js`).
 - The program is started with the word `server.js` as an argument it ignores. The instance lock takes a process for a
   server only when that word is in its command line, and app versions already installed have to recognise the holder.
@@ -52,25 +59,37 @@ request that ports a line ticks it, and the file goes away together with the Nod
 Known difference that stays: `fs.mkdirSync(dir, { recursive:true })` never returns for a folder below a path that says "no such
 file" to `mkdir` although its parent exists (`/proc/x/y` on Linux). The Rust program answers with the error.
 
+Also different, and nothing the page or the Mac app sends: a request line that names RTSP gets 400 instead of 404. Bodies go
+out with a `Content-Length` and not in chunks, which no client can tell apart.
+
 Not covered by the comparison yet: a chat with an AI provider (the address has to be https, so a stand-in needs a
 certificate both programs accept; decided in R3).
 Nor the order of the orders in `GET /api/laicai-sync` (newest change first, then by id) and in one call to 来财: rows of
 one batch differ by a millisecond or not at all, so the comparison sorts them. It needs a test of its own in R3.
 
+## How the program is built
+
+- No async runtime: a thread per connection, HTTP/1.1 written by hand (`src/http.rs`) with Node's limits and its answers
+  to broken requests. An HTTP crate would bring its own.
+- `src/js/` holds what JavaScript does and Rust does not: text with lone surrogates (`JsStr`), JSON with Node's key order,
+  number format and error messages, `Number()`, `toFixed`, local time, `encodeURIComponent`. Regular expressions that
+  need JavaScript's rules go through the `regress` crate (`regex!`).
+- The database sits behind one mutex. A route takes it for the synchronous part of its work and lets go before a request
+  to another host, which is what Node's single thread amounts to.
+- A number is bound to SQLite as REAL, always: `db::Bound` has no integer.
+- A panic ends one request with 500, not the program, and leaves no open transaction behind.
+
 ## Routes
 
 ### R1
 
-- [ ] `GET /`
-- [ ] `GET /api/health`
-- [ ] `GET /api/login`
-- [ ] `POST /api/login/code`
-- [ ] `POST /api/login/logout`
-- [ ] `POST /api/login/verify`
-- [ ] `POST /api/ui-prefs`
-- [ ] `GET /api/…`
-- [ ] `GET /attachments/…`
-- [ ] `GET /trade-order-system.html`
+- [x] `GET /`
+- [x] `GET /api/health`
+- [x] `GET /api/login`
+- [x] `POST /api/ui-prefs`
+- [x] `GET /api/…`
+- [x] `GET /attachments/…`
+- [x] `GET /trade-order-system.html`
 
 ### R2
 
@@ -102,6 +121,9 @@ one batch differ by a millisecond or not at all, so the comparison sorts them. I
 
 ### R3
 
+- [ ] `POST /api/login/code`
+- [ ] `POST /api/login/logout`
+- [ ] `POST /api/login/verify`
 - [ ] `POST /api/ai-chat`
 - [ ] `POST /api/api-status`
 - [ ] `GET/POST /api/daily-brief`
@@ -134,7 +156,7 @@ one batch differ by a millisecond or not at all, so the comparison sorts them. I
 - [ ] `POST /api/open-data-folder`
 - [ ] `POST /api/open-url`
 - [ ] `POST /api/restore-backup`
-- [ ] `GET /api/revision`
+- [x] `GET /api/revision`
 - [ ] `POST /api/save`
 - [ ] `GET /api/storage-usage`
 
@@ -149,22 +171,22 @@ one batch differ by a millisecond or not at all, so the comparison sorts them. I
 - [ ] `OTS_FEDEX_API_HOST` (carrier-tracking.js)
 - [ ] `OTS_LARK_TIMEOUT_MS` (feishu-notify.js)
 - [ ] `TINIFY_API_KEY` (tinify.js)
-- [ ] `TRADE_ALLOW_SHARED_DATA_DIR` (server.js)
-- [ ] `TRADE_API_TOKEN` (server.js)
+- [x] `TRADE_ALLOW_SHARED_DATA_DIR` (server.js)
+- [x] `TRADE_API_TOKEN` (server.js)
 - [ ] `TRADE_APP_DATA_DIR` (server.js, whatsapp-native-host.js)
-- [ ] `TRADE_APP_EXIT_WITH_PARENT` (server.js)
-- [ ] `TRADE_APP_NO_OPEN` (server.js)
-- [ ] `TRADE_APP_PORT` (server.js)
+- [x] `TRADE_APP_EXIT_WITH_PARENT` (server.js)
+- [x] `TRADE_APP_NO_OPEN` (server.js)
+- [x] `TRADE_APP_PORT` (server.js)
 - [ ] `TRADE_ATTACHMENT_CLEANUP_DELAY_MS` (server.js)
 - [ ] `TRADE_ATTACHMENT_CLEANUP_GAP_MS` (server.js)
 - [ ] `TRADE_EXPORT_DIR` (server.js)
 - [ ] `TRADE_EXPORT_NO_REVEAL` (server.js)
-- [ ] `TRADE_INSTANCE_NONCE` (server.js)
+- [x] `TRADE_INSTANCE_NONCE` (server.js)
 - [ ] `TRADE_LAICAI_SYNC_DELAY_MS` (server.js)
 - [ ] `TRADE_LAICAI_URL` (server.js)
 - [ ] `TRADE_LARK_CLI` (feishu-notify.js)
-- [ ] `TRADE_LOGIN_ALLOWED_EMAILS` (server.js)
-- [ ] `TRADE_LOGIN_REQUIRED` (server.js)
+- [x] `TRADE_LOGIN_ALLOWED_EMAILS` (server.js)
+- [x] `TRADE_LOGIN_REQUIRED` (server.js)
 - [ ] `TRADE_RATES_OFFLINE` (server.js)
 - [ ] `TRADE_TINIFY_ENDPOINT` (server.js)
 - [ ] `OTS_TEST_RENAME_FAULT`, `OTS_TEST_CLOCK_OFFSET` (tests only: `scripts/helpers/rename-fault.js`, `scripts/helpers/shift-clock.js`)
@@ -193,7 +215,7 @@ one batch differ by a millisecond or not at all, so the comparison sorts them. I
 
 - [ ] `trade-order-system.sqlite` (WAL), `sqlite-storage.json` (which database belongs here), `migration-error.json`
 - [ ] `trade-order-data.json` (read once, before SQLite), `migration-archive/`
-- [ ] `server.lock`
+- [x] `server.lock`
 - [ ] `attachments/<order>/<name>`, `-thumb` copies
 - [ ] `backups/` or the chosen folder: `trade-order-data-<stamp>[-<database>][-before-<reason>][-<n>].sqlite`, `.sqlite.partial`,
       `.sqlite.attachments/`, `.sqlite.missing.json`; `backup-settings.json`, `backup-meta.json`
@@ -207,8 +229,8 @@ one batch differ by a millisecond or not at all, so the comparison sorts them. I
 
 ## Timers
 
-- [ ] The app that started the server is gone: looked at every 2 s (`server.js`)
-- [ ] Stopping: connections closed after 1 s, forced exit after 5 s (`server.js`)
+- [x] The app that started the server is gone: looked at every 2 s (`server.js`)
+- [x] Stopping: connections closed after 1 s, forced exit after 5 s (`server.js`)
 - [ ] Pictures nobody uses: after a delay, then one backup at a time (`server.js`, `attachment-cleanup.js`)
 - [ ] Choosing a folder: 180 s (`server.js`)
 - [ ] The daily brief: looked at every 20 s (`daily-brief.js`)
@@ -219,7 +241,7 @@ one batch differ by a millisecond or not at all, so the comparison sorts them. I
 ## Programs it starts
 
 - [ ] `/usr/bin/osascript` (choose a folder), `/usr/bin/open` (folders, links)
-- [ ] `ps` (who holds the lock)
+- [x] `ps` (who holds the lock)
 - [ ] `lark-cli`: today found by path or through npm, where it is a script that runs on this very Node; needs its own answer (R3)
 - [ ] `sips` (a picture Feishu does not take)
 - [ ] Started by others: Chrome starts the WhatsApp host (`whatsapp-native-host.js`, becomes `ots-server whatsapp-host`)
@@ -240,72 +262,72 @@ The words after a name say what it does that JavaScript and Rust do differently 
 
 **`request-guard.js`** (198 lines)
 
-- [ ] `securityHeaders`
-- [ ] `send`
-- [ ] `bodyLimitForRequest`
-- [ ] `readBody`: number
-- [ ] `jsonTooDeep`
-- [ ] `readJsonBody`: trim, json
-- [ ] `secretMatches`
-- [ ] `cookieValue`: trim, slice
-- [ ] `requestToken`: trim, regex
-- [ ] `validateFetchSite`: trim, case
-- [ ] `requestIsLoopback`: case
-- [ ] `requireJsonContentType`: trim, slice, case
-- [ ] `createRequestGuard`
-- [ ] `tokenMatches`
-- [ ] `requestIsAuthorized`
-- [ ] `requestHasPageSession`
-- [ ] `validateHost`: case
-- [ ] `validateOrigin`: trim, case
-- [ ] `healthProof`
-- [ ] `sessionCookieHeader`
+- [x] `securityHeaders`
+- [x] `send`
+- [x] `bodyLimitForRequest`
+- [x] `readBody`: number
+- [x] `jsonTooDeep`
+- [x] `readJsonBody`: trim, json
+- [x] `secretMatches`
+- [x] `cookieValue`: trim, slice
+- [x] `requestToken`: trim, regex
+- [x] `validateFetchSite`: trim, case
+- [x] `requestIsLoopback`: case
+- [x] `requireJsonContentType`: trim, slice, case
+- [x] `createRequestGuard`
+- [x] `tokenMatches`
+- [x] `requestIsAuthorized`
+- [x] `requestHasPageSession`
+- [x] `validateHost`: case
+- [x] `validateOrigin`: trim, case
+- [x] `healthProof`
+- [x] `sessionCookieHeader`
 
 **`instance-lock.js`** (69 lines)
 
-- [ ] `processAlive`
-- [ ] `processInfo`: number, trim, regex
-- [ ] `sleepSync`
-- [ ] `createInstanceLock`
-- [ ] `acquireInstanceLock`: number, date, regex, json, file
-- [ ] `releaseInstanceLock`: json, file
+- [x] `processAlive`
+- [x] `processInfo`: number, trim, regex
+- [x] `sleepSync`
+- [x] `createInstanceLock`
+- [x] `acquireInstanceLock`: number, date, regex, json, file
+- [x] `releaseInstanceLock`: json, file
 
 **`http-error.js`** (10 lines)
 
-- [ ] `httpError`
+- [x] `httpError`
 
 **`ui-prefs.js`** (59 lines)
 
-- [ ] `validEntry`: slice, regex
-- [ ] `pageWithPrefs`: regex, json
-- [ ] `createUiPrefs`
-- [ ] `read`: slice, file
-- [ ] `write`: slice, regex, json
+- [x] `validEntry`: slice, regex
+- [x] `pageWithPrefs`: regex, json
+- [x] `createUiPrefs`
+- [x] `read`: slice, file
+- [x] `write`: slice, regex, json
 
 **`file-store.js`** (43 lines)
 
-- [ ] `readJson`: json, file
-- [ ] `atomicWrite`: file
-- [ ] `verifyStorageMarker`: file
+- [x] `readJson`: json, file
+- [x] `atomicWrite`: file
+- [x] `verifyStorageMarker`: file
 
-**`company-login.js`** (250 lines)
+**`company-login.js`** (250 lines); what talks to 来财 comes in R3
 
-- [ ] `normEmail`: trim, case
+- [x] `normEmail`: trim, case
 - [ ] `loginError`
-- [ ] `emailHash`
-- [ ] `emailProblem`: slice, regex
+- [x] `emailHash`
+- [x] `emailProblem`: slice, regex
 - [ ] `laicaiFailure`: number
 - [ ] `readAppVersion`: regex, file
-- [ ] `createCompanyLogin`
+- [x] `createCompanyLogin`
 - [ ] `problemOf`
-- [ ] `read`: slice, regex, json, file
+- [x] `read`: slice, regex, json, file
 - [ ] `write`: json, file
-- [ ] `current`
-- [ ] `isOpen`
+- [x] `current`
+- [x] `isOpen`
 - [ ] `forget`
 - [ ] `post`: json
 - [ ] `stillValid`
-- [ ] `status`
+- [x] `status`
 - [ ] `requestCode`: number
 - [ ] `verify`: date, slice, regex
 - [ ] `logout`
@@ -726,8 +748,8 @@ The words after a name say what it does that JavaScript and Rust do differently 
 
 - [ ] `(top of the file)`: number, date, trim, slice, regex, file
 - [ ] `feishuConfig`: number
-- [ ] `loadBackupSettings`: trim, file
-- [ ] `prepareBackupDir`: file
+- [x] `loadBackupSettings`: trim, file
+- [x] `prepareBackupDir`: file
 - [ ] `setBackupDir`: trim, file
 - [ ] `inside`: json, file
 - [ ] `chooseBackupFolder`: trim, regex
@@ -735,39 +757,39 @@ The words after a name say what it does that JavaScript and Rust do differently 
 - [ ] `safeExportName`: trim, regex
 - [ ] `exportContent`: slice, regex
 - [ ] `writeExportFile`: slice, file
-- [ ] `ensureStorage`: file
-- [ ] `loadBackupSettingsOnce`
+- [x] `ensureStorage`: file
+- [x] `loadBackupSettingsOnce`
 - [ ] `emptyDataPayload`: date
 - [ ] `stripUnsafeAttachmentLinks`: regex
-- [ ] `openDetached`
+- [x] `openDetached`
 - [ ] `normalizeDataPayload`: date
 - [ ] `stateCounts`
-- [ ] `metadataValue`: sql
-- [ ] `setMetadata`: sql
-- [ ] `createDatabaseSchema`: regex, sql
+- [x] `metadataValue`: sql
+- [x] `setMetadata`: sql
+- [x] `createDatabaseSchema`: regex, sql
 - [ ] `orderMoneyValue`: number, slice, json
 - [ ] `writeStateToDatabase`: number, date, trim, slice, regex, json, sql
 - [ ] `readStateFromDatabase`: sort, json, sql
 - [ ] `meta`: date, sql
-- [ ] `databaseIntegrity`: date, sql
-- [ ] `recentDatabaseIntegrity`: date
-- [ ] `databaseCounts`: number, sql
+- [x] `databaseIntegrity`: date, sql
+- [x] `recentDatabaseIntegrity`: date
+- [x] `databaseCounts`: number, sql
 - [ ] `archiveMigrationSource`: date, file
-- [ ] `hasPriorSqliteEvidence`: file
-- [ ] `writeStorageMarker`: date, json, file
+- [x] `hasPriorSqliteEvidence`: file
+- [x] `writeStorageMarker`: date, json, file
 - [ ] `initializeStorage`: number, date, json, file
 - [ ] `giveCustomersIds`: number
 - [ ] `readCurrentPayload`
-- [ ] `currentStorageRevision`: number
+- [x] `currentStorageRevision`: number
 - [ ] `readCurrentPayloadWithRevision`: regex, sql
-- [ ] `friendlySaveError`: regex
+- [x] `friendlySaveError`: regex
 - [ ] `saveCurrentPayload`
 - [ ] `safeFilePart`: slice, case, regex
 - [ ] `extensionForMime`: regex
 - [ ] `availableFileName`: file
 - [ ] `parseImageDataUrl`: case, regex
 - [ ] `attachmentPublicUrl`: slice
-- [ ] `attachmentTargetFromUrl`: regex
+- [x] `attachmentTargetFromUrl`: regex
 - [ ] `saveAttachmentImage`: slice, file
 - [ ] `collectAttachmentRefs`: file
 - [ ] `cleanupOrphanAttachments`: date, file

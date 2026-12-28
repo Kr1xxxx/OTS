@@ -1,0 +1,110 @@
+use ots_server::app::App;
+use ots_server::http::{Handler, Server};
+use ots_server::{lock, node};
+use std::net::TcpListener;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
+
+/// How often to look whether the app that started this server is still there.
+const PARENT_CHECK: Duration = Duration::from_secs(2);
+
+fn fail(error: &ots_server::error::Error) -> ! {
+    eprintln!("{}", error.message);
+    lock::exit(1)
+}
+
+fn main() {
+    // The first argument is the word server.js, which only the instance lock of other versions looks at.
+    if std::env::args().nth(1).as_deref() == Some("whatsapp-host") {
+        eprintln!("not ported yet");
+        std::process::exit(1);
+    }
+    // Every thread started from here on leaves these two signals to the one that waits for them.
+    let signals = block_signals();
+    let app = Arc::new(App::from_env());
+    // TRADE_ALLOW_SHARED_DATA_DIR=1 is for a test: what happens when two servers write to one folder after all.
+    if std::env::var("TRADE_ALLOW_SHARED_DATA_DIR").as_deref() != Ok("1") {
+        let support_dir = app.storage().paths.support_dir.clone();
+        lock::acquire(&support_dir, app.port).unwrap_or_else(|error| fail(&error));
+    }
+    let opened = app.storage().initialize();
+    opened.unwrap_or_else(|error| fail(&error));
+
+    // A port that is taken ends the program at once with a code of its own: the Mac app tries the next port.
+    let listener = TcpListener::bind(("127.0.0.1", app.port)).unwrap_or_else(|error| {
+        let taken = error.kind() == std::io::ErrorKind::AddrInUse;
+        let code = node::system_error(&error, "listen", "").code;
+        let text = if taken { "address already in use" } else { "cannot listen on" };
+        eprintln!("Server error: {code} listen {code}: {text} 127.0.0.1:{}", app.port);
+        lock::exit(if taken { 98 } else { 1 })
+    });
+    let server = Server::new(app.port);
+    std::thread::spawn({
+        let (app, server) = (app.clone(), server.clone());
+        move || {
+            let handler: Arc<Handler> = Arc::new(move |request, body| app.handle(request, body));
+            server.serve(listener, handler);
+        }
+    });
+    app.open_page();
+
+    if std::env::var("TRADE_APP_EXIT_WITH_PARENT").as_deref() == Ok("1") {
+        let parent = std::os::unix::process::parent_id();
+        let (app, server) = (app.clone(), server.clone());
+        std::thread::spawn(move || {
+            while std::os::unix::process::parent_id() == parent {
+                std::thread::sleep(PARENT_CHECK);
+            }
+            eprintln!("Host app {parent} is gone; shutting down");
+            shut_down(&app, &server, "parent-exit");
+        });
+    }
+
+    let signal = wait_for(&signals);
+    std::thread::spawn({
+        let (app, server) = (app.clone(), server.clone());
+        move || shut_down(&app, &server, if signal == libc::SIGINT { "SIGINT" } else { "SIGTERM" })
+    });
+    // Asked a second time, it does not finish anything any more.
+    let signal = wait_for(&signals);
+    lock::exit(128 + signal)
+}
+
+/// Puts everything into the database file and ends. A request still being received must not hold that up until the app
+/// loses patience and kills this process, so the database goes first and the connections after it.
+fn shut_down(app: &App, server: &Server, why: &str) {
+    static STARTED: AtomicBool = AtomicBool::new(false);
+    if STARTED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    std::thread::spawn(|| {
+        std::thread::sleep(Duration::from_secs(5));
+        lock::exit(1)
+    });
+    let stored = app.storage().shut_down();
+    if let Err(error) = &stored {
+        eprintln!("Storage shutdown failed after {why}: {}", error.message);
+    }
+    server.close();
+    lock::exit(i32::from(stored.is_err()))
+}
+
+fn block_signals() -> libc::sigset_t {
+    // Safe: the set belongs to this function and is filled before it is used.
+    unsafe {
+        let mut signals = std::mem::zeroed();
+        libc::sigemptyset(&mut signals);
+        libc::sigaddset(&mut signals, libc::SIGTERM);
+        libc::sigaddset(&mut signals, libc::SIGINT);
+        libc::pthread_sigmask(libc::SIG_BLOCK, &signals, std::ptr::null_mut());
+        signals
+    }
+}
+
+fn wait_for(signals: &libc::sigset_t) -> i32 {
+    let mut signal = 0;
+    // Safe: both pointers are to values that outlive the call.
+    while unsafe { libc::sigwait(signals, &mut signal) } != 0 {}
+    signal
+}

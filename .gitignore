@@ -37,3 +37,4 @@ demo-orders-backup-*.json
 # trade-order-data.json is an intentionally synthetic seed in this export only.
 .lint/
 node_modules
+server-rs/target/

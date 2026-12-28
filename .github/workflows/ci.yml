@@ -37,6 +37,41 @@ jobs:
           OTS_TEST_CONCURRENCY: 2
           OTS_TEST_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
 
+  # The backend in Rust that is to replace mac-app/*.js, not in the app yet (server-rs/PORTING.md). Compared with the Node
+  # server for what is ported so far; requests to the rest are skipped on both sides (--partial).
+  server-rs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      # The compiler named in rust-toolchain.toml comes with the first call.
+      - run: cargo clippy --locked --all-targets -- -D warnings
+        working-directory: server-rs
+      - run: cargo test --locked
+        working-directory: server-rs
+      - run: cargo build --locked --release --bins --examples
+        working-directory: server-rs
+      - name: Licences and sources of what the program is made of
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: server-rs/Cargo.toml
+          command: check licenses bans sources
+      - name: Single functions against Node, in four time zones
+        run: |
+          for zone in UTC America/New_York Asia/Shanghai Australia/Lord_Howe; do
+            TZ=$zone node scripts/rust-modules-diff.js --seed "$GITHUB_RUN_NUMBER" --random 5000
+          done
+      # Not yet: "broken start" (imports the JSON file of older versions, R4), "whatsapp" (R2).
+      - name: The whole program against Node
+        run: >-
+          node scripts/server-diff.js --partial guard settings carriers empty save renewals backups tasks costs feishu laicai
+          upgrade "interrupted restore" "two servers"
+        env:
+          OTS_SERVER_BIN: ${{ github.workspace }}/server-rs/target/release/ots-server
+
   # The app's engine. Every test that opens a browser runs once more in Playwright's WebKit on macOS
   # (WebKit's Mac port) instead of Chromium. It is not the app's window: see scripts/helpers/use-webkit.js.
   #
@@ -149,6 +184,11 @@ jobs:
           retention-days: 7
       - run: node scripts/check-release.js --app mac-app/TradeOrderSystem.app
         if: matrix.shard == 1
+      # Also here and not in a job of its own: see the limit of 5 macOS jobs above.
+      - name: The Rust backend builds for Apple silicon and passes its tests
+        if: matrix.shard == 2
+        run: cargo test --locked && cargo build --locked --release && file target/release/ots-server | grep arm64
+        working-directory: server-rs
       # --dmg as well: the dmg step only ran in the release, so a dmg that does not fit (run 77, V3.155) showed up after the merge.
       - name: Small update package rebuilds the same app; the dmg builds
         if: matrix.shard == 1

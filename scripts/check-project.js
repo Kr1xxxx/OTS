@@ -131,6 +131,10 @@ assert.ok(waMainScripts.indexOf('wa-config.js') === 0 && waMainScripts.includes(
 const wordingProblems = require('./helpers/wording-check').checkWording(root);
 assert.deepEqual(wordingProblems, [], `旧叫法（见 docs/glossary.md）：\n${wordingProblems.join('\n')}`);
 
+// The backend exists twice until the port to Rust is finished: a ported file and its Rust twin change together.
+const portedProblems = require('./rust-ported').portedProblems();
+assert.deepEqual(portedProblems, [], portedProblems.join('\n'));
+
 // Notes waiting for the next release must be short enough for the update dialog; a bad one would
 // otherwise only fail on main, in the release workflow.
 const noteProblems = require('./prepare-release').checkPendingNotes(root);

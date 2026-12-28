@@ -308,6 +308,34 @@ async function startStandIn(name, sides, handler) {
   return () => servers.forEach(server => { server.closeAllConnections(); server.close(); });
 }
 
+// Raw answers without what may differ between two servers: the date, and whether a body comes in chunks or with its length.
+function withoutFraming(bytes) {
+  let rest = bytes;
+  let out = '';
+  while (rest.startsWith('HTTP/')) {
+    const end = rest.indexOf('\r\n\r\n');
+    if (end < 0) break;
+    const head = rest.slice(0, end);
+    rest = rest.slice(end + 4);
+    const length = /^content-length: (\d+)$/im.exec(head);
+    let body = '';
+    if (/^transfer-encoding: chunked$/im.test(head)) {
+      for (let size = 1; size > 0;) {
+        const line = /^([0-9a-f]+)\r\n/i.exec(rest);
+        if (!line) break;
+        size = parseInt(line[1], 16);
+        body += rest.slice(line[0].length, line[0].length + size);
+        rest = rest.slice(line[0].length + size + 2);
+      }
+    } else if (length) {
+      body = rest.slice(0, Number(length[1]));
+      rest = rest.slice(body.length);
+    }
+    out += `${head.split('\r\n').filter(line => !FRAMING_HEADERS.has(line.split(':')[0].toLowerCase())).join('\r\n')}\r\n\r\n${body}`;
+  }
+  return out + rest;
+}
+
 function firstDifference(a, b) {
   let at = 0;
   while (at < a.length && a[at] === b[at]) at++;
@@ -317,14 +345,15 @@ function firstDifference(a, b) {
 
 // What the scripts in server-diff-scenarios.js are written with.
 class Pair {
-  constructor({ scenario, bins, root, hit, show }) {
+  constructor({ scenario, bins, root, hit, show, partial = false }) {
     this.sides = bins.map((bin, index) => new Side('ab'[index], bin, root, scenario.env || {}));
     this.hit = hit;
     this.show = show;
     this.differences = [];
     this.steps = 0;
     this.standIns = [];
-    this.outputSeen = 0;
+    this.partial = partial;
+    this.skipped = 0;
   }
   each(work) { return Promise.all(this.sides.map(work)); }
   compare(what, a, b) {
@@ -355,12 +384,13 @@ class Pair {
     this.hit.add(route);
     if (input.fresh) await this.freshSecond();
     const label = input.label || `${++this.steps}. ${input.method || 'GET'} ${typeof input.path === 'string' ? input.path.slice(0, 100) : '(path of the side)'}`;
-    const answers = await this.each(async side => {
+    const answers = await this.ask(async side => {
       const own = key => (typeof input[key] === 'function' ? input[key](side) : input[key]);
       const ready = { ...input, path:own('path'), body:own('body'), headers:own('headers') };
       input.before?.(side);
       try { return await side.request(ready); } catch (error) { return { json:null, lines:[`no answer: ${error.code || error.message}`] }; }
     });
+    if (!answers) return [null, null];
     const [a, b] = answers.map(answer => answer.lines);
     if (this.show) this.show(`${label}\n    ${a[0]} ${a.at(-1).slice(0, 300)}`);
     if (!input.quiet) a.forEach((line, at) => this.compare(label, line, b[at] ?? '(missing)'));
@@ -371,6 +401,7 @@ class Pair {
   post(target, body = {}, more = {}) { return this.request({ method:'POST', path:target, body, ...more }); }
   // Asks until the answer passes (background work), then compares that answer.
   async until(target, test, label = target) {
+    if (this.partial && !await this.ask(side => side.request({ path:target }))) return [null, null];
     await this.each(async side => {
       for (let tries = 0; tries < 400; tries++) {
         const { json } = await side.request({ path:target });
@@ -402,17 +433,27 @@ class Pair {
     };
     return this.request({ path:'/api/storage-usage', before:side => { side.values.extraBlocks = extra(side); }, adjust:(answer, side) => {
       const { database, backups } = side.values.extraBlocks;
+      if (!answer.database) return;
       answer.database.bytes -= database;
       answer.backups.bytes -= backups;
       answer.total -= database + (answer.backups.otherDisk ? 0 : backups);
     } });
+  }
+  // Asks both. While the second program is still being written (`partial`) it is asked first, and what it answers with
+  // "not ported yet" the first one is not asked at all: its data would run ahead. Then there is no answer (null).
+  async ask(work) {
+    if (!this.partial) return this.each(work);
+    const [a, b] = this.sides;
+    const second = await work(b);
+    if (second.lines?.[0].startsWith('501 ')) { this.skipped += 1; return null; }
+    return [await work(a), second];
   }
   // Bytes as they are, for requests no client library would send.
   async raw(text, label) {
     const [a, b] = await this.each(side => new Promise(resolve => {
       const socket = net.connect(side.port, '127.0.0.1', () => socket.write(text.replaceAll('<port>', String(side.port)).replaceAll('<token>', token)));
       let answer = '';
-      const done = () => { clearTimeout(timer); socket.destroy(); resolve(side.normalize(answer.replace(/^date: .*\r\n/im, ''))); };
+      const done = () => { clearTimeout(timer); socket.destroy(); resolve(side.normalize(withoutFraming(answer))); };
       const timer = setTimeout(done, 1500);
       socket.on('data', chunk => { answer += chunk.toString('latin1'); });
       socket.on('close', done);
@@ -474,16 +515,29 @@ class Pair {
 }
 
 // bins: the program of side A and of side B, '' for Node. Returns { differences, steps, ms }; hit collects the routes asked.
-async function runScenario(scenario, { bins = ['', ''], hit = new Set(), keep = false, show = null } = {}) {
+// partial: the program of side B is not finished. Node opens both folders once before the comparison (importing and upgrading
+// old data comes last), and what B does not answer yet is counted in `skipped` instead of compared.
+async function runScenario(scenario, { bins = ['', ''], hit = new Set(), keep = false, show = null, partial = false } = {}) {
   // The real path: on a Mac the temporary folder is behind a link, and some answers name the one, some the other.
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'server-diff-')));
   const started = Date.now();
-  const pair = new Pair({ scenario, bins, root, hit, show });
+  const pair = new Pair({ scenario, bins, root, hit, show, partial });
   try {
     if (scenario.prepare) await scenario.prepare(pair);
     if (scenario.seed) pair.files(scenario.seed);
+    if (partial) {
+      const [, second] = pair.sides;
+      second.bin = '';
+      await pair.start();
+      await pair.stop();
+      pair.sides.forEach(side => { side.output = ''; });
+      second.bin = bins[1];
+    }
     await pair.start();
-    await scenario.run(pair);
+    try { await scenario.run(pair); } catch (error) {
+      if (!pair.skipped) throw error;
+      pair.brokeOff = `${error.message} after ${pair.steps} steps: it needs an answer that was skipped`;
+    }
     await pair.stop();
     await pair.snapshot('the end');
     pair.finish();
@@ -493,7 +547,7 @@ async function runScenario(scenario, { bins = ['', ''], hit = new Set(), keep = 
     await pair.close();
     if (!keep) fs.rmSync(root, { recursive:true, force:true });
   }
-  return { differences:pair.differences, steps:pair.steps, ms:Date.now() - started, ...(keep ? { root } : {}) };
+  return { differences:pair.differences, steps:pair.steps, skipped:pair.skipped, brokeOff:pair.brokeOff || '', ms:Date.now() - started, ...(keep ? { root } : {}) };
 }
 
 // The routes server.js answers, read from its code: 'GET /api/data', …

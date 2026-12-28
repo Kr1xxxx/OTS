@@ -1,0 +1,22 @@
+{
+  "request-guard.js": {
+    "rust": "guard.rs",
+    "sha256": "1b2bca92482802eab9bca1c904ddc680fa14a94ea6b2c64a53a0210eb218e859"
+  },
+  "instance-lock.js": {
+    "rust": "lock.rs",
+    "sha256": "fbe78c2d46913bb059daa7357f749d8468233be9b03b9f35b52229da2447205b"
+  },
+  "http-error.js": {
+    "rust": "error.rs",
+    "sha256": "8d474c02e3135be1ce89d8dfe67e4bb1b23767f9adb970ea008224516d71f7eb"
+  },
+  "ui-prefs.js": {
+    "rust": "ui_prefs.rs",
+    "sha256": "3b771ca713579d2ab8c077f0630589abab5639e21ecbb0392b2e9d56e1b81421"
+  },
+  "file-store.js": {
+    "rust": "file_store.rs",
+    "sha256": "980c4b2f3d5ecb924883d816dd9bc983178457f6bff1092da62e33c037653e15"
+  }
+}

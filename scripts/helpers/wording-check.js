@@ -56,7 +56,7 @@ function findOldWords(source) {
   return found;
 }
 
-// 要检查的文件：页面、mac-app 里随软件发出去的 .js、Mac 外壳的 Swift。
+// 要检查的文件：页面、mac-app 里随软件发出去的 .js、Mac 外壳的 Swift、Rust 后台。
 function wordingFiles(root) {
   const files = ['trade-order-system.html'];
   const serverDir = path.join(root, 'mac-app');
@@ -64,10 +64,10 @@ function wordingFiles(root) {
   const walk = dir => {
     for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes:true })) {
       const rel = `${dir}/${entry.name}`;
-      if (entry.isDirectory()) { if (entry.name !== '.build') walk(rel); } else if (entry.name.endsWith('.swift')) files.push(rel);
+      if (entry.isDirectory()) { if (entry.name !== '.build') walk(rel); } else if (/\.(swift|rs)$/.test(entry.name)) files.push(rel);
     }
   };
-  if (fs.existsSync(path.join(root, 'mac-app/native'))) walk('mac-app/native');
+  for (const dir of ['mac-app/native', 'server-rs/src']) if (fs.existsSync(path.join(root, dir))) walk(dir);
   return files;
 }
 

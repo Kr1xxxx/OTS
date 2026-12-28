@@ -30,6 +30,11 @@ impl Tinify {
         Tinify { key_file, endpoint }
     }
 
+    pub fn from_env(secrets_dir: &str) -> Tinify {
+        let endpoint = std::env::var("TRADE_TINIFY_ENDPOINT").ok().filter(|endpoint| !endpoint.is_empty());
+        Tinify::new(node::join(secrets_dir, "tinypng-api-key"), endpoint.unwrap_or_else(|| "https://api.tinify.com/shrink".into()))
+    }
+
     fn key(&self) -> String {
         let set = std::env::var_os("TINIFY_API_KEY").map(|key| key.to_string_lossy().into_owned()).unwrap_or_default();
         if !js_trim(&set).is_empty() {

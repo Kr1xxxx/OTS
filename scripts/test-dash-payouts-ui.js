@@ -38,6 +38,8 @@ const { myTasksPage } = require('./helpers/my-tasks-page');
     await page.evaluate(() => setPage('dashboard'));
     await h.endsOn(meta, '接下来 30 天 · 3 笔 · 费用没读出来');
     // 再进来时重试，读出来了就补上。
+    // 失败的那次可能读了两遍；第二遍还没回来时进页面不会重试，字就一直留着。
+    await page.waitForFunction(() => !costState.loading);
     down.costs = false;
     await page.evaluate(() => { setPage('my-tasks'); setPage('dashboard'); });
     // 25 美元 × 7 = 175；代理 3 × 30 天 = 90；合计 30 + 90 + 175 + 18000 + 36000。

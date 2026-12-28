@@ -31,7 +31,7 @@ fn main() {
         options.headers.push(("Authorization", format!("Bearer {}", "L".repeat(43))));
         request_json(&format!("{laicai}{name}"), &options)
     };
-    let sync = LaicaiSync::start(storage.clone(), Attachments::new(&folder, 1), timing, Box::new(send));
+    let sync = LaicaiSync::start(storage.clone(), Attachments::new(&folder), timing, Box::new(send));
     let trial: Arc<Mutex<Option<Result<Obj>>>> = Arc::default();
     let (mut opened, mut kept) = (String::new(), None);
     for line in std::io::stdin().lines() {

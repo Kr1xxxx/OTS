@@ -38,7 +38,7 @@ jobs:
           OTS_TEST_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
 
   # The backend in Rust that is to replace mac-app/*.js, not in the app yet (server-rs/PORTING.md). Compared with the Node
-  # server for what is ported so far; requests to the rest are skipped on both sides (--partial).
+  # server: single functions with random input, then the whole program, every scenario and a random one.
   server-rs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -68,11 +68,8 @@ jobs:
         run: node scripts/test-laicai-sync.js
         env:
           OTS_RUST_EXAMPLES: ${{ github.workspace }}/server-rs/target/release/examples
-      # Not yet: "broken start" (imports the JSON file of older versions, R4).
       - name: The whole program against Node
-        run: >-
-          node scripts/server-diff.js --partial --random 400 guard settings carriers empty save renewals backups tasks costs
-          feishu laicai ai whatsapp upgrade "interrupted restore" "two servers"
+        run: node scripts/server-diff.js --random 400
         env:
           OTS_SERVER_BIN: ${{ github.workspace }}/server-rs/target/release/ots-server
 

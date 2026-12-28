@@ -3,8 +3,9 @@
 use crate::error::{Error, Result};
 use crate::js::{JsStr, Maybe, Obj, Value};
 use rusqlite::types::{Assign, ValueRef};
-use rusqlite::{Connection, ToSql, params_from_iter};
+use rusqlite::{Connection, OpenFlags, ToSql, params_from_iter};
 use std::borrow::Cow;
+use std::time::Duration;
 
 pub struct Db(Connection);
 
@@ -61,8 +62,18 @@ pub type Row = Obj;
 
 impl Db {
     pub fn open(file: &str) -> Result<Db> {
-        let connection = Connection::open(file)?;
+        Db::from(Connection::open(file)?)
+    }
+
+    /// For a backup: it is only looked at.
+    pub fn open_read_only(file: &str) -> Result<Db> {
+        Db::from(Connection::open_with_flags(file, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX)?)
+    }
+
+    fn from(connection: Connection) -> Result<Db> {
         connection.set_prepared_statement_cache_capacity(64);
+        // As in Node, a database someone else holds is an error at once until the schema says how long to wait.
+        connection.busy_timeout(Duration::ZERO)?;
         Ok(Db(connection))
     }
 
@@ -136,7 +147,8 @@ fn column(value: ValueRef) -> Result<Value> {
         }
         ValueRef::Integer(number) => Value::Num(number as f64),
         ValueRef::Real(number) => Value::Num(number),
-        ValueRef::Text(bytes) => Value::Str(JsStr::from_utf8_lossy(bytes)),
+        // As node:sqlite reads it: a text ends at its first NUL, though the database holds all of it.
+        ValueRef::Text(bytes) => Value::Str(JsStr::from_utf8_lossy(bytes.split(|byte| *byte == 0).next().unwrap_or_default())),
         ValueRef::Blob(_) => return Err(Error::new("a table of the app holds no binary values")),
     })
 }

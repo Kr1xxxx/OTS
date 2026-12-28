@@ -9,8 +9,8 @@ request that ports a line ticks it, and the file goes away together with the Nod
 | R0 | Tests can run against either program; `scripts/server-diff.js`; this list | done |
 | R1 | The program: HTTP, request guard, login gate, page, attachments, lock, start and stop, database open | done |
 | R2 | The stores, the settings, the WhatsApp host | done |
-| R3 | Everything that goes out: carriers, exchange rates, Feishu, AI, TinyPNG, 来财 | |
-| R4 | State: read, save, attachments, backups, restore, export, migrations | |
+| R3 | Everything that goes out: carriers, exchange rates, Feishu, AI, TinyPNG, 来财 | done |
+| R4 | State: read, save, attachments, backups, restore, export, migrations | done |
 | R5 | Gate: every server test and the comparison run against the Rust program in CI | |
 | R6 | First release: Rust runs, Node is still in the app and takes over when Rust does not start | |
 | R7 | Second release, a week or more later: Node leaves the app | |
@@ -23,16 +23,12 @@ request that ports a line ticks it, and the file goes away together with the Nod
   answer (status, headers, body), every cell of the database with its storage class, every file with its permissions,
   what each printed and what each sent out. With `OTS_SERVER_BIN=<program>` the second one is that program; a step is
   done when its scenarios report nothing. `scripts/test-server-diff.js` runs Node against Node in `npm test`.
-- Before the last step not every route is there: the program answers 501, and `--partial` leaves such a request out on both
-  sides. A fresh folder is prepared by the Node server first, because the first start imports a JSON file (R4).
 - `node scripts/rust-modules-diff.js` calls single functions in both programs with fixed and random arguments. It needs
   `cargo build --release --examples`. A new function that imitates JavaScript gets its line in
   `scripts/helpers/rust-modules-cases.js`.
 - `server-rs/ported.json` lists the files of `mac-app/` that are ported in full. `npm run check` fails when one of them
   changes: the Rust twin changes in the same pull request, then `node scripts/rust-ported.js --write`.
 - `OTS_SERVER_BIN=<program> npm test` runs the server tests against the program (`scripts/helpers/start-server.js`).
-- `ported.json` has no entry for a file that is ported in part (`server.js`): a change to what is ported there raises nothing
-  but the comparison.
 - R6: the program goes into `Contents/Resources` of the app or below. From `Contents/MacOS` it does not find the page, takes
   itself for a server started by hand and asks for no login.
 - The program is started with the word `server.js` as an argument it ignores. The instance lock takes a process for a
@@ -46,6 +42,9 @@ request that ports a line ticks it, and the file goes away together with the Nod
 - **Numbers in SQLite.** `node:sqlite` binds every JavaScript number as REAL: 5 in a TEXT column is `'5.0'`, in a column
   without a type it is real 5.0. Read back, integers are integers.
 - **`Number(x)`** takes `' 12.5 '`, `'0x10'`, `'1e3'`, `''`, `null`, `true`, `[7]`; refuses `'1,200'`, `'1_000'`, `'５'`.
+- **Sizes of databases.** Two versions of SQLite pack the same rows differently: 3.55 (in the Rust program) keeps a whole number in
+  a REAL column small after an `UPDATE`, 3.54 (in Node 22) writes 8 bytes. The values are the same, a file can be a page longer.
+  The comparison therefore checks a size in an answer against the file it is about.
 - **Rounding.** `(0.125).toFixed(2)` is `0.13`, `Math.round(-2.5)` is `-2`; the double is what counts, not its text.
 - **Strings** count in UTF-16 units: `.length`, `.slice`, `<`, `.sort()`. `.trim()` takes U+FEFF and leaves U+0085.
   `toLowerCase()` turns `İ` into two characters.
@@ -79,11 +78,12 @@ fail, their reasons come in the order of the list and not in the order in which 
 refused with OpenSSL's first words, without the list of names. lark-cli gets the PATH of this server without Node's own folder
 in front. The order sync settles an order without a usable id in the background and not before the answer to the switch.
 
+In R4: a `backup-meta.json` that says `null` counts as none, where Node answers 500. An attachment address that begins with three
+slashes or more is refused as in Node, some with another sentence.
+
 Not covered by the comparison: the order of the orders in `GET /api/laicai-sync` (newest change first, then by id) and in one
 call to 来财, because rows of one batch differ by a millisecond or not at all. `scripts/test-laicai-sync.js` holds the clock
 and checks it; with `OTS_RUST_EXAMPLES=<folder>` that test drives the Rust sync (`examples/laicai_sync.rs`).
-
-While saving is not ported, scenarios marked `nodeSaves` let Node do the saves in both folders; side B then starts again as Rust.
 
 ## Before the first release with Rust (R5)
 
@@ -169,27 +169,30 @@ While saving is not ported, scenarios marked `nodeSaves` let Node do the saves i
 
 ### R4
 
-A restore puts another database in place: `Storage.prepared` remembers by name which stores have had their upgrades, so it has
-to be emptied there, or an old backup is used without them.
+A restore puts another database in place: `Storage.prepared` remembers by name which stores have had their upgrades, so
+`open_file` empties it, or an old backup would be used without them (scenarios "old versions").
 
-- [ ] `POST /api/attachments`
-- [ ] `POST /api/backup-before-change`
-- [ ] `POST /api/backup-preview`
-- [ ] `GET/POST /api/backup-settings`
-- [ ] `GET /api/backups`
-- [ ] `POST /api/check-attachments`
-- [ ] `POST /api/choose-backup-folder`
-- [ ] `GET /api/data`
-- [ ] `POST /api/delete-attachments`
-- [ ] `POST /api/export-file`
-- [ ] `POST /api/manual-backup`
-- [ ] `POST /api/open-attachment-folder`
-- [ ] `POST /api/open-data-folder`
-- [ ] `POST /api/open-url`
-- [ ] `POST /api/restore-backup`
+`scripts/fixtures/old-databases/` holds what each release since V3.85 with other tables left behind, one file per version of the
+tables, made by those releases themselves (`scripts/make-old-databases.js`).
+
+- [x] `POST /api/attachments`
+- [x] `POST /api/backup-before-change`
+- [x] `POST /api/backup-preview`
+- [x] `GET/POST /api/backup-settings`
+- [x] `GET /api/backups`
+- [x] `POST /api/check-attachments`
+- [x] `POST /api/choose-backup-folder`
+- [x] `GET /api/data`
+- [x] `POST /api/delete-attachments`
+- [x] `POST /api/export-file`
+- [x] `POST /api/manual-backup`
+- [x] `POST /api/open-attachment-folder`
+- [x] `POST /api/open-data-folder`
+- [x] `POST /api/open-url`
+- [x] `POST /api/restore-backup`
 - [x] `GET /api/revision`
-- [ ] `POST /api/save`
-- [ ] `GET /api/storage-usage`
+- [x] `POST /api/save`
+- [x] `GET /api/storage-usage`
 
 ## Environment variables
 
@@ -208,10 +211,10 @@ to be emptied there, or an old backup is used without them.
 - [x] `TRADE_APP_EXIT_WITH_PARENT` (server.js)
 - [x] `TRADE_APP_NO_OPEN` (server.js)
 - [x] `TRADE_APP_PORT` (server.js)
-- [ ] `TRADE_ATTACHMENT_CLEANUP_DELAY_MS` (server.js)
-- [ ] `TRADE_ATTACHMENT_CLEANUP_GAP_MS` (server.js)
-- [ ] `TRADE_EXPORT_DIR` (server.js)
-- [ ] `TRADE_EXPORT_NO_REVEAL` (server.js)
+- [x] `TRADE_ATTACHMENT_CLEANUP_DELAY_MS` (server.js)
+- [x] `TRADE_ATTACHMENT_CLEANUP_GAP_MS` (server.js)
+- [x] `TRADE_EXPORT_DIR` (server.js)
+- [x] `TRADE_EXPORT_NO_REVEAL` (server.js)
 - [x] `TRADE_INSTANCE_NONCE` (server.js)
 - [x] `TRADE_LAICAI_SYNC_DELAY_MS` (server.js)
 - [x] `TRADE_LAICAI_URL` (server.js)
@@ -220,7 +223,7 @@ to be emptied there, or an old backup is used without them.
 - [x] `TRADE_LOGIN_REQUIRED` (server.js)
 - [x] `TRADE_RATES_OFFLINE` (server.js)
 - [x] `TRADE_TINIFY_ENDPOINT` (server.js)
-- [ ] `OTS_TEST_RENAME_FAULT`, `OTS_TEST_CLOCK_OFFSET` (tests only: `scripts/helpers/rename-fault.js`, `scripts/helpers/shift-clock.js`)
+- [x] `OTS_TEST_RENAME_FAULT`, `OTS_TEST_CLOCK_OFFSET` (tests only: `scripts/helpers/rename-fault.js`, `scripts/helpers/shift-clock.js`)
 
 ## Tables
 
@@ -230,11 +233,11 @@ to be emptied there, or an old backup is used without them.
 - [x] `laicai_sync_orders` (laicai-sync.js)
 - [x] `my_tasks` (my-task-store.js)
 - [x] `my_task_columns` (my-task-store.js)
-- [ ] `metadata` (server.js)
-- [ ] `orders` (server.js)
-- [ ] `customers` (server.js)
+- [x] `metadata` (server.js)
+- [x] `orders` (server.js)
+- [x] `customers` (server.js)
 - [x] `tracking_lookups` (server.js)
-- [ ] `app_state` (server.js)
+- [x] `app_state` (server.js)
 - [x] `notification_deliveries` (server.js)
 - [x] `subscriptions` (subscription-store.js)
 - [x] `subscription_deletions` (subscription-store.js)
@@ -244,26 +247,26 @@ to be emptied there, or an old backup is used without them.
 
 ## Files in the data folder
 
-- [ ] `trade-order-system.sqlite` (WAL), `sqlite-storage.json` (which database belongs here), `migration-error.json`
-- [ ] `trade-order-data.json` (read once, before SQLite), `migration-archive/`
+- [x] `trade-order-system.sqlite` (WAL), `sqlite-storage.json` (which database belongs here), `migration-error.json`
+- [x] `trade-order-data.json` (read once, before SQLite), `migration-archive/`
 - [x] `server.lock`
-- [ ] `attachments/<order>/<name>`, `-thumb` copies
-- [ ] `backups/` or the chosen folder: `trade-order-data-<stamp>[-<database>][-before-<reason>][-<n>].sqlite`, `.sqlite.partial`,
+- [x] `attachments/<order>/<name>`, `-thumb` copies
+- [x] `backups/` or the chosen folder: `trade-order-data-<stamp>[-<database>][-before-<reason>][-<n>].sqlite`, `.sqlite.partial`,
       `.sqlite.attachments/`, `.sqlite.missing.json`; `backup-settings.json`, `backup-meta.json`
-- [ ] `restore-pending.json`, `restore-committed.json` and the files they name
+- [x] `restore-pending.json`, `restore-committed.json` and the files they name
 - [x] `ai-settings.json`, `tracking-settings.json`, `pi-settings.json`, `feishu-settings.json`, `ui-prefs.json`, `ai-usage.json`,
       `daily-brief.json`
 - [x] `exchange-rates-cache.json`, `usd-cny-rate-cache.json`, `try-cny-rate-cache.json`
 - [x] `secrets/`: `ai-api-key`, `tinypng-api-key`, `tracking-credentials.json`, `company-login.json`
-- [ ] Exports go to the Downloads folder or `TRADE_EXPORT_DIR`
+- [x] Exports go to the Downloads folder or `TRADE_EXPORT_DIR`
 - [x] `ots-feishu-*`, a folder in the system's temporary one, for what lark-cli reads
 
 ## Timers
 
 - [x] The app that started the server is gone: looked at every 2 s (`server.js`)
 - [x] Stopping: connections closed after 1 s, forced exit after 5 s (`server.js`)
-- [ ] Pictures nobody uses: after a delay, then one backup at a time (`server.js`, `attachment-cleanup.js`)
-- [ ] Choosing a folder: 180 s (`server.js`)
+- [x] Pictures nobody uses: after a delay, then one backup at a time (`server.js`, `attachment-cleanup.js`)
+- [x] Choosing a folder: 180 s (`server.js`)
 - [x] The daily brief: looked at every 20 s (`daily-brief.js`)
 - [x] The order sync: after a save, after a failure, every 5 minutes (`laicai-sync.js`)
 - [x] lark-cli: `OTS_LARK_TIMEOUT_MS` (`feishu-notify.js`)
@@ -271,7 +274,7 @@ to be emptied there, or an old backup is used without them.
 
 ## Programs it starts
 
-- [ ] `/usr/bin/osascript` (choose a folder), `/usr/bin/open` (folders, links)
+- [x] `/usr/bin/osascript` (choose a folder), `/usr/bin/open` (folders, links)
 - [x] `ps` (who holds the lock)
 - [x] `lark-cli`, and Node when lark-cli came through npm and is a script: the Node beside it, else one of the PATH or the usual folders
 - [x] `sips` (a picture Feishu does not take)
@@ -721,145 +724,145 @@ The words after a name say what it does that JavaScript and Rust do differently 
 
 **`customer-ids.js`** (137 lines)
 
-- [ ] `validCustomerId`: regex
-- [ ] `newCustomerId`
-- [ ] `isRecord`
-- [ ] `fillCustomerIds`: sort
-- [ ] `fillCustomerIdsInDatabase`: json, sql
-- [ ] `databaseNeedsCustomerIds`: json, sql
-- [ ] `addCustomerIdsOnce`: regex, sql
-- [ ] `customerRenamesById`
-- [ ] `namesById`
+- [x] `validCustomerId`: regex
+- [x] `newCustomerId`
+- [x] `isRecord`
+- [x] `fillCustomerIds`: sort
+- [x] `fillCustomerIdsInDatabase`: json, sql
+- [x] `databaseNeedsCustomerIds`: json, sql
+- [x] `addCustomerIdsOnce`: regex, sql
+- [x] `customerRenamesById`
+- [x] `namesById`
 
 **`state-diff.js`** (56 lines)
 
-- [ ] `payloadCounts`
-- [ ] `orderIndexById`
-- [ ] `diffStateData`
-- [ ] `payments`
-- [ ] `strip`: json
-- [ ] `profile`: slice, json
+- [x] `payloadCounts`
+- [x] `orderIndexById`
+- [x] `diffStateData`
+- [x] `payments`
+- [x] `strip`: json
+- [x] `profile`: slice, json
 
 **`backup-names.js`** (56 lines)
 
-- [ ] `parseBackupName`: number, date, slice, regex
-- [ ] `isOtsBackupFile`: regex
-- [ ] `timestamp`: date
-- [ ] `pad`: slice
-- [ ] `backupsToRotate`: number, date, sort, slice
+- [x] `parseBackupName`: number, date, slice, regex
+- [x] `isOtsBackupFile`: regex
+- [x] `timestamp`: date
+- [x] `pad`: slice
+- [x] `backupsToRotate`: number, date, sort, slice
 
 **`backup-attachments.js`** (65 lines)
 
-- [ ] `sameAttachment`
-- [ ] `createAttachmentCopier`
-- [ ] `place`: file
+- [x] `sameAttachment`
+- [x] `createAttachmentCopier`
+- [x] `place`: file
 
 **`attachment-cleanup.js`** (68 lines)
 
-- [ ] `ordersOf`
-- [ ] `localUrl`
-- [ ] `attachmentKey`
-- [ ] `compressedSuccessors`
-- [ ] `replacedOriginalUrls`
+- [x] `ordersOf`
+- [x] `localUrl`
+- [x] `attachmentKey`
+- [x] `compressedSuccessors`
+- [x] `replacedOriginalUrls`
 
 **`storage-usage.js`** (176 lines)
 
-- [ ] `diskBytes`
-- [ ] `lstat`: file
-- [ ] `walk`: file
-- [ ] `folderBytes`
-- [ ] `inside`
-- [ ] `measureStorage`: date, file
-- [ ] `isThumb`: sort, slice, regex, file
-- [ ] `ownName`: regex
+- [x] `diskBytes`
+- [x] `lstat`: file
+- [x] `walk`: file
+- [x] `folderBytes`
+- [x] `inside`
+- [x] `measureStorage`: date, file
+- [x] `isThumb`: sort, slice, regex, file
+- [x] `ownName`: regex
 
 ### `server.js`: R1 (start, lock, database, stop), R4 (state, attachments, backups), each route with its step
 
 **`server.js`** (2256 lines)
 
-- [ ] `(top of the file)`: number, date, trim, slice, regex, file
-- [ ] `feishuConfig`: number
+- [x] `(top of the file)`: number, date, trim, slice, regex, file
+- [x] `feishuConfig`: number
 - [x] `loadBackupSettings`: trim, file
 - [x] `prepareBackupDir`: file
-- [ ] `setBackupDir`: trim, file
-- [ ] `inside`: json, file
-- [ ] `chooseBackupFolder`: trim, regex
-- [ ] `exportDirectory`
-- [ ] `safeExportName`: trim, regex
-- [ ] `exportContent`: slice, regex
-- [ ] `writeExportFile`: slice, file
+- [x] `setBackupDir`: trim, file
+- [x] `inside`: json, file
+- [x] `chooseBackupFolder`: trim, regex
+- [x] `exportDirectory`
+- [x] `safeExportName`: trim, regex
+- [x] `exportContent`: slice, regex
+- [x] `writeExportFile`: slice, file
 - [x] `ensureStorage`: file
 - [x] `loadBackupSettingsOnce`
-- [ ] `emptyDataPayload`: date
-- [ ] `stripUnsafeAttachmentLinks`: regex
+- [x] `emptyDataPayload`: date
+- [x] `stripUnsafeAttachmentLinks`: regex
 - [x] `openDetached`
-- [ ] `normalizeDataPayload`: date
-- [ ] `stateCounts`
+- [x] `normalizeDataPayload`: date
+- [x] `stateCounts`
 - [x] `metadataValue`: sql
 - [x] `setMetadata`: sql
 - [x] `createDatabaseSchema`: regex, sql
-- [ ] `orderMoneyValue`: number, slice, json
-- [ ] `writeStateToDatabase`: number, date, trim, slice, regex, json, sql
-- [ ] `readStateFromDatabase`: sort, json, sql
-- [ ] `meta`: date, sql
+- [x] `orderMoneyValue`: number, slice, json
+- [x] `writeStateToDatabase`: number, date, trim, slice, regex, json, sql
+- [x] `readStateFromDatabase`: sort, json, sql
+- [x] `meta`: date, sql
 - [x] `databaseIntegrity`: date, sql
 - [x] `recentDatabaseIntegrity`: date
 - [x] `databaseCounts`: number, sql
-- [ ] `archiveMigrationSource`: date, file
+- [x] `archiveMigrationSource`: date, file
 - [x] `hasPriorSqliteEvidence`: file
 - [x] `writeStorageMarker`: date, json, file
-- [ ] `initializeStorage`: number, date, json, file
-- [ ] `giveCustomersIds`: number
-- [ ] `readCurrentPayload`
+- [x] `initializeStorage`: number, date, json, file
+- [x] `giveCustomersIds`: number
+- [x] `readCurrentPayload`
 - [x] `currentStorageRevision`: number
-- [ ] `readCurrentPayloadWithRevision`: regex, sql
+- [x] `readCurrentPayloadWithRevision`: regex, sql
 - [x] `friendlySaveError`: regex
-- [ ] `saveCurrentPayload`
-- [ ] `safeFilePart`: slice, case, regex
-- [ ] `extensionForMime`: regex
-- [ ] `availableFileName`: file
-- [ ] `parseImageDataUrl`: case, regex
-- [ ] `attachmentPublicUrl`: slice
+- [x] `saveCurrentPayload`
+- [x] `safeFilePart`: slice, case, regex
+- [x] `extensionForMime`: regex
+- [x] `availableFileName`: file
+- [x] `parseImageDataUrl`: case, regex
+- [x] `attachmentPublicUrl`: slice
 - [x] `attachmentTargetFromUrl`: regex
-- [ ] `saveAttachmentImage`: slice, file
-- [ ] `collectAttachmentRefs`: file
-- [ ] `cleanupOrphanAttachments`: date, file
-- [ ] `walk`: file
-- [ ] `backupOrders`: json, sql
-- [ ] `removeReplacedOriginals`: slice, file
-- [ ] `removeEmptyDirsUnder`: number, file
-- [ ] `cleanupReplacedOriginals`: file
-- [ ] `scheduleOrphanAttachmentCleanup`: date
-- [ ] `backupAttachmentRefs`: json, sql
-- [ ] `retainedAttachmentRefs`: file
-- [ ] `previousBackupAttachmentsDir`: sort, file
-- [ ] `removeStaleBackupStaging`: date, regex, file
-- [ ] `copyBackupAttachments`: file
-- [ ] `missingAttachmentReport`: trim, json, sql, file
-- [ ] `missingAttachmentMessage`: slice
-- [ ] `friendlyStorageError`: regex
-- [ ] `databaseTag`: slice, case, regex, sql
-- [ ] `removeBackupFiles`: file
-- [ ] `createBackup`: date, regex, json, sql, file
-- [ ] `subscriptionStore`
-- [ ] `costStore`
-- [ ] `myTaskStore`
-- [ ] `costCount`
-- [ ] `automaticBackup`
-- [ ] `backupSummary`: number, sort, file
-- [ ] `storageUsage`
-- [ ] `noteThumbs`: trim, regex
-- [ ] `resolveBackupFile`: file
-- [ ] `tableCount`: number, sql
-- [ ] `listBackups`: number, sort, file
-- [ ] `openBackupReadOnly`: slice, sql
-- [ ] `backupPreview`: number, file
-- [ ] `restoreAttachmentStat`: slice, file
-- [ ] `attachmentDigest`: file
-- [ ] `mergeBackupAttachments`: file
-- [ ] `finishRestoreJournal`: regex, file
-- [ ] `restoreFromBackup`: number, date, json, sql, file
-- [ ] `checkAttachmentUrls`: slice, file
-- [ ] `isAllowedTrackingHost`: case
+- [x] `saveAttachmentImage`: slice, file
+- [x] `collectAttachmentRefs`: file
+- [x] `cleanupOrphanAttachments`: date, file
+- [x] `walk`: file
+- [x] `backupOrders`: json, sql
+- [x] `removeReplacedOriginals`: slice, file
+- [x] `removeEmptyDirsUnder`: number, file
+- [x] `cleanupReplacedOriginals`: file
+- [x] `scheduleOrphanAttachmentCleanup`: date
+- [x] `backupAttachmentRefs`: json, sql
+- [x] `retainedAttachmentRefs`: file
+- [x] `previousBackupAttachmentsDir`: sort, file
+- [x] `removeStaleBackupStaging`: date, regex, file
+- [x] `copyBackupAttachments`: file
+- [x] `missingAttachmentReport`: trim, json, sql, file
+- [x] `missingAttachmentMessage`: slice
+- [x] `friendlyStorageError`: regex
+- [x] `databaseTag`: slice, case, regex, sql
+- [x] `removeBackupFiles`: file
+- [x] `createBackup`: date, regex, json, sql, file
+- [x] `subscriptionStore`
+- [x] `costStore`
+- [x] `myTaskStore`
+- [x] `costCount`
+- [x] `automaticBackup`
+- [x] `backupSummary`: number, sort, file
+- [x] `storageUsage`
+- [x] `noteThumbs`: trim, regex
+- [x] `resolveBackupFile`: file
+- [x] `tableCount`: number, sql
+- [x] `listBackups`: number, sort, file
+- [x] `openBackupReadOnly`: slice, sql
+- [x] `backupPreview`: number, file
+- [x] `restoreAttachmentStat`: slice, file
+- [x] `attachmentDigest`: file
+- [x] `mergeBackupAttachments`: file
+- [x] `finishRestoreJournal`: regex, file
+- [x] `restoreFromBackup`: number, date, json, sql, file
+- [x] `checkAttachmentUrls`: slice, file
+- [x] `isAllowedTrackingHost`: case
 - [x] `checkApiStatus`: date, trim, slice, case, regex, json, file
-- [ ] `shutdown`: regex, sql
+- [x] `shutdown`: regex, sql

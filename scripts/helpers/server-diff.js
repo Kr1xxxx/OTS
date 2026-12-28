@@ -98,6 +98,18 @@ function settleOrder(target, json, text) {
   return after === before ? text : after;
 }
 
+// Two versions of SQLite pack the same rows differently (3.55 keeps a whole number in a REAL column small after an UPDATE,
+// 3.54 does not), so a copy of the same data can be a page longer. A size counts as right when it is the size of the file.
+function settleSizes(target, json, text) {
+  if (!/^\/api\/backups(?:$|\?)/.test(String(target)) || !Array.isArray(json?.backups)) return text;
+  const settled = structuredClone(json);
+  for (const backup of settled.backups) {
+    const file = path.join(String(json.dir), String(backup.name));
+    if (fs.existsSync(file) && fs.statSync(file).size === backup.size) backup.size = '<its size>';
+  }
+  return JSON.stringify(settled);
+}
+
 // Every table, row and cell of one database file, with the storage class and SQLite's own literal of each value.
 function dumpDatabase(file, normalize) {
   const copies = fs.mkdtempSync(path.join(os.tmpdir(), 'server-diff-db-'));
@@ -263,7 +275,7 @@ class Side {
           }
           let json = null;
           try { json = JSON.parse(text); } catch (_) { /* not JSON */ }
-          text = settleOrder(target, json, text);
+          text = settleSizes(target, json, settleOrder(target, json, text));
           this.last = json;
           if (adjust && json) adjust(json, this);
           const shown = adjust && json ? this.normalize(JSON.stringify(json)) : !whole || bytes.length > 512 * 1024
@@ -360,7 +372,7 @@ function firstDifference(a, b) {
 
 // What the scripts in server-diff-scenarios.js are written with.
 class Pair {
-  constructor({ scenario, bins, root, hit, show, partial = false }) {
+  constructor({ scenario, bins, root, hit, show }) {
     this.root = root;
     this.sides = bins.map((bin, index) => new Side('ab'[index], bin, root, scenario.env || {}));
     this.hit = hit;
@@ -368,9 +380,6 @@ class Pair {
     this.differences = [];
     this.steps = 0;
     this.standIns = [];
-    this.partial = partial;
-    this.nodeSaves = scenario.nodeSaves;
-    this.skipped = 0;
   }
   each(work) { return Promise.all(this.sides.map(work)); }
   compare(what, a, b) {
@@ -398,35 +407,27 @@ class Pair {
   async freshSecond() { await sleep(1010 - Date.now() % 1000); }
   async request(input) {
     const route = `${input.method || 'GET'} ${String(typeof input.path === 'function' ? '' : input.path).split('?')[0]}`;
-    this.hit.add(route);
+    // inPassing: such a request says nothing about what the route does, a scenario still has to ask it.
+    if (!input.inPassing) this.hit.add(route);
     if (input.fresh) await this.freshSecond();
-    const label = input.label || `${++this.steps}. ${input.method || 'GET'} ${typeof input.path === 'string' ? input.path.slice(0, 100) : '(path of the side)'}`;
-    const answers = await this.ask(async side => {
+    this.steps++;
+    const label = input.label || `${this.steps}. ${input.method || 'GET'} ${typeof input.path === 'string' ? input.path.slice(0, 100) : '(path of the side)'}`;
+    const answers = await this.each(async side => {
       const own = key => (typeof input[key] === 'function' ? input[key](side) : input[key]);
       const ready = { ...input, path:own('path'), body:own('body'), headers:own('headers') };
       input.before?.(side);
       try { return await side.request(ready); } catch (error) { return { json:null, lines:[`no answer: ${error.code || error.message}`] }; }
-    }, input);
-    if (!answers) return [null, null];
-    if (this.partial) this.leaveOutBackups(answers);
+    });
     const [a, b] = answers.map(answer => answer.lines);
     if (this.show) this.show(`${label}\n    ${a[0]} ${a.at(-1).slice(0, 300)}`);
     if (!input.quiet) a.forEach((line, at) => this.compare(label, line, b[at] ?? '(missing)'));
     if (!input.quiet && b.length > a.length) this.compare(label, '(missing)', b.slice(a.length).join('\n'));
     return answers.map(answer => answer.json);
   }
-  // Every write to the stores makes a backup too. While the second program cannot (`partial`), what it says about that is
-  // left out of the answers, and the backups out of the folders.
-  leaveOutBackups(answers) {
-    this.noBackups ||= answers[1].json?.backup?.message === 'not ported yet';
-    if (!this.noBackups) return;
-    for (const { lines } of answers) lines[lines.length - 1] = lines.at(-1).replace(/,"backup":\{.*(?=\}$)|(?<="backups":)\{[^{}]*\}/, '');
-  }
   get(target, more = {}) { return this.request({ path:target, ...more }); }
   post(target, body = {}, more = {}) { return this.request({ method:'POST', path:target, body, ...more }); }
   // Asks until the answer passes (background work), then compares that answer.
   async until(target, test, label = target) {
-    if (this.partial && !await this.ask(side => side.request({ path:target }))) return [null, null];
     await this.each(async side => {
       for (let tries = 0; tries < 400; tries++) {
         const { json } = await side.request({ path:target });
@@ -437,10 +438,11 @@ class Pair {
     });
     return this.get(target);
   }
-  // The answer about disk usage counts blocks. Those are settled once a file is written out, except that a file in many
-  // pieces needs a block or two more to list them, which is chance: those are taken off (only databases get there).
+  // The answer about disk usage counts blocks. Those are settled once a file is written out, except for databases: a file in
+  // many pieces needs a block or two more to list them, which is chance, and two versions of SQLite pack the same rows into
+  // a different number of pages (see settleSizes). What the databases really take is taken off, so 0 has to be left of them.
   async diskUsage() {
-    const extra = side => {
+    const databases = side => {
       const sums = { database:0, backups:0 };
       const walk = dir => fs.readdirSync(dir, { withFileTypes:true }).forEach(entry => {
         const file = path.join(dir, entry.name);
@@ -449,41 +451,19 @@ class Pair {
         const descriptor = fs.openSync(file, 'r');
         try { fs.fsyncSync(descriptor); } finally { fs.closeSync(descriptor); }
         if (!/\.sqlite(?:-wal)?$/.test(file)) return undefined;
-        const { blocks, size, blksize } = fs.statSync(file);
-        sums[dir === side.dir ? 'database' : 'backups'] += blocks * 512 - Math.ceil(size / blksize) * blksize;
+        sums[dir === side.dir ? 'database' : 'backups'] += fs.statSync(file).blocks * 512;
         return undefined;
       });
       walk(side.home);
       return sums;
     };
-    return this.request({ path:'/api/storage-usage', before:side => { side.values.extraBlocks = extra(side); }, adjust:(answer, side) => {
-      const { database, backups } = side.values.extraBlocks;
+    return this.request({ path:'/api/storage-usage', before:side => { side.values.databaseBytes = databases(side); }, adjust:(answer, side) => {
+      const { database, backups } = side.values.databaseBytes;
       if (!answer.database) return;
       answer.database.bytes -= database;
       answer.backups.bytes -= backups;
       answer.total -= database + (answer.backups.otherDisk ? 0 : backups);
     } });
-  }
-  // Asks both. While the second program is still being written (`partial`) it is asked first, and what it answers with
-  // "not ported yet" the first one is not asked at all: its data would run ahead. Then there is no answer (null).
-  // A request both have to refuse (`refused`) is never skipped: one that comes as far as a missing route got past a check.
-  async ask(work, { refused = false } = {}) {
-    if (!this.partial || refused) return this.each(work);
-    const [a, b] = this.sides;
-    const second = await work(b);
-    if (second.lines?.[0].startsWith('501 ')) { this.skipped += 1; return null; }
-    return [await work(a), second];
-  }
-  // While the second program is not finished: what it cannot do yet, and the rest of a script needs, Node does in both folders.
-  // Only for scripts that say so (`nodeSaves`), because every change of program is a restart, and Node's makes a backup.
-  async withNode(work) {
-    const { sides:[, second], partial } = this;
-    if (!partial || !this.nodeSaves) return work();
-    this.noBackups = true;
-    const { bin } = second;
-    const change = async (program, still) => { await this.stop(); second.bin = program; this.partial = still; await this.start(); };
-    await change('', false);
-    try { return await work(); } finally { await change(bin, partial); }
   }
   // Bytes as they are, for requests no client library would send.
   async raw(text, label) {
@@ -535,8 +515,7 @@ class Pair {
       await sleep(200);
       [a, b] = this.sides.map(dumpFolder);
     }
-    const counts = line => !this.noBackups || !/^\/data\/(?:backups\/|backup-meta\.json)/.test(line);
-    this.compareLines(`files after ${label}`, a.filter(counts), b.filter(counts));
+    this.compareLines(`files after ${label}`, a, b);
     return a;
   }
   finish() {
@@ -553,13 +532,11 @@ class Pair {
 }
 
 // bins: the program of side A and of side B, '' for Node. Returns { differences, steps, ms }; hit collects the routes asked.
-// partial: the program of side B is not finished. Node opens both folders once before the comparison (importing and upgrading
-// old data comes last), and what B does not answer yet is counted in `skipped` instead of compared.
-async function runScenario(scenario, { bins = ['', ''], hit = new Set(), keep = false, show = null, partial = false } = {}) {
+async function runScenario(scenario, { bins = ['', ''], hit = new Set(), keep = false, show = null } = {}) {
   // The real path: on a Mac the temporary folder is behind a link, and some answers name the one, some the other.
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'server-diff-')));
   const started = Date.now();
-  const pair = new Pair({ scenario, bins, root, hit, show, partial });
+  const pair = new Pair({ scenario, bins, root, hit, show });
   const tidyUp = () => { if (!keep) fs.rmSync(root, { recursive:true, force:true }); };
   const interrupted = signal => {
     pair.sides.forEach(side => side.child?.kill('SIGKILL'));
@@ -572,20 +549,8 @@ async function runScenario(scenario, { bins = ['', ''], hit = new Set(), keep = 
   try {
     if (scenario.prepare) await scenario.prepare(pair);
     if (scenario.seed) pair.files(scenario.seed);
-    if (partial) {
-      const [, second] = pair.sides;
-      second.bin = '';
-      await pair.start();
-      await pair.stop();
-      pair.sides.forEach(side => { side.output = ''; });
-      second.bin = bins[1];
-    }
     await pair.start();
-    try { await scenario.run(pair); } catch (error) {
-      // Reading in an answer that is not there, nothing else: a server that hangs or ends is a difference.
-      if (!pair.skipped || !(error instanceof TypeError) || error.code) throw error;
-      pair.brokeOff = `${error.message} after ${pair.steps} steps: it needs an answer that was skipped`;
-    }
+    await scenario.run(pair);
     await pair.stop();
     await pair.snapshot('the end');
     pair.finish();
@@ -596,7 +561,7 @@ async function runScenario(scenario, { bins = ['', ''], hit = new Set(), keep = 
     tidyUp();
     for (const signal of ['SIGINT', 'SIGTERM']) process.off(signal, interrupted);
   }
-  return { differences:pair.differences, steps:pair.steps, skipped:pair.skipped, brokeOff:pair.brokeOff || '', ms:Date.now() - started, ...(keep ? { root } : {}) };
+  return { differences:pair.differences, steps:pair.steps, ms:Date.now() - started, ...(keep ? { root } : {}) };
 }
 
 // The routes server.js answers, read from its code: 'GET /api/data', …

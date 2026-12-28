@@ -64,3 +64,21 @@ pub fn friendly_save_error(error: &Error) -> Option<(&'static str, &'static str)
     }
     None
 }
+
+/// The usual reasons why a file could not be written, in plain words; any other error stays as it is. where_: the folder as
+/// the page calls it.
+pub fn friendly_storage_error(error: Error, where_: &str) -> Error {
+    let text = format!("{} {}", error.code, error.message).to_ascii_lowercase();
+    let has = |words: &[&str]| words.iter().any(|word| text.contains(word));
+    let friendly = |status, code: &str, message: &str| Error { code: code.into(), ..http_error(status, format!("{where_}{message}")) };
+    if has(&["enospc", "sqlite_full", "disk is full", "no space"]) {
+        return friendly(507, "disk_full", "所在的磁盘空间不足，请清理磁盘或换一个目录");
+    }
+    if has(&["eacces", "eperm", "erofs", "read-only file system", "readonly"]) {
+        return friendly(500, "no_permission", "没有写入权限，请换一个目录");
+    }
+    if has(&["enoent", "enotdir", "eio", "etimedout"]) {
+        return friendly(503, "unavailable", "暂时不可用（网盘或外置盘没有连上？）");
+    }
+    error
+}

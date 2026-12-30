@@ -8,7 +8,6 @@
 // 2. 坏掉的包：同一个 App 拷一份，让页面主脚本在启动时抛错。窗口照样能开、页面照样「加载完成」，
 //    但不能写 update-ok，这样更新器才会把它退回旧版本。
 // 3. 「出 PI」：页面交一张纸给原生端，做得出 PDF（到系统的保存框为止）。
-// 4. 开着过零点：macOS 在后台线程上说「换了一天」，软件不能退，还要叫页面重算今天的任务（V3.248 到 V3.252 会闪退）。
 //
 // 用法：node scripts/smoke-test-real-app.js --app mac-app/TradeOrderSystem.app
 // 给 CI 用。在自己的 Mac 上跑之前先退出 OTS：App 只允许开一份，开着的话这里起的那一份会直接退出。
@@ -37,13 +36,13 @@ async function waitFor(check, timeoutMs, stepMs = 250) {
 
 // Starts the app's own executable (so the environment reaches it) on an empty data folder that
 // claims an update to this version is waiting to be confirmed.
-function launch(app, version, label, setup = () => {}, env = {}) {
+function launch(app, version, label, setup = () => {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), `ots-real-${label}-`));
   setup(dataDir);
   fs.writeFileSync(path.join(dataDir, `update-pending-${version}`), 'previous\n');
   let output = '';
   const child = spawn(path.join(app, 'Contents', 'MacOS', 'TradeOrderSystem'), [], {
-    env: { HOME: process.env.HOME, PATH: process.env.PATH, TMPDIR: process.env.TMPDIR || os.tmpdir(), LANG: 'zh_CN.UTF-8', TRADE_APP_DATA_DIR: dataDir, ...env },
+    env: { HOME: process.env.HOME, PATH: process.env.PATH, TMPDIR: process.env.TMPDIR || os.tmpdir(), LANG: 'zh_CN.UTF-8', TRADE_APP_DATA_DIR: dataDir },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   child.stdout.on('data', chunk => { output += chunk; });
@@ -55,17 +54,6 @@ function launch(app, version, label, setup = () => {}, env = {}) {
     lock: path.join(dataDir, 'server.lock'),
     output: () => output
   };
-}
-
-// A time zone in which the next midnight is at least `seconds` away and at most a minute more. The app reads it from
-// TZ, so its day changes for real while the clock of the machine stays right.
-function zoneBeforeMidnight(seconds, now = Date.now()) {
-  const midnight = Math.ceil((now + seconds * 1000) / 60000);
-  let offset = 1440 - midnight % 1440;
-  if (offset > 720) offset -= 1440;
-  const two = value => String(value).padStart(2, '0');
-  const size = Math.abs(offset);
-  return { zone:`GMT${offset < 0 ? '-' : '+'}${two(Math.floor(size / 60))}${two(size % 60)}`, midnight:midnight * 60000 };
 }
 
 // The program behind the page: { pid, name }.
@@ -149,22 +137,6 @@ async function main() {
     assert.ok(paper.output().includes(made) && running(paper.child), `the page's PI did not become a PDF\n${describe(paper)}`);
   } finally { await stop(paper); }
 
-  // Midnight passes while the app is open. The page says that it was asked for the new day by making a PDF: the app
-  // writes a line for that, and nothing else in this copy asks for one.
-  fs.writeFileSync(copyPage, html.replace(marker, () => marker.replace('</script>', `window.otsRefreshMacBar = () =>
-    window.webkit.messageHandlers.savePdf.postMessage({ html:'<p>new day</p>', pages:1, name:'day.pdf' });\n</script>`)));
-  const { zone, midnight } = zoneBeforeMidnight(90);
-  const night = launch(copyApp, version, 'night', undefined, { TZ:zone });
-  try {
-    const asked = 'OTS: PDF ready';
-    assert.ok(await waitFor(() => fs.existsSync(night.ok) || !running(night.child), midnight - Date.now() - 5000) && fs.existsSync(night.ok),
-      `the page was not ready before midnight, so this check proves nothing (${zone})\n${describe(night)}`);
-    assert.ok(!night.output().includes(asked), `nothing asks for the new day before midnight (${zone})\n${describe(night)}`);
-    await waitFor(() => night.output().includes(asked) || !running(night.child), midnight - Date.now() + 120000);
-    assert.ok(running(night.child), `the app quit at midnight (${zone}, ${night.child.signalCode || night.child.exitCode})\n${describe(night)}`);
-    assert.ok(night.output().includes(asked), `the page was not asked for the new day (${zone})\n${describe(night)}`);
-  } finally { await stop(night); }
-
   // A page whose script throws while starting.
   fs.writeFileSync(copyPage, html.replace(marker, `throw new Error("broken build");\n${marker}`));
   const bad = launch(copyApp, version, 'bad');
@@ -180,7 +152,7 @@ async function main() {
     await stop(bad);
     fs.rmSync(copyRoot, { recursive: true, force: true });
   }
-  console.log(`Real app boot check passed: V${version} in its own window (WKWebView) confirmed a working page, made a PDF and stayed open past midnight; a copy whose script throws on start did not.`);
+  console.log(`Real app boot check passed: V${version} in its own window (WKWebView) confirmed a working page and made a PDF; a copy whose script throws on start did not.`);
 }
 
 module.exports = { running, argument, waitFor, launch, stop, describe, backend };

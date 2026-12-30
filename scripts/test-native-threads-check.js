@@ -25,10 +25,20 @@ const bad = [
   'session.dataTask(with: request) { data, response, error in }.resume()',
   'DispatchQueue.global(qos: .utility).async { work() }',
   'final class Downloads: NSWindowController, URLSessionDownloadDelegate {',
-  '@MainActor final class Alerts: NSObject, UNUserNotificationCenterDelegate {'
+  '@MainActor final class Alerts: NSObject, UNUserNotificationCenterDelegate {',
+  'extension AppDelegate: UNUserNotificationCenterDelegate {',
+  'extension AppDelegate: @preconcurrency UNUserNotificationCenterDelegate {',
+  // 闭包写在括号里面，和不认识名字的接口。
+  'NSImage(size: s, flipped: false, drawingHandler: { rect in true })',
+  'center.requestAuthorization(options: [.alert], completionHandler: { granted, _ in })',
+  'session.dataTask(with: request, completionHandler: { data, response, error in }).resume()',
+  'center.getNotificationSettings(completionHandler: { settings in })',
+  'monitor.pathUpdateHandler = { path in }',
+  'let pattern = "/*"; process.terminationHandler = { _ in }; let end = "*/"'
 ];
 for (const source of bad) assert.deepEqual(lines(source), [1], `要拦下：${source}`);
 assert.deepEqual(lines('@MainActor\nfinal class Alerts: NSObject, UNUserNotificationCenterDelegate {'), [2]);
+assert.deepEqual(lines('final class Shell: NSObject, NSApplicationDelegate,\n  URLSessionDataDelegate {'), [2], '协议写成两行');
 assert.deepEqual(lines('/* 一\n二 */\nlet a = 1\nprocess.terminationHandler =\n  { _ in }'), [5], '行号不受注释影响，换行写也拦');
 
 const good = [
@@ -43,6 +53,8 @@ const good = [
   'while process.isRunning { Thread.sleep(forTimeInterval: 0.05) }',
   'final class TaskNotifications: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {',
   '// NotificationCenter.default.addObserver(self, selector: #selector(old), name: x, object: nil)',
+  'session.dataTask(with: request, completionHandler: { @Sendable data, response, error in })',
+  'webView.evaluateJavaScript("go()", completionHandler: nil)',
   'let page = "http://127.0.0.1"; new.observe(region)'
 ];
 for (const source of good) assert.deepEqual(lines(source), [], `不该拦：${source}`);

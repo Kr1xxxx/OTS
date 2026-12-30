@@ -38983,7 +38983,7 @@ function syncMacBar() {
   handler.postMessage(content);
 }
 setInterval(syncMacBar, 60 * 1000);
-// 打开菜单、换了一天、电脑醒来时壳调它：窗口收着时页面自己的钟走得慢。
+// 壳打开菜单前调它。别的时候（换了一天、电脑醒来）靠上面这个钟：壳里不管时间，以前管的那段会让软件过零点闪退。
 window.otsRefreshMacBar = syncMacBar;
 // 壳问的三件事都回 { ok, text }，没做成时 text 是原因。
 async function answerMacBar(run) {

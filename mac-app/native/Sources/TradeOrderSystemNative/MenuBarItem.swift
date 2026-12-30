@@ -7,7 +7,7 @@ import TradeOrderSystemCore
 @MainActor
 final class MenuBarItem: NSObject, NSMenuDelegate {
     struct Actions {
-        /// The menu is about to open: the page may have slept through a change of the day.
+        /// The menu is about to open: the page itself looks at the time once a minute.
         var refresh: () -> Void
         /// Ticks a task off, or takes the tick back.
         var finish: (_ id: String, _ done: Bool, _ answer: @escaping @MainActor (PageAnswer) -> Void) -> Void
@@ -136,7 +136,7 @@ final class MenuBarItem: NSObject, NSMenuDelegate {
     /// The app icon's three loops as a template, so macOS paints it like the other icons in the menu bar. Drawn from the
     /// measures of AppIcon-1024.png, with lines and gaps wide enough for 18 points.
     static let icon: NSImage = {
-        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { @Sendable _ in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
             // The drawing is 752 × 720 around (511, 515) in the 1024 icon.
             context.scaleBy(x: 17 / 760, y: 17 / 760)
@@ -275,7 +275,7 @@ private final class MenuRow: NSView {
     }
 
     private static func circle(_ color: NSColor, done: Bool) -> NSImage {
-        NSImage(size: NSSize(width: 16, height: 16), flipped: false) { rect in
+        NSImage(size: NSSize(width: 16, height: 16), flipped: false) { @Sendable rect in
             let ring = NSBezierPath(ovalIn: rect.insetBy(dx: 1, dy: 1))
             ring.lineWidth = 1.6
             color.setStroke()

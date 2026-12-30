@@ -393,7 +393,7 @@ final class AppUpdater {
                     let installer = try AppUpdater.launchInstaller(newApp: newApp, target: bundle, staging: workDir,
                                                                    newVersion: label, previousVersion: previous)
                     self.installer = installer
-                    installer.terminationHandler = { [weak self] _ in
+                    installer.terminationHandler = { @Sendable [weak self] _ in
                         Task { @MainActor [weak self] in self?.installerGaveUp(version: label) }
                     }
                     UserDefaults.standard.removeObject(forKey: Self.stagingDefaultsKey)

@@ -131,6 +131,10 @@ assert.ok(waMainScripts.indexOf('wa-config.js') === 0 && waMainScripts.includes(
 const wordingProblems = require('./helpers/wording-check').checkWording(root);
 assert.deepEqual(wordingProblems, [], `旧叫法（见 docs/glossary.md）：\n${wordingProblems.join('\n')}`);
 
+// A method of the Swift host that macOS calls on another thread ends the app, and the compiler says nothing.
+const threadProblems = require('./helpers/native-threads-check').checkNativeThreads(root);
+assert.deepEqual(threadProblems, [], `这样写会让软件闪退（见 scripts/helpers/native-threads-check.js）：\n${threadProblems.join('\n')}`);
+
 // The backend exists twice until the port to Rust is finished: a ported file and its Rust twin change together.
 const portedProblems = require('./rust-ported').portedProblems();
 assert.deepEqual(portedProblems, [], portedProblems.join('\n'));

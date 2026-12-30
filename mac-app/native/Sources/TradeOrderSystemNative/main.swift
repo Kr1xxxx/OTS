@@ -201,9 +201,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         createWindow()
         updater.cleanupInterruptedDownload()
         startLocalServer()
-        // The number beside the icon is about today; the page's own clock runs slowly while its window is hidden.
-        NotificationCenter.default.addObserver(self, selector: #selector(dayMayHaveChanged), name: .NSCalendarDayChanged, object: nil)
-        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(dayMayHaveChanged), name: NSWorkspace.didWakeNotification, object: nil)
         scheduleAutomaticUpdateCheck()
     }
 
@@ -578,12 +575,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         webView?.evaluateJavaScript("window.otsHotKeyRefused && window.otsHotKeyRefused(\(refused))", completionHandler: nil)
     }
 
-    /// macOS posts "the day changed" on a thread of its own, and a method of the main thread that is called from another
-    /// one ends the app (V3.248 to V3.252 crashed at midnight). So this one runs anywhere and only passes it on.
-    @objc nonisolated private func dayMayHaveChanged() {
-        DispatchQueue.main.async { [weak self] in self?.refreshMacBar() }
-    }
-
+    /// Before the menu opens. Otherwise the page keeps the icon up to date by itself, over midnight too: this program has
+    /// no clock and listens for none (the listener it had crashed the app at midnight, V3.248 to V3.252).
     private func refreshMacBar() {
         guard pageBooted else { return }
         webView?.evaluateJavaScript("window.otsRefreshMacBar && window.otsRefreshMacBar()", completionHandler: nil)
@@ -1175,7 +1168,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     /// A Rust backend that ended by its own fault is followed by Node, for the rest of this version.
     nonisolated private func watchServer(_ process: Process, backend: Backend, backends: Backends,
                                          identity: LocalServiceIdentity) {
-        process.terminationHandler = { [weak self] ended in
+        process.terminationHandler = { @Sendable [weak self] ended in
             let pid = ended.processIdentifier
             let status = ended.terminationStatus
             let failed = BackendSwitch.failed(status: status, signalled: ended.terminationReason == .uncaughtSignal)
@@ -1227,7 +1220,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     }
 
     nonisolated private func captureOutput(from handle: FileHandle) {
-        handle.readabilityHandler = { [weak self] readable in
+        handle.readabilityHandler = { @Sendable [weak self] readable in
             let data = readable.availableData
             if data.isEmpty {
                 readable.readabilityHandler = nil
@@ -1297,7 +1290,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         config.timeoutIntervalForRequest = 0.75
         config.timeoutIntervalForResource = 1
         let session = URLSession(configuration: config)
-        session.dataTask(with: request) { data, response, error in
+        session.dataTask(with: request) { @Sendable data, response, error in
             defer { semaphore.signal() }
             // 数据库出错时服务端回 500，但正文照样是 JSON：读出来交给调用方。
             guard error == nil,

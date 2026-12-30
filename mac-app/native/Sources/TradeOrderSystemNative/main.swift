@@ -202,8 +202,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         updater.cleanupInterruptedDownload()
         startLocalServer()
         // The number beside the icon is about today; the page's own clock runs slowly while its window is hidden.
-        NotificationCenter.default.addObserver(self, selector: #selector(refreshMacBar), name: .NSCalendarDayChanged, object: nil)
-        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(refreshMacBar), name: NSWorkspace.didWakeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(dayMayHaveChanged), name: .NSCalendarDayChanged, object: nil)
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(dayMayHaveChanged), name: NSWorkspace.didWakeNotification, object: nil)
         scheduleAutomaticUpdateCheck()
     }
 
@@ -578,7 +578,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         webView?.evaluateJavaScript("window.otsHotKeyRefused && window.otsHotKeyRefused(\(refused))", completionHandler: nil)
     }
 
-    @objc private func refreshMacBar() {
+    /// macOS posts "the day changed" on a thread of its own, and a method of the main thread that is called from another
+    /// one ends the app (V3.248 to V3.252 crashed at midnight). So this one runs anywhere and only passes it on.
+    @objc nonisolated private func dayMayHaveChanged() {
+        DispatchQueue.main.async { [weak self] in self?.refreshMacBar() }
+    }
+
+    private func refreshMacBar() {
         guard pageBooted else { return }
         webView?.evaluateJavaScript("window.otsRefreshMacBar && window.otsRefreshMacBar()", completionHandler: nil)
     }

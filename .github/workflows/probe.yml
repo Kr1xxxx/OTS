@@ -13,11 +13,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
-      - run: npm ci --ignore-scripts
+      - run: npm ci
+      - run: npx playwright install chromium
       - run: python3 -m pip install --break-system-packages Pillow
       - run: ./mac-app/build-native-mac-app.sh
       - run: node scripts/smoke-test-mac-bar.js --app mac-app/TradeOrderSystem.app
-      - run: node scripts/smoke-test-midnight.js --app mac-app/TradeOrderSystem.app
+      - name: midnight
+        run: node scripts/smoke-test-midnight.js --app mac-app/TradeOrderSystem.app
         if: always()
-      - run: node scripts/smoke-test-midnight.js --app mac-app/TradeOrderSystem.app --day 12-31
+      - name: midnight
+        run: node scripts/smoke-test-midnight.js --app mac-app/TradeOrderSystem.app --day 12-31
         if: always()

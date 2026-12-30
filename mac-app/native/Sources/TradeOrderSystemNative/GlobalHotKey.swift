@@ -36,11 +36,11 @@ final class GlobalHotKey {
     fileprivate func fire() { pressed() }
 }
 
-/// Carbon calls this on the main thread.
+/// Handed over to the main thread like every call from the system, although Carbon is already there.
 private func hotKeyPressed(_ next: EventHandlerCallRef?, _ event: EventRef?, _ context: UnsafeMutableRawPointer?) -> OSStatus {
     guard let context else { return OSStatus(eventNotHandledErr) }
     let address = UInt(bitPattern: context)
-    MainActor.assumeIsolated {
+    DispatchQueue.main.async {
         guard let pointer = UnsafeRawPointer(bitPattern: address) else { return }
         Unmanaged<GlobalHotKey>.fromOpaque(pointer).takeUnretainedValue().fire()
     }

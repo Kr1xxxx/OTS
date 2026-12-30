@@ -28,13 +28,13 @@ final class TaskNotifications: NSObject, UNUserNotificationCenterDelegate, @unch
     func update(_ kind: TaskReminder.Kind, _ reminders: [TaskReminder]) {
         guard let center else { return }
         lock.withLock { wanted[kind] = reminders }
-        center.getNotificationSettings { [self] settings in
+        center.getNotificationSettings { @Sendable [self] settings in
             switch settings.authorizationStatus {
             case .notDetermined:
                 // The system asks only once there is something to announce. The brief is on by default, so on a new
                 // Mac that is the first start; with the brief off it is the first timed task.
                 guard current().values.contains(where: { !$0.isEmpty }) else { return }
-                center.requestAuthorization(options: [.alert, .sound]) { [self] granted, _ in
+                center.requestAuthorization(options: [.alert, .sound]) { @Sendable [self] granted, _ in
                     if granted { schedule(in: center) }
                 }
             case .denied:
@@ -48,7 +48,7 @@ final class TaskNotifications: NSObject, UNUserNotificationCenterDelegate, @unch
     private func current() -> [TaskReminder.Kind: [TaskReminder]] { lock.withLock { wanted } }
 
     private func schedule(in center: UNUserNotificationCenter) {
-        center.getPendingNotificationRequests { [self] requests in
+        center.getPendingNotificationRequests { @Sendable [self] requests in
             let wanted = current()
             let reminders = wanted.values.flatMap { $0 }
             let pending = Dictionary(requests.map { ($0.identifier, $0) }, uniquingKeysWith: { _, last in last })
@@ -86,7 +86,7 @@ final class TaskNotifications: NSObject, UNUserNotificationCenterDelegate, @unch
             DispatchQueue.main.async { _ = NSApp.requestUserAttention(.informationalRequest) }
         }
         guard let center else { return bounce() }
-        center.getNotificationSettings { settings in
+        center.getNotificationSettings { @Sendable settings in
             if settings.authorizationStatus != .authorized { bounce() }
         }
     }

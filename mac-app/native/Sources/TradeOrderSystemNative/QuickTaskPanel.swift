@@ -69,7 +69,7 @@ final class QuickTaskPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         background.blendingMode = .behindWindow
         background.state = .active
         let radius: CGFloat = 18
-        let mask = NSImage(size: NSSize(width: radius * 2 + 1, height: radius * 2 + 1), flipped: false) { rect in
+        let mask = NSImage(size: NSSize(width: radius * 2 + 1, height: radius * 2 + 1), flipped: false) { @Sendable rect in
             NSColor.black.setFill()
             NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
             return true

@@ -58,7 +58,8 @@ async function main() {
     assert.ok(await waitFor(() => fs.existsSync(run.ok) || !running(run.child), 90000) && fs.existsSync(run.ok), `the app did not start\n${describe(run)}`);
     assert.ok(!run.output().includes(seen), `no new day before midnight\n${describe(run)}`);
     const server = backend(run);
-    assert.equal(server.name, 'ots-server', `the Rust backend serves the page\n${describe(run)}`);
+    // `withoutLogin` puts a wrapper in its place and renames the program.
+    assert.match(server.name, /^ots-server/, `the Rust backend serves the page\n${describe(run)}`);
     // The window is closed, as it is at night: the app stays in the menu bar.
     const inApp = line => execFileSync('/usr/bin/osascript', ['-e', `tell application "System Events" to tell (first process whose unix id is ${run.child.pid}) to ${line}`], { encoding:'utf8', timeout:30000 }).trim();
     await sleep(2000);

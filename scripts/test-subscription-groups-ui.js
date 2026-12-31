@@ -144,7 +144,11 @@ const groupsOf = page => page.evaluate(() => {
     });
     await page.locator('#subsList .subs-row', { hasText:'Omega Domain' }).click();
     await page.locator('#subscriptionDrawer.open').waitFor();
+    // The drawer slides in for a moment. On a slow machine it stands still for two frames before it starts, hover() takes
+    // that for settled, and the press lands beside the button (macOS CI, 2026-12-31): wait until it has arrived.
+    await page.waitForFunction(() => { const drawer = document.getElementById('subscriptionDrawer'); return !document.getAnimations().some(a => a.playState === 'running' && a.effect?.target?.contains(drawer.querySelector('.subs-hold'))); });
     await page.locator('#subscriptionDrawer .subs-hold').hover();
+    assert.ok(await page.locator('#subscriptionDrawer .subs-hold').evaluate(el => el.matches(':hover')), 'the pointer is on the button');
     await page.mouse.down();
     await page.locator('#subscriptionDrawer .subs-hold.ok').waitFor();
     await page.mouse.up();

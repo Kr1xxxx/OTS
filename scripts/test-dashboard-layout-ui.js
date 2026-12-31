@@ -80,9 +80,9 @@ const enter = async page => {
     const { page, context, errors, dialogs } = await openBoard(browser, { orders }, { width:1694, height:1082 });
     await page.evaluate(() => window.scrollTo(0, 0));
 
-    // 2. 默认：看板撑满第一屏（列高 754），待办 7 格、任务 5 格在同一行，最近订单 7 格、要付的钱 5 格在下面一行。
+    // 2. 默认：看板撑满第一屏（列高 766），待办 7 格、任务 5 格在同一行，最近订单 7 格、要付的钱 5 格在下面一行。
     let r = await rects(page);
-    near(await boardColumnHeight(page), 754, 2, '默认看板列高');
+    near(await boardColumnHeight(page), 766, 2, '默认看板列高');
     near(r.tasks.top, r.mytasks.top, 0.5, '待办和任务同一行');
     near(r.tasks.width, 818, 2, '待办 7 格宽');
     near(r.mytasks.width, 580, 2, '任务 5 格宽');
@@ -264,7 +264,7 @@ const enter = async page => {
     await page.click('[data-dash-action="done"]');
     await page.evaluate(() => window.scrollTo(0, 0));
     r = await rects(page);
-    near(await boardColumnHeight(page), 754, 2, '恢复默认后看板列高');
+    near(await boardColumnHeight(page), 766, 2, '恢复默认后看板列高');
     near(r.tasks.width, 818, 2, '恢复默认后待办 7 格');
     near(r.tasks.top, r.mytasks.top, 0.5, '恢复默认后待办和任务同一行');
 

@@ -43,7 +43,8 @@ async function checkCustomerList(page, label) {
     const rows = [...document.querySelectorAll('.customer-row:not(.head)')];
     // 文字的自然宽度（不取整）至少比格子窄 1 px。不同机器上「单」字的字体不同：本机 121.1 px，Linux CI 123.7 px（以前的比例在 1300 px 页面里格子只有 121 px）。
     const natural = el => { const copy = el.cloneNode(true); copy.style.cssText = 'position:absolute;width:max-content;max-width:none'; el.parentNode.appendChild(copy); const w = copy.getBoundingClientRect().width; copy.remove(); return w; };
-    const cutIn = (row, i, keep = () => true) => [...row.children[i].querySelectorAll('*')].filter(el => keep(el) && natural(el) + 1 > el.getBoundingClientRect().width).map(el => `${el.textContent.trim()} (${natural(el).toFixed(1)} / ${el.getBoundingClientRect().width.toFixed(1)} px)`);
+    // 「3 单 · 单号」分成两小段（.meta-bit），每一段的格子本来就和字一样宽；放不放得下一行看外面整段（.meta-bits）。
+    const cutIn = (row, i, keep = () => true) => [...row.children[i].querySelectorAll('*')].filter(el => !el.closest('.meta-bit') && keep(el) && natural(el) + 1 > el.getBoundingClientRect().width).map(el => `${el.textContent.trim()} (${natural(el).toFixed(1)} / ${el.getBoundingClientRect().width.toFixed(1)} px)`);
     // 地区一栏的国家名（第一行，地址那行本来就会省略），属性一栏的等级和第一个标签（标签放不下时折到看不见的第二行）。
     const country = rows.flatMap(row => cutIn(row, 1, el => !/\d/.test(el.textContent)));
     const tagHidden = rows.filter(row => { const stack = row.children[2].querySelector('.customer-tag-stack'); const tag = stack?.querySelector('.level-tag'); return !tag || tag.getBoundingClientRect().bottom > stack.getBoundingClientRect().bottom + 0.5; }).map(row => row.children[0].textContent.trim().slice(0, 30));

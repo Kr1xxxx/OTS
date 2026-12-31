@@ -38,9 +38,9 @@ const { launchBrowser, openBoard, base, day } = require('./helpers/board-page');
       renderCustomerProfileMetrics(name);
       return [...document.querySelectorAll('#customerProfileMetrics .customer-metric-card')].map(card => [...card.children].map(el => el.textContent)).find(([label]) => label === '已收款').slice(1);
     }, client);
-    assert.deepEqual(await paidCard('Alpha Wigs'), ['$300', '30% 已收']);
+    assert.deepEqual(await paidCard('Alpha Wigs'), ['$300', '成交额已收 30%']);
     assert.deepEqual(await paidCard('Beta Lashes'), ['$0', '暂无收款']);
-    assert.deepEqual(await paidCard('Echo Lash'), ['$950', '100% 已收'], '报价单先收的 300 不算进比例');
+    assert.deepEqual(await paidCard('Echo Lash'), ['$950', '成交额已收 100%'], '报价单先收的 300 不算进比例');
     assert.deepEqual(await paidCard('Foxtrot Hair'), ['$300', '还在报价'], '收过钱就不写「暂无收款」');
 
     await page.evaluate(() => setPage('customers'));

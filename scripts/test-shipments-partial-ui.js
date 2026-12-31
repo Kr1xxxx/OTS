@@ -146,7 +146,7 @@ async function launch() {
     await page.locator('#orderTableBody').waitFor();
     const m1Cell = await page.locator('#orderTableBody tr', { hasText:'K3002' }).locator('.col-logistics').innerText();
     assert.match(m1Cell, /异常 1\/3 批/, '列表物流列按全部批次写「异常 1/3 批」');
-    assert.match(m1Cell, /等 3 批/);
+    assert.match(m1Cell, /异常 1\/3 批 · DHL\n1234567890/, '承运商跟着状态，下面只放单号');
     const pickLogisticsFilter = async value => {
       if (!await page.locator('#orderListMoreFilters').evaluate(node => node.open)) await page.locator('#orderListMoreFilters summary').click();
       await page.locator('#orderListLogisticsFilter').locator('xpath=..').locator('.app-select-button').click();

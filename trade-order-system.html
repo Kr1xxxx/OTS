@@ -2524,7 +2524,7 @@ input[data-date-input] {
 input[data-date-input]::placeholder { color: var(--gray-400); }
 /* 国家 / 地区栏：右边和下拉框一样的箭头，菜单展开时朝上。 */
 input[data-country-input] {
-  padding-right: 40px !important;
+  padding-right: 32px !important;
   background-image: var(--combo-arrow) !important;
   background-repeat: no-repeat !important;
   background-position: right 12px center !important;
@@ -3575,6 +3575,10 @@ html[data-theme] .analysis-trend-row > span:nth-last-child(-n+2), html[data-them
 html[data-theme] .analysis-trend-row > span:first-child { white-space:nowrap; }
 html[data-theme] button.analysis-trend-row.is-current { background:color-mix(in srgb, var(--accent) 6%, transparent); }
 html[data-theme] button.business-product-row { padding:6px 0; }
+/* 左右两栏一样高时，近六个月这张卡会比内容高：六行跟着拉开，不在卡片下半截留一大块空。 */
+html[data-theme] .analysis-page .analysis-col > .panel:has(> #businessTrendChart) { display:flex; flex-direction:column; }
+html[data-theme] #businessTrendChart { display:flex; flex:1; flex-direction:column; }
+html[data-theme] #businessTrendChart > .analysis-trend-row { flex:1 0 auto; max-height:76px; }
 /* 客户从哪来：还没填来源的那一行用灰条，名字后面跟「去补」。 */
 html[data-theme] .business-product-row.is-missing .business-product-fill { background:var(--gray-400); }
 html[data-theme] .business-product-row.is-missing .business-product-name span { margin-left:8px; color:var(--accent-ink); }
@@ -3679,6 +3683,8 @@ html[data-theme] .calendar-drawer-foot { display:flex; justify-content:flex-end;
 html[data-theme] #calendarTaskDrawer .drawer { width:min(640px, 100%); }
 html[data-theme] .calendar-task-list { display:flex; flex-direction:column; gap:0; }
 html[data-theme] #calendarTaskDrawer .calendar-task-list .task-sub { white-space:normal; overflow:visible; text-overflow:clip; line-height:1.45; overflow-wrap:anywhere; }
+html[data-theme] #calendarTaskDrawer .calendar-task-list .task-sub > .meta-bits { max-height:none; }
+html[data-theme] #calendarTaskDrawer .calendar-task-list .task-sub .meta-bit { white-space:normal; }
 /* 当月日程 */
 html[data-theme] .calendar-agenda-panel { position:sticky; top:16px; max-height:calc(100vh - 150px); display:flex; flex-direction:column; }
 html[data-theme] .calendar-agenda-heading { display:flex; align-items:baseline; gap:10px; }
@@ -3846,6 +3852,10 @@ html[data-theme] .subs-dep { display:flex; flex-wrap:wrap; }
 html[data-theme] .subs-dep .subs-cur { flex:1 1 140px; }
 /* 开关和旁边的输入框一样高，放在半行里时两边对齐 */
 html[data-theme] .subs-grp .subs-renew { min-height:44px; }
+html[data-theme] .subs-renew small { font-size:12px; }
+/* 半栏宽放不下一行：说明单独一行，不在「提醒」两个字中间折。 */
+html[data-theme] #subscriptionAutoRenewText small { display:block; }
+html[data-theme] #subscriptionStartHint:empty { display:none; }
 
 /* 续费列表顶部（2026-12 改版）：左「下一笔扣费」票据扇 + 日期尺，右「本月」卡 */
 html[data-theme] .subs-hero { display:grid; grid-template-columns:minmax(0, 1.25fr) minmax(0, 1fr); gap:16px; }
@@ -3931,11 +3941,15 @@ html[data-theme] .subs-month-h { display:flex; justify-content:space-between; al
 html[data-theme] :is(.subs-month-lb, .subs-month-h > small) { display:block; color:var(--a-muted); font-size:13px; }
 html[data-theme] .subs-month-h small { padding-bottom:6px; }
 html[data-theme] .subs-month-big { display:flex; align-items:baseline; gap:2px; color:var(--a-ink); font:700 21px/1.25 var(--a-display); }
+/* 续费分析的数字卡：右上角有没有小标都一样高，四张卡的数字才在一条线上。 */
+html[data-theme] .arc-metric-top { min-height:24px; }
+html[data-theme] .subs-top-n b { white-space:normal; overflow-wrap:anywhere; }
 html[data-theme] .subs-split { display:flex; min-height:64px; overflow:hidden; border-radius:16px; }
 html[data-theme] .subs-split > div { display:flex; flex-direction:column; justify-content:center; gap:2px; min-width:0; padding:0 16px; color:var(--a-muted); font-size:12.5px; }
 html[data-theme] .subs-split b { color:var(--a-ink); font:600 17px var(--a-display); font-variant-numeric:tabular-nums; white-space:nowrap; }
 html[data-theme] .subs-split .paid { flex:none; min-width:112px; border-right:2px dashed color-mix(in oklab, var(--a-accent) 35%, transparent); background:var(--a-accent-tint); }
 html[data-theme] .subs-split .due { flex:1; align-items:flex-end; background:repeating-linear-gradient(135deg, var(--a-gray-bg) 0 6px, transparent 6px 11px), var(--a-panel); }
+html[data-theme] .subs-split.one > div { align-items:flex-start; border-right:0; }
 html[data-theme] .subs-split.none { align-items:center; justify-content:center; background:var(--a-panel); color:var(--a-muted); font-size:13px; }
 /* 付款方式：一张表，一种一行（名称和笔数 | 待扣 | 合计 | 箭头），记了余额的下面多一层。
    卡内放不下四列时（窗口 1101–1380px、≤560px）「待扣」挪到名称下面，名称不截。 */
@@ -4416,6 +4430,8 @@ html[data-theme] .oc-r1 { display:flex; align-items:center; gap:6px; min-height:
    放不下时日期整个换到下一行并藏起来（宁可不显示，也不显示半截）；窄窗口里带标签的行再收紧一点间距；
    订单号太长时省略，不把别的挤走。 */
 html[data-theme] .oc-r1 .oc-num { max-width:calc(100% - 46px); overflow:hidden; text-overflow:ellipsis; }
+/* 带标签的卡片再给标签留出位置，按标签有几个字（--pill-w）：18 位的单号会把「物流异常」挤到看不见的第二行，「加急」短，少留一点。 */
+html[data-theme] .oc-r1:has(.oc-pill) .oc-num { max-width:calc(100% - 56px - var(--pill-w)); }
 @media (max-width:1560px) {
   html[data-theme] .oc-r1:has(.oc-pill) { gap:3px; }
   html[data-theme] .oc-r1:has(.oc-pill) .oc-pill { padding:0 5px; }
@@ -4474,6 +4490,7 @@ html[data-theme] :is(#taskList, .calendar-task-list) .task-main { min-width:0; d
 html[data-theme] :is(#taskList, .calendar-task-list) .task-title { font-size:14px; font-weight:500; color:var(--gray-900); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 html[data-theme] .task-sub .task-reason { font-weight:500; color:var(--gray-900); }
 html[data-theme] :is(#taskList, .calendar-task-list) .task-sub { margin-top:2px; font-size:13px; color:var(--gray-500); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html[data-theme] :is(#taskList, .calendar-task-list) .task-sub > .meta-bits { max-height:1.5em; }
 html[data-theme] :is(#taskList, .calendar-task-list) .task-actions { display:flex; gap:6px; align-items:center; }
 html[data-theme] :is(#taskList, .calendar-task-list) .task-action-btn { height:30px; padding:0 12px; border-radius:999px; border:1px solid var(--surface-border); background:var(--surface-bg); color:var(--gray-800); font-size:13px; }
 html[data-theme] :is(#taskList, .calendar-task-list) .task-action-btn[data-task-action="snooze"] { border-color:transparent; background:transparent; color:var(--gray-600); }
@@ -4605,6 +4622,8 @@ html[data-theme] #page-dashboard #tasks { container:dash-tasks / inline-size; }
     html[data-theme] #tasks:is([data-dash-span="4"], [data-dash-span="5"], [data-dash-span="6"]) #taskList .task { grid-template-columns:auto minmax(0, 1fr); column-gap:12px; row-gap:10px; align-items:start; padding:14px 0; }
     html[data-theme] #tasks:is([data-dash-span="4"], [data-dash-span="5"], [data-dash-span="6"]) #taskList .task-title { white-space:normal; line-height:1.45; }
     html[data-theme] #tasks:is([data-dash-span="4"], [data-dash-span="5"], [data-dash-span="6"]) #taskList .task-sub { white-space:normal; line-height:1.45; }
+    html[data-theme] #tasks:is([data-dash-span="4"], [data-dash-span="5"], [data-dash-span="6"]) #taskList .task-sub > .meta-bits { max-height:none; }
+    html[data-theme] #tasks:is([data-dash-span="4"], [data-dash-span="5"], [data-dash-span="6"]) #taskList .task-sub .meta-bit { white-space:normal; }
     html[data-theme] #tasks:is([data-dash-span="4"], [data-dash-span="5"], [data-dash-span="6"]) #taskList .task-actions { grid-column:2; justify-content:flex-start; flex-wrap:nowrap; }
     html[data-theme] #tasks:is([data-dash-span="4"], [data-dash-span="5"], [data-dash-span="6"]) > .section-head .section-meta { display:none; }
   }
@@ -4663,8 +4682,8 @@ html[data-theme] .order-detail-backdrop.open .order-detail-modal { animation:uiD
 @keyframes uiDrawerIn { from { transform:translateX(calc(100% + 24px)); } }
 html[data-theme] .order-detail-modal .modal-head.order-detail-head { display:flex; flex-direction:column; align-items:stretch; gap:0; padding:18px 24px 0; border-bottom:1px solid var(--surface-border); background:var(--surface-bg); }
 html[data-theme] .order-detail-topline { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-html[data-theme] .order-detail-heading { display:flex; align-items:center; gap:8px; min-width:0; }
-html[data-theme] .order-detail-head .order-num { font-family:var(--sans); font-size:13px; font-weight:500; color:var(--gray-500); letter-spacing:0; }
+html[data-theme] .order-detail-heading { display:flex; flex-wrap:wrap; align-items:center; gap:8px; row-gap:2px; min-width:0; }
+html[data-theme] .order-detail-head .order-num { white-space:nowrap; font-family:var(--sans); font-size:13px; font-weight:500; color:var(--gray-500); letter-spacing:0; }
 /* 物流进度抽屉顶上的运单号是这个抽屉里最要紧的信息：够深、够大，等宽数字。 */
 html[data-theme] #trackingDetailNum.order-num { font-size:13px; color:var(--gray-600); font-variant-numeric:tabular-nums; letter-spacing:0; }
 html[data-theme] .order-detail-copy { display:grid; place-items:center; width:24px; height:24px; padding:0; border:0; border-radius:8px; background:transparent; color:var(--gray-500); cursor:pointer; }
@@ -4688,7 +4707,8 @@ html[data-theme] .order-detail-close:hover { background:var(--gray-100); color:v
 html[data-theme] .order-detail-head .modal-title { margin-top:14px; font-size:20px; font-weight:600; letter-spacing:-.02em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 html[data-theme] .order-detail-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
 html[data-theme] .order-detail-chips span { padding:2px 10px; border:1px solid var(--surface-border); border-radius:999px; color:var(--gray-700, var(--gray-900)); font-size:12px; line-height:18px; }
-html[data-theme] .order-detail-stagebar { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:6px; margin-top:16px; }
+/* 几段就几等分：全款单只有四段，以前按五列排，最后空一列。 */
+html[data-theme] .order-detail-stagebar { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:6px; margin-top:16px; }
 html[data-theme] .order-detail-stagebar button { display:flex; flex-direction:column; align-items:flex-start; gap:7px; padding:0 0 2px; border:0; background:transparent; color:var(--gray-500); font:inherit; font-size:12px; text-align:left; cursor:pointer; }
 html[data-theme] .order-detail-stagebar button:disabled { cursor:default; }
 html[data-theme] .order-detail-stagebar i { display:block; width:100%; height:4px; border-radius:4px; background:var(--gray-100); transition:background var(--motion-fast) var(--ease); }
@@ -4765,7 +4785,7 @@ html[data-theme] .detail-switch i::after { content:""; position:absolute; top:2p
 html[data-theme] .detail-switch input:checked + i { background:var(--accent); }
 html[data-theme] .detail-switch input:checked + i::after { transform:translateX(14px); }
 html[data-theme] .detail-switch input:focus-visible + i { box-shadow:0 0 0 3px var(--accent-tint); }
-html[data-theme] .detail-switch small { color:var(--gray-500); margin-left:4px; }
+html[data-theme] .detail-switch small { color:var(--gray-500); font-size:12px; margin-left:4px; }
 html[data-theme] .detail-edit-meta { margin-top:12px; font-size:12px; color:var(--gray-500); }
 html[data-theme] .detail-edit-hint { margin:12px 0 0; font-size:12px; }
 /* 抽屉物流页：汇总一行 + 每批一行（单号、承运商、状态、发货日、更新）+ 补运单号。 */
@@ -5210,30 +5230,39 @@ html[data-theme] .order-table :is(th, td):last-child { padding-right:22px; text-
 html[data-theme] .order-table .tag, html[data-theme] .order-table-view { white-space:nowrap; }
 html[data-theme] .order-table tbody tr, html[data-theme] .order-table tbody tr:nth-child(even) { background:var(--surface-bg); }
 html[data-theme] :is(.order-table .col-customer, .order-table .col-action) { box-shadow:none; }
-html[data-theme] .order-table .col-order { width:114px; }
+/* 订单号一列按这一页最长的单号留宽（renderOrderList 写 --num-w），窗口不够宽时少留，长单号折行。 */
+html[data-theme] .order-table { --spare:max(0px, 100vw - 1600px); --col-order-w:max(114px + var(--spare) * .06, clamp(114px, var(--num-w, 114px), max(114px, 114px + (100vw - 1400px) * .6))); }
+html[data-theme] .order-table .col-order { width:var(--col-order-w); }
 /* 国家并进了客户格，那一列的宽度大半给客户：1440 宽的窗口里「Kora Hair Johannesburg（Thandi M.）」这么长的名字放得下。
-   紧凑下各列加起来 1056px，窗口 1340 以上放得下；再窄由下面那段接手。 */
-html[data-theme] .order-table th.col-customer, html[data-theme] .order-table td.col-customer { width:252px; left:114px; }
-html[data-theme] .order-table .col-product { width:94px; }
-html[data-theme] .order-table .col-stage { width:92px; }
-html[data-theme] .order-table .col-money { width:118px; }
-html[data-theme] .order-table .col-logistics { width:118px; padding-left:22px; }
-html[data-theme] .order-table .col-date { width:94px; }
-html[data-theme] .order-table .col-action { width:104px; }
-/* 窗口缩窄（默认界面大小下最小窗口约 1333，100% 时 1200）：客户列不定宽，拿走其余各列剩下的全部宽度。
+   客户列不定宽，拿走其余各列剩下的宽度；页面比 1600 宽出来的（--spare）各列都分一点，免得客户名和产品之间空一大片。
+   窗口 1440 以下其余几列由下面那段收窄。 */
+html[data-theme] .order-table th.col-customer, html[data-theme] .order-table td.col-customer { width:auto; left:var(--col-order-w); }
+html[data-theme] .order-table .col-product { width:calc(100px + var(--spare) * .12); }
+html[data-theme] .order-table .col-stage { width:calc(96px + var(--spare) * .08); }
+/* 收款进度条和「待收 $15,617.56」并排要 132 左右，放不下时整条收起。 */
+html[data-theme] .order-table .col-money { width:calc(140px + var(--spare) * .14); }
+html[data-theme] .order-table .col-logistics { width:calc(168px + var(--spare) * .12); padding-left:18px; }
+html[data-theme] .order-table .col-date { width:calc(94px + var(--spare) * .08); }
+html[data-theme] .order-table .col-action { width:calc(104px + var(--spare) * .1); }
+/* 窗口缩窄（默认界面大小下最小窗口约 1333，100% 时 1200）：其余几列收窄，物流列从 1200 的 88px 到 1333 的 152px，放得下 18 位单号，还给更宽的字体留了几像素；
+   金额列过了 1330 很快回到 140，进度条才排得下。
    其余各列加起来 744px，1200 宽的窗口里表格有 918px，客户还有 174px，八列刚好放下，创建日期不被钉住的操作列压掉。
    金额列不能比 118 再窄：长金额会往左伸到「加急」上（scripts/test-small-tidy-round4-ui.js）。 */
-@media(max-width:1340px) {
+@media(max-width:1440px) {
   html[data-theme] .order-table { min-width:918px; }
   html[data-theme] .order-table :is(th, td):first-child { padding-left:14px; }
   html[data-theme] .order-table :is(th, td):last-child { padding-right:14px; }
-  html[data-theme] .order-table .col-order { width:104px; }
+  html[data-theme] .order-table .col-order { width:104px; padding-right:2px; }
+  html[data-theme] .order-table .col-product { width:94px; }
+  html[data-theme] .order-table .col-stage { width:92px; }
+  html[data-theme] .order-table .col-money { width:clamp(118px, 118px + (100vw - 1330px), 140px); }
   html[data-theme] .order-table th.col-customer, html[data-theme] .order-table td.col-customer { width:auto; left:104px; }
-  html[data-theme] .order-table .col-logistics { width:calc(88px + max(0px, 100vw - 1200px) * .2); padding-left:14px; }
+  html[data-theme] .order-table .col-logistics { width:clamp(88px, 88px + (100vw - 1200px) * .48, 152px); padding-left:10px; padding-right:6px; }
   html[data-theme] .order-table .col-date { width:82px; }
   html[data-theme] .order-list-pagination { padding-inline:14px; }
 }
-html[data-theme] .order-table-primary .order-num { font-family:var(--sans); font-size:13px; font-weight:500; font-variant-numeric:tabular-nums; }
+/* 没有连字符的长单号也能折行，不然会从字中间被客户列盖住，看着像另一个单号。 */
+html[data-theme] .order-table-primary .order-num { overflow-wrap:anywhere; font-family:var(--sans); font-size:13px; font-weight:500; font-variant-numeric:tabular-nums; }
 html[data-theme] .order-table-sub { margin-top:3px; font-size:11.5px; }
 html[data-theme] .order-table-customer { letter-spacing:-.01em; }
 html[data-theme] .order-table-customer:hover { color:var(--gray-900); }
@@ -5256,6 +5285,7 @@ html[data-theme] .order-table-paybar { display:block; height:4px; margin:7px 0 0
 html[data-theme] .order-table-paybar i { display:block; height:100%; border-radius:inherit; background:var(--s-green); }
 /* 收齐的单订单号后面已经有绿勾：紧凑行里再来一条满格绿条，看着像金额下面画了道下划线。 */
 html[data-theme] .order-table[data-density="compact"] .order-table-paybar:has(> i[style="width:100%"]) { visibility:hidden; }
+html[data-theme] .order-table-logistics strong > .meta-bits { max-height:1.4em; line-height:1.4; }
 html[data-theme] .order-table-logistics strong { color:var(--gray-600); font-size:12px; font-weight:500; }
 html[data-theme] .order-table-logistics.exception strong { display:inline-block; padding:1px 8px; border-radius:999px; background:color-mix(in srgb, var(--semantic-danger) 12%, transparent); color:var(--semantic-danger); }
 html[data-theme] .order-table-date { color:var(--gray-500); font-size:12px; white-space:nowrap; }
@@ -5276,9 +5306,9 @@ html[data-theme] .order-list-density .segment-option { flex:none; height:30px; m
    宽松就是上面这些规则本身（V3.180 的排法）。 */
 html[data-theme] .order-table[data-density="compact"] td { height:54px; padding-top:8px; padding-bottom:8px; line-height:1.4; }
 html[data-theme] .order-table[data-density="compact"] .order-table-sub { margin-top:1px; line-height:1.35; }
-html[data-theme] .order-table[data-density="compact"] .col-stage { width:116px; }
-html[data-theme] .order-table[data-density="compact"] .col-action { width:150px; }
-@media(max-width:1340px) {
+html[data-theme] .order-table[data-density="compact"] .col-stage { width:calc(116px + var(--spare) * .08); }
+html[data-theme] .order-table[data-density="compact"] .col-action { width:calc(150px + var(--spare) * .1); }
+@media(max-width:1440px) {
   html[data-theme] .order-table[data-density="compact"] .col-action { width:142px; }
 }
 html[data-theme] .order-table[data-density="compact"] .order-table-stage { flex-direction:row; flex-wrap:wrap; align-items:center; }
@@ -5518,7 +5548,7 @@ html[data-theme] .customer-detail-panel { flex:1; min-width:0; min-height:0; pad
 html[data-theme] .customer-detail-panel[hidden] { display:none; }
 html[data-theme] .customer-detail-panel > .empty { padding:28px 0; }
 html[data-theme] .customer-detail-order-list { display:flex; flex-direction:column; }
-html[data-theme] .customer-detail-order-row { display:grid; grid-template-columns:112px minmax(0, 1fr) auto minmax(96px, auto) 28px; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--hairline); font-size:13px; line-height:19px; }
+html[data-theme] .customer-detail-order-row { display:grid; grid-template-columns:minmax(112px, 160px) minmax(0, 1fr) auto minmax(96px, auto) 28px; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--hairline); font-size:13px; line-height:19px; }
 html[data-theme] .customer-detail-order-row:last-child { border-bottom:0; }
 html[data-theme] .customer-detail-order-main { min-width:0; display:flex; flex-direction:column; }
 html[data-theme] .customer-detail-order-main strong { color:var(--gray-900); font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -6542,7 +6572,8 @@ html[data-theme] .my-task-found button::after { content:''; position:absolute; i
 html[data-theme] .my-task-found button:hover { background:color-mix(in srgb, currentColor 16%, transparent); }
 html[data-theme] .my-task-found .ui-icon { width:11px; height:11px; }
 /* 页头右边：分类多了在自己那一格里左右滑，不撑宽页面；窄的时候折行。 */
-html[data-theme] #myTaskSearch { flex:0 1 200px; }
+/* width 也写 200：输入框自己的宽度比 200 宽，容器按那个算，右边会空出 22px，和页面右边对不齐。 */
+html[data-theme] #myTaskSearch { flex:0 1 200px; width:200px; }
 html[data-theme] #myTaskFilter { flex:0 1 auto; min-width:0; }
 /* 分类按钮：正在看的那个里面右边带「⋯」；改名时输入框盖在按钮上，按钮撑着宽度。 */
 html[data-theme] .my-task-category { position:relative; display:inline-flex; flex:none; }
@@ -6669,7 +6700,7 @@ html[data-theme] .field .binary-segment:not(.binary-chips) {
   background:var(--day-track, var(--gray-100)); box-shadow:none; overflow:hidden;
 }
 html[data-theme] .field .binary-segment:not(.binary-chips) .binary-option {
-  min-height:0; height:100%; padding:0 10px; border-radius:999px;
+  min-height:0; height:100%; padding:0 4px; border-radius:999px;
   font-size:13px; font-weight:500; color:var(--gray-600); background:transparent; box-shadow:none;
   overflow:hidden; text-overflow:ellipsis;
 }
@@ -7198,7 +7229,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
       <div class="page-title">工作台</div>
       <div class="search">
         <svg class="ui-icon search-icon" aria-hidden="true"><use href="#i-search"/></svg>
-        <input id="searchInput" type="search" role="combobox" placeholder="搜索客户、订单号、邮箱、电话、运单号…" autocomplete="off" aria-autocomplete="list" aria-controls="globalSearchPanel" aria-expanded="false">
+        <input id="searchInput" type="search" role="combobox" placeholder="搜索客户、订单号、邮箱、电话、运单号" autocomplete="off" aria-autocomplete="list" aria-controls="globalSearchPanel" aria-expanded="false">
         <kbd class="search-kbd" aria-hidden="true">⌘K</kbd>
         <button class="search-action" id="globalSearchBtn" type="button" title="搜索" aria-label="搜索"><svg class="ui-icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
         <div class="global-search-panel" id="globalSearchPanel" role="listbox" aria-label="全局搜索结果"></div>
@@ -7854,7 +7885,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
         <div class="subs-seg" id="subsHistoryFilter" role="group" aria-label="按分类筛选扣费记录"><span class="subs-glide" aria-hidden="true"></span></div>
         <span class="subs-meta" id="subsHistoryMeta" aria-live="polite"></span>
         <div class="subs-toolbar-r">
-          <label class="subs-search"><svg class="subs-i" aria-hidden="true"><use href="#i-search"/></svg><input id="subsHistorySearch" type="search" placeholder="搜索名称、付款方式…" autocomplete="off" aria-label="搜索扣费记录"></label>
+          <label class="subs-search"><svg class="subs-i" aria-hidden="true"><use href="#i-search"/></svg><input id="subsHistorySearch" type="search" placeholder="搜索名称、付款方式" autocomplete="off" aria-label="搜索扣费记录"></label>
           <button class="subs-btn" id="subsHistoryExport" type="button" title="导出当前筛选和搜索下的全部扣费记录">导出 CSV</button>
         </div>
       </div>
@@ -7912,31 +7943,31 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
                   <div class="muted backup-info" id="macBackupInfo"><span>备份目录和上次备份时间：读取中…</span></div></div>
                 <div class="order-action-group">
                   <button class="btn" id="macManualBackupBtn">立即备份</button>
-                  <button class="btn" id="macChooseBackupDirBtn" title="选到 iCloud Drive 或网盘文件夹，硬盘坏了也还有一份">选择备份目录…</button>
+                  <button class="btn" id="macChooseBackupDirBtn" title="选到 iCloud Drive 或网盘文件夹，硬盘坏了也还有一份">选择备份目录</button>
                   <button class="btn" id="macResetBackupDirBtn" hidden>恢复默认目录</button>
                   <button class="btn" id="macOpenDataFolderBtn">打开数据文件夹</button>
                 </div>
               </div>
               <div class="data-action mac-only backup-restore-row">
-                <div><strong>从备份恢复</strong><div class="muted">选一份 Mac 本地备份，先看和现在数据的差别再恢复。恢复前会先把现在的数据另存一份备份，可以再恢复回来。换电脑时先「选择备份目录…」选到旧备份所在的文件夹。</div>
+                <div><strong>从备份恢复</strong><div class="muted">选一份 Mac 本地备份，先看和现在数据的差别再恢复。恢复前会先把现在的数据另存一份备份，可以再恢复回来。换电脑时先「选择备份目录」选到旧备份所在的文件夹。</div>
                   <div class="backup-restore-list" id="macRestoreList" hidden></div></div>
                 <div class="order-action-group">
-                  <button class="btn" type="button" id="macRestoreBackupBtn" aria-expanded="false" aria-controls="macRestoreList">从备份恢复…</button>
+                  <button class="btn" type="button" id="macRestoreBackupBtn" aria-expanded="false" aria-controls="macRestoreList">从备份恢复</button>
                 </div>
               </div>
               <div class="data-group-title">导出和导入</div>
               <div class="data-action">
                 <div><strong>导出客户和订单</strong><div class="muted">一次导出成一个 Excel 文件，客户和订单各一张表，可以挑内容和列；也可以导出成备份（JSON，以后可以再导入）。</div></div>
-                <button class="btn" type="button" id="openExportBtn">导出…</button>
+                <button class="btn" type="button" id="openExportBtn">导出</button>
               </div>
               <div class="data-action">
                 <div><strong>导入备份</strong><div class="muted">选一个之前导出的 JSON 文件。先预览新增、修改、删除各多少，再选合并或替换；导入前会自动备份。</div></div>
-                <button class="btn" type="button" id="importJsonBtn">选择文件…</button>
+                <button class="btn" type="button" id="importJsonBtn">选择文件</button>
               </div>
               <div class="data-group-title">维护</div>
               <div class="data-action mac-only">
                 <div><strong>占用空间</strong><div class="muted">软件本身、图片和附件、备份、数据库各占这台 Mac 多少硬盘。</div></div>
-                <button class="btn" type="button" id="macStorageUsageBtn">查看…</button>
+                <button class="btn" type="button" id="macStorageUsageBtn">查看</button>
               </div>
               <div class="data-action">
                 <div><strong>数据健康检查</strong><div class="muted">检查重复订单号、缺少客户名和异常金额。</div></div>
@@ -8552,7 +8583,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           <button class="btn btn-client btn-small" id="detailDuplicateBtn" type="button" title="复制订单"><svg class="ui-icon" aria-hidden="true"><use href="#i-copy"/></svg>复制订单</button>
           <button class="btn btn-client btn-small" id="detailPiBtn" type="button" title="把这张订单排成英文的 PROFORMA INVOICE，存成 PDF"><svg class="ui-icon" aria-hidden="true"><use href="#i-list"/></svg>出 PI</button>
           <button class="btn btn-client btn-small" id="detailRestoreBtn" type="button" hidden>恢复订单</button>
-          <button class="btn btn-client btn-small" id="detailEditBtn" type="button" title="在订单弹窗里编辑全部字段（物流批次、定金、附件等）">完整编辑…</button>
+          <button class="btn btn-client btn-small" id="detailEditBtn" type="button" title="在订单弹窗里编辑全部字段（物流批次、定金、附件等）">完整编辑</button>
           <button class="order-detail-close" id="detailCloseBtn" type="button" title="关闭" aria-label="关闭"><svg class="ui-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
         </div>
       </div>
@@ -9021,7 +9052,7 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
         <div class="modal-title" id="customerSourceTitle">补来源</div>
         <div class="pick-sub" id="customerSourceSub"></div>
       </div>
-      <button class="btn btn-small" id="customerSourceCloseBtn" type="button">关闭</button>
+      <button class="btn btn-small" id="customerSourceCloseBtn" type="button" aria-label="关闭" title="关闭">关闭</button>
     </div>
     <form class="modal-body" id="customerSourceForm"></form>
     <div class="modal-foot">
@@ -9158,8 +9189,8 @@ html[data-theme] .order-notification-option.shipment-partial-field { align-items
           </div>
           <div class="subs-fields subs-grp" role="group" aria-labelledby="subscriptionGroupCost">
             <h4 class="subs-grp-h" id="subscriptionGroupCost">费用</h4>
-            <div class="subs-field"><label for="subscriptionName">名称<em class="subs-req">*</em></label><input class="subs-input" id="subscriptionName" name="subName" maxlength="80" placeholder="例如 VPS、域名、ChatGPT Plus" autocomplete="off"></div>
-            <div class="subs-field">
+            <div class="subs-field" id="subscriptionNameField"><label for="subscriptionName">名称<em class="subs-req">*</em></label><input class="subs-input" id="subscriptionName" name="subName" maxlength="80" placeholder="例如 VPS、域名、ChatGPT Plus" autocomplete="off"></div>
+            <div class="subs-field" id="subscriptionAmountField">
               <label for="subscriptionAmount">金额<em class="subs-req">*</em></label>
               <div class="subs-dep">
                 <div class="subs-cur"><span class="subs-cur-sym" id="subscriptionCurrencySymbol">¥</span><input class="subs-input" id="subscriptionAmount" name="subAmount" inputmode="decimal" placeholder="0.00" autocomplete="off"></div>
@@ -11929,7 +11960,7 @@ async function loadMacAppState() {
     const friendly = /identity does not match/i.test(reason)
       ? '数据库文件和本机的身份标记对不上（常见于手动放回备份或换了电脑）'
       : /database is missing/i.test(reason) ? '数据库文件不见了，但本机有备份记录' : reason;
-    setMacStorageStatus('sqlite', 'error', `${friendly}。可在下方点「重新读取数据库」，或「从备份恢复…」选一份备份恢复。`);
+    setMacStorageStatus('sqlite', 'error', `${friendly}。可在下方点「重新读取数据库」，或「从备份恢复」选一份备份恢复。`);
     toast('数据库读取失败，当前已进入只读保护，绝不会覆盖本机数据', { tone:'error', desc:'可在「设置 › 数据管理」里点「重新读取数据库」，或从备份恢复', ...settingsAction('data') });
   }
   render();
@@ -13976,6 +14007,11 @@ function orderReceipts(orders) {
     order, payment, index, usd:payment.amount * (ecbUsdRateForOrder({ currency:order.currency, createdAt:payment.date }) || 0)
   })));
 }
+// 收了百分之几：还有没收的就最多 99%，不能一边写「100% 已收」一边写着待收。
+function paidPercent(paid, total) {
+  if (!(total > 0)) return 0;
+  return total - paid < .005 ? 100 : Math.min(99, Math.round(paid / total * 100));
+}
 function usdDueTotal(orders) {
   return orders.reduce((sum, order) => sum + orderDueUsd(order), 0);
 }
@@ -14148,7 +14184,7 @@ function renderExchangeAddMonth(form) {
   const select = form?.querySelector('#exchangeAddMonth');
   if (!select) return;
   const months = exchangeAddableMonths(form);
-  select.innerHTML = `<option value="">加一个月份…</option>${months.map(month => `<option value="${month}">${monthLabel(month)}</option>`).join('')}`;
+  select.innerHTML = `<option value="">加一个月份</option>${months.map(month => `<option value="${month}">${monthLabel(month)}</option>`).join('')}`;
   select.value = '';
   select.closest('.exchange-add').hidden = !months.length;
   enhanceAppSelect(select);
@@ -21543,8 +21579,9 @@ function renderDetailLogisticsSection(order = {}, editable = false) {
   const latest = latestShipmentUpdate(summary.shipments) || order.logisticsUpdated || '';
   const shippedOn = shipped && order.shippedAt ? normalizeDate(order.shippedAt) : '';
   // 只有一批（也没勾「还有批次没发」）时不写汇总行：状态、「1 批」、最近更新下面那一批里都有。
+  // 批数标题里有，签收几批标签里有；只有「异常 1/3 批」看不出签收了几批，才另外写。
   const head = summary.total > 1 || (summary.total && summary.partialShipment)
-    ? `<div class="detail-ship-summary"><span class="ship-pill ${logisticsTone(summary.status)}">${escapeAttr(summary.label)}</span>${summary.partialShipment ? '<span class="oc-pill amber">部分发货 · 还有批次没发</span>' : ''}<small>${summary.total} 批${summary.delivered ? ` · 已签收 ${summary.delivered}` : ''}${latest ? ` · 最近更新 ${escapeAttr(latest)}` : ''}</small></div>`
+    ? `<div class="detail-ship-summary"><span class="ship-pill ${logisticsTone(summary.status)}">${escapeAttr(summary.label.replace(/ · \d+ 批$/, ''))}</span>${summary.partialShipment ? '<span class="oc-pill amber">部分发货 · 还有批次没发</span>' : ''}<small>${[summary.delivered && summary.status === '异常' ? `已签收 ${summary.delivered} 批` : '', latest ? `最近更新 ${escapeAttr(latest)}` : ''].filter(Boolean).join(' · ')}</small></div>`
     : summary.total ? '' : `<div class="detail-ship-empty"><strong>${shipped ? `已发货${shippedOn ? ` ${escapeAttr(shippedOn)}` : ''} · 还没填运单号` : '还没发货'}</strong><small>${editable ? '发货后在下面补运单号，承运商会自动识别。' : '没有运单号。'}</small></div>`;
   const rows = summary.shipments.map((item, index) => {
     const carrier = carrierName(item.carrier);
@@ -21630,7 +21667,7 @@ async function uiDetailAddShipment() {
     toast(`已记录第 ${current.shipments.length} 批 ${shipment.trackingNumber}`, done ? { undo:() => moveOrderToStage(id, 'shipment'), undoText:'移回已发货', desc:'这单已完成，新加的一批不会再跟进签收' } : undefined);
   }
 }
-// 抽屉「附件」页直接加 / 删附件（以前要绕到「完整编辑…」）。图片和订单弹窗走同一条压缩上传（只存压缩版），
+// 抽屉「附件」页直接加 / 删附件（以前要绕到「完整编辑」）。图片和订单弹窗走同一条压缩上传（只存压缩版），
 // 一批传完把这张单的附件存一次：只动 attachments、更新时间和一条记录，照常整份保存（/api/save，冲突时合并重试），
 // 不经过抽屉里别的输入框——那些没保存的修改原样留着、仍算没保存。
 // 正在上传或删除时 #orderDetailBody 上记着 data-attachment-busy：上传区、删除、抽屉的保存和离开这张单都先等它做完。
@@ -21999,7 +22036,7 @@ function renderOrderDetail(order, source = 'active') {
   const contact = cleanContactValue(customer.contact || '', customer.address || '');
   const balance = orderDueValue(order);
   const paid = orderPaidValue(order);
-  const paidRate = orderAmountValue(order) ? Math.min(100, Math.round(paid / orderAmountValue(order) * 100)) : 0;
+  const paidRate = paidPercent(paid, orderAmountValue(order));
   const editable = source === 'active';
   const editField = (label, name, control, full = false) => `<div class="field${full ? ' full' : ''}"><label>${label}</label>${control}</div>`;
   const editOptions = (name, current) => [...(document.querySelector(`#orderForm [name="${name}"]`)?.options || [])].map(opt => `<option value="${escapeAttr(opt.value)}"${opt.value === current ? ' selected' : ''}>${escapeAttr(opt.textContent)}</option>`).join('');
@@ -23780,10 +23817,13 @@ function renderPipeline() {
         // 物流按全部批次汇总：任一批异常就挂「物流异常」；还有批次没发 / 只签收了一部分，挂「部分发货」「部分签收 1/3」。
         const logisticsSummary = orderLogisticsSummary(o);
         const progress = orderShipmentProgressLabel(o);
-        const status = cardSettings.showUrgentTag && o.urgentOrder ? '<span class="oc-pill red">加急</span>'
-          : o.isDraft ? '<span class="oc-pill line">草稿</span>'
-          : logisticsSummary.status === '异常' ? `<span class="oc-pill red" title="${escapeAttr(logisticsSummary.label)}">物流异常</span>`
-          : progress ? `<span class="oc-pill amber" title="${escapeAttr(progress)}">${escapeAttr(progress.startsWith('部分发货') ? '部分发货' : progress)}</span>` : '';
+        const [pill, pillTone, pillTitle] = cardSettings.showUrgentTag && o.urgentOrder ? ['加急', 'red']
+          : o.isDraft ? ['草稿', 'line']
+          : logisticsSummary.status === '异常' ? ['物流异常', 'red', logisticsSummary.label]
+          : progress ? [progress.startsWith('部分发货') ? '部分发货' : progress, 'amber', progress] : [];
+        const status = pill ? `<span class="oc-pill ${pillTone}"${pillTitle ? ` title="${escapeAttr(pillTitle)}"` : ''}>${escapeAttr(pill)}</span>` : '';
+        // 给标签和单号后面的 ✓ 留的宽度：一个汉字 11px、数字和空格约 7px，有运单号时再加 ✓ 的 17px。
+        const pillRoom = pill ? ` style="--pill-w:${[...pill].reduce((sum, char) => sum + (char > '~' ? 11 : 7), cleanTracking(o.trackingNumber) ? 23 : 6)}px"` : '';
         // 紧凑卡片：产品和收款合成一行小字，日期放到第一行右侧，已收清不再单独写。
         const meta = [
           cardSettings.showProductTag ? escapeAttr(product.value) : '',
@@ -23798,7 +23838,7 @@ function renderPipeline() {
         return `
           <article class="board-card oc-card ${productClass}" data-id="${escapeAttr(o.id)}" data-stage-card="${s.key}" draggable="true" tabindex="0" aria-keyshortcuts="Enter Shift+F10" style="--i:${index}">
             ${quick ? `<div class="oc-actions">${quick}</div>` : ''}
-            <div class="oc-r1">${flag ? `<span class="oc-flag">${flag}</span>` : ''}${cardSettings.showLevelIcon ? renderLevelIcon(level) : ''}${cardSettings.showOrderNumber ? `<span class="oc-num">${escapeAttr(o.num)}</span>${cleanTracking(o.trackingNumber) ? '<span class="tracking-submitted-check" title="已提交运单" aria-label="已提交运单">✓</span>' : ''}` : ''}${status}${date}</div>
+            <div class="oc-r1"${pillRoom}>${flag ? `<span class="oc-flag">${flag}</span>` : ''}${cardSettings.showLevelIcon ? renderLevelIcon(level) : ''}${cardSettings.showOrderNumber ? `<span class="oc-num">${escapeAttr(o.num)}</span>${cleanTracking(o.trackingNumber) ? '<span class="tracking-submitted-check" title="已提交运单" aria-label="已提交运单">✓</span>' : ''}` : ''}${status}${date}</div>
             <div class="board-card-title oc-client" title="${escapeAttr(clientDisplayName(o.client))}">${escapeAttr(clientDisplayName(o.client))}</div>
             ${meta || cardSettings.showAmount ? `<div class="oc-r3"><span class="oc-meta">${meta}</span>${cardSettings.showAmount ? boardCardAmountHtml(o, balanceDue, cardSettings) : ''}</div>` : ''}
           </article>
@@ -23915,10 +23955,13 @@ function orderListLogisticsDisplay(order = {}) {
   const notMoved = !summary.status || summary.status === '未发货';
   const missing = !tracking && (notMoved || summary.status === '已发货') && isSettledStage(normalizeStage(order.stage));
   const none = !tracking && !missing && notMoved;
-  const status = tracking ? summary.label : (missing ? '待补运单号' : (none ? '' : `${summary.status} · 未填运单号`));
+  const status = tracking ? summary.label : (missing ? '待补运单号' : (none ? '' : summary.status));
   const first = summary.shipments[0];
   const carrier = tracking ? (first?.carrier && first.carrier !== 'auto' ? first.carrier : (['DHL','FedEx','UPS'].includes(order.carrier) ? order.carrier : detectCarrier(tracking))) : '';
-  return { tracking:summary.total > 1 ? `${tracking} 等 ${summary.total} 批` : tracking, status, carrier, exception:summary.status === '异常', missing, none, partial:orderShipmentProgressLabel(order) };
+  // 承运商和批数跟着状态写在第一行，第二行只放单号：UPS 的 18 位单号才放得下。批数在 summary.label 里。
+  const [state, batches] = status.split(' · ');
+  const head = [state, tracking && carrier, batches].filter(Boolean);
+  return { tracking, head, sub:tracking || (status && !missing ? '未填运单号' : ''), carrier, exception:summary.status === '异常', missing, none, partial:orderShipmentProgressLabel(order) };
 }
 function orderListPaginationButtons(currentPage, totalPages) {
   const pages = [];
@@ -24085,8 +24128,8 @@ function renderOrderListPage() {
           </td>
           <td class="col-product"><div class="order-table-product"><strong>${escapeAttr(product.value)}</strong><span>&nbsp;· ${escapeAttr(boardPaymentLabel(payment.value))}</span></div><span class="order-table-sub">${escapeAttr(order.orderType || '')}</span></td>
           <td class="col-stage"><div class="order-table-stage"><span class="tag ${stage.tag}">${escapeAttr(stage.name)}</span>${order.isDraft ? '<span class="order-table-mini-flag">草稿</span>' : ''}${order.urgentOrder ? '<span class="order-table-mini-flag urgent">加急</span>' : ''}${logistics.partial ? `<span class="order-table-mini-flag partial" title="${escapeAttr(logistics.partial)}">${escapeAttr(logistics.partial.startsWith('部分发货') ? '部分发货' : logistics.partial)}</span>` : ''}</div></td>
-          <td class="col-money" title="已收 ${escapeAttr(money(paid, order.currency))}${escapeAttr(usdHint)}"><span class="order-table-money order-table-total">${money(order.amount, order.currency)}</span><span class="order-table-payline"><span class="order-table-paybar" aria-hidden="true"><i style="width:${Math.min(100, orderAmountValue(order) ? Math.round(paid / orderAmountValue(order) * 100) : 0)}%"></i></span>${due > 0 ? `<span class="order-table-due-line">待收 ${orderListDueHtml(due, order.currency)}</span>` : ''}</span></td>
-          <td class="col-logistics"><div class="order-table-logistics${logistics.exception ? ' exception' : ''}${logistics.missing ? ' missing' : ''}${logistics.none ? ' none' : ''}"><strong>${escapeAttr(logistics.status)}</strong><span class="order-table-sub" title="${escapeAttr([logistics.carrier, logistics.tracking].filter(Boolean).join(' '))}">${escapeAttr(logistics.carrier || '')}${logistics.carrier && logistics.tracking ? '  ' : ''}${escapeAttr(logistics.tracking || '')}</span></div></td>
+          <td class="col-money" title="已收 ${escapeAttr(money(paid, order.currency))}${escapeAttr(usdHint)}"><span class="order-table-money order-table-total">${money(order.amount, order.currency)}</span><span class="order-table-payline"><span class="order-table-paybar" aria-hidden="true"><i style="width:${paidPercent(paid, orderAmountValue(order))}%"></i></span>${due > 0 ? `<span class="order-table-due-line">待收 ${orderListDueHtml(due, order.currency)}</span>` : ''}</span></td>
+          <td class="col-logistics"><div class="order-table-logistics${logistics.exception ? ' exception' : ''}${logistics.missing ? ' missing' : ''}${logistics.none ? ' none' : ''}"><strong>${statSubHtml(logistics.head)}</strong><span class="order-table-sub" title="${escapeAttr([logistics.carrier, logistics.tracking].filter(Boolean).join(' '))}">${escapeAttr(logistics.sub)}</span></div></td>
           <td class="col-date"><span class="order-table-date">${escapeAttr(normalizeDate(order.createdAt || order.updated))}</span></td>
           <td class="col-action">${(() => {
             // 草稿不在列表上收款 / 推进：要先在详情里转为正式订单。
@@ -24099,6 +24142,8 @@ function renderOrderListPage() {
           })()}</td>
         </tr>`;
     }).join('');
+    // 列宽是固定的：这一页最长的单号有几个字，订单号一列就留多宽（一个字最宽约 8.4 px，加左右留白和后面的 ✓）。
+    body.closest('table').style.setProperty('--num-w', `${Math.ceil(Math.max(...page.items.map(order => String(order.num || '').length)) * 8.4) + 52}px`);
     uiFlow(body, '[data-order-list-id]', row => row.dataset.orderListId, () => { body.innerHTML = rows; });
   }
   const rangeStart = page.total ? page.start + 1 : 0;
@@ -25318,7 +25363,8 @@ function renderTasks() {
     : taskListExpanded && ordered.length > taskListLimit ? '<button class="task-more" type="button" data-task-more="collapse">收起</button>' : '';
   uiFlow(el, '[data-task-id]', row => row.dataset.taskId, () => { el.innerHTML = rows.join('') + more; });
 }
-// 待办的文字：第一行客户名，第二行事由开头、后面跟细节。写不下时截行尾：客户名太长截客户名，细节太长截细节，事由（欠多少、逾期几天）留着。
+// 待办的文字：第一行客户名，第二行事由开头、后面跟细节。第二行写不下时从后面整项拿掉，不留半截的「另有收…」；
+// 日历当天抽屉里折行，只在两项之间折。事由（欠多少、逾期几天）留着。
 // 整条的完整文字放在 title 上。
 function taskTextHtml(item, details = [], extra = '') {
   // 事由里已经写了的（「89 天没有新动态」之后的「89天」）不再写一遍。
@@ -25333,7 +25379,7 @@ function taskTextHtml(item, details = [], extra = '') {
   const full = [item.title, item.reason, ...rest].filter(Boolean).join(' · ');
   return `<div class="task-main" title="${escapeAttr(full)}">
           <div class="task-title">${escapeAttr(item.title)}</div>
-          <div class="task-sub"><strong class="task-reason">${escapeAttr(item.reason)}</strong>${rest.map(part => ` · ${escapeAttr(part)}`).join('')}</div>${extra}
+          <div class="task-sub">${metaBitsHtml([`<strong class="task-reason">${escapeAttr(item.reason)}</strong>`, ...rest.flatMap(part => part.split(' · ')).map(part => escapeAttr(part))])}</div>${extra}
         </div>`;
 }
 // 一条待办：左边类型图标，中间两层字（taskTextHtml），右边按钮。工作台和日历当天抽屉共用，两处长成一个样子。
@@ -25817,7 +25863,7 @@ function revertCustomerChangeDiff(diff) {
 }
 let customerUndoVersion = 0;
 // 合并客户的对照弹窗：「保留」和「并入后删除档案」两张卡片并排，中间对调；下面是两边不一样的资料和会归过去的东西。
-// source 给了（从「合并到其他客户…」进来）就先在上面选另一位，选中的那位默认保留；keep / drop 给了就直接对照。
+// source 给了（从「合并到其他客户」进来）就先在上面选另一位，选中的那位默认保留；keep / drop 给了就直接对照。
 // 返回 { keep, drop }；取消、×、Esc、点背景返回 null。合并本身由 runCustomerMerge 做。
 let customerMergeActive = null;
 function customerMergeChoose({ source = '', keep = '', drop = '' } = {}) {
@@ -26008,7 +26054,7 @@ async function deleteCustomerProfile(name = '') {
       title:'不能直接删除这位客户',
       sub:name,
       message:`${name} 名下有 ${customerOrderCountText(counts)}。\n\n有订单的客户不能直接删除，否则这些订单会变成没有档案的客户。可以先把订单改到别的客户，或者把这位客户合并到另一位客户。`,
-      confirmText:'合并到其他客户…',
+      confirmText:'合并到其他客户',
       cancelText:'关闭',
       defaultFocus:'cancel'
     });
@@ -26212,7 +26258,7 @@ function renderCustomers() {
         </div>
         <div class="customer-cell-stack">${country ? `<strong class="customer-cell-ellipsis" title="${escapeAttr(c.country || '')}">${escapeAttr(country)}</strong>` : ''}${line(c.address || '', c.address || '')}</div>
         <div class="customer-cell-stack"><div class="customer-tag-stack"${otherTags.length ? ` title="${escapeAttr([c.level, ...otherTags].filter(Boolean).join(' · '))}"` : ''}><span class="customer-level-pill" title="${escapeAttr(c.level)}">${escapeAttr(String(c.level || '').slice(0, 2))}</span>${visibleTags.map(tag => `<span class="level-tag">${escapeAttr(tag)}</span>`).join('')}${hiddenTagCount ? `<span class="level-tag">+${hiddenTagCount}</span>` : ''}</div>${line(attrs, attrs)}</div>
-        <div class="customer-cell-stack">${revisit ? `<strong class="customer-cell-ellipsis customer-idle-days">${revisit.idle} 天没下单</strong>${line(revisit.manual ? `复购周期 ${revisit.usual} 天` : `平时约 ${revisit.usual} 天一单`)}` : `<strong class="customer-cell-ellipsis">${c.orderCount} 单${c.latestOrder ? ` · ${escapeAttr(c.latestOrder.num || '')}` : ''}</strong>${c.latestOrder ? line(`${stageDef(c.latestOrder.stage).name} · ${c.latestOrderDate}`) : ''}`}</div>
+        <div class="customer-cell-stack">${revisit ? `<strong class="customer-cell-ellipsis customer-idle-days">${revisit.idle} 天没下单</strong>${line(revisit.manual ? `复购周期 ${revisit.usual} 天` : `平时约 ${revisit.usual} 天一单`)}` : `<strong>${metaBitsHtml([`${c.orderCount} 单`, c.latestOrder?.num && escapeAttr(c.latestOrder.num)])}</strong>${c.latestOrder ? line(`${stageDef(c.latestOrder.stage).name} · ${c.latestOrderDate}`) : ''}`}</div>
         <div class="customer-cell-stack customer-cell-money"><strong>${money(c.total, 'USD', 2)}</strong><span class="${c.due > 0 ? 'customer-due-amount' : (c.total > 0 ? 'paid-amount' : 'muted')}">${c.due > 0 ? `待收 ${money(c.due, 'USD', 2)}` : (c.total > 0 ? '已收齐' : '暂无成交')}</span></div>
         <div class="customer-cell-stack">${revisit ? `<span class="muted" title="${escapeAttr(revisit.last)}">上次 ${escapeAttr(customerUpdatedShort(revisit.last))}</span>` : c.repurchaseCycle
           ? `<strong>${escapeAttr(c.repurchaseDate || '发货后计算')}</strong>${line(`每 ${c.repurchaseCycle} 天复购`)}`
@@ -26238,12 +26284,15 @@ function renderCustomerProfileMetrics(name = '') {
   el.style.display = '';
   const source = clientHistory().find(c => c.client === clean) || { client:clean };
   const record = customerWorkspaceRecord(source);
+  // 比例只看成交的单，旁边的待收还含报价单：有报价没收时写明是成交额，不然「100% 已收」挨着一笔待收。
+  const rate = paidPercent(record.dealPaid, record.total);
+  const paidNote = record.due - usdDueTotal(customerDealOrders(record.orders)) > 0.005 ? `成交额已收 ${rate}%` : `${rate}% 已收`;
   // 没设复购周期就不出「复购提醒」卡（左栏「还没填」里有），「最近订单」占两格。
   const repurchase = record.repurchaseCycle ? `${record.repurchaseCycle} 天` : '';
   el.innerHTML = `
     <div class="customer-metric-card"><span>订单数</span><strong>${record.orderCount}</strong><small>${record.orderCount > 1 ? '复购客户' : record.orderCount ? '首单客户' : '暂无订单'}</small></div>
     <div class="customer-metric-card"><span>成交额</span><strong class="summary-money">${summaryMoney(record.total, 'USD')}</strong><small>全部币种折算 USD</small></div>
-    <div class="customer-metric-card"><span>已收款</span><strong class="summary-money">${summaryMoney(record.paid, 'USD')}</strong><small>${record.total ? `${Math.round(record.dealPaid / record.total * 100)}% 已收` : record.paid ? '还在报价' : '暂无收款'}</small></div>
+    <div class="customer-metric-card"><span>已收款</span><strong class="summary-money">${summaryMoney(record.paid, 'USD')}</strong><small>${record.total ? paidNote : record.paid ? '还在报价' : '暂无收款'}</small></div>
     <div class="customer-metric-card"><span>待收款</span><strong class="summary-money ${record.due > 0 ? 'customer-due-amount' : ''}">${summaryMoney(record.due, 'USD')}</strong><small>${record.due > 0 ? '需要跟进' : '暂无待收'}</small></div>
     <div class="customer-metric-card${record.repurchaseCycle ? '' : ' is-wide'}"><span>最近订单</span><strong>${escapeAttr(record.latestOrder?.num || '暂无')}</strong><small>${escapeAttr(record.latestOrder ? `${stageDef(record.latestOrder.stage).name} · ${record.latestOrderDate}` : '还没有订单')}</small></div>
     ${record.repurchaseCycle ? `<div class="customer-metric-card"><span>复购提醒</span><strong>${escapeAttr(record.repurchaseDate || repurchase)}</strong><small title="${escapeAttr(!record.repurchaseDate ? '有进行中的订单，发货后再算' : '')}">${escapeAttr(!record.repurchaseDate ? '有进行中的订单，发货后再算' : record.nextFollow && record.nextFollow === record.repurchaseDate ? '已推迟到这天' : `每 ${record.repurchaseCycle} 天，从上次发货算`)}</small></div>` : ''}
@@ -26976,7 +27025,7 @@ function openCustomerSourceModal() {
   form.innerHTML = group('customerSourceGuessed', '看得出来的，已经选好', guessed)
     + group('customerSourceUnknown', '看不出来的', unknown, unknown.length > 1 ? '<select class="inline-select" data-source-rest aria-label="没选的都选成同一个来源"></select>' : '');
   form.querySelectorAll('[data-source-client]').forEach(select => setCustomerSourceSelect(select, select.dataset.sourceGuess, '先空着'));
-  form.querySelectorAll('[data-source-rest]').forEach(select => setCustomerSourceSelect(select, '', '空着的都选…'));
+  form.querySelectorAll('[data-source-rest]').forEach(select => setCustomerSourceSelect(select, '', '空着的都选'));
   enhanceBinarySelects(form);
   document.getElementById('customerSourceSub').textContent = guessed.length ? '先按收款方式和阿里 ID 选好了一部分，看一眼，不对的改掉' : `${rows.length} 位客户还没填来源`;
   syncCustomerSourceFoot();
@@ -27826,7 +27875,7 @@ function updateOrderModalSummary() {
   }, amount, orderType);
   const paid = payment.paidAmount;
   const due = roundMoneyValue(Math.max(0, amount - paid));
-  const paidPercent = amount > 0 ? Math.min(100, Math.round(paid / amount * 100)) : 0;
+  const paidRate = paidPercent(paid, amount);
   const detailCount = String(fields.orderDetail?.value || '').split('\n').filter(line => line.trim()).length;
   const itemCount = orderItemsFromJson(fields.itemsJson?.value).length;
   const row = (label, value, klass = '') => `<div class="order-preview-row ${klass}"><span>${label}</span><b>${value}</b></div>`;
@@ -27839,7 +27888,7 @@ function updateOrderModalSummary() {
     <div class="order-preview-amount">
       <span class="order-preview-label">订单金额</span>
       <strong>${fmt(amount)}</strong>
-      <div class="order-preview-bar" role="img" aria-label="已收 ${paidPercent}%"><i style="width:${paidPercent}%"></i></div>
+      <div class="order-preview-bar" role="img" aria-label="已收 ${paidRate}%"><i style="width:${paidRate}%"></i></div>
       ${orderType === '定金订单' ? row(`定金${payment.depositPercent ? ` ${Math.round(payment.depositPercent)}%` : ''}`, fmt(payment.depositAmount)) : ''}
       ${row('已收', fmt(paid), paid > 0 ? 'is-paid' : '')}
       ${row('待收', fmt(due), due > 0 ? 'is-due' : '')}
@@ -29574,7 +29623,7 @@ function base64FromBytes(bytes) {
   return btoa(binary);
 }
 // ---- 导出弹窗 ----
-// 设置页「导出…」和订单列表「导出」打开同一个弹窗。设置页打开时客户和订单都勾上；从订单列表打开时只勾订单，
+// 设置页「导出」和订单列表「导出」打开同一个弹窗。设置页打开时客户和订单都勾上；从订单列表打开时只勾订单，
 // 多一个开关「只导出当前筛选的结果」，只对表格里的订单生效：备份文件要能再导入，筛选结果没有月份，
 // 按单月那种「只能合并」来标需要新的导入规则，这一版不做。
 let exportModalFromList = false;
@@ -29614,12 +29663,14 @@ function syncExportModal() {
   const choice = exportModalChoice();
   const json = choice.format === 'json';
   const withOrders = json || choice.sheets.some(exportFollowsOrders);
-  const counts = { customers:clientHistory().length, orders:choice.orders.length, payments:choice.orders.reduce((sum, order) => sum + (order.payments || []).length, 0) };
+  // 每样后面的数就是导出来的行数：和写进表里的是同一份记录，加一张表不用再记得在这里数一遍。
+  const counts = Object.fromEntries(exportSheetIds.map(id => [id, exportSheets[id].records(choice.orders).length]));
   const scope = choice.filterOn ? '订单列表当前筛选' : choice.month === 'all' ? '全部月份' : monthLabel(choice.month);
   document.getElementById('exportSub').textContent = [
     !json && choice.sheets.includes('customers') ? `${counts.customers} 位客户` : '',
     json || choice.sheets.includes('orders') ? `${counts.orders} 笔订单` : '',
     !json && choice.sheets.includes('payments') ? `${counts.payments} 笔收款` : '',
+    !json && choice.sheets.includes('items') ? `${counts.items} 项明细` : '',
     withOrders ? scope : ''
   ].filter(Boolean).join(' · ') || '还没有勾选内容';
   document.getElementById('exportSheetsField').hidden = json;
@@ -29735,7 +29786,7 @@ function appVersionLabel() {
 // 用户却以为手里有了备份。版本冲突的只读不在此列：那时页面里是真实数据，「导出未保存的修改」要保留。
 function exportSourceReady() {
   if (!isMacAppMode() || macStateReady) return true;
-  toast('数据库没有读出来，现在导出的不是你的数据，已停止导出', { tone:'error', desc:'可在「设置 › 数据管理」点「从备份恢复…」找回数据', ...settingsAction('data') });
+  toast('数据库没有读出来，现在导出的不是你的数据，已停止导出', { tone:'error', desc:'可在「设置 › 数据管理」点「从备份恢复」找回数据', ...settingsAction('data') });
   return false;
 }
 function exportJson(month = 'all') {
@@ -30092,7 +30143,7 @@ function importPreviewChoose(preview) {
   document.getElementById('importNotes').innerHTML = notes.map(text => `<li>${escapeAttr(text)}</li>`).join('');
   const foot = document.getElementById('importPreviewFootInfo');
   foot.textContent = isMacAppMode() ? '导入前自动备份，导入后 6 秒内可撤销' : '导入后 6 秒内可撤销';
-  foot.title = isMacAppMode() ? '导入前会先自动备份当前数据；导入后 6 秒内可撤销，之后也可在「从备份恢复…」里找回。' : '';
+  foot.title = isMacAppMode() ? '导入前会先自动备份当前数据；导入后 6 秒内可撤销，之后也可在「从备份恢复」里找回。' : '';
   const mergeInput = modal.querySelector('input[name="importMode"][value="merge"]');
   mergeInput.checked = true;
   const go = document.getElementById('importPreviewGoBtn');
@@ -30193,7 +30244,7 @@ async function previewImportDataFile(file) {
   }
 }
 // 导入、恢复示例：先把手上的修改存完、强制备份一份「操作前」，再整份写进数据库；写成功了才算数（失败就留在操作前的样子），
-// 提示里带 6 秒撤销。撤销只在之后没再改过数据时可用，否则请用「从备份恢复…」。
+// 提示里带 6 秒撤销。撤销只在之后没再改过数据时可用，否则请用「从备份恢复」。
 async function applyDataReplacement(nextState, { reason = 'change', label = '操作', successText = '', previewBase } = {}) {
   checkReplacementPreview(previewBase);
   const previous = state;
@@ -30214,14 +30265,14 @@ async function applyDataReplacement(nextState, { reason = 'change', label = '操
   }
   const appliedJson = JSON.stringify(state);
   toast(successText || `已${label}`, {
-    desc:isMacAppMode() ? `${label}前的数据已备份，可在「从备份恢复…」找回` : '',
+    desc:isMacAppMode() ? `${label}前的数据已备份，可在「从备份恢复」找回` : '',
     undo:() => undoDataReplacement(previous, appliedJson, label)
   });
   return true;
 }
 async function undoDataReplacement(previous, appliedJson, label) {
   if (JSON.stringify(state) !== appliedJson) {
-    toast(`${label}后数据又改动过，这条撤销已失效`, { tone:'warn', desc:isMacAppMode() ? `可在「设置 › 数据管理」点「从备份恢复…」选「${label}前」的那份备份` : '', ...(isMacAppMode() ? settingsAction('data') : {}) });
+    toast(`${label}后数据又改动过，这条撤销已失效`, { tone:'warn', desc:isMacAppMode() ? `可在「设置 › 数据管理」点「从备份恢复」选「${label}前」的那份备份` : '', ...(isMacAppMode() ? settingsAction('data') : {}) });
     return;
   }
   if (!canSubmitStoredData()) return;
@@ -30241,9 +30292,9 @@ async function undoDataReplacement(previous, appliedJson, label) {
 // #endregion
 // #region Backups and data tools on the settings page
 // ---- 从备份恢复 ----
-// 设置 → 数据管理 →「从备份恢复…」：展开备份目录里的每一份（时间、原因、大小）；点「恢复…」先看这份备份和现在数据的对比，
+// 设置 → 数据管理 →「从备份恢复」：展开备份目录里的每一份（时间、原因、大小）；点「恢复」先看这份备份和现在数据的对比，
 // 确认后由本地服务一次做完（先把现在的数据另存一份「恢复前」备份，再换库、并回附件），然后页面重新加载。
-// 读库失败（身份标记不符、数据库文件不见了）时这里照样能用；换电脑时先「选择备份目录…」选到旧备份所在的文件夹。
+// 读库失败（身份标记不符、数据库文件不见了）时这里照样能用；换电脑时先「选择备份目录」选到旧备份所在的文件夹。
 const backupReasonLabels = { change:'合并 / 删除客户前', import:'导入前', reset:'恢复示例前', restore:'恢复前', update:'安装更新前', migrate:'数据升级前', rust:'换新后台前' };
 const restoredNoticeKey = 'ots-restored-backup';
 function backupTimeText(ms) {
@@ -30261,10 +30312,10 @@ function renderRestoreList(data) {
   if (!list) return;
   const backups = Array.isArray(data?.backups) ? data.backups : [];
   if (!backups.length) {
-    list.innerHTML = '<div class="muted">备份目录里还没有备份。换电脑时先点「选择备份目录…」，选到旧备份所在的文件夹（例如 iCloud Drive 里的）。</div>';
+    list.innerHTML = '<div class="muted">备份目录里还没有备份。换电脑时先点「选择备份目录」，选到旧备份所在的文件夹（例如 iCloud Drive 里的）。</div>';
     return;
   }
-  const rows = backups.slice(0, 60).map(item => `<div class="backup-restore-item"><span><b>${escapeAttr(backupTimeText(item.at))}</b>${item.reason ? ` · ${escapeAttr(backupReasonLabels[item.reason] || '操作前')}` : ''} · ${escapeAttr(backupSizeText(item.size))}${item.mine ? '' : ' · 另一台 Mac'}${item.missingAttachments ? ` · 缺 ${Number(item.missingAttachments)} 个附件` : ''}</span><button class="btn btn-small" type="button" data-restore-backup="${escapeAttr(item.name)}">恢复…</button></div>`).join('');
+  const rows = backups.slice(0, 60).map(item => `<div class="backup-restore-item"><span><b>${escapeAttr(backupTimeText(item.at))}</b>${item.reason ? ` · ${escapeAttr(backupReasonLabels[item.reason] || '操作前')}` : ''} · ${escapeAttr(backupSizeText(item.size))}${item.mine ? '' : ' · 另一台 Mac'}${item.missingAttachments ? ` · 缺 ${Number(item.missingAttachments)} 个附件` : ''}</span><button class="btn btn-small" type="button" data-restore-backup="${escapeAttr(item.name)}">恢复</button></div>`).join('');
   list.innerHTML = `${rows}${backups.length > 60 ? `<div class="muted">只列出最近 60 份，共 ${backups.length} 份</div>` : ''}`;
 }
 async function macToggleRestoreList(btn) {
@@ -30423,7 +30474,7 @@ function renderBackupInfo(summary = macBackupSummary) {
   if (info) {
     const count = Number(macBackupSummary.sqliteCount ?? macBackupSummary.count ?? 0);
     const oldest = Number(macBackupSummary.oldestBackupAt || 0) ? ` · 最早可以回到 ${backupTimeText(macBackupSummary.oldestBackupAt).slice(0, 10)}` : '';
-    info.innerHTML = `<span>${escapeAttr(last)}${count ? ` · 共 ${count} 份` : ''}${escapeAttr(oldest)}${macBackupSummary.dirError ? ` · <b style="color:var(--red-600,#dc2626)">目录不可用，已临时用默认目录：${escapeAttr(macBackupSummary.dirError)}</b>` : ''}</span>${macBackupSummary.dir ? `<span>备份目录：<code>${escapeAttr(macBackupSummary.dir)}</code>${macBackupSummary.isDefault ? '（默认）' : ''}</span>` : ''}${onlyLocal ? '<span class="backup-local-hint" id="macBackupLocalHint">备份现在只在这台电脑上，电脑坏了或丢了会一起没有。点「选择备份目录…」放到 iCloud Drive 或网盘。</span>' : ''}`;
+    info.innerHTML = `<span>${escapeAttr(last)}${count ? ` · 共 ${count} 份` : ''}${escapeAttr(oldest)}${macBackupSummary.dirError ? ` · <b style="color:var(--red-600,#dc2626)">目录不可用，已临时用默认目录：${escapeAttr(macBackupSummary.dirError)}</b>` : ''}</span>${macBackupSummary.dir ? `<span>备份目录：<code>${escapeAttr(macBackupSummary.dir)}</code>${macBackupSummary.isDefault ? '（默认）' : ''}</span>` : ''}${onlyLocal ? '<span class="backup-local-hint" id="macBackupLocalHint">备份现在只在这台电脑上，电脑坏了或丢了会一起没有。点「选择备份目录」放到 iCloud Drive 或网盘。</span>' : ''}`;
   }
   const reset = document.getElementById('macResetBackupDirBtn');
   if (reset) reset.hidden = macBackupSummary.isDefault !== false;
@@ -32030,8 +32081,13 @@ function subscriptionMonthCardHtml(charges, summary, rate, runs = new Map(), tod
   const rateHtml = subscriptionRateEditing
     ? `<input class="subs-rate-input" id="subsRateInput" inputmode="decimal" value="${escapeAttr(subscriptionCnyPer('USD', rate))}" aria-label="1 美元折合多少人民币">`
     : `<button class="subs-rate" id="subsRateBtn" type="button" title="修改续费页的美元汇率">${escapeAttr(subscriptionCnyPer('USD', rate))}</button>`;
+  // 只有一边有钱时整条都是那一边：不给「待扣 ¥0.00」留一块斜纹，看着像还有没扣的。
+  const sides = [
+    paid >= .005 && `<div class="paid" style="width:${total - paid >= .005 ? paidShare : 100}%"><span>已扣</span><b>${subscriptionMoney(paid)}</b></div>`,
+    total - paid >= .005 && `<div class="due"><span>待扣</span><b>${subscriptionMoney(total - paid)}</b></div>`
+  ].filter(Boolean);
   const split = total
-    ? `<div class="subs-split"><div class="paid" style="width:${paidShare}%"><span>已扣</span><b>${subscriptionMoney(paid)}</b></div><div class="due"><span>待扣</span><b>${subscriptionMoney(total - paid)}</b></div></div>`
+    ? `<div class="subs-split${sides.length === 1 ? ' one' : ''}">${sides.join('')}</div>`
     : '<div class="subs-split none">这个月没有扣费</div>';
   // 一张表，一种付款方式一行：名称和笔数、待扣、合计、箭头；记了余额的下面多一层余额和够不够扣。
   // 能点开记余额的行才有箭头（「没填付款方式」「其他 N 种」不是按钮）。
@@ -32054,7 +32110,7 @@ function subscriptionMonthCardHtml(charges, summary, rate, runs = new Map(), tod
   return `<section class="subs-month">
     <div class="subs-month-h"><div><span class="subs-month-lb">${Number(monthKey.slice(5))}月</span><span class="subs-month-big">${amountsHidden ? '' : '¥'}<b class="subs-wheel" id="subsMonthTotal" role="img"></b></span></div><small>${charges.length} 笔</small></div>
     ${split}${methodHtml}
-    <span class="subs-month-f" id="subsHeroYear">${summary.active} 项续费中${summary.cancelled ? ` · ${summary.cancelled} 项不再续费` : ''} · 每月约 ${subscriptionMoney(summary.monthlyCny)} · 一年约 ${subscriptionWhole(summary.yearlyCny)} · 美元按 ${rateHtml} 折算${subscriptionTryRateNote()}</span>
+    <span class="subs-month-f" id="subsHeroYear">${metaBitsHtml([`${summary.active} 项续费中`, summary.cancelled && `${summary.cancelled} 项不再续费`, `每月约 ${subscriptionMoney(summary.monthlyCny)}`, `一年约 ${subscriptionWhole(summary.yearlyCny)}`, `美元按 ${rateHtml} 折算`, subscriptionTryRateNote().replace(/^ · /, '')])}</span>
   </section>`;
 }
 function renderSubscriptionHero(summary, rate, roll) {
@@ -33964,7 +34020,8 @@ function openSubscriptionEditor(id = '', { resubscribe = false, origin = '' } = 
   // 下次扣费日 helps when recording a service already in use; an existing record already has its dates.
   // Hidden, 开始日期 takes the whole row instead of leaving the other half empty.
   document.getElementById('subscriptionNextField').hidden = Boolean(existing);
-  document.getElementById('subscriptionStartField').classList.toggle('full', Boolean(existing));
+  // 编辑时没有「下次扣费日」，开始日期占整行；名称和金额也各占一行：价格说明有两三行，并排时名称下面会空一块，长名字也放不下。
+  ['subscriptionStartField', 'subscriptionNameField', 'subscriptionAmountField'].forEach(id => document.getElementById(id).classList.toggle('full', Boolean(existing)));
   form.elements.subProvider.value = subscriptionDraft.provider;
   form.elements.subAutoRenew.checked = subscriptionDraft.autoRenew;
   form.elements.subRemind.value = subscriptionDraft.remindDays;
@@ -34287,7 +34344,7 @@ function renderSubscriptionIconOptions() {
     option('letter', '首字'),
     draft.iconImage ? option('image', '图片', subscriptionIconHtml({ ...draft, iconChoice:'image' })) : '',
     `<span class="subs-opt subs-opt-file"><button type="button" data-sub-icon="upload">${draft.iconImage ? '换一张图片' : '上传图片'}</button></span>`,
-    `<select class="subs-input subs-select subs-icon-brand${picked ? ' on' : ''}" name="subIconBrand" aria-label="从品牌里选图标"><option value="">${picked ? '换个品牌' : '选品牌…'}</option>${[...subscriptionBrands.values()].filter(brand => !subscriptionPaymentBrandKeys.has(brand.key)).sort((a, b) => a.label.localeCompare(b.label, 'zh-CN')).map(brand => `<option value="${brand.key}"${brand.key === picked ? ' selected' : ''}>${escapeAttr(brand.label)}</option>`).join('')}</select>`
+    `<select class="subs-input subs-select subs-icon-brand${picked ? ' on' : ''}" name="subIconBrand" aria-label="从品牌里选图标"><option value="">${picked ? '换个品牌' : '选品牌'}</option>${[...subscriptionBrands.values()].filter(brand => !subscriptionPaymentBrandKeys.has(brand.key)).sort((a, b) => a.label.localeCompare(b.label, 'zh-CN')).map(brand => `<option value="${brand.key}"${brand.key === picked ? ' selected' : ''}>${escapeAttr(brand.label)}</option>`).join('')}</select>`
   ].join('');
   if (wrap.dataset.html !== html) {
     wrap.dataset.html = html;
@@ -34410,7 +34467,7 @@ function renderSubscriptionPreview() {
     if (pastCount && Math.abs(amount - Number(subscriptionDraftClean ? JSON.parse(subscriptionDraftClean).amount : amount)) > .001) {
       effect = `保存时可以选从 ${before.renewsOn} 起按新价计，已发生的 ${pastCount} 期不变`;
     } else if (pastCount) {
-      effect = '现在每期的价格；之前各期的价格在详情「周期费用」里看';
+      effect = '现在的价格；以前各期见详情「周期费用」';
     }
   }
   document.getElementById('subscriptionAmountHint').textContent = !hasAmount ? ''
@@ -41909,7 +41966,7 @@ document.getElementById('duplicateBtn').addEventListener('click', async () => {
   duplicateOrder();
 });
 document.getElementById('topNewCustomerBtn').addEventListener('click', () => openCustomerModal());
-// 导出弹窗：设置页「导出…」（客户、订单都勾上）、订单列表「导出」（只勾订单，多一个「只导出当前筛选的结果」）。
+// 导出弹窗：设置页「导出」（客户、订单都勾上）、订单列表「导出」（只勾订单，多一个「只导出当前筛选的结果」）。
 document.getElementById('openExportBtn').addEventListener('click', () => openExportModal());
 document.getElementById('orderListExportBtn').addEventListener('click', () => openExportModal({ fromList:true }));
 document.getElementById('exportModal').addEventListener('change', e => {
@@ -41963,7 +42020,7 @@ document.getElementById('resetBtn').addEventListener('click', async () => {
   const confirmed = await confirmDangerFlow({
     title:'恢复示例数据',
     firstMessage:`恢复示例数据会把现在的 ${replaced} 换成多月份示例订单。`,
-    secondMessage:`再次确认：${replaced}会被示例数据覆盖。客户档案、收款方式、客户标签、编号和汇率等设置都会保留，续费不受影响。${isMacAppMode() ? '执行前会先自动备份当前数据，6 秒内可撤销，之后也可在「从备份恢复…」里找回。' : '6 秒内可撤销。'}`,
+    secondMessage:`再次确认：${replaced}会被示例数据覆盖。客户档案、收款方式、客户标签、编号和汇率等设置都会保留，续费不受影响。${isMacAppMode() ? '执行前会先自动备份当前数据，6 秒内可撤销，之后也可在「从备份恢复」里找回。' : '6 秒内可撤销。'}`,
     confirmText:'恢复示例',
     mathA:9,
     mathB:4
@@ -42576,14 +42633,14 @@ function uiOpenMoreMenu(btn, { className = '', align = 'right', label, itemsHtml
   return menu;
 }
 // 客户档案（只读）右上角的「⋯」：合并到其他客户、删除客户。
-// 删除的判断全在 deleteCustomerProfile 里（有订单不能直接删 → 合并到其他客户…），这里只换了入口。
+// 删除的判断全在 deleteCustomerProfile 里（有订单不能直接删 → 合并到其他客户），这里只换了入口。
 function uiOpenCustomerMoreMenu(btn) {
   const name = editingCustomer;
   if (!name) return;
   uiOpenMoreMenu(btn, {
     className:'customer-more-menu', label:`${clientDisplayName(name)} 的更多操作`,
     itemsHtml:`
-    <button type="button" role="menuitem" tabindex="-1" data-customer-menu="merge">${uiIcon('users')}合并到其他客户…</button>
+    <button type="button" role="menuitem" tabindex="-1" data-customer-menu="merge">${uiIcon('users')}合并到其他客户</button>
     <button type="button" role="menuitem" tabindex="-1" class="board-menu-danger" data-customer-menu="delete" title="没有订单的客户可以删除；有订单的可以合并到其他客户">${uiIcon('trash')}删除客户</button>`,
     onPick:item => {
       if (editingCustomer !== name) return;
@@ -43100,7 +43157,7 @@ function uiNotifOpenTarget(card) {
     document.querySelector(`[data-settings-panel="api"] [data-api-check="${api[1]}"]`)?.focus();
     return;
   }
-  // 备份只在本机 → 设置「数据管理」，滚到备份那一行（「选择备份目录…」就在旁边）。
+  // 备份只在本机 → 设置「数据管理」，滚到备份那一行（「选择备份目录」就在旁边）。
   if (id === 'backup-local') {
     uiToggleNotifs(false);
     setPage('settings');
@@ -43369,7 +43426,7 @@ function uiStepNavProgress(form) {
 }
 // 关闭按钮改成原型的图标按钮（id 和行为不变）。确认框右上角的也是 ×（以前写着「关闭」，其实等于「继续编辑」）。
 function uiStepNavCloseIcons() {
-  ['closeModalBtn', 'closeCustomerModalBtn', 'confirmCloseBtn', 'calendarTaskCloseBtn', 'trackingDetailCloseBtn', 'boardCardSettingsCloseBtn', 'combinedCloseBtn', 'attachmentPreviewCloseBtn', 'exportCloseBtn', 'importPreviewCloseBtn', 'customerMergeCloseBtn'].forEach(id => {
+  ['closeModalBtn', 'closeCustomerModalBtn', 'confirmCloseBtn', 'calendarTaskCloseBtn', 'trackingDetailCloseBtn', 'boardCardSettingsCloseBtn', 'combinedCloseBtn', 'attachmentPreviewCloseBtn', 'exportCloseBtn', 'importPreviewCloseBtn', 'customerMergeCloseBtn', 'customerSourceCloseBtn'].forEach(id => {
     const btn = document.getElementById(id);
     if (!btn || btn.classList.contains('btn-icon-x')) return;
     btn.classList.add('btn-icon-x');
@@ -45040,7 +45097,7 @@ function uiDetailLiveSummary(body) {
   const amount = Number(body.querySelector('[data-dedit="amount"]')?.value || 0);
   const paid = Number(body.querySelector('[data-dedit="paidAmount"]')?.value || 0);
   const currency = body.querySelector('[data-dedit="currency"]')?.value || 'USD';
-  const rate = amount ? Math.min(100, Math.round(paid / amount * 100)) : 0;
+  const rate = paidPercent(paid, amount);
   const symbol = currencyDef(currency).symbol || currency;
   body.querySelectorAll('[data-detail-cur-symbol]').forEach(el => { el.textContent = symbol; });
   const head = body.querySelector('.order-detail-payment-head');

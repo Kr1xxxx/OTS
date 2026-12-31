@@ -29,14 +29,13 @@ const events = (page, root) => page.locator(`${root} .roadmap-event`).evaluateAl
     const todo = page.locator('#taskList .task[data-task-id="payment-a2"]');
     await todo.scrollIntoViewIfNeeded();
     const seen = await todo.locator('.task-sub').evaluate(el => {
-      const range = document.createRange();
-      const node = [...el.childNodes].find(child => child.textContent.includes('P4002'));
-      range.setStart(node, 0);
-      range.setEnd(node, node.textContent.indexOf('P4002') + 5);
-      return { text:el.textContent, right:range.getBoundingClientRect().right, edge:el.getBoundingClientRect().right };
+      // 放不下的整项会折到被裁掉的下一行：订单号这一项要在看得见的第一行里。
+      const bit = [...el.querySelectorAll('.meta-bit')].find(child => child.textContent.includes('P4002')).getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      return { text:el.textContent, right:bit.right, edge:box.right, bottom:bit.bottom, floor:box.bottom + 2 };
     });
     assert.match(seen.text, /^待收款 \$2,576 USD · 下单 \d+ 天 · P4002 · 待发货/);
-    assert.ok(seen.right <= seen.edge, `订单号没有被截掉：${JSON.stringify(seen)}`);
+    assert.ok(seen.right <= seen.edge && seen.bottom <= seen.floor, `订单号没有被截掉：${JSON.stringify(seen)}`);
     assert.equal(await todo.locator('[data-task-action="open"]').innerText(), '打开');
 
     // ---- 6 ----

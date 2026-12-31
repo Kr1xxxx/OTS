@@ -40,7 +40,7 @@ const { launchBrowser, openBoard, base, day } = require('./helpers/board-page');
     }, client);
     assert.deepEqual(await paidCard('Alpha Wigs'), ['$300', '成交额已收 30%']);
     assert.deepEqual(await paidCard('Beta Lashes'), ['$0', '暂无收款']);
-    assert.deepEqual(await paidCard('Echo Lash'), ['$950', '100% 已收'], '报价单先收的 300 不算进比例');
+    assert.deepEqual(await paidCard('Echo Lash'), ['$950', '成交额已收 100%'], '报价单先收的 300 不算进比例');
     assert.deepEqual(await paidCard('Foxtrot Hair'), ['$300', '还在报价'], '收过钱就不写「暂无收款」');
 
     await page.evaluate(() => setPage('customers'));

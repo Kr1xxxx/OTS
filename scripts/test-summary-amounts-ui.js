@@ -28,7 +28,7 @@ const { chromium } = require('playwright');
     await page.waitForFunction(() => window.pendingSaveStatus?.().loaded);
     const before = await page.evaluate(() => JSON.stringify(state.orders));
     const surfaces = {
-      dashboard:'#statAmount,#statPayment,#statTargetSub,.board-column-meta',
+      dashboard:'#statAmount,#statPayment,#statTargetSub .meta-bit:not(.is-cut),.board-column-meta',
       amount:'#reportUsd,#reportPaid,#reportDue,#reportOverdue,.breakdown-row strong,.side-bar-head strong',
       targets:'#targetProgressText,.target-history-values span',
       analysis:'#analysisCompare .report-value,.analysis-rank strong,.analysis-trend-row strong,.business-product-value,.business-payment-item strong',

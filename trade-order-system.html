@@ -34439,7 +34439,7 @@ function renderSubscriptionPreview() {
     if (pastCount && Math.abs(amount - Number(subscriptionDraftClean ? JSON.parse(subscriptionDraftClean).amount : amount)) > .001) {
       effect = `保存时可以选从 ${before.renewsOn} 起按新价计，已发生的 ${pastCount} 期不变`;
     } else if (pastCount) {
-      effect = '现在每期的价格；之前各期的价格在详情「周期费用」里看';
+      effect = '现在的价格；以前各期见详情「周期费用」';
     }
   }
   document.getElementById('subscriptionAmountHint').textContent = !hasAmount ? ''

@@ -19,6 +19,7 @@ const orders = [
   // 两批都签收了；加急，15 位单号。
   { ...base, id:'both', num:'TA2026120800123', client:'Aria', stage:'shipment', urgentOrder:true, orderType:'全款订单', amount:480, paidAmount:480, createdAt:day(1), updated:`${day(1)} 10:00`,
     shipments:[{ carrier:'DHL', trackingNumber:'1234567892', status:'已签收', shippedAt:day(1) }, { carrier:'DHL', trackingNumber:'1234567893', status:'已签收', shippedAt:day(1) }], logisticsStatus:'已签收' },
+  { ...base, id:'bare', num:'280000000000001299', client:'Aria', country:'🇬🇧 英国 United Kingdom', stage:'production', urgentOrder:true, orderType:'全款订单', amount:480, paidAmount:480, createdAt:day(1), updated:`${day(1)} 10:00` },
   // 成交的单收齐了，另有一张报价没收。
   { ...base, id:'closed', num:'K10104', client:'Coral Lash', stage:'done', orderType:'全款订单', amount:500, paidAmount:500, createdAt:day(1), updated:`${day(1)} 10:00` },
   { ...base, id:'open-quote', num:'K10105', client:'Coral Lash', stage:'quote', orderType:'定金订单', amount:1000, depositAmount:300, paidAmount:0, createdAt:day(1), updated:`${day(1)} 10:00` }
@@ -57,9 +58,11 @@ const brokenBits = selector => [...document.querySelectorAll(`${selector} .meta-
       assert.deepEqual(pill, { text:'物流异常', whole:true }, `${at}: a long order number does not push the exception label out of the card`);
       const urgent = await page.evaluate(() => {
         const row = document.querySelector('#pipeline .board-card[data-id="both"] .oc-r1'), num = row.querySelector('.oc-num'), tag = row.querySelector('.oc-pill');
-        return { text:tag.textContent, shown:tag.getBoundingClientRect().bottom <= row.getBoundingClientRect().bottom + 1, cut:num.scrollWidth > num.clientWidth };
+        // 还没填运单号的那种（没有 ✓）：18 位的单号也写得全。
+        const bare = document.querySelector('#pipeline .board-card[data-id="bare"] .oc-num');
+        return { bareCut:bare.scrollWidth > bare.clientWidth, text:tag.textContent, shown:tag.getBoundingClientRect().bottom <= row.getBoundingClientRect().bottom + 1, cut:num.scrollWidth > num.clientWidth };
       });
-      assert.deepEqual(urgent, { text:'加急', shown:true, cut:false }, `${at}: a short label leaves a 15-digit number whole`);
+      assert.deepEqual(urgent, { bareCut:false, text:'加急', shown:true, cut:false }, `${at}: a short label leaves a 15-digit number whole`);
 
       // 工作台待办：第二行看得见的都是整项，事由一直在。
       await page.waitForSelector('#taskList .task-sub .meta-bit');
@@ -83,10 +86,11 @@ const brokenBits = selector => [...document.querySelectorAll(`${selector} .meta-
       const list = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.order-table tbody tr')].map(row => {
         const sub = row.querySelector('.order-table-logistics .order-table-sub');
         const num = row.querySelector('.order-num');
-        return [row.dataset.orderListId, { status:row.querySelector('.order-table-logistics strong').textContent, tracking:sub.textContent, cut:sub.scrollWidth > sub.clientWidth, numLines:Math.round(num.getBoundingClientRect().height / 18) }];
+        return [row.dataset.orderListId, { status:row.querySelector('.order-table-logistics strong').textContent, tracking:sub.textContent, cut:sub.scrollWidth > sub.clientWidth, numLines:Math.round(num.getBoundingClientRect().height / 18), numOut:num.scrollWidth > num.clientWidth + 1 || num.getBoundingClientRect().right > num.closest('td').getBoundingClientRect().right }];
       })));
       assert.deepEqual([list.short.status, list.short.tracking, list.short.cut], ['运输中 · UPS', ups(2), false], `${at}: the whole UPS number is readable`);
       assert.equal(list.long.cut, false, `${at}: the first parcel's number is whole too`);
+      assert.deepEqual([list.long.numOut, list.both.numOut], [false, false], `${at}: a long order number wraps instead of running under the customer column`);
       if (width === 1600) {
         assert.equal(list.long.numLines, 1, 'the number column is as wide as the longest number when there is room');
         const bars = await page.evaluate(() => [...document.querySelectorAll('.order-table-due-line')].filter(due => {

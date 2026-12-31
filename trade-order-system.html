@@ -5244,7 +5244,7 @@ html[data-theme] .order-table .col-action { width:calc(104px + var(--spare) * .1
   html[data-theme] .order-table { min-width:918px; }
   html[data-theme] .order-table :is(th, td):first-child { padding-left:14px; }
   html[data-theme] .order-table :is(th, td):last-child { padding-right:14px; }
-  html[data-theme] .order-table .col-order { width:104px; }
+  html[data-theme] .order-table .col-order { width:104px; padding-right:2px; }
   html[data-theme] .order-table .col-product { width:94px; }
   html[data-theme] .order-table .col-stage { width:92px; }
   html[data-theme] .order-table .col-money { width:clamp(118px, 118px + (100vw - 1330px), 140px); }
@@ -5253,7 +5253,8 @@ html[data-theme] .order-table .col-action { width:calc(104px + var(--spare) * .1
   html[data-theme] .order-table .col-date { width:82px; }
   html[data-theme] .order-list-pagination { padding-inline:14px; }
 }
-html[data-theme] .order-table-primary .order-num { font-family:var(--sans); font-size:13px; font-weight:500; font-variant-numeric:tabular-nums; }
+/* 没有连字符的长单号也能折行，不然会从字中间被客户列盖住，看着像另一个单号。 */
+html[data-theme] .order-table-primary .order-num { overflow-wrap:anywhere; font-family:var(--sans); font-size:13px; font-weight:500; font-variant-numeric:tabular-nums; }
 html[data-theme] .order-table-sub { margin-top:3px; font-size:11.5px; }
 html[data-theme] .order-table-customer { letter-spacing:-.01em; }
 html[data-theme] .order-table-customer:hover { color:var(--gray-900); }
@@ -23794,8 +23795,8 @@ function renderPipeline() {
           : logisticsSummary.status === '异常' ? ['物流异常', 'red', logisticsSummary.label]
           : progress ? [progress.startsWith('部分发货') ? '部分发货' : progress, 'amber', progress] : [];
         const status = pill ? `<span class="oc-pill ${pillTone}"${pillTitle ? ` title="${escapeAttr(pillTitle)}"` : ''}>${escapeAttr(pill)}</span>` : '';
-        // 给标签和单号后面的 ✓ 留的宽度：一个汉字 11px、数字和空格约 7px，再加标签的左右内边距和 ✓。
-        const pillRoom = pill ? ` style="--pill-w:${[...pill].reduce((sum, char) => sum + (char > '~' ? 11 : 7), 28)}px"` : '';
+        // 给标签和单号后面的 ✓ 留的宽度：一个汉字 11px、数字和空格约 7px，有运单号时再加 ✓ 的 17px。
+        const pillRoom = pill ? ` style="--pill-w:${[...pill].reduce((sum, char) => sum + (char > '~' ? 11 : 7), cleanTracking(o.trackingNumber) ? 23 : 6)}px"` : '';
         // 紧凑卡片：产品和收款合成一行小字，日期放到第一行右侧，已收清不再单独写。
         const meta = [
           cardSettings.showProductTag ? escapeAttr(product.value) : '',

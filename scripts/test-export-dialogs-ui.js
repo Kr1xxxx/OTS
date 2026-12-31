@@ -47,9 +47,9 @@ const { readXlsx } = require('./helpers/read-xlsx');
     const action = (id, name) => h.click(page, `${sheet(id)} [data-export-action="${name}"]`, name);
     const columnsText = id => text(`${sheet(id)} [data-export-action="columns"]`);
 
-    // ---- 1. 设置页「导出…」：客户和订单都勾着，一次导出两张表 ----
+    // ---- 1. 设置页「导出」：客户和订单都勾着，一次导出两张表 ----
     await page.evaluate(() => { setPage('settings'); uiSettingsTab('data'); });
-    await h.click(page, '#openExportBtn', '导出…');
+    await h.click(page, '#openExportBtn', '导出');
     await opened();
     assert.equal(await text('#exportSub'), '5 位客户 · 4 笔订单 · 全部月份');
     assert.equal(await text('#exportGoBtn'), '导出表格');
@@ -84,7 +84,7 @@ const { readXlsx } = require('./helpers/read-xlsx');
     assert.equal(orderRows[0][orderHeader.indexOf('订单金额')], 500, 'amounts are numbers, so Excel can add them up');
 
     // ---- 2. 勾内容：一样都不勾不能导；只勾客户就没有订单范围；表格 / 备份切换 ----
-    await h.click(page, '#openExportBtn', '导出…');
+    await h.click(page, '#openExportBtn', '导出');
     await opened();
     await pick('orders', '订单');
     assert.equal(await text('#exportSub'), '5 位客户');
@@ -98,7 +98,7 @@ const { readXlsx } = require('./helpers/read-xlsx');
     file = await lastExport();
     assert.equal(file.name, `客户-${today}.xlsx`);
     assert.deepEqual(Object.keys(file.sheets), ['客户']);
-    await h.click(page, '#openExportBtn', '导出…');
+    await h.click(page, '#openExportBtn', '导出');
     await opened();
     await h.click(page, '#exportModal .pick-option:has(input[value="json"])', '备份');
     assert.equal(await text('#exportGoBtn'), '导出备份');
@@ -141,7 +141,7 @@ const { readXlsx } = require('./helpers/read-xlsx');
     assert.equal(file.sheets['客户'][0].length, 12);
 
     // ---- 4. 选过的列记在本机：再打开还是那几列；坏值回到全选 ----
-    await h.click(page, '#openExportBtn', '导出…');
+    await h.click(page, '#openExportBtn', '导出');
     await opened();
     assert.equal(await columnsText('orders'), '挑列 · 已选 3 / 23');
     assert.equal(await columnsText('customers'), '挑列 · 已选 12 / 25');
@@ -149,7 +149,7 @@ const { readXlsx } = require('./helpers/read-xlsx');
     await h.click(page, '#exportCancelBtn', '取消');
     await closed();
     await page.evaluate(() => localStorage.setItem('ots-export-columns-v1', '{"bad":1}'));
-    await h.click(page, '#openExportBtn', '导出…');
+    await h.click(page, '#openExportBtn', '导出');
     await opened();
     assert.equal(await columnsText('orders'), '挑列 · 已选 23 / 23', 'an unreadable choice falls back to every column');
     await page.keyboard.press('Escape');
@@ -163,7 +163,7 @@ const { readXlsx } = require('./helpers/read-xlsx');
     const beforeSource = everyColumn.filter(key => key !== 'source');
     assert.deepEqual(await customerColumns(beforeSource), everyColumn);
     assert.deepEqual(await customerColumns(['client', 'emails']), ['client', 'emails']);
-    await h.click(page, '#openExportBtn', '导出…');
+    await h.click(page, '#openExportBtn', '导出');
     await opened();
     await page.evaluate(() => { exportSetColumns('customers', exportSheets.customers.columns.map(column => column.key).filter(key => key !== 'source')); exportSaveColumns('customers'); });
     assert.deepEqual(await page.evaluate(() => exportStoredColumns('customers')), beforeSource);

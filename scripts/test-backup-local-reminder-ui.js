@@ -4,7 +4,7 @@
 // - 通知面板一张常驻卡「备份只在这台电脑上」，算一条未读；点它去设置的数据页签、标成已读，卡还在；
 // - 选了备份目录：两处都没有（不用刷新）；「恢复默认目录」：两处回来，已读的不再算未读；刷新后照旧；
 // - 服务端没说 isDefault（测试桩的 /api/health 只回 sqliteCount）：两处都没有，不报错。
-// 真实 mac-app/server.js（临时数据目录）；「选择备份目录…」的系统选择框换成直接改服务端设置。
+// 真实 mac-app/server.js（临时数据目录）；「选择备份目录」的系统选择框换成直接改服务端设置。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');

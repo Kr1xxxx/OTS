@@ -105,7 +105,7 @@ const freePort = () => new Promise((resolve, reject) => {
       await h.settle(page, '#confirmModal .modal');
       return page.evaluate(() => ({ title:document.getElementById('confirmTitle').textContent, sub:document.getElementById('confirmSub').textContent, note:document.getElementById('confirmNote').hidden ? '' : document.getElementById('confirmNote').textContent, message:document.getElementById('confirmMessage').textContent, ok:document.getElementById('confirmOkBtn').textContent, alt:document.getElementById('confirmAltBtn').hidden ? '' : document.getElementById('confirmAltBtn').textContent, cancel:document.getElementById('confirmCancelBtn').textContent, danger:document.getElementById('confirmOkBtn').classList.contains('btn-danger') }));
     };
-    // 「删除客户」「合并到其他客户…」收在客户档案（只读）右上角的「⋯」里。
+    // 「删除客户」「合并到其他客户」收在客户档案（只读）右上角的「⋯」里。
     const openMoreMenu = async () => {
       await click('#customerMoreBtn');
       await page.waitForSelector('.customer-more-menu');
@@ -302,7 +302,7 @@ const freePort = () => new Promise((resolve, reject) => {
     assert.equal(await page.evaluate(() => document.activeElement?.id), 'customerMoreBtn', 'Tab 从「编辑资料」走到「⋯」');
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.activeElement?.dataset.customerMenu === 'merge');
-    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.customer-more-menu [role="menuitem"]')].map(el => el.textContent.trim())), ['合并到其他客户…', '删除客户']);
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.customer-more-menu [role="menuitem"]')].map(el => el.textContent.trim())), ['合并到其他客户', '删除客户']);
     assert.equal(await page.evaluate(() => document.getElementById('customerMoreBtn').getAttribute('aria-expanded')), 'true');
     await page.keyboard.press('ArrowDown');
     assert.equal(await page.evaluate(() => document.activeElement?.dataset.customerMenu), 'delete');
@@ -315,7 +315,7 @@ const freePort = () => new Promise((resolve, reject) => {
     await click('#customerMoreBtn');
     await page.waitForTimeout(150);
     assert.equal(await page.evaluate(() => !!document.querySelector('.customer-more-menu')), false, '菜单开着时再点「⋯」是收起');
-    // 「合并到其他客户…」直接打开合并的第一步（以前只能从「不能直接删除」绕过去），取消后什么都不变。
+    // 「合并到其他客户」直接打开合并的第一步（以前只能从「不能直接删除」绕过去），取消后什么都不变。
     await openMoreMenu();
     await click('.customer-more-menu [data-customer-menu="merge"]');
     merge = await mergeOpen();

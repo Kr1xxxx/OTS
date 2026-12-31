@@ -149,9 +149,11 @@ const inputTop = (page, id) => page.locator(`#${id}`).evaluate(el => {
     layout = await readLayout(page);
     assert.deepEqual(layout.groups[1].fields.map(field => field.label), ['开始日期', '预计停止']);
     assertRowsFilled(layout, 'existing record');
-    // The amount hint takes two lines; 名称 beside it stays where it was.
+    // 名称 and 金额 each have a row, so the amount hint leaves nothing empty beside it and stays on one line.
     assert.ok((await page.locator('#subscriptionAmountHint').innerText()).length > 0, 'a USD price shows its conversion');
-    assert.ok(Math.abs(await inputTop(page, 'subscriptionName') - await inputTop(page, 'subscriptionAmount')) < 1, '名称 and 金额 are top-aligned');
+    assert.ok(await inputTop(page, 'subscriptionAmount') > await inputTop(page, 'subscriptionName') + 40, '金额 is under 名称');
+    assert.ok(await page.locator('#subscriptionAmountHint').evaluate(el => el.getBoundingClientRect().height) < 24, 'the amount hint is one line');
+    assert.equal(layout.scrolls, false, 'the whole form fits in the dialog when editing too');
     // Tabbing from 开始日期 never lands in the hidden field.
     await click('#subscriptionStart', '开始日期');
     await page.locator('#datePickerPopover').waitFor({ state:'visible' });

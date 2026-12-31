@@ -9,7 +9,7 @@ const { launchBrowser, openBoard, base, day } = require('./helpers/board-page');
 
 const ups = n => `1Z999AA1012345${String(6780 + n)}`;
 const orders = [
-  { ...base, id:'long', num:'280000000000001234', client:'Aria', stage:'shipment', orderType:'定金订单', amount:12860, depositAmount:3858, paidAmount:3858, createdAt:day(1), updated:`${day(1)} 10:00`,
+  { ...base, id:'long', num:'280000000000001234', client:'Aria', stage:'shipment', orderType:'定金订单', amount:22310.8, depositAmount:6693.24, paidAmount:6693.24, createdAt:day(1), updated:`${day(1)} 10:00`,
     shipments:[{ carrier:'UPS', trackingNumber:ups(1), status:'异常', shippedAt:day(1) }, { carrier:'FedEx', trackingNumber:'774581000008', status:'运输中', shippedAt:day(1) }], logisticsStatus:'异常' },
   { ...base, id:'short', num:'K10102', client:'Aria', stage:'shipment', orderType:'全款订单', amount:480, paidAmount:480, createdAt:day(1), updated:`${day(1)} 10:00`,
     shipments:[{ carrier:'UPS', trackingNumber:ups(2), status:'运输中', shippedAt:day(1) }], logisticsStatus:'运输中' },
@@ -75,7 +75,14 @@ const brokenBits = selector => [...document.querySelectorAll(`${selector} .meta-
       })));
       assert.deepEqual([list.short.status, list.short.tracking, list.short.cut], ['运输中 · UPS', ups(2), false], `${at}: the whole UPS number is readable`);
       assert.equal(list.long.cut, false, `${at}: the first parcel's number is whole too`);
-      if (width === 1600) assert.equal(list.long.numLines, 1, 'the number column is as wide as the longest number when there is room');
+      if (width === 1600) {
+        assert.equal(list.long.numLines, 1, 'the number column is as wide as the longest number when there is room');
+        const bars = await page.evaluate(() => [...document.querySelectorAll('.order-table-due-line')].filter(due => {
+          const bar = due.parentElement.querySelector('.order-table-paybar').getBoundingClientRect();
+          return bar.top > due.getBoundingClientRect().bottom - 2;
+        }).map(due => due.textContent));
+        assert.deepEqual(bars, [], 'the payment bar stands beside every open balance');
+      }
       assert.deepEqual(await page.evaluate(brokenBits, '.order-table-logistics'), [], `${at}: no half words in the shipping column`);
 
       // 任务页：右上角的切换和页面右边对齐。

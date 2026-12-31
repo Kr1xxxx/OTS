@@ -5228,9 +5228,10 @@ html[data-theme] .order-table .col-order { width:var(--col-order-w); }
 /* 国家并进了客户格，那一列的宽度大半给客户：1440 宽的窗口里「Kora Hair Johannesburg（Thandi M.）」这么长的名字放得下。
    客户列不定宽，拿走其余各列剩下的全部宽度；窗口 1440 以下其余几列由下面那段收窄。 */
 html[data-theme] .order-table th.col-customer, html[data-theme] .order-table td.col-customer { width:auto; left:var(--col-order-w); }
-html[data-theme] .order-table .col-product { width:94px; }
-html[data-theme] .order-table .col-stage { width:92px; }
-html[data-theme] .order-table .col-money { width:118px; }
+html[data-theme] .order-table .col-product { width:100px; }
+html[data-theme] .order-table .col-stage { width:96px; }
+/* 收款进度条和「待收 $15,617.56」并排要 132 左右，放不下时整条收起。 */
+html[data-theme] .order-table .col-money { width:140px; }
 html[data-theme] .order-table .col-logistics { width:162px; padding-left:22px; }
 html[data-theme] .order-table .col-date { width:94px; }
 html[data-theme] .order-table .col-action { width:104px; }
@@ -5242,6 +5243,9 @@ html[data-theme] .order-table .col-action { width:104px; }
   html[data-theme] .order-table :is(th, td):first-child { padding-left:14px; }
   html[data-theme] .order-table :is(th, td):last-child { padding-right:14px; }
   html[data-theme] .order-table .col-order { width:104px; }
+  html[data-theme] .order-table .col-product { width:94px; }
+  html[data-theme] .order-table .col-stage { width:92px; }
+  html[data-theme] .order-table .col-money { width:118px; }
   html[data-theme] .order-table th.col-customer, html[data-theme] .order-table td.col-customer { width:auto; left:104px; }
   html[data-theme] .order-table .col-logistics { width:clamp(88px, 88px + (100vw - 1200px) * .42, 142px); padding-left:10px; padding-right:6px; }
   html[data-theme] .order-table .col-date { width:82px; }

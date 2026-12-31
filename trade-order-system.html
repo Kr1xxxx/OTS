@@ -4422,8 +4422,8 @@ html[data-theme] .oc-r1 { display:flex; align-items:center; gap:6px; min-height:
    放不下时日期整个换到下一行并藏起来（宁可不显示，也不显示半截）；窄窗口里带标签的行再收紧一点间距；
    订单号太长时省略，不把别的挤走。 */
 html[data-theme] .oc-r1 .oc-num { max-width:calc(100% - 46px); overflow:hidden; text-overflow:ellipsis; }
-/* 带标签的卡片再给标签留出位置：18 位的单号会把「物流异常」挤到看不见的第二行。 */
-html[data-theme] .oc-r1:has(.oc-pill) .oc-num { max-width:calc(100% - 128px); }
+/* 带标签的卡片再给标签留出位置，按标签有几个字（--pill-w）：18 位的单号会把「物流异常」挤到看不见的第二行，「加急」短，少留一点。 */
+html[data-theme] .oc-r1:has(.oc-pill) .oc-num { max-width:calc(100% - 56px - var(--pill-w)); }
 @media (max-width:1560px) {
   html[data-theme] .oc-r1:has(.oc-pill) { gap:3px; }
   html[data-theme] .oc-r1:has(.oc-pill) .oc-pill { padding:0 5px; }
@@ -5223,19 +5223,21 @@ html[data-theme] .order-table .tag, html[data-theme] .order-table-view { white-s
 html[data-theme] .order-table tbody tr, html[data-theme] .order-table tbody tr:nth-child(even) { background:var(--surface-bg); }
 html[data-theme] :is(.order-table .col-customer, .order-table .col-action) { box-shadow:none; }
 /* 订单号一列按这一页最长的单号留宽（renderOrderList 写 --num-w），窗口不够宽时少留，长单号折行。 */
-html[data-theme] .order-table { --col-order-w:clamp(114px, var(--num-w, 114px), max(114px, 114px + (100vw - 1400px) * .6)); }
+html[data-theme] .order-table { --spare:max(0px, 100vw - 1600px); --col-order-w:max(114px + var(--spare) * .06, clamp(114px, var(--num-w, 114px), max(114px, 114px + (100vw - 1400px) * .6))); }
 html[data-theme] .order-table .col-order { width:var(--col-order-w); }
 /* 国家并进了客户格，那一列的宽度大半给客户：1440 宽的窗口里「Kora Hair Johannesburg（Thandi M.）」这么长的名字放得下。
-   客户列不定宽，拿走其余各列剩下的全部宽度；窗口 1440 以下其余几列由下面那段收窄。 */
+   客户列不定宽，拿走其余各列剩下的宽度；页面比 1600 宽出来的（--spare）各列都分一点，免得客户名和产品之间空一大片。
+   窗口 1440 以下其余几列由下面那段收窄。 */
 html[data-theme] .order-table th.col-customer, html[data-theme] .order-table td.col-customer { width:auto; left:var(--col-order-w); }
-html[data-theme] .order-table .col-product { width:100px; }
-html[data-theme] .order-table .col-stage { width:96px; }
+html[data-theme] .order-table .col-product { width:calc(100px + var(--spare) * .12); }
+html[data-theme] .order-table .col-stage { width:calc(96px + var(--spare) * .08); }
 /* 收款进度条和「待收 $15,617.56」并排要 132 左右，放不下时整条收起。 */
-html[data-theme] .order-table .col-money { width:140px; }
-html[data-theme] .order-table .col-logistics { width:162px; padding-left:22px; }
-html[data-theme] .order-table .col-date { width:94px; }
-html[data-theme] .order-table .col-action { width:104px; }
-/* 窗口缩窄（默认界面大小下最小窗口约 1333，100% 时 1200）：其余几列收窄，物流列从 1200 的 88px 到 1333 的 142px，刚好放下 18 位单号。
+html[data-theme] .order-table .col-money { width:calc(140px + var(--spare) * .14); }
+html[data-theme] .order-table .col-logistics { width:calc(168px + var(--spare) * .12); padding-left:18px; }
+html[data-theme] .order-table .col-date { width:calc(94px + var(--spare) * .08); }
+html[data-theme] .order-table .col-action { width:calc(104px + var(--spare) * .1); }
+/* 窗口缩窄（默认界面大小下最小窗口约 1333，100% 时 1200）：其余几列收窄，物流列从 1200 的 88px 到 1333 的 152px，放得下 18 位单号，还给更宽的字体留了几像素；
+   金额列过了 1330 很快回到 140，进度条才排得下。
    其余各列加起来 744px，1200 宽的窗口里表格有 918px，客户还有 174px，八列刚好放下，创建日期不被钉住的操作列压掉。
    金额列不能比 118 再窄：长金额会往左伸到「加急」上（scripts/test-small-tidy-round4-ui.js）。 */
 @media(max-width:1440px) {
@@ -5245,9 +5247,9 @@ html[data-theme] .order-table .col-action { width:104px; }
   html[data-theme] .order-table .col-order { width:104px; }
   html[data-theme] .order-table .col-product { width:94px; }
   html[data-theme] .order-table .col-stage { width:92px; }
-  html[data-theme] .order-table .col-money { width:118px; }
+  html[data-theme] .order-table .col-money { width:clamp(118px, 118px + (100vw - 1330px), 140px); }
   html[data-theme] .order-table th.col-customer, html[data-theme] .order-table td.col-customer { width:auto; left:104px; }
-  html[data-theme] .order-table .col-logistics { width:clamp(88px, 88px + (100vw - 1200px) * .42, 142px); padding-left:10px; padding-right:6px; }
+  html[data-theme] .order-table .col-logistics { width:clamp(88px, 88px + (100vw - 1200px) * .48, 152px); padding-left:10px; padding-right:6px; }
   html[data-theme] .order-table .col-date { width:82px; }
   html[data-theme] .order-list-pagination { padding-inline:14px; }
 }
@@ -5295,8 +5297,8 @@ html[data-theme] .order-list-density .segment-option { flex:none; height:30px; m
    宽松就是上面这些规则本身（V3.180 的排法）。 */
 html[data-theme] .order-table[data-density="compact"] td { height:54px; padding-top:8px; padding-bottom:8px; line-height:1.4; }
 html[data-theme] .order-table[data-density="compact"] .order-table-sub { margin-top:1px; line-height:1.35; }
-html[data-theme] .order-table[data-density="compact"] .col-stage { width:116px; }
-html[data-theme] .order-table[data-density="compact"] .col-action { width:150px; }
+html[data-theme] .order-table[data-density="compact"] .col-stage { width:calc(116px + var(--spare) * .08); }
+html[data-theme] .order-table[data-density="compact"] .col-action { width:calc(150px + var(--spare) * .1); }
 @media(max-width:1440px) {
   html[data-theme] .order-table[data-density="compact"] .col-action { width:142px; }
 }
@@ -21559,8 +21561,9 @@ function renderDetailLogisticsSection(order = {}, editable = false) {
   const latest = latestShipmentUpdate(summary.shipments) || order.logisticsUpdated || '';
   const shippedOn = shipped && order.shippedAt ? normalizeDate(order.shippedAt) : '';
   // 只有一批（也没勾「还有批次没发」）时不写汇总行：状态、「1 批」、最近更新下面那一批里都有。
+  // 批数标题里有，签收几批标签里有；只有「异常 1/3 批」看不出签收了几批，才另外写。
   const head = summary.total > 1 || (summary.total && summary.partialShipment)
-    ? `<div class="detail-ship-summary"><span class="ship-pill ${logisticsTone(summary.status)}">${escapeAttr(summary.label)}</span>${summary.partialShipment ? '<span class="oc-pill amber">部分发货 · 还有批次没发</span>' : ''}<small>${[summary.delivered ? `已签收 ${summary.delivered} 批` : '', latest ? `最近更新 ${escapeAttr(latest)}` : ''].filter(Boolean).join(' · ')}</small></div>`
+    ? `<div class="detail-ship-summary"><span class="ship-pill ${logisticsTone(summary.status)}">${escapeAttr(summary.label.replace(/ · \d+ 批$/, ''))}</span>${summary.partialShipment ? '<span class="oc-pill amber">部分发货 · 还有批次没发</span>' : ''}<small>${[summary.delivered && summary.status === '异常' ? `已签收 ${summary.delivered} 批` : '', latest ? `最近更新 ${escapeAttr(latest)}` : ''].filter(Boolean).join(' · ')}</small></div>`
     : summary.total ? '' : `<div class="detail-ship-empty"><strong>${shipped ? `已发货${shippedOn ? ` ${escapeAttr(shippedOn)}` : ''} · 还没填运单号` : '还没发货'}</strong><small>${editable ? '发货后在下面补运单号，承运商会自动识别。' : '没有运单号。'}</small></div>`;
   const rows = summary.shipments.map((item, index) => {
     const carrier = carrierName(item.carrier);
@@ -23786,10 +23789,13 @@ function renderPipeline() {
         // 物流按全部批次汇总：任一批异常就挂「物流异常」；还有批次没发 / 只签收了一部分，挂「部分发货」「部分签收 1/3」。
         const logisticsSummary = orderLogisticsSummary(o);
         const progress = orderShipmentProgressLabel(o);
-        const status = cardSettings.showUrgentTag && o.urgentOrder ? '<span class="oc-pill red">加急</span>'
-          : o.isDraft ? '<span class="oc-pill line">草稿</span>'
-          : logisticsSummary.status === '异常' ? `<span class="oc-pill red" title="${escapeAttr(logisticsSummary.label)}">物流异常</span>`
-          : progress ? `<span class="oc-pill amber" title="${escapeAttr(progress)}">${escapeAttr(progress.startsWith('部分发货') ? '部分发货' : progress)}</span>` : '';
+        const [pill, pillTone, pillTitle] = cardSettings.showUrgentTag && o.urgentOrder ? ['加急', 'red']
+          : o.isDraft ? ['草稿', 'line']
+          : logisticsSummary.status === '异常' ? ['物流异常', 'red', logisticsSummary.label]
+          : progress ? [progress.startsWith('部分发货') ? '部分发货' : progress, 'amber', progress] : [];
+        const status = pill ? `<span class="oc-pill ${pillTone}"${pillTitle ? ` title="${escapeAttr(pillTitle)}"` : ''}>${escapeAttr(pill)}</span>` : '';
+        // 给标签和单号后面的 ✓ 留的宽度：一个汉字 11px、数字和空格约 7px，再加标签的左右内边距和 ✓。
+        const pillRoom = pill ? ` style="--pill-w:${[...pill].reduce((sum, char) => sum + (char > '~' ? 11 : 7), 28)}px"` : '';
         // 紧凑卡片：产品和收款合成一行小字，日期放到第一行右侧，已收清不再单独写。
         const meta = [
           cardSettings.showProductTag ? escapeAttr(product.value) : '',
@@ -23804,7 +23810,7 @@ function renderPipeline() {
         return `
           <article class="board-card oc-card ${productClass}" data-id="${escapeAttr(o.id)}" data-stage-card="${s.key}" draggable="true" tabindex="0" aria-keyshortcuts="Enter Shift+F10" style="--i:${index}">
             ${quick ? `<div class="oc-actions">${quick}</div>` : ''}
-            <div class="oc-r1">${flag ? `<span class="oc-flag">${flag}</span>` : ''}${cardSettings.showLevelIcon ? renderLevelIcon(level) : ''}${cardSettings.showOrderNumber ? `<span class="oc-num">${escapeAttr(o.num)}</span>${cleanTracking(o.trackingNumber) ? '<span class="tracking-submitted-check" title="已提交运单" aria-label="已提交运单">✓</span>' : ''}` : ''}${status}${date}</div>
+            <div class="oc-r1"${pillRoom}>${flag ? `<span class="oc-flag">${flag}</span>` : ''}${cardSettings.showLevelIcon ? renderLevelIcon(level) : ''}${cardSettings.showOrderNumber ? `<span class="oc-num">${escapeAttr(o.num)}</span>${cleanTracking(o.trackingNumber) ? '<span class="tracking-submitted-check" title="已提交运单" aria-label="已提交运单">✓</span>' : ''}` : ''}${status}${date}</div>
             <div class="board-card-title oc-client" title="${escapeAttr(clientDisplayName(o.client))}">${escapeAttr(clientDisplayName(o.client))}</div>
             ${meta || cardSettings.showAmount ? `<div class="oc-r3"><span class="oc-meta">${meta}</span>${cardSettings.showAmount ? boardCardAmountHtml(o, balanceDue, cardSettings) : ''}</div>` : ''}
           </article>
@@ -23924,8 +23930,9 @@ function orderListLogisticsDisplay(order = {}) {
   const status = tracking ? summary.label : (missing ? '待补运单号' : (none ? '' : summary.status));
   const first = summary.shipments[0];
   const carrier = tracking ? (first?.carrier && first.carrier !== 'auto' ? first.carrier : (['DHL','FedEx','UPS'].includes(order.carrier) ? order.carrier : detectCarrier(tracking))) : '';
-  // 承运商和批数跟着状态写在第一行，第二行只放单号：UPS 的 18 位单号才放得下。标签里已经写了几分之几的（「部分签收 1/2」）不再写批数。
-  const head = [status, tracking && carrier, tracking && summary.total > 1 && !status.includes('/') && `${summary.total} 批`].filter(Boolean);
+  // 承运商和批数跟着状态写在第一行，第二行只放单号：UPS 的 18 位单号才放得下。批数在 summary.label 里。
+  const [state, batches] = status.split(' · ');
+  const head = [state, tracking && carrier, batches].filter(Boolean);
   return { tracking, head, sub:tracking || (status && !missing ? '未填运单号' : ''), carrier, exception:summary.status === '异常', missing, none, partial:orderShipmentProgressLabel(order) };
 }
 function orderListPaginationButtons(currentPage, totalPages) {
@@ -26249,12 +26256,15 @@ function renderCustomerProfileMetrics(name = '') {
   el.style.display = '';
   const source = clientHistory().find(c => c.client === clean) || { client:clean };
   const record = customerWorkspaceRecord(source);
+  // 比例只看成交的单，旁边的待收还含报价单：有报价没收时写明是成交额，不然「100% 已收」挨着一笔待收。
+  const rate = paidPercent(record.dealPaid, record.total);
+  const paidNote = record.due - usdDueTotal(customerDealOrders(record.orders)) > 0.005 ? `成交额已收 ${rate}%` : `${rate}% 已收`;
   // 没设复购周期就不出「复购提醒」卡（左栏「还没填」里有），「最近订单」占两格。
   const repurchase = record.repurchaseCycle ? `${record.repurchaseCycle} 天` : '';
   el.innerHTML = `
     <div class="customer-metric-card"><span>订单数</span><strong>${record.orderCount}</strong><small>${record.orderCount > 1 ? '复购客户' : record.orderCount ? '首单客户' : '暂无订单'}</small></div>
     <div class="customer-metric-card"><span>成交额</span><strong class="summary-money">${summaryMoney(record.total, 'USD')}</strong><small>全部币种折算 USD</small></div>
-    <div class="customer-metric-card"><span>已收款</span><strong class="summary-money">${summaryMoney(record.paid, 'USD')}</strong><small>${record.total ? `${paidPercent(record.dealPaid, record.total)}% 已收` : record.paid ? '还在报价' : '暂无收款'}</small></div>
+    <div class="customer-metric-card"><span>已收款</span><strong class="summary-money">${summaryMoney(record.paid, 'USD')}</strong><small>${record.total ? paidNote : record.paid ? '还在报价' : '暂无收款'}</small></div>
     <div class="customer-metric-card"><span>待收款</span><strong class="summary-money ${record.due > 0 ? 'customer-due-amount' : ''}">${summaryMoney(record.due, 'USD')}</strong><small>${record.due > 0 ? '需要跟进' : '暂无待收'}</small></div>
     <div class="customer-metric-card${record.repurchaseCycle ? '' : ' is-wide'}"><span>最近订单</span><strong>${escapeAttr(record.latestOrder?.num || '暂无')}</strong><small>${escapeAttr(record.latestOrder ? `${stageDef(record.latestOrder.stage).name} · ${record.latestOrderDate}` : '还没有订单')}</small></div>
     ${record.repurchaseCycle ? `<div class="customer-metric-card"><span>复购提醒</span><strong>${escapeAttr(record.repurchaseDate || repurchase)}</strong><small title="${escapeAttr(!record.repurchaseDate ? '有进行中的订单，发货后再算' : '')}">${escapeAttr(!record.repurchaseDate ? '有进行中的订单，发货后再算' : record.nextFollow && record.nextFollow === record.repurchaseDate ? '已推迟到这天' : `每 ${record.repurchaseCycle} 天，从上次发货算`)}</small></div>` : ''}

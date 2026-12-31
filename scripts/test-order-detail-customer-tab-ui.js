@@ -108,7 +108,7 @@ const placeholders = /未填写|未设置|暂无/;
     await showTab('logistics');
     // 几批只在小标题写一次，汇总行写到了哪一步。
     assert.match(await panel('logistics').locator('.detail-section-title').first().innerText(), /2 批/);
-    assert.match(await panel('logistics').locator('.detail-ship-summary').innerText(), /部分签收 1\/2\s+已签收 1 批/);
+    assert.match(await panel('logistics').locator('.detail-ship-summary').innerText(), /部分签收 1\/2\s+最近更新/);
     assert.deepEqual(await panel('logistics').locator('.detail-ship-row').evaluateAll(list => list.map(row => row.querySelector('.detail-ship-meta')?.textContent || '')),
       [`发货 ${day(2)} · 更新 ${day(4)} 09:00`, '']);
 

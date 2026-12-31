@@ -15,9 +15,16 @@ const orders = [
     shipments:[{ carrier:'UPS', trackingNumber:ups(2), status:'运输中', shippedAt:day(1) }], logisticsStatus:'运输中' },
   // 只差 120 没收：99.46%，四舍五入到整数后再进一位就成了 100%。
   { ...base, id:'almost', num:'K10103', client:'Nova Beauty', stage:'done', orderType:'定金订单', amount:44622, depositAmount:13386.6, paidAmount:44502, createdAt:day(1), updated:`${day(1)} 10:00`,
-    items:[{ name:'Lace wig', spec:'24 inch', qty:12, unit:'pcs', unitPrice:86.5 }, { name:'Shipping', spec:'', qty:1, unit:'', unitPrice:242.5 }] }
+    items:[{ name:'Lace wig', spec:'24 inch', qty:12, unit:'pcs', unitPrice:86.5 }, { name:'Shipping', spec:'', qty:1, unit:'', unitPrice:242.5 }] },
+  // 两批都签收了；加急，15 位单号。
+  { ...base, id:'both', num:'TA2026120800123', client:'Aria', stage:'shipment', urgentOrder:true, orderType:'全款订单', amount:480, paidAmount:480, createdAt:day(1), updated:`${day(1)} 10:00`,
+    shipments:[{ carrier:'DHL', trackingNumber:'1234567892', status:'已签收', shippedAt:day(1) }, { carrier:'DHL', trackingNumber:'1234567893', status:'已签收', shippedAt:day(1) }], logisticsStatus:'已签收' },
+  // 成交的单收齐了，另有一张报价没收。
+  { ...base, id:'closed', num:'K10104', client:'Coral Lash', stage:'done', orderType:'全款订单', amount:500, paidAmount:500, createdAt:day(1), updated:`${day(1)} 10:00` },
+  { ...base, id:'open-quote', num:'K10105', client:'Coral Lash', stage:'quote', orderType:'定金订单', amount:1000, depositAmount:300, paidAmount:0, createdAt:day(1), updated:`${day(1)} 10:00` }
 ];
 const customers = {
+  'Coral Lash':{ id:'c3', client:'Coral Lash', country:'🇺🇸 美国 United States', currency:'USD' },
   Aria:{ id:'c1', client:'Aria', country:'🇬🇧 英国 United Kingdom', currency:'USD' },
   'Nova Beauty':{ id:'c2', client:'Nova Beauty', country:'🇺🇸 美国 United States', currency:'USD' }
 };
@@ -48,6 +55,11 @@ const brokenBits = selector => [...document.querySelectorAll(`${selector} .meta-
         return { text:row.querySelector('.oc-pill').textContent, whole:tag.bottom <= box.bottom + 1 && tag.right <= box.right + 1 };
       });
       assert.deepEqual(pill, { text:'物流异常', whole:true }, `${at}: a long order number does not push the exception label out of the card`);
+      const urgent = await page.evaluate(() => {
+        const row = document.querySelector('#pipeline .board-card[data-id="both"] .oc-r1'), num = row.querySelector('.oc-num'), tag = row.querySelector('.oc-pill');
+        return { text:tag.textContent, shown:tag.getBoundingClientRect().bottom <= row.getBoundingClientRect().bottom + 1, cut:num.scrollWidth > num.clientWidth };
+      });
+      assert.deepEqual(urgent, { text:'加急', shown:true, cut:false }, `${at}: a short label leaves a 15-digit number whole`);
 
       // 工作台待办：第二行看得见的都是整项，事由一直在。
       await page.waitForSelector('#taskList .task-sub .meta-bit');
@@ -85,6 +97,22 @@ const brokenBits = selector => [...document.querySelectorAll(`${selector} .meta-
       }
       assert.deepEqual(await page.evaluate(brokenBits, '.order-table-logistics'), [], `${at}: no half words in the shipping column`);
 
+      assert.equal(list.both.status, '已签收 · DHL · 2 批', `${at}: the number of parcels is written once`);
+      if (width === 1600) {
+        // 1341–1440 的窗口金额列不比再窄一点的窗口更挤；很宽的窗口里多出来的宽度各列都分，不全堆在客户列。
+        const columns = () => page.evaluate(() => Object.fromEntries(['customer', 'product', 'money', 'logistics'].map(name => [name, document.querySelector(`.order-table th.col-${name}`).getBoundingClientRect().width])));
+        await page.setViewportSize({ width:1400, height:900 });
+        const narrow = await columns();
+        assert.ok(narrow.money >= 138 && narrow.logistics >= 150, `money and shipping have their room at 1400 (${JSON.stringify(narrow)})`);
+        await page.setViewportSize({ width, height });
+        const normal = await columns();
+        await page.setViewportSize({ width:2133, height:1200 });
+        const wide = await columns();
+        for (const name of ['product', 'money', 'logistics']) assert.ok(wide[name] >= normal[name] + 50, `${name} takes part of the extra width (${normal[name]} to ${wide[name]})`);
+        assert.ok(wide.customer < normal.customer + 260, `the customer column does not take it all (${normal.customer} to ${wide.customer})`);
+        await page.setViewportSize({ width, height });
+      }
+
       // 任务页：右上角的切换和页面右边对齐。
       await page.evaluate(() => setPage('my-tasks'));
       const edge = await page.evaluate(() => {
@@ -101,6 +129,9 @@ const brokenBits = selector => [...document.querySelectorAll(`${selector} .meta-
         assert.ok(Math.abs(gap) <= 1, `${at}: ${steps} steps fill the bar (${gap}px left over)`);
       }
       assert.equal(await page.evaluate(() => document.querySelector('#orderDetailDrawer .detail-ship-summary').textContent.match(/2 批/g).length), 1, 'the summary says how many parcels once');
+      await page.evaluate(() => openOrderDetail('both', { tab:'logistics' }));
+      await page.waitForFunction(() => document.querySelector('#orderDetailDrawer .detail-ship-summary .ship-pill')?.textContent === '已签收');
+      assert.doesNotMatch(await page.locator('#orderDetailDrawer .detail-ship-summary').textContent(), /批/, 'the title already says how many parcels');
       await page.evaluate(() => closeOrderDetail());
 
       // 客户档案：还差 120，不写 100%。
@@ -108,6 +139,10 @@ const brokenBits = selector => [...document.querySelectorAll(`${selector} .meta-
       await page.evaluate(() => openCustomerModal('Nova Beauty'));
       await page.waitForSelector('#customerProfileMetrics .customer-metric-card');
       assert.match(await page.locator('#customerProfileMetrics').textContent(), /99% 已收/);
+      await page.evaluate(() => closeCustomerModal());
+      await page.evaluate(() => openCustomerModal('Coral Lash'));
+      await page.waitForFunction(() => /1,000/.test(document.querySelector('#customerProfileMetrics').textContent));
+      assert.match(await page.locator('#customerProfileMetrics').textContent(), /成交额已收 100%/, 'with an open quote beside it the share names what it is a share of');
       await page.evaluate(() => closeCustomerModal());
 
       // 导出弹窗：每样东西后面的数就是导出来的行数。

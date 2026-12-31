@@ -106,7 +106,9 @@ const placeholders = /未填写|未设置|暂无/;
 
     // ---- 5b. 两批：汇总照旧；第二批没有发货和更新时间，那一行不出 ----
     await showTab('logistics');
-    assert.match(await panel('logistics').locator('.detail-ship-summary').innerText(), /2 批/);
+    // 几批只在小标题写一次，汇总行写到了哪一步。
+    assert.match(await panel('logistics').locator('.detail-section-title').first().innerText(), /2 批/);
+    assert.match(await panel('logistics').locator('.detail-ship-summary').innerText(), /部分签收 1\/2\s+已签收 1 批/);
     assert.deepEqual(await panel('logistics').locator('.detail-ship-row').evaluateAll(list => list.map(row => row.querySelector('.detail-ship-meta')?.textContent || '')),
       [`发货 ${day(2)} · 更新 ${day(4)} 09:00`, '']);
 

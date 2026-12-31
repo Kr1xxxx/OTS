@@ -5,7 +5,7 @@
 //   金额「1,200」「$500」转成数字后存进数据库，不进 500 重试循环；被删的 0 单客户的 WhatsApp 聊天不会挂到新客户名下；6 秒内可撤销；
 // - 导入写库失败：页面回到导入前，不重试；
 // - 恢复示例只换订单相关的数据，客户档案和设置保留，执行前有「恢复示例前」备份；
-// - 设置 →「从备份恢复…」：列出备份，预览对比，恢复后重新加载，提示里有「撤销恢复」；
+// - 设置 →「从备份恢复」：列出备份，预览对比，恢复后重新加载，提示里有「撤销恢复」；
 // - 读库失败（身份标记不符）时导出被拦下，不会导出一份空「备份」；只读保护下照样能从备份恢复。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -154,7 +154,7 @@ const fixture = {
     // 数据管理里只有一个导入入口（以前「导入备份」「预览导入」两个按钮打开同一个预览）。
     assert.equal(await page.locator('#previewImportDataFileBtn, #dataFileInput').count(), 0);
     assert.equal(await page.locator('[data-settings-panel="data"] .data-action', { hasText:'导入备份' }).count(), 1, 'one import row');
-    assert.equal((await page.locator('#importJsonBtn').innerText()).trim(), '选择文件…');
+    assert.equal((await page.locator('#importJsonBtn').innerText()).trim(), '选择文件');
     await chooseFile('#importJsonBtn', monthFile);
     let preview = await previewOpen();
     assert.equal(preview.replace, false, 'a one-month file can only be merged');

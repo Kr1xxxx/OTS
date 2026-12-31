@@ -91,8 +91,9 @@ async function quickPaid(page, id, expectedPaid) {
     assert.equal(await logistics('o2'), '', 'a quote has no shipping yet: the cell stays empty');
     assert.equal(await logistics('o3'), '待补运单号', 'shipped without a tracking number');
     assert.equal(await logistics('o4'), '待补运单号', 'done without a tracking number');
-    assert.equal(await logistics('o5'), '运输中 · 未填运单号', 'a status of its own stays as it was');
-    assert.equal(await logistics('o6'), '运输中');
+    assert.equal(await logistics('o5'), '运输中', 'a status of its own stays as it was');
+    assert.equal(await rowOf(page, 'o5').locator('.order-table-logistics .order-table-sub').innerText(), '未填运单号', 'the missing number is said where the number would be');
+    assert.equal(await logistics('o6'), '运输中 · DHL');
     assert.ok(!(await page.locator('#orderTableBody').innerText()).includes('未填写运单'), 'no row says 未填写运单');
     assert.equal(await page.locator('#orderTableBody .order-table-logistics.missing').count(), 2);
 

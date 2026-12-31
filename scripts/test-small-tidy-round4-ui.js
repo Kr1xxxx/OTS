@@ -178,7 +178,7 @@ function assertMoneyCells(cells, label) {
     await page.evaluate(() => openOrderDetail('o2', { tab:'attachments' }));
     const attachments = page.locator('#orderDetailBody [data-detail-tab="attachments"]');
     await attachments.waitFor({ state:'visible' });
-    // 没有附件时，能改的订单只出上传区（不再叫人去「完整编辑…」里加），详见 test-detail-drawer-attachments-ui。
+    // 没有附件时，能改的订单只出上传区（不再叫人去「完整编辑」里加），详见 test-detail-drawer-attachments-ui。
     assert.match(await attachments.innerText(), /把截图粘贴或拖到这里/);
     assert.doesNotMatch(await attachments.innerText(), /完整编辑|还没有附件/);
     await page.evaluate(() => openOrderDetail('gone', { tab:'attachments' }));

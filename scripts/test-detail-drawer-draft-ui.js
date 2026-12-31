@@ -190,7 +190,7 @@ async function launch() {
     assert.equal(await isOpen('orderModal'), true);
     assert.equal(await page.locator('#orderForm [name="note"]').inputValue(), 'b1 note UNSAVED-MODAL', '取消后弹窗里的输入还在');
     assert.equal(await page.evaluate(() => editingId), 'b1');
-    // 完整编辑…：抽屉自己有改动先问抽屉，选继续编辑留下。
+    // 完整编辑：抽屉自己有改动先问抽屉，选继续编辑留下。
     await page.locator('#detailEditBtn').click();
     await waitConfirm();
     assert.equal(await confirmSub(), '编辑订单');

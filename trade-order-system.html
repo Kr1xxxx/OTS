@@ -4302,7 +4302,7 @@ html[data-theme] .customer-row .paid-amount { color:var(--s-green); font-size:12
 html[data-theme] :is(.customer-summary-item strong, .customer-summary-item small) { overflow:visible; text-overflow:clip; }
 html[data-theme] .customer-summary-item small { white-space:normal; }
 /* 工作台：按原型重排的数字卡、看板卡片、列头、待办与最近订单 */
-html[data-theme] .stats > .stat { position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; min-height:0; text-align:left; gap:4px; padding:14px clamp(20px, 13%, 32px); }
+html[data-theme] .stats > .stat { position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; min-height:0; text-align:left; gap:2px; padding:12px clamp(20px, 13%, 32px); }
 html[data-theme] .stats > .stat > * { text-align:left; justify-self:start; align-self:stretch; margin-left:0; }
 html[data-theme] .stats > .stat > .stat-value { align-self:flex-start; }
 html[data-theme] .stat .stat-head { display:block; }
@@ -4317,22 +4317,30 @@ html[data-theme] .stat-sub .down { color:var(--s-red); }
 html[data-theme] .meta-bits { display:block; white-space:normal; margin-left:-1em; clip-path:inset(0 0 0 1em); }
 html[data-theme] .meta-bit { display:inline-block; max-width:100%; padding-left:1em; vertical-align:top; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 html[data-theme] .meta-bit > i { display:inline-block; width:1em; margin-left:-1em; font-style:normal; text-align:center; white-space:pre; }
-html[data-theme] .stats .stat-sub > .meta-bits { max-height:3em; }
-html[data-theme] .kpi-bar { height:6px; margin-top:6px; background:var(--surface-soft); border-radius:999px; overflow:hidden; }
+/* 数字卡的小字只有一行，从不折行：放不下的那几段整段不显示（fitStatSubs 加 .is-cut，全文在悬停提示里），卡片不会被撑高。
+   不用 line-clamp：WebKit 里只要折到第二行，它就在后面画一个「…」（「12 单…」），字其实没截。 */
+html[data-theme] .stats .meta-bits { white-space:nowrap; }
+html[data-theme] .stats .meta-bit { max-width:none; text-overflow:clip; }
+html[data-theme] .stats .meta-bit.is-cut { opacity:0; }
+html[data-theme] .kpi-bar { height:6px; background:var(--surface-soft); border-radius:999px; overflow:hidden; }
 html[data-theme] .kpi-bar i { display:block; height:100%; width:0; background:var(--accent); border-radius:inherit; transition:width .8s var(--ease-spring); }
-html[data-theme] #targetStat .stat-sub { order:4; }
-/* 工作台数字卡：标签、数字单行不换行，副行最多两行（字体字号在上面「四种字」那段） */
+/* 工作台数字卡：标签、数字单行不换行，副行一行（字体字号在上面「四种字」那段）。
+   用户两次嫌这排卡片高（2026-11-20、2026-12-31）：整张不超过 104，scripts/test-dashboard-kpi-height-ui.js 守着。 */
 html[data-theme] .stats > .stat > .stat-label, html[data-theme] .stats .stat-head .stat-label { white-space:nowrap; }
 html[data-theme] .stats .stat-value, html[data-theme] .stats .amount-stat .stat-value, html[data-theme] .stats #statPayment { max-width:100%; margin:0; }
-html[data-theme] .stats .stat-sub, html[data-theme] .stats #statTargetSub { font-size:12px; line-height:1.5; overflow:hidden; text-overflow:ellipsis; overflow-wrap:normal; max-width:100%; white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+html[data-theme] .stats :is(.stat-value, #statPayment) { line-height:1.1; }
+html[data-theme] .stats .stat-sub { height:1.5em; font-size:12px; line-height:1.5; overflow:hidden; text-overflow:clip; white-space:nowrap; max-width:100%; }
 html[data-theme] .stats #statPayment.has-due { color:var(--gray-900); }
 html[data-theme] .stats > .stat:first-child #statPayment.has-due { color:#fff; }
-html[data-theme] #targetStat.has-goal #statTargetSub { display:none; }
 html[data-theme] #targetStat:not(.has-goal) .kpi-bar { display:none; }
-html[data-theme] #targetStat .kpi-bar { margin-top:8px; }
+/* 进度条和百分数排一行，下面那行留给「还差多少」，和旁边四张的小字对齐。 */
+html[data-theme] .stats > #targetStat.has-goal { display:grid; grid-template-columns:auto minmax(0, 1fr); column-gap:14px; align-content:start; }
+html[data-theme] #targetStat.has-goal > :is(.stat-label, .stat-sub) { grid-column:1 / -1; }
+html[data-theme] #targetStat.has-goal > .stat-value { grid-area:2 / 1; }
+html[data-theme] #targetStat.has-goal > .stat-sub { grid-row:3; justify-self:stretch; }
+html[data-theme] .stats > #targetStat.has-goal > .kpi-bar { grid-area:2 / 2; align-self:center; justify-self:stretch; }
 /* 没设目标时大字是一个动作，不是一个数：小一号、用强调色，和旁边四个数字分得开；行高不变，副行还对得齐。 */
-html[data-theme] #targetStat:not(.has-goal) .stat-value:nth-child(n) { color:var(--accent-ink); font-size:20px; line-height:35px; letter-spacing:0; }
-html[data-theme][data-skin="day"] #targetStat:not(.has-goal) .stat-value:nth-child(n) { line-height:calc(var(--kpi-size) * 1.25); }
+html[data-theme] #targetStat:not(.has-goal) .stat-value:nth-child(n) { color:var(--accent-ink); font-size:20px; line-height:calc(var(--kpi-size) * 1.1); letter-spacing:0; }
 /* 本月订单额：像原型一样把标签本身当下拉（标签 + 小箭头），选择器透明盖在标签上 */
 @media (min-width: 821px) {
   html[data-theme] .stats > .amount-stat .stat-head { position:relative; display:inline-flex; min-width:0; align-items:center; gap:2px; align-self:flex-start; max-width:calc(100% - 76px); }
@@ -4344,7 +4352,7 @@ html[data-theme][data-skin="day"] #targetStat:not(.has-goal) .stat-value:nth-chi
   /* 键盘焦点：透明的月份按钮盖在标题上，它自己的焦点环也是透明的；改在标题上画焦点环。 */
   html[data-theme] .stats > .amount-stat .stat-head:has(.app-select-button:focus-visible) { outline:2px solid var(--accent); outline-offset:3px; border-radius:6px; }
 }
-/* 窄卡（最小窗口、缩放）：副行最多两行，不再把「下单超 30 天未收清 N」截掉；卡太窄时收起趋势线，标题不被挤成「本.」。 */
+/* 窄卡（最小窗口、缩放）：卡太窄时收起趋势线，标题不被挤成「本.」。 */
 @container (max-width: 250px) {
   html[data-theme] .stats > .amount-stat .kpi-spark { display:none; }
   html[data-theme] .stats > .amount-stat .stat-head { max-width:100%; }
@@ -4373,10 +4381,10 @@ html[data-theme] .board-settings-btn .ui-icon { width:16px; height:16px; }
 
 /* 列 */
 html[data-theme] .board-column { border-radius:22px; padding:10px; gap:8px; }
-/* 看板撑满第一屏：列顶离视口顶 283，加面板下边 25、离窗口底边 20，共 328。默认窗口（视口高 1082）列高 754，
-   最小窗口（视口高 996）668，不低于 560、封顶 920。820 px 以下有自己的高度，不管。 */
+/* 看板撑满第一屏：列顶离视口顶 271，加面板下边 25、离窗口底边 20，共 316。默认窗口（视口高 1082）列高 766，
+   最小窗口（视口高 996）680，不低于 560、封顶 920。820 px 以下有自己的高度，不管。 */
 @media (min-width: 821px) {
-  html[data-theme] :is(.board-column, .trash-column) { height:clamp(560px, calc(100vh - 328px), 920px); }
+  html[data-theme] :is(.board-column, .trash-column) { height:clamp(560px, calc(100vh - 316px), 920px); }
 }
 html[data-theme] .board-column-head { flex-wrap:wrap; align-items:center; }
 html[data-theme] .board-column-title { font-size:13px; }
@@ -6107,7 +6115,7 @@ html[data-theme][data-skin="day"] .board-card { --product-color:transparent; }
 html[data-theme][data-skin="day"] #boardCardSettingsSwitches .pick-switch:has([name="productTint"]) { display:none; }
 html[data-theme="dark"][data-skin="day"] .board-card { --shadow:0 1px 2px oklch(0% 0 0 / .3); --shadow-hover:0 10px 24px -10px oklch(0% 0 0 / .6); background:oklch(100% 0 0 / .06); border-color:oklch(100% 0 0 / .08); }
 /* 五张数字卡：小组件玻璃卡（白玻璃 + 底部蓝绿光），第一张也一样，不再是强调色渐变；数字更大更粗，标题和副标题浅灰。 */
-html[data-theme][data-skin="day"] .stats > .stat { --shadow:var(--day-widget-shadow); --shadow-hover:var(--day-widget-shadow-hover); border-radius:var(--radius-panel); padding:18px 22px; color:var(--gray-900);
+html[data-theme][data-skin="day"] .stats > .stat { --shadow:var(--day-widget-shadow); --shadow-hover:var(--day-widget-shadow-hover); border-radius:var(--radius-panel); padding:12px 22px; color:var(--gray-900);
   background:var(--day-widget-glow); border:1px solid var(--day-widget-border); box-shadow:var(--shadow); }
 html[data-theme]:not([data-theme="dark"])[data-skin="day"] .stats > .stat { -webkit-backdrop-filter:blur(24px) saturate(1.6); backdrop-filter:blur(24px) saturate(1.6); }
 html[data-theme][data-skin="day"] .stats > .stat:is(.clickable, .amount-stat):hover { box-shadow:var(--shadow-hover); }
@@ -13262,11 +13270,20 @@ const taskTypeDefs = {
 function taskTypeDef(item = {}) {
   return taskTypeDefs[item.type] || null;
 }
-function taskTypeBreakdown(items = [], { long = false } = {}) {
-  return Object.keys(taskTypeDefs)
+// top：只列这么多类（物流出问题的先列，再按件数），剩下的并成「其他 N」，加起来还是总数。
+function taskTypeBreakdown(items = [], { long = false, top = 0 } = {}) {
+  let types = Object.keys(taskTypeDefs)
     .map(type => [type, items.filter(item => item.type === type).length])
-    .filter(([, n]) => n > 0)
-    .map(([type, n]) => long ? `${n} ${taskTypeDefs[type].count}` : `${taskTypeDefs[type].label} ${n}`);
+    .filter(([, n]) => n > 0);
+  let rest = 0;
+  if (top && types.length > top) {
+    types.sort((a, b) => Boolean(taskTypeDefs[b[0]].risk) - Boolean(taskTypeDefs[a[0]].risk) || b[1] - a[1]);
+    rest = types.slice(top).reduce((sum, [, n]) => sum + n, 0);
+    types = types.slice(0, top);
+  }
+  return types
+    .map(([type, n]) => long ? `${n} ${taskTypeDefs[type].count}` : `${taskTypeDefs[type].label} ${n}`)
+    .concat(rest ? `其他 ${rest}` : []);
 }
 // 「完成」按钮的文字：收款叫「已催款」（钱收齐时提醒自己会消失），跟进叫「已跟进」，其它叫「完成」。
 function taskDoneLabel(item = {}) {
@@ -22969,7 +22986,7 @@ function metaBitsHtml(parts = []) {
 function statSubHtml(parts = []) {
   return metaBitsHtml(parts.filter(Boolean).map(part => escapeAttr(part)));
 }
-// 小字最多两行，截掉的部分在悬停提示里看全。
+// 小字只有一行，放不下的那几段不显示，在悬停提示里看全。
 function statSubTitle(el) {
   return el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
 }
@@ -23033,7 +23050,7 @@ function renderStats() {
     // 汇率还没取到（或取不到）时，非美元订单折不成美元：写明有几单没算进去，别让人以为订单额就这么多。
     const unconverted = revenueOrders.filter(o => !ecbUsdRateForOrder(o)).length;
     // 「草稿和报价不计」只放在悬停提示里（uiDashboardKpis 写 title）：小字一行放得下，整排卡片不被它撑成两行高。
-    amountSub.innerHTML = statSubHtml([`${revenueOrders.length} 单`, unconverted ? `${unconverted} 单缺汇率未计入` : '']);
+    amountSub.innerHTML = statSubHtml([unconverted ? `${unconverted} 单缺汇率未计入` : '', `${revenueOrders.length} 单`]);
   }
   amountValue.classList.toggle('is-paid-mode', paidMode);
   amountValue.setAttribute('aria-pressed', paidMode ? 'true' : 'false');
@@ -23049,7 +23066,17 @@ function renderStats() {
   targetValue.textContent = targetGoal ? `${currentTargetRate}%` : '设目标';
   targetValue.classList.toggle('has-target', Boolean(targetGoal));
   targetValue.classList.toggle('is-achieved', reached);
-  document.getElementById('statTargetSub').textContent = targetGoal ? `已完成 ${summaryMoney(targetActual, 'USD')}` : `点这里设置 ${dashboardMonthName(targetMonth)}目标`;
+  const targetSub = document.getElementById('statTargetSub');
+  if (targetGoal) {
+    // 还差多少写在最前；后一段写卡片上看不到的那个数：标题写着「沿用 6 月」时是目标金额，标题里有目标金额时是已完成。
+    const over = Math.round(targetActual - targetGoal);
+    targetSub.innerHTML = statSubHtml([
+      !reached ? `还差 ${summaryMoney(Math.ceil(targetGoal - targetActual), 'USD')}` : over ? `超出 ${summaryMoney(over, 'USD')}` : '刚好完成',
+      targetCarriedFrom(targetMonth) ? `目标 ${summaryMoney(targetGoal, 'USD')}` : `已完成 ${summaryMoney(targetActual, 'USD')}`
+    ]);
+  }
+  else targetSub.textContent = `点这里设置 ${dashboardMonthName(targetMonth)}目标`;
+  targetSub.title = statSubTitle(targetSub);
   const targetCard = document.getElementById('targetStat');
   if (targetCard) {
     targetCard.classList.toggle('has-goal', Boolean(targetGoal));
@@ -44306,6 +44333,21 @@ function uiSpark(values) {
   const last = pts[pts.length - 1];
   return `<svg class="spark" viewBox="0 0 64 24"><path pathLength="1" d="M${pts.map(p => p.map(n => n.toFixed(1)).join(' ')).join(' L')}"/><circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.5"/></svg>`;
 }
+// 数字卡的小字只有一行：从第一段放不下的起整段藏起来，不露半截字（第一段总在）。宽度变了、从别的页回来时再量一次。
+let statSubFrame = 0;
+function fitStatSubs() {
+  if (statSubFrame) return;
+  statSubFrame = requestAnimationFrame(() => {
+    statSubFrame = 0;
+    const subs = [...document.querySelectorAll('.stats .stat-sub')].map(sub => {
+      const right = sub.getBoundingClientRect().right + 0.5;
+      const bits = [...sub.querySelectorAll('.meta-bit')];
+      return { bits, from:bits.findIndex((bit, index) => index && bit.getBoundingClientRect().right > right) };
+    });
+    subs.forEach(({ bits, from }) => bits.forEach((bit, index) => bit.classList.toggle('is-cut', from > 0 && index >= from)));
+  });
+}
+new ResizeObserver(fitStatSubs).observe(document.getElementById('dashboard'));
 function uiDashboardKpis() {
   if (!document.getElementById('statActive')) return;
   if (isMacAppMode() && !macStateReady) return;
@@ -44340,10 +44382,11 @@ function uiDashboardKpis() {
     const now = monthTotal(month);
     if (before > 0) {
       const pct = Math.round((now - before) / before * 100);
-      // 环比是第一段，原来的第一段补上分隔点（小字的分段见 metaBitsHtml）。
+      // 环比排第一段，后面那段补上分隔点（小字的分段见 metaBitsHtml）；有「N 单缺汇率未计入」时排最后，一行放不下也先看到那句。
       const bits = amountSub.querySelector('.meta-bits');
-      bits?.firstElementChild?.insertAdjacentHTML('afterbegin', '<i> · </i>');
-      bits?.insertAdjacentHTML('afterbegin', `<span class="meta-bit"><span class="${pct >= 0 ? 'up' : 'down'}" title="${isCurrent ? `本月 1–${todayDay} 日对比上月 1–${todayDay} 日` : '整月对比上月整月'}">比 ${escapeAttr(dashboardMonthName(prev))}${isCurrent ? '同期' : ''} ${pct >= 0 ? '+' : ''}${pct}%</span></span>`);
+      const last = bits?.childElementCount > 1;
+      if (!last) bits?.firstElementChild?.insertAdjacentHTML('afterbegin', '<i> · </i>');
+      bits?.insertAdjacentHTML(last ? 'beforeend' : 'afterbegin', `<span class="meta-bit">${last ? '<i> · </i>' : ''}<span class="${pct >= 0 ? 'up' : 'down'}" title="${isCurrent ? `本月 1–${todayDay} 日对比上月 1–${todayDay} 日` : '整月对比上月整月'}">比 ${escapeAttr(dashboardMonthName(prev))}${isCurrent ? '同期' : ''} ${pct >= 0 ? '+' : ''}${pct}%</span></span>`);
     }
   }
   if (amountSub) amountSub.title = [statSubTitle(amountSub), amountStatMode !== 'paidRmb' ? '草稿和报价不计' : ''].filter(Boolean).join(' · ');
@@ -44352,7 +44395,7 @@ function uiDashboardKpis() {
   if (paymentSub) {
     // 订单上没有尾款到期日，不说「逾期」：只数已确认订单里「下单超过 30 天还有欠款」的（不含报价单，不看最后修改时间）。
     const aged = dueOrders.filter(o => orderDueAged(o)).length;
-    paymentSub.innerHTML = statSubHtml(dueOrders.length ? [`历史累计 ${dueOrders.length} 笔`, aged ? `超 ${dueAgeAlertDays} 天 ${aged} 笔` : ''] : ['历史累计', '没有待收款']);
+    paymentSub.innerHTML = statSubHtml(dueOrders.length ? [aged ? `超 ${dueAgeAlertDays} 天 ${aged} 笔` : '', `历史累计 ${dueOrders.length} 笔`] : ['历史累计', '没有待收款']);
     paymentSub.title = aged ? `已确认的订单（生产中 / 待发货 / 已发货 / 已完成）里，下单已超过 ${dueAgeAlertDays} 天、还有欠款的有 ${aged} 笔。订单上没有尾款到期日，这不是付款逾期。` : statSubTitle(paymentSub);
   }
   const tasksSub = document.getElementById('statTasksSub');
@@ -44361,9 +44404,10 @@ function uiDashboardKpis() {
     const items = buildTaskItems({ perOrder:true });
     const todayItems = todayTaskItems(items);
     const later = items.length - todayItems.length;
-    const parts = [...taskTypeBreakdown(todayItems), later ? `另有 ${later} 件即将到期` : ''];
-    tasksSub.innerHTML = statSubHtml(parts.some(Boolean) ? parts : ['今天没有待办']);
-    tasksSub.title = statSubTitle(tasksSub);
+    const upcoming = later ? `另有 ${later} 件即将到期` : '';
+    const parts = [...taskTypeBreakdown(todayItems), upcoming].filter(Boolean);
+    tasksSub.innerHTML = statSubHtml(parts.length ? [...taskTypeBreakdown(todayItems, { top:2 }), upcoming] : ['今天没有待办']);
+    tasksSub.title = parts.join(' · ') || statSubTitle(tasksSub);
   }
   const goal = targetForMonth(month);
   const label = document.getElementById('statTargetLabel');
@@ -44376,6 +44420,7 @@ function uiDashboardKpis() {
   }
   const bar = document.getElementById('statTargetBar');
   if (bar) bar.style.width = goal ? `${Math.min(100, targetRate(usdTotal(ordersByMonth(month).filter(isRevenueOrder)), goal))}%` : '0%';
+  fitStatSubs();
 }
 // 工作台「全部订单 →」进来就是全部订单，不带着上次在列表里留下的筛选和搜索词。
 document.querySelectorAll('[data-page-link]').forEach(btn => btn.addEventListener('click', () => {

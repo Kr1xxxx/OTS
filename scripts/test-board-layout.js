@@ -81,7 +81,7 @@ const measure = page => page.evaluate(() => {
       await page.waitForFunction(() => { const b = document.querySelector('.workspace-board'); return !b.hasAttribute('data-more-left') && !b.hasAttribute('data-more-right'); });
       assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.workspace-board')).maskImage), 'none', `${theme}/1440: 四列放得下时不渐隐`);
 
-      // 看板撑满第一屏：默认窗口（1440×920、90% 缩放 → 视口 1600×1022）列高 694（85% 时视口高 1082，列高 754），面板底边离视口底边约 20；
+      // 看板撑满第一屏：默认窗口（1440×920、90% 缩放 → 视口 1600×1022）列高 706（85% 时视口高 1082，列高 766），面板底边离视口底边约 20；
       // 1920×1080 的窗口（视口 2259×1271）封顶 920、四列一样高；矮窗口不低于 560。窄屏（≤820）走自己的高度，不受影响。
       const columnHeights = async (width, height) => {
         await page.setViewportSize({ width, height });
@@ -92,9 +92,9 @@ const measure = page => page.evaluate(() => {
       // 量底边之前先确认指标卡的副标题都是一行（两行时指标卡高 18px，那是另一种状态）。
       const subLines = await page.evaluate(() => [...document.querySelectorAll('.stats .stat-sub')].filter(el => el.getBoundingClientRect().height > 20).map(el => `${el.id}:${el.textContent}`));
       assert.deepEqual(subLines, [], `${theme}/1600×1022: 指标卡副标题折成了两行，夹具要改 ${subLines}`);
-      assert(defaultWindow.every(v => Math.abs(v - 694) <= 2), `${theme}/1600×1022: 默认窗口列高 694 ${defaultWindow}`);
-      // 底边量两种样式：原来的样子看得见的是看板白板，离窗口底边约 20；Day to Day（默认）没有白板、数字卡高 10px，
-      // 看得见的是四列，列高公式不变，所以列底离窗口底边约 36（不出滚动条）。
+      assert(defaultWindow.every(v => Math.abs(v - 706) <= 2), `${theme}/1600×1022: 默认窗口列高 706 ${defaultWindow}`);
+      // 底边量两种样式：原来的样子看得见的是看板白板，离窗口底边约 20；Day to Day（默认）没有白板、数字卡高 4px，
+      // 看得见的是四列，列高公式不变，所以列底离窗口底边约 42（不出滚动条）。
       const bottomGaps = await page.evaluate(() => {
         const gaps = skin => {
           if (skin) document.documentElement.dataset.skin = skin;
@@ -113,8 +113,8 @@ const measure = page => page.evaluate(() => {
       });
       assert(bottomGaps.classic.panel >= 16 && bottomGaps.classic.panel <= 24, `${theme}/1600×1022 原来的样子: 看板面板底边离窗口底边 16 到 24 px，实际 ${bottomGaps.classic.panel}`);
       assert(bottomGaps.day.panel >= 0 && bottomGaps.day.column >= 28 && bottomGaps.day.column <= 44, `${theme}/1600×1022 Day to Day: 四列底边离窗口底边 28 到 44 px、不出滚动条，实际 ${JSON.stringify(bottomGaps.day)}`);
-      assert((await columnHeights(1694, 1082)).every(v => Math.abs(v - 754) <= 2), `${theme}/1694×1082: 85% 时列高 754`);
-      assert((await columnHeights(1694, 996)).every(v => Math.abs(v - 668) <= 2), `${theme}/1694×996: 最小窗口列高 668`);
+      assert((await columnHeights(1694, 1082)).every(v => Math.abs(v - 766) <= 2), `${theme}/1694×1082: 85% 时列高 766`);
+      assert((await columnHeights(1694, 996)).every(v => Math.abs(v - 680) <= 2), `${theme}/1694×996: 最小窗口列高 680`);
       const bigWindow = await columnHeights(2259, 1271);
       assert(bigWindow.every(v => Math.abs(v - 920) <= 1), `${theme}/2259×1271: 大窗口四列都封顶 920 ${bigWindow}`);
       assert((await columnHeights(2560, 2000)).every(v => Math.abs(v - 920) <= 1), `${theme}/2560×2000: 列高封顶 920`);
@@ -123,6 +123,6 @@ const measure = page => page.evaluate(() => {
       assert.deepEqual(dialogs, [], '看板不能弹原生对话框');
       await context.close();
     }
-    console.log('Board layout passed: real cards (urgent, draft, long name, due, tracking, partial) are the same height and the 4 column heads match at 1440/1294/1100/820/390, light and dark; long lists scroll; columns fill the first screen (694 in the default window, 560 to 920); a board that does not fit fades on the side with more columns.');
+    console.log('Board layout passed: real cards (urgent, draft, long name, due, tracking, partial) are the same height and the 4 column heads match at 1440/1294/1100/820/390, light and dark; long lists scroll; columns fill the first screen (706 in the default window, 560 to 920); a board that does not fit fades on the side with more columns.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -81,7 +81,8 @@ const orders = [
     }
     assert.equal(await page.locator('#taskInboxFilters [data-task-filter="all"]').getAttribute('aria-label'), '全部，5 条');
     assert.equal(await page.locator('#taskInboxFilters [data-task-filter="all"]').evaluate(el => el.classList.contains('is-empty')), false);
-    assert.equal(await page.locator('#statTasksSub').innerText(), '收款 1 · 最晚发货日 2 · 可以发货 1 · 补运单号 1');
+    assert.equal(await page.locator('#statTasksSub').textContent(), '最晚发货日 2 · 收款 1 · 其他 2');
+    assert.equal(await page.locator('#statTasksSub').getAttribute('title'), '收款 1 · 最晚发货日 2 · 可以发货 1 · 补运单号 1');
     const m1Row = page.locator('#taskList .task[data-task-id="ship-m1"]');
     assert.match(await m1Row.locator('.task-sub').innerText(), / · 另有加急、跟进$/);
     assert.match(await page.locator('#taskList .task[data-task-id="ready-r1"]').innerText(), /尾款已收齐，可以发货了[\s\S]*T-r1 · 待发货 · 另有跟进/);

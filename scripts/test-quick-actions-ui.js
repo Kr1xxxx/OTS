@@ -73,6 +73,10 @@ const { html } = require('./helpers/page-source');
     assert.deepEqual(await card.locator('.oc-act').allTextContents(),['收齐','已发货']);
     const paidBtn = await card.locator('[data-quick="paid"]').boundingBox();
     await page.mouse.click(paidBtn.x+paidBtn.width/2,paidBtn.y+paidBtn.height/2);
+    // 带「撤销」的提示只留 6 秒，忙的 macOS CI 上下面的 settle() 和几次读数据就能用完（2027-01-01 #318 test-macos 红过）。
+    // 和用户把鼠标停在提示上一样先留住它，下面照样点它的「撤销」。
+    await h.waitToast(page,'已收齐');
+    await h.holdToast(page,'已收齐');
     await settle();
     let o = await order('o-bal');
     assert.equal(o.paidAmount,1000);
@@ -140,6 +144,9 @@ const { html } = require('./helpers/page-source');
     assert.equal(await rep.count(),1,'Carl is 40 days past shipping with a 30-day cycle');
     assert.deepEqual(await rep.locator('.task-action-btn').allTextContents(),['推迟 7 天','推迟 30 天','已下单']);
     await rep.locator('[data-task-action="snooze7"]').click();
+    // 同上：下面要点这条提示的「撤销」，先留住它。
+    await h.waitToast(page,'复购提醒推迟到');
+    await h.holdToast(page,'复购提醒推迟到');
     await settle();
     assert.equal(await page.evaluate(()=>state.customers.Carl.nextFollow),stamp(-7));
     assert.equal(await page.locator('#taskList .task[data-task-id="repurchase-Carl"]').count(),0,'postponed reminder should leave the list');

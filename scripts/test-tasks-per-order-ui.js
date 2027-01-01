@@ -119,8 +119,12 @@ const orders = [
     assert.deepEqual(await page.evaluate(() => Object.keys(state.snoozedTasks)), []);
     await page.locator('#taskList .task[data-task-id="urgent-m1"] [data-task-action="snooze"]').click();
     await page.waitForFunction(() => !document.querySelector('#taskList .task[data-order-id="m1"]'));
+    // 剩下的行要滑 280ms 补上空位（uiFlow），滑的时候会从页签上面经过：等它们停下再点页签，不然点在行上
+    // （2027-01-01 main test-linux 红过；加负载复现时点击落在 ship-d6 那一行上，页签没切过去）。
+    await h.quiet(page);
     await page.locator('#taskInboxFilters [data-task-filter="snoozed"]').click();
     await page.locator('#taskList .task[data-task-id="urgent-m1"] [data-task-action="unsnooze"]').click();
+    await h.quiet(page);
     await page.locator('#taskInboxFilters [data-task-filter="all"]').click();
     await page.waitForSelector('#taskList .task[data-task-id="urgent-m1"]');
     assert.deepEqual(await page.evaluate(() => Object.keys(state.snoozedTasks)), [], '取消稍后整单放回');

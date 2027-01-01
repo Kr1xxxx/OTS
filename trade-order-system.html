@@ -11805,19 +11805,6 @@ window.otsFlushBeforeQuit = async () => {
   quitBlockedByForms = unsaved.length || !saved ? { at:Date.now(), unsaved, saved, reason:saved ? '' : otsSaveBlockReason() } : null;
   return unsaved.length ? false : saved;
 };
-// Mac 壳安装更新、换包之前调用：数据已经存完（otsFlushBeforeQuit 返回 true）后，强制备份一份「安装更新前」的数据库，
-// 新版本启动时万一改坏了数据，也有一份刚刚的快照。返回 true，或者没备份成功的原因（Mac 壳据此取消这次更新）。
-window.otsBackupBeforeUpdate = async () => {
-  if (!isMacAppMode() || !macHasReadDatabase()) return true;
-  try {
-    const res = await apiFetch('/api/backup-before-change', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ reason:'update' }) });
-    const data = await res.json().catch(() => ({}));
-    if (res.ok && data.ok) return true;
-    return backendError(res, data).message;
-  } catch (error) {
-    return error.message || '备份失败';
-  }
-};
 function otsSaveBlockReason() {
   if (macStorageMode === 'conflict' || macPendingMerge) return 'conflict';
   if (macSaveWaitTimedOut || macSaveLastErrorKind === 'timeout') return 'slow';

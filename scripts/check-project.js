@@ -131,6 +131,10 @@ assert.ok(waMainScripts.indexOf('wa-config.js') === 0 && waMainScripts.includes(
 const wordingProblems = require('./helpers/wording-check').checkWording(root);
 assert.deepEqual(wordingProblems, [], `旧叫法（见 docs/glossary.md）：\n${wordingProblems.join('\n')}`);
 
+// INDEX.md 是每次开工先读的目录：里面的路径都要在 Git 里，根目录的文件夹都要写到，行数不能超。
+const indexProblems = require('./helpers/index-check').checkIndex(root);
+assert.deepEqual(indexProblems, [], `INDEX.md 要改：\n${indexProblems.join('\n')}`);
+
 // A method of the Swift host that macOS calls on another thread ends the app, and the compiler says nothing.
 const threadProblems = require('./helpers/native-threads-check').checkNativeThreads(root);
 assert.deepEqual(threadProblems, [], `这样写会让软件闪退（见 scripts/helpers/native-threads-check.js）：\n${threadProblems.join('\n')}`);

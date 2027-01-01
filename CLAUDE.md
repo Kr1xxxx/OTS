@@ -29,6 +29,13 @@ Krix（仓库主人）是残障人士，每一次点击、每一步手动操作�
 5. 说 "做完了" 之前, 检查索引: 该进索引的新文件有没有写进去, 链接有没有断.
 6. 往库里记东西: 规定和事实分开, 事实只留一份; 还没定的进待定清单; 没核实的标 "待确认".
 
+## 负责人的要求 (每次都要遵守)
+
+1. 开工前先读 `docs/requirements/README.md`, 再按里面的表读对应的那篇.
+2. 负责人说了以后都要遵守的, 当次就记: 归到对应的类; 没有合适的类就新建一篇, 并在表里加一行.
+3. 和旧要求冲突, 同一个人的以最近说的为准; 两个人不一样的, 放进待确认问他们.
+4. 说 "做完了" 之前, 拿结果和读过的要求一条条对, 没做到的写明.
+
 ## Words on screen
 
 The words the app shows follow `docs/glossary.md` (钱进来叫收款，钱出去叫付款). A new feature that needs a new word adds it to that table first. `npm run check` fails on the retired names marked ✗ there (`scripts/helpers/wording-check.js`); a regex that reads customers' own wording or an AI prompt may keep one with a 「用词检查放过」 comment on that line or the line above.

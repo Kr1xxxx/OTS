@@ -18,6 +18,17 @@ Krix（仓库主人）是残障人士，每一次点击、每一步手动操作�
 - **只有必须他本人做的才找他**：账号、密钥、登录授权；删除数据、文件、客户、订单前的确认；改外观和业务规则的选择（见文末「Ask the owner first」）。找他时一次说完，给最少的步骤和能直接点开的链接，选择题用选项卡片，不让他打字。
 - 不确定一件事他能不能自己做、要不要他做时，按「Claude 来做」处理。
 
+## 索引 (每次都要遵守)
+
+@INDEX.md
+
+1. 开工前先看 `INDEX.md`, 按场景只读 1 到 2 个文件, 不整库扫.
+2. 动手改之前重新读要改的那个文件, 不靠记忆.
+3. 增加, 删除, 改名, 移动了文件, 或文件里的章节变了: 同一次提交里更新 `INDEX.md`. 索引只写到文件夹那一层的 (代码, 日志, 每天增加的记录), 里面加减文件不用动它.
+4. 负责人说了以后都要遵守的规定, 当次就写进对应的文件, 并确认索引能找到它. 库里要求走 PR 和审计的, 当次就开 PR.
+5. 说 "做完了" 之前, 检查索引: 该进索引的新文件有没有写进去, 链接有没有断.
+6. 往库里记东西: 规定和事实分开, 事实只留一份; 还没定的进待定清单; 没核实的标 "待确认".
+
 ## Words on screen
 
 The words the app shows follow `docs/glossary.md` (钱进来叫收款，钱出去叫付款). A new feature that needs a new word adds it to that table first. `npm run check` fails on the retired names marked ✗ there (`scripts/helpers/wording-check.js`); a regex that reads customers' own wording or an AI prompt may keep one with a 「用词检查放过」 comment on that line or the line above.

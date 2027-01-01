@@ -75,8 +75,8 @@ final class AppUpdater {
     private static let requiredFreeBytes: Int64 = 400_000_000
     private static let stagingDefaultsKey = "PendingUpdateStaging"
 
-    /// prepareToQuit flushes pending saves and backs up the database; it hands back nil when
-    /// it is safe to quit, otherwise the reason the update has to stop.
+    /// prepareToQuit flushes pending saves; it hands back nil when it is safe to quit,
+    /// otherwise the reason the update has to stop.
     init(prepareToQuit: @escaping @MainActor (@escaping @MainActor (String?) -> Void) -> Void,
          quit: @escaping @MainActor () -> Void,
          quitAbandoned: @escaping @MainActor () -> Void,

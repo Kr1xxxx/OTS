@@ -153,7 +153,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             self.allowTermination = true
             // The 准备更新 sheet comes off first: with it still attached, terminate did not quit the app
             // (V3.203 and V3.204), and the installer gave up after waiting 60 s for this process to exit.
-            // Data is saved and backed up by now, and nothing else runs on the main thread before exit.
+            // Data is saved by now, and nothing else runs on the main thread before exit.
             self.endUpdatePreparationSheet()
             // ⌘Q pressed while the update was saving: answer that request instead of starting another.
             if self.terminationReplyPending {
@@ -826,8 +826,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     private var updatePreparationSheet: NSPanel?
 
     /// Same save flush as quitting, but a failed save cancels the update instead of asking.
-    /// After the save, the database is backed up ("安装更新前"), so a new version that damages
-    /// data on its first start still leaves a fresh copy. A failed backup cancels the update.
+    /// No backup of its own (the owner, 2027-01-01): the regular ones made while saving stay as they are.
     private func prepareForUpdateRelaunch(_ completion: @escaping @MainActor (String?) -> Void) {
         guard !terminationInProgress else {
             completion("正在退出软件，已取消本次更新。")
@@ -841,7 +840,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 340, height: 62),
                             styleMask: [.titled], backing: .buffered, defer: false)
         panel.title = "准备更新"
-        let label = NSTextField(labelWithString: "正在保存并备份数据，请稍候…")
+        let label = NSTextField(labelWithString: "正在保存数据，请稍候…")
         label.sizeToFit()
         label.setFrameOrigin(NSPoint(x: 20, y: 22))
         panel.contentView?.addSubview(label)
@@ -855,11 +854,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
                 self.finishUpdatePreparation(blocker: "数据还没确认保存，已取消本次更新。", completion: completion)
                 return
             }
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                let blocker = await self.backupBeforeUpdate()
-                self.finishUpdatePreparation(blocker: blocker, completion: completion)
-            }
+            // Not in the same call: without a loaded page the flush answers at once, and the sheet has only just begun.
+            Task { @MainActor [weak self] in self?.finishUpdatePreparation(blocker: nil, completion: completion) }
         }
     }
 
@@ -883,29 +879,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         updatePreparationSheet = nil
     }
 
-    @MainActor
-    private func backupBeforeUpdate() async -> String? {
-        guard appHasLoaded, let webView else { return nil }
-        do {
-            let value = try await webView.callAsyncJavaScript(
-                "if (typeof window.otsBackupBeforeUpdate !== 'function') return true; return await window.otsBackupBeforeUpdate();",
-                arguments: [:],
-                in: nil,
-                contentWorld: .page
-            )
-            if (value as? Bool) == true { return nil }
-            let reason = (value as? String) ?? "未知原因"
-            return "更新前的数据备份没有完成（\(reason)），已取消本次更新。"
-        } catch {
-            return "更新前的数据备份没有完成（\(error.localizedDescription)），已取消本次更新。"
-        }
-    }
-
     /// Asked before every install (button, menu or notification): what changes, and that the app restarts.
     @MainActor
     private func confirmUpdate(version: String, notes: String) async -> Bool {
         let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-        var message = "当前是 V\(current)。安装时会先保存并备份数据，然后关闭软件、换上新版本并重新打开，大约需要一分钟。"
+        var message = "当前是 V\(current)。安装时会先保存数据，然后关闭软件、换上新版本并重新打开，大约需要一分钟。"
         // Plain loop with explicit types: the chained map/filter version was too slow for the type checker.
         var lines: [String] = []
         for rawLine in notes.split(separator: "\n") {

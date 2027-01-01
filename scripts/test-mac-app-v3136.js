@@ -5,7 +5,7 @@
 //   the sidebar stays at 105%–120% in narrow windows; the 更新 button text fits, has a live accessible
 //   name and enough contrast; bell copy points at the real button; zoom from shortcuts is shown in
 //   settings and announced once; dark/light follows the system until the user picks one; full screen
-//   drops the title-bar gap; the pre-update backup is labelled 安装更新前.
+//   drops the title-bar gap; a backup that an older version made before an update is still listed, as 安装更新前.
 // - Server: one server per data folder (exit 75), stale locks and orphaned servers are taken over,
 //   the server leaves with its host app, a busy port exits instead of hanging.
 // - Installer script (extracted from AppUpdater.swift, run under bash with stubs): the old version
@@ -127,7 +127,6 @@ function checkNativeSources() {
     'messages only from the main page frame': /message\.webView === webView, message\.frameInfo\.isMainFrame/,
     'native appearance follows the page': /NSApp\.appearance = NSAppearance\(named: \.darkAqua\)/,
     'startup error offers retry': /addButton\(withTitle: "重试"\)/,
-    'backup before update': /otsBackupBeforeUpdate/,
     'editing is blocked before the last flush': /window\.beginSheet\(panel\)[\s\S]{0,150}flushPendingSave/,
     'editing is released only if the handoff did not quit': /completion\(blocker\)[\s\S]{0,350}if !allowTermination \{ endUpdatePreparationSheet\(\) \}/,
     // V3.203/V3.204: terminate with the 准备更新 sheet still attached did not quit, and the installer gave up.
@@ -497,8 +496,9 @@ async function checkUpdateButton(browser, server) {
       assert.doesNotMatch(bell, /右上角/);
       // The version tooltip says 发布 (it is the package time, not the install time).
       assert.match(await page.locator('.app-version').getAttribute('title'), /发布/);
-      // Pre-update backup through the page (as the app calls it), labelled 安装更新前.
-      assert.equal(await page.evaluate(() => window.otsBackupBeforeUpdate()), true);
+      // Older versions made a backup before every update; those files are still listed, labelled 安装更新前.
+      const made = await page.evaluate(async () => (await apiFetch('/api/backup-before-change', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ reason:'update' }) })).json());
+      assert.equal(made.ok, true);
       const backups = await (await fetch(`http://127.0.0.1:${server.port}/api/backups`, { headers:{ Authorization:`Bearer ${server.apiToken}` } })).json();
       const updateBackup = backups.backups.find(item => item.reason === 'update');
       assert.ok(updateBackup && /-before-update\.sqlite$/.test(updateBackup.name), `update backup listed: ${JSON.stringify(backups.backups.map(b => b.name))}`);

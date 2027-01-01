@@ -133,7 +133,9 @@ async function update(label, from, to, expected) {
   run('/usr/bin/codesign', '--verify', '--deep', '--strict', installed);
   run('/usr/bin/diff', '-r', to, installed);
   check(!fs.readdirSync(support).some(name => name.startsWith('update-')), 'a marker of the update is left');
-  check(fs.readdirSync(path.join(support, 'backups')).some(name => name.includes('before-update')), 'the data was not backed up before the update');
+  // No backup of its own before an update (the owner, 2027-01-01). A released version from before that still makes one.
+  const backups = path.join(support, 'backups');
+  check(label === 'released' || !fs.existsSync(backups) || !fs.readdirSync(backups).some(name => name.includes('before-update')), 'the update made a backup of its own');
   await closeApp();
   const size = kind => `${kind} package, ${(fs.statSync(path.join(files, names[kind])).size / 1e6).toFixed(2)} MB`;
   console.log(`${label}: V${before} → V${version}, downloaded ${expected.map(size).join(', then ')}.`);
